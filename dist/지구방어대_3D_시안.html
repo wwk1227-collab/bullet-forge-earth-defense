@@ -480,7 +480,7 @@ function hitMeteor(m){
 <script>
 // 화풍: 'dream' = 몽환 우주 (남색 + 노이즈 결 + 파스텔 그라데이션 + 빛 번짐 + 동심원) · 'base' = 예전 그대로
 // 게임 세계만 바꿈. UI(카드·HUD)는 납작한 포스터 스타일로 따로 감. ⚙ 의 '화풍' 버튼으로 전환 (새로고침)
-let ART='dream'; try{ ART=localStorage.getItem('art')||'dream'; }catch(_){}
+let ART='dream', artStep=null; try{ ART=localStorage.getItem('art')||'dream'; }catch(_){}
 function grainCanvas(W,H,base,amt){ const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); base(x,W,H);
   const im=x.getImageData(0,0,W,H), d=im.data; for(let i=0;i<d.length;i+=4){ const n=(Math.random()-.5)*amt; d[i]+=n; d[i+1]+=n; d[i+2]+=n; } x.putImageData(im,0,0); return c; }
 function glowSprite(c,size,op=.55){ const cv=document.createElement('canvas'); cv.width=cv.height=128; const x=cv.getContext('2d'), g=x.createRadialGradient(64,64,0,64,64,64);
@@ -527,11 +527,49 @@ if(ART==='dream'){
   const prism=(n,r,h,bv=Math.min(.09,r*.14),rot=0)=>solid(outline(n,r-bv,0,rot),h,bv);
   const gem=(n,r1,r2,h)=>solid(outline(n,r1*.62,r2*.62),h,r2*.55,h*.42);
   GEO[0]=prism(5,.55,.38); GEO[4]=gem(5,.72,.3,.42); GEO[5]=prism(4,.58,.82,.08,Math.PI/4); GEO[6]=prism(8,.72,.4); GEO[7]=prism(6,.85,.45);
-  const P0=player.geometry; player.geometry=prism(8,1.15,.75,.14); P0.dispose();
-  const AG=[null,gem(5,1.25,.55,.6),prism(4,1.06,.75,.12,Math.PI/4),null,prism(5,1,.7,.12),prism(6,1.05,.7,.12),prism(4,.99,.7,.12,Math.PI/4)];
-  AI.forEach((a,i)=>{ if(AG[i]){ a.o.geometry.dispose(); a.o.geometry=AG[i]; } });
+  /* 말 = 가운데 구멍 뚫린 도형 (천천히 돎) + 구멍 안에 선 사람 (진행 방향을 봄). 붙인 총은 말 방향 그대로 */
+  const holed=(n,r,h,hole,bv=.12,rot=0,r2=0,big=false)=>{ const sh=outline(n,big?r*.62:r-bv,big?r2*.62:0,rot), hp=new THREE.Path(); for(let i=0;i<=24;i++){ const a=-i/24*Math.PI*2; i?hp.lineTo(Math.cos(a)*hole,Math.sin(a)*hole):hp.moveTo(Math.cos(a)*hole,Math.sin(a)*hole); } sh.holes.push(hp);
+    return big?solid(sh,h,r2*.4,h*.4):solid(sh,h,bv); };
+  const personMat=new THREE.MeshStandardMaterial({color:'#f4f1ea',roughness:1,flatShading:true}), cloakMat=new THREE.MeshStandardMaterial({color:'#1b1d2e',roughness:1,flatShading:true});
+  function person(){ const g=new THREE.Group(), body=new THREE.Mesh(new THREE.ConeGeometry(.3,.75,6),cloakMat), head=new THREE.Mesh(new THREE.IcosahedronGeometry(.19,0),personMat), hair=new THREE.Mesh(new THREE.IcosahedronGeometry(.2,0),cloakMat);
+    body.position.y=.25; head.position.y=.72; hair.position.set(0,.78,.05); hair.scale.set(1,.6,1); [body,head,hair].forEach(m=>{ m.castShadow=true; g.add(m); }); return g; }
+  const SPIN=[];
+  function rig(u,geo,mt){ u.material=u.material.clone(); u.material.visible=false; const body=new THREE.Mesh(geo,mt); body.castShadow=true; u.add(body); const pp=person(); pp.position.y=-.2; u.add(pp); SPIN.push(body); u.userData.body=body; }
+  const pm=player.material.clone(); pm.visible=true; rig(player,holed(8,1.25,.6,.5),pm);
+  const AG=[holed(3,1.3,.55,.45,.12),holed(5,1.35,.5,.45,0,0,.62,true),holed(4,1.1,.6,.45,.12,Math.PI/4),holed(12,1.05,.6,.45,.1),holed(5,1.08,.6,.45),holed(6,1.12,.6,.45),holed(4,1.04,.6,.45,.12,Math.PI/4)];
+  AI.forEach((a,i)=>{ const m=a.o.material.clone(); m.visible=true; rig(a.o,AG[i],m); });
+  artStep=dt=>{ SPIN.forEach((b,i)=>{ b.rotation.y+=dt*(.9+.15*i); }); };
   const shurG=gem(4,1.05,.3,.3);
   shuriken=function(){ const g=new THREE.Group(); g.add(mesh(shurG,MAT[3])); return g; };
+}
+</script>
+<script>
+// 궤적: 모탄 꼬리 띠 (탄 색, 뒤로 갈수록 가늘고 흐려짐) · 말 부스터 궤적 (평행 띠 3줄: 청록·주황·분홍)
+// 한 메시에 모아 그림 (더하기 섞기, 남색 위에서 빛나 보임)
+const TRQ=7000, trPos=new Float32Array(TRQ*18), trCol=new Float32Array(TRQ*18);
+const trGeo=new THREE.BufferGeometry(); trGeo.setAttribute('position',new THREE.BufferAttribute(trPos,3)); trGeo.setAttribute('color',new THREE.BufferAttribute(trCol,3));
+const trMesh=new THREE.Mesh(trGeo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+trMesh.frustumCulled=false; scene.add(trMesh);
+const TR_N=9, BOOST_N=22, boostPts=[]; let BOOSTVIS=false, trQ=0;
+const _tc=new THREE.Color();
+// 점 목록 → 띠 (w0 앞 굵기, off 옆으로 밀기, k 밝기)
+function ribbon(pts,w0,c,k,off=0,y=.5){ const n=pts.length; if(n<2) return;
+  _tc.set(c);
+  for(let i=0;i<n-1&&trQ<TRQ;i++){ const a=pts[i], b=pts[i+1], dx=b.x-a.x, dz=b.z-a.z, l=Math.hypot(dx,dz)||1, nx=-dz/l, nz=dx/l;
+    const f0=1-i/(n-1), f1=1-(i+1)/(n-1), w=[w0*f0,w0*f1], o=[off*1,off*1];
+    const v=[[a.x+nx*(o[0]+w[0]),a.z+nz*(o[0]+w[0])],[a.x+nx*(o[0]-w[0]),a.z+nz*(o[0]-w[0])],[b.x+nx*(o[1]+w[1]),b.z+nz*(o[1]+w[1])],[b.x+nx*(o[1]-w[1]),b.z+nz*(o[1]-w[1])]];
+    const fs=[f0,f0,f1,f1], ord=[0,1,2,1,3,2], q=trQ*18;
+    ord.forEach((vi,j)=>{ trPos[q+j*3]=v[vi][0]; trPos[q+j*3+1]=y; trPos[q+j*3+2]=v[vi][1]; const s=k*fs[vi]; trCol[q+j*3]=_tc.r*s; trCol[q+j*3+1]=_tc.g*s; trCol[q+j*3+2]=_tc.b*s; });
+    trQ++; } }
+function trailsStep(dt){
+  if(ART!=='dream'){ trMesh.visible=false; return; } trMesh.visible=true; trQ=0;
+  for(const b of B){ if(b.dead||b.kid) continue;
+    (b.tr||(b.tr=[])).unshift({x:b.p.x,z:b.p.z}); if(b.tr.length>TR_N) b.tr.pop();
+    ribbon(b.tr,Math.max(.12,(b.hitR||.5)*.55),TYPES[b.t].c,.55); }
+  if(BOOSTVIS) boostPts.unshift({x:PL.x,z:PL.z}); else if(boostPts.length) boostPts.pop();
+  if(boostPts.length>BOOST_N) boostPts.pop();
+  if(boostPts.length>1){ ribbon(boostPts,.16,'#5EEAD4',.9,0,.3); ribbon(boostPts,.12,'#F7A56A',.8,.55,.3); ribbon(boostPts,.12,'#F3A6CB',.8,-.55,.3); }
+  trGeo.setDrawRange(0,trQ*6); trGeo.attributes.position.needsUpdate=true; trGeo.attributes.color.needsUpdate=true;
 }
 </script>
 <script>
@@ -580,6 +618,8 @@ const B=[], LATER=[];
 // 주입 순서 테두리: 원래 크기는 그대로, 늘어난 부피만큼 반투명 고리. 바깥(나중 주입)일수록 어두움
 let SEQ=[], haloGeo=null, MIXMODE='same';
 const haloMat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
+/* 말의 주입 띠는 반투명 빛이 아니라 또렷한 색띠 (탄의 띠는 반투명 그대로) */
+const unitHaloMat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
 function buildHalo(){
   if(haloGeo){ haloGeo.dispose(); haloGeo=null; }
   if(GAME.on) SEQ=gameInj();
@@ -688,7 +728,7 @@ function fireAtt(u,x){ x.mesh.getWorldPosition(_wp); u.getWorldPosition(_up); co
   const ud=u.userData; ud.kv=(ud.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(14,REC*x.vol));
   if(x.t===5){ const N=Math.max(1,Math.floor(x.vol)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
   else spawnBullet(x.t,from,dir,{att:true,vol:x.vol}); }
-function unitHalos(){ for(const u of [player,...AI.map(a=>a.o)]){ if(u.userData.halo){ u.remove(u.userData.halo); u.userData.halo=null; } if(haloGeo){ const h=new THREE.Mesh(haloGeo,haloMat); h.scale.setScalar(1.9); h.position.y=-.3; u.add(h); u.userData.halo=h; } } }
+function unitHalos(){ for(const u of [player,...AI.map(a=>a.o)]){ if(u.userData.halo){ u.remove(u.userData.halo); u.userData.halo=null; } if(haloGeo){ const h=new THREE.Mesh(haloGeo,unitHaloMat); h.scale.setScalar(1.9); h.position.y=-.3; u.add(h); u.userData.halo=h; } } }
 function spawnBullet(t,p,dir,o={}){
   if(o.kid && KJIT>0 && !o.noJit){ dir=rotY(dir,(Math.random()-.5)*12); if(o.sp) o.sp*=.8+Math.random()*.4; }
   const T=TYPES[t]; let obj=null, pos; const owner=o.owner||CUR;
@@ -980,7 +1020,7 @@ function lead(m){ const sp=TYPES[sel].sp*(sel===2?clf(2,MAINVOL):1), vx=m.v.x+m.
 // 한 프레임 이동: 멀면 최대 속도, 가까울수록 느려지고 원 안이면 정지. 방향은 선회력만큼만 꺾여서 급커브 때 줄이 휨
 function movePlayer(dt){
   if(TGT && !touching && relT && performance.now()-relT>LINGER*1000){ TGT=null; tScr=null; relT=0; }   // 손 뗀 뒤 잠시 남았다가 사라짐
-  const boosting=boostKey && !exhausted && fuel>0 && !!TGT;
+  const boosting=boostKey && !exhausted && fuel>0 && !!TGT; BOOSTVIS=boosting&&pSpd>2;
   if(boosting){ fuel=Math.max(0,fuel-dt*CTRL.boostDrain); if(fuel===0) exhausted=true; } else if(!boostKey){ fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; }   // 원작: 초당 0.42 닳고 0.36 참. 바닥나면 손을 떼야 다시 씀
   const mo=MOT[sel], BM=CTRL.boostMax-(mo.s-1)/9*CTRL.boostSpan, TOP=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, stop=STOP_PX*pxWorld();   // 원작: 목표원 중심에서 화면 약 64px(원작 월드 72) 떨어진 곳에서 멈춤. 바짝 붙지 않고 조준원 바깥쯤에 섬
   let req=0, want=pHead;
@@ -1429,7 +1469,7 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   hg.restore();
 }
 function post(t0,dt,kids){
-  drawHud(dt);
+  drawHud(dt); trailsStep(dt); if(typeof artStep==='function') artStep(dt);
   for(const q of P){ if(q.life<=0) continue; q.life-=dt; q.m.position.addScaledVector(q.v,dt); q.v.y-=14*dt; q.m.rotation.x+=dt*7; q.m.scale.setScalar(Math.max(.01,q.life/.75)*q.s); if(q.life<=0) q.m.visible=false; }
 
   const t1=performance.now();

@@ -1,6 +1,6 @@
 // 화풍: 'dream' = 몽환 우주 (남색 + 노이즈 결 + 파스텔 그라데이션 + 빛 번짐 + 동심원) · 'base' = 예전 그대로
 // 게임 세계만 바꿈. UI(카드·HUD)는 납작한 포스터 스타일로 따로 감. ⚙ 의 '화풍' 버튼으로 전환 (새로고침)
-let ART='dream'; try{ ART=localStorage.getItem('art')||'dream'; }catch(_){}
+let ART='dream', artStep=null; try{ ART=localStorage.getItem('art')||'dream'; }catch(_){}
 function grainCanvas(W,H,base,amt){ const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); base(x,W,H);
   const im=x.getImageData(0,0,W,H), d=im.data; for(let i=0;i<d.length;i+=4){ const n=(Math.random()-.5)*amt; d[i]+=n; d[i+1]+=n; d[i+2]+=n; } x.putImageData(im,0,0); return c; }
 function glowSprite(c,size,op=.55){ const cv=document.createElement('canvas'); cv.width=cv.height=128; const x=cv.getContext('2d'), g=x.createRadialGradient(64,64,0,64,64,64);
@@ -47,9 +47,18 @@ if(ART==='dream'){
   const prism=(n,r,h,bv=Math.min(.09,r*.14),rot=0)=>solid(outline(n,r-bv,0,rot),h,bv);
   const gem=(n,r1,r2,h)=>solid(outline(n,r1*.62,r2*.62),h,r2*.55,h*.42);
   GEO[0]=prism(5,.55,.38); GEO[4]=gem(5,.72,.3,.42); GEO[5]=prism(4,.58,.82,.08,Math.PI/4); GEO[6]=prism(8,.72,.4); GEO[7]=prism(6,.85,.45);
-  const P0=player.geometry; player.geometry=prism(8,1.15,.75,.14); P0.dispose();
-  const AG=[null,gem(5,1.25,.55,.6),prism(4,1.06,.75,.12,Math.PI/4),null,prism(5,1,.7,.12),prism(6,1.05,.7,.12),prism(4,.99,.7,.12,Math.PI/4)];
-  AI.forEach((a,i)=>{ if(AG[i]){ a.o.geometry.dispose(); a.o.geometry=AG[i]; } });
+  /* 말 = 가운데 구멍 뚫린 도형 (천천히 돎) + 구멍 안에 선 사람 (진행 방향을 봄). 붙인 총은 말 방향 그대로 */
+  const holed=(n,r,h,hole,bv=.12,rot=0,r2=0,big=false)=>{ const sh=outline(n,big?r*.62:r-bv,big?r2*.62:0,rot), hp=new THREE.Path(); for(let i=0;i<=24;i++){ const a=-i/24*Math.PI*2; i?hp.lineTo(Math.cos(a)*hole,Math.sin(a)*hole):hp.moveTo(Math.cos(a)*hole,Math.sin(a)*hole); } sh.holes.push(hp);
+    return big?solid(sh,h,r2*.4,h*.4):solid(sh,h,bv); };
+  const personMat=new THREE.MeshStandardMaterial({color:'#f4f1ea',roughness:1,flatShading:true}), cloakMat=new THREE.MeshStandardMaterial({color:'#1b1d2e',roughness:1,flatShading:true});
+  function person(){ const g=new THREE.Group(), body=new THREE.Mesh(new THREE.ConeGeometry(.3,.75,6),cloakMat), head=new THREE.Mesh(new THREE.IcosahedronGeometry(.19,0),personMat), hair=new THREE.Mesh(new THREE.IcosahedronGeometry(.2,0),cloakMat);
+    body.position.y=.25; head.position.y=.72; hair.position.set(0,.78,.05); hair.scale.set(1,.6,1); [body,head,hair].forEach(m=>{ m.castShadow=true; g.add(m); }); return g; }
+  const SPIN=[];
+  function rig(u,geo,mt){ u.material=u.material.clone(); u.material.visible=false; const body=new THREE.Mesh(geo,mt); body.castShadow=true; u.add(body); const pp=person(); pp.position.y=-.2; u.add(pp); SPIN.push(body); u.userData.body=body; }
+  const pm=player.material.clone(); pm.visible=true; rig(player,holed(8,1.25,.6,.5),pm);
+  const AG=[holed(3,1.3,.55,.45,.12),holed(5,1.35,.5,.45,0,0,.62,true),holed(4,1.1,.6,.45,.12,Math.PI/4),holed(12,1.05,.6,.45,.1),holed(5,1.08,.6,.45),holed(6,1.12,.6,.45),holed(4,1.04,.6,.45,.12,Math.PI/4)];
+  AI.forEach((a,i)=>{ const m=a.o.material.clone(); m.visible=true; rig(a.o,AG[i],m); });
+  artStep=dt=>{ SPIN.forEach((b,i)=>{ b.rotation.y+=dt*(.9+.15*i); }); };
   const shurG=gem(4,1.05,.3,.3);
   shuriken=function(){ const g=new THREE.Group(); g.add(mesh(shurG,MAT[3])); return g; };
 }

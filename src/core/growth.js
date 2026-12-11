@@ -5,6 +5,8 @@ const B=[], LATER=[];
 // 주입 순서 테두리: 원래 크기는 그대로, 늘어난 부피만큼 반투명 고리. 바깥(나중 주입)일수록 어두움
 let SEQ=[], haloGeo=null, MIXMODE='same';
 const haloMat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
+/* 말의 주입 띠는 반투명 빛이 아니라 또렷한 색띠 (탄의 띠는 반투명 그대로) */
+const unitHaloMat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
 function buildHalo(){
   if(haloGeo){ haloGeo.dispose(); haloGeo=null; }
   if(GAME.on) SEQ=gameInj();
