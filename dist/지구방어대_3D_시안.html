@@ -517,7 +517,10 @@ if(ART==='dream'){
   /* 빛: 차갑게, 탄은 살짝 스스로 빛남 */
   scene.children.filter(o=>o.isHemisphereLight).forEach(h=>{ h.color.set('#dfe8ff'); h.groundColor.set('#2a3a7a'); h.intensity=1.05; });
   sun.color.set('#fff0f4'); sun.intensity=.7;
-  MAT.forEach((m,i)=>{ m.emissive=new THREE.Color(TYPES[i].c); m.emissiveIntensity=.35; m.roughness=.6; });
+  /* 도형 재질 (레퍼런스: 로우폴리 단색 면): 면마다 평평하게(각진 음영), 무광, 금속감 없음, 색 그라데이션 없이 한 색. 남색 위에서 보이게 살짝 스스로 빛남 */
+  const low=(m,c,glow=.14)=>{ m.vertexColors=false; m.color=new THREE.Color(c); m.flatShading=true; m.metalness=0; m.roughness=1; m.emissive=new THREE.Color(c); m.emissiveIntensity=glow; m.needsUpdate=true; };
+  MAT.forEach((m,i)=>low(m,TYPES[i].c));
+  low(player.material,'#5EEAD4',.12); AI.forEach((a,i)=>low(a.o.material,AIDEF[i][1],.12));
 }
 </script>
 <script>
