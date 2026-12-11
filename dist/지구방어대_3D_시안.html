@@ -521,6 +521,17 @@ if(ART==='dream'){
   const low=(m,c,glow=.14)=>{ m.vertexColors=false; m.color=new THREE.Color(c); m.flatShading=true; m.metalness=0; m.roughness=1; m.emissive=new THREE.Color(c); m.emissiveIntensity=glow; m.needsUpdate=true; };
   MAT.forEach((m,i)=>low(m,TYPES[i].c));
   low(player.material,'#5EEAD4',.12); AI.forEach((a,i)=>low(a.o.material,AIDEF[i][1],.12));
+  /* 도형 모양: 각기둥은 모서리를 평평하게 살짝 깎음 (작은 베벨) · 별과 수리검은 세모처럼 크게 깎아 보석처럼 각진 면 (큰 베벨) */
+  const outline=(n,r,r2=0,rot=0)=>{ const sh=new THREE.Shape(), k=r2?2*n:n; for(let i=0;i<k;i++){ const a=rot-Math.PI/2+i*Math.PI*2/k, rr=r2&&i%2?r2:r; i?sh.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):sh.moveTo(Math.cos(a)*rr,Math.sin(a)*rr); } return sh; };
+  const solid=(sh,h,bv,bt=bv)=>{ const g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(.02,h-2*bt),bevelEnabled:true,bevelThickness:bt,bevelSize:bv,bevelSegments:1,curveSegments:1}); g.center(); g.rotateX(-Math.PI/2); return g; };
+  const prism=(n,r,h,bv=Math.min(.09,r*.14),rot=0)=>solid(outline(n,r-bv,0,rot),h,bv);
+  const gem=(n,r1,r2,h)=>solid(outline(n,r1*.62,r2*.62),h,r2*.55,h*.42);
+  GEO[0]=prism(5,.55,.38); GEO[4]=gem(5,.72,.3,.42); GEO[5]=prism(4,.58,.82,.08,Math.PI/4); GEO[6]=prism(8,.72,.4); GEO[7]=prism(6,.85,.45);
+  const P0=player.geometry; player.geometry=prism(8,1.15,.75,.14); P0.dispose();
+  const AG=[null,gem(5,1.25,.55,.6),prism(4,1.06,.75,.12,Math.PI/4),null,prism(5,1,.7,.12),prism(6,1.05,.7,.12),prism(4,.99,.7,.12,Math.PI/4)];
+  AI.forEach((a,i)=>{ if(AG[i]){ a.o.geometry.dispose(); a.o.geometry=AG[i]; } });
+  const shurG=gem(4,1.05,.3,.3);
+  shuriken=function(){ const g=new THREE.Group(); g.add(mesh(shurG,MAT[3])); return g; };
 }
 </script>
 <script>
