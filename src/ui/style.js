@@ -16,15 +16,24 @@ if(ART==='dream'){
   disc.material=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(fl),transparent:true,opacity:.92,depthWrite:false});
   scene.children.filter(o=>o.geometry&&o.geometry.type==='RingGeometry'&&Math.abs(o.position.y-.02)<1e-3).forEach(o=>{ o.material.color.set('#9fe6ff'); o.material.opacity=.16; });
   [8.5,18,30,45].forEach(r=>{ const m=new THREE.Mesh(new THREE.RingGeometry(r-.04,r+.04,128).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#c6f4ff',transparent:true,opacity:.09,depthWrite:false})); m.position.y=.02; scene.add(m); });
-  /* 지구: 로우폴리 (면마다 단색) · 바다 파랑 계단 그라데이션 · 땅 연두 · 구름은 옅게. 눈부심 줄임 (스스로 빛 약하게, 광택 없음) */
-  const land=noiseTex(512,256,3,(n,v)=>{ const lat=Math.abs(v-.5)*2, st=x=>Math.round(x*4)/4; let c=mix([30,92,170],[70,170,225],st(sm(.1,.9,1-lat)));
-    c=mix(c,mix([150,214,120],[96,176,104],st(sm(.6,.75,n))),sm(.56,.58,n)); c=mix(c,[190,212,236],sm(.92,.95,lat)); return [c[0],c[1],c[2],255]; });
-  ocean.geometry.dispose(); ocean.geometry=new THREE.IcosahedronGeometry(6,3);
-  ocean.material=new THREE.MeshStandardMaterial({map:land,roughness:1,metalness:0,flatShading:true,emissive:'#1d4f8a',emissiveIntensity:.12});
-  clouds.material.opacity=.22; clouds.material.color.set('#e8f0ff'); clouds.material.roughness=1;
-  const eg=glowSprite('rgba(110,200,240,.7)',24,.18); eg.position.set(0,1,0); earthG.parent.add(eg);
-  /* 운석: 파스텔 보라·분홍 (위) → 짙은 남보라 (아래), 결 */
-  CORES.forEach(g=>grad(g,'#f3b4dc','#4a3a8e',.1)); CRUSTS.forEach(g=>grad(g,'#8f7fd6','#2c2566',.1));
+  /* 지구: 레퍼런스(납작한 만화 지구)처럼 조명 안 받는 단색. 파랑 바다 + 연두노랑 대륙, 왼쪽 아래 그림자 초승달 · 오른쪽 위 하이라이트 호 · 아래 하늘색 테두리
+     바닥에 남색 동심원 대기층 3겹 */
+  const land=noiseTex(512,256,3,(n,v)=>{ const lat=Math.abs(v-.5)*2; let c=[58,124,196]; if(lat<.88) c=mix(c,[211,230,108],sm(.57,.585,n)); return [c[0],c[1],c[2],255]; });
+  ocean.geometry.dispose(); ocean.geometry=new THREE.SphereGeometry(6,64,48);
+  ocean.material=new THREE.ShaderMaterial({uniforms:{map:{value:land}},
+    vertexShader:'varying vec2 vU; varying vec3 vN; void main(){ vU=uv; vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader:`uniform sampler2D map; varying vec2 vU; varying vec3 vN;
+      void main(){ vec3 c=texture2D(map,vU).rgb; float d=dot(vN,normalize(vec3(-.65,-.55,.35)));
+        if(d>.62) c*=.66; else if(d>.42) c*=.82;
+        float h=dot(vN,normalize(vec3(.55,.6,.55))); if(h>.86&&h<.93) c=mix(c,vec3(1.),.28);
+        float r=1.-vN.z; if(r>.82&&vN.y<.1) c=mix(c,vec3(.62,.84,1.),.55);
+        gl_FragColor=vec4(c,1.); }`});
+  ocean.castShadow=false; clouds.visible=false;
+  { const cv=document.createElement('canvas'); cv.width=cv.height=256; const x=cv.getContext('2d');
+    [[128,'rgba(18,40,92,.55)'],[104,'rgba(22,50,110,.7)'],[86,'rgba(28,64,130,.85)']].forEach(([r,c])=>{ x.fillStyle=c; x.beginPath(); x.arc(128,128,r,0,7); x.fill(); });
+    const h=new THREE.Mesh(new THREE.PlaneGeometry(21,21).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false})); h.position.y=.01; scene.add(h); }
+    /* 운석: 남색 바탕에서 잘 보이게 따뜻한 색. 위 살구 → 아래 장밋빛 보라, 겉껍질은 진한 자주 */
+  CORES.forEach(g=>grad(g,'#ffe0c4','#e0789c',.06)); CRUSTS.forEach(g=>grad(g,'#f0a0bc','#8a4a8e',.06));
   /* 빛: 차갑게, 탄은 살짝 스스로 빛남 */
   scene.children.filter(o=>o.isHemisphereLight).forEach(h=>{ h.color.set('#dfe8ff'); h.groundColor.set('#2a3a7a'); h.intensity=1.05; });
   sun.color.set('#fff0f4'); sun.intensity=.7;
