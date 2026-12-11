@@ -16,12 +16,13 @@ if(ART==='dream'){
   disc.material=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(fl),transparent:true,opacity:.92,depthWrite:false});
   scene.children.filter(o=>o.geometry&&o.geometry.type==='RingGeometry'&&Math.abs(o.position.y-.02)<1e-3).forEach(o=>{ o.material.color.set('#9fe6ff'); o.material.opacity=.16; });
   [8.5,18,30,45].forEach(r=>{ const m=new THREE.Mesh(new THREE.RingGeometry(r-.04,r+.04,128).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#c6f4ff',transparent:true,opacity:.09,depthWrite:false})); m.position.y=.02; scene.add(m); });
-  /* 지구: 파스텔 민트·청록 바다, 연노랑 땅, 하얀 극지 + 빛 번짐 */
-  const land=noiseTex(512,256,3,(n,v)=>{ const lat=Math.abs(v-.5)*2; let c=mix([60,170,215],[120,236,222],sm(.1,.9,1-lat));
-    c=mix(c,mix([232,246,170],[176,232,160],sm(.6,.75,n)),sm(.55,.6,n)); c=mix(c,[246,250,255],sm(.8,.9,lat)); const g=(Math.random()-.5)*14; return [c[0]+g,c[1]+g,c[2]+g,255]; });
-  ocean.material=new THREE.MeshStandardMaterial({map:land,roughness:1,metalness:0,emissive:'#3fb6c8',emissiveIntensity:.28});
-  clouds.material.opacity=.55; clouds.material.emissive=new THREE.Color('#bfefff'); clouds.material.emissiveIntensity=.2;
-  const eg=glowSprite('rgba(110,240,230,.9)',30,.5); eg.position.set(0,1,0); earthG.parent.add(eg);
+  /* 지구: 로우폴리 (면마다 단색) · 바다 파랑 계단 그라데이션 · 땅 연두 · 구름은 옅게. 눈부심 줄임 (스스로 빛 약하게, 광택 없음) */
+  const land=noiseTex(512,256,3,(n,v)=>{ const lat=Math.abs(v-.5)*2, st=x=>Math.round(x*4)/4; let c=mix([30,92,170],[70,170,225],st(sm(.1,.9,1-lat)));
+    c=mix(c,mix([150,214,120],[96,176,104],st(sm(.6,.75,n))),sm(.56,.58,n)); c=mix(c,[190,212,236],sm(.92,.95,lat)); return [c[0],c[1],c[2],255]; });
+  ocean.geometry.dispose(); ocean.geometry=new THREE.IcosahedronGeometry(6,3);
+  ocean.material=new THREE.MeshStandardMaterial({map:land,roughness:1,metalness:0,flatShading:true,emissive:'#1d4f8a',emissiveIntensity:.12});
+  clouds.material.opacity=.22; clouds.material.color.set('#e8f0ff'); clouds.material.roughness=1;
+  const eg=glowSprite('rgba(110,200,240,.7)',24,.18); eg.position.set(0,1,0); earthG.parent.add(eg);
   /* 운석: 파스텔 보라·분홍 (위) → 짙은 남보라 (아래), 결 */
   CORES.forEach(g=>grad(g,'#f3b4dc','#4a3a8e',.1)); CRUSTS.forEach(g=>grad(g,'#8f7fd6','#2c2566',.1));
   /* 빛: 차갑게, 탄은 살짝 스스로 빛남 */
