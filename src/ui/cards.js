@@ -13,6 +13,9 @@ const ghud=document.createElement('div'); ghud.id='ghud'; $('.stats').appendChil
   const show=()=>{ ib.textContent=INHERIT==='all'?'형질: 전부 발동':INHERIT==='off'?'형질: 끔':'형질: 확률 발동'; ib.setAttribute('aria-pressed',INHERIT==='all'); };
   ib.addEventListener('click',()=>{ INHERIT=INHERIT==='all'?'share':'all'; const sl=$('#sInh'); if(sl) sl.value=INHERIT; show(); });
   $('#sInh')?.addEventListener('change',()=>setTimeout(show)); show(); }
+// 화풍 바꾸기 (⚙ 펼친 줄): 몽환 ↔ 예전. 바꾸면 새로고침
+{ const ab=document.createElement('button'); ab.id='bArt'; ab.textContent=ART==='dream'?'화풍: 몽환':'화풍: 예전'; $('.tg').appendChild(ab);
+  ab.addEventListener('click',()=>{ try{ localStorage.setItem('art',ART==='dream'?'base':'dream'); }catch(_){} location.reload(); }); }
 // 집속 뿌리는 모양 고르기 (⚙ 펼친 줄): 지붕 → 두 줄 → 앞 V
 { const cb=document.createElement('button'); cb.id='bClShape'; $('.tg').appendChild(cb);
   const NM={side:'집속: 지붕',line:'집속: 두 줄',sweep:'집속: 앞 V'}, NX={side:'line',line:'sweep',sweep:'side'};
