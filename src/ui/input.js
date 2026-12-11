@@ -1,0 +1,145 @@
+// 조작: 목표원, 반쪽 손잡이, 레버, 말 이동, 조준 보정
+// 배치 규칙은 AGENTS.md
+// 입력
+const ray=new THREE.Raycaster(), plane=new THREE.Plane(UP,-1.2), aim=new THREE.Vector3(), ndc=new THREE.Vector2();
+let firing=false, cd=0, autoT=0, autoN=0;
+const cv=renderer.domElement;
+function setAim(e){ const r=cv.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera); ray.ray.intersectPlane(plane,aim); }
+// ── 목표원 조작 ──
+// 손가락 위쪽(조금 떨어진 곳)에 큰 원(목표원)이 생기고, 말은 줄에 끌리듯 목표원을 따라감. 원 안에 들어오면 멈춤.
+// 큰 원 안의 조준원에 운석이 들어오면 자동 사격. 십자키: 레버: ▲부스터 ◀▶옆걸음 ▼뒤로 가며 사격 · 조준원에 운석이 들어오면 멈춰서 쏨
+const PL=new THREE.Vector3(0,0,15); let pHead=-Math.PI/2, pSpd=0;   // 말 위치(x,z)·진행 방향·속도
+let TGT=null, tPid=null, tOff={x:0,y:0}, tScr=null, touching=false;  // 목표원(월드), 잡은 손가락, 손가락→원 거리
+let backKey=false, LOCK=null, SHOTM=null, fuel=1, exhausted=false, boostKey=false, strafe=0, fireHeld=false, fireT=0, danger=0, FOLLOW=true;
+// 잡은 반쪽: 0=파랑, 1=빨강. heldAng=잡은 반쪽 가운데 방향(화면 각도). 손을 떼도 목표원은 LINGER초 남아 있다가 사라짐
+let restAng=null, held=null, heldAng=Math.PI/2, fv={x:0,y:0}, lastF=null, relT=0, lastShotT=-9; const LINGER=CTRL.linger;
+const gripPx=()=>Math.max(CTRL.gripMin,Math.min(CTRL.gripMax,innerWidth*CTRL.gripW));
+function screenToWorld(x,y,out){ const r=cv.getBoundingClientRect(); ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera); return ray.ray.intersectPlane(plane,out||new THREE.Vector3()); }
+const _pv=new THREE.Vector3();
+function toScreen(x,z,y=1.2){ _pv.set(x,y,z).project(camera); return {x:(_pv.x+1)/2*innerWidth,y:(1-_pv.y)/2*innerHeight}; }
+function placeTarget(e){ const x=e.clientX+tOff.x, y=e.clientY+tOff.y; /* 화면 밖으로 나가도 막지 않음: 가장자리 운석도 조준원으로 노릴 수 있게 */ tScr={x,y}; TGT=screenToWorld(x,y,TGT||new THREE.Vector3()); }
+// 잡기: 화면 왼쪽을 누르면 파랑, 오른쪽이면 빨강을 잡음 (이미 있는 원을 다시 잡으면 손가락이 있는 반쪽).
+// 원 위치: 손가락에서 대각선 45° 위. 빨강(오른손)이면 왼쪽 위, 파랑(왼손)이면 오른쪽 위. 화면 어디를 눌러도 같음
+function bandOffset(e,h){ const o=Math.max(CTRL.offMin,Math.min(innerWidth,innerHeight)*CTRL.offK)*Math.SQRT1_2; if(e.pointerType==='mouse') return {x:0,y:0}; return {x:h===1?-o:o,y:-o}; }
+const ACTIVE=new Set();
+// iOS: 길게 누르면 글자 선택 메뉴(복사하기·찾아보기)가 떠서 터치를 빼앗음 → 화면과 십자키에서는 막음
+for(const el of [cv,document.getElementById('pad')]){ el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); el.addEventListener('touchmove',e=>e.preventDefault(),{passive:false}); el.addEventListener('contextmenu',e=>e.preventDefault()); }
+addEventListener('selectstart',e=>{ if(!e.target.closest||!e.target.closest('#stressP')) e.preventDefault(); });
+// 처음 화면을 누르면 전투 화면으로 (위 설정·탄 선택·설명 접음). ⚙ 누르면 다시 펼쳐서 탄도 거기서 고름
+$('#bClean').addEventListener('click',()=>document.body.classList.remove('clean'));
+function gDown(e){ if(!STRESS) document.body.classList.add('clean'); if(tPid!==null && ACTIVE.has(tPid) && e.pointerType!=='mouse') return; if(e.preventDefault) e.preventDefault(); ACTIVE.add(e.pointerId); tPid=e.pointerId; restAng=null; touching=true; lastInput=performance.now();
+  const near=tScr&&TGT&&Math.hypot(e.clientX-tScr.x,e.clientY-tScr.y)<gripPx()+18;
+  if(near){ tOff={x:tScr.x-e.clientX,y:tScr.y-e.clientY}; const a=Math.atan2(e.clientY-tScr.y,e.clientX-tScr.x), blueC=held===1?heldAng+Math.PI:heldAng; held=Math.cos(a-blueC)>=0?0:1; heldAng=held===0?blueC:blueC+Math.PI; }
+  else { held=e.clientX<innerWidth/2?0:1; tOff=bandOffset(e,held); heldAng=Math.PI/2; }
+  pad.className=held===1?'left':'right';   // 빨강(오른손)이면 십자키 왼쪽, 파랑(왼손)이면 오른쪽
+  lastF={x:e.clientX,y:e.clientY,t:performance.now()}; fv={x:0,y:0}; relT=0;
+  placeTarget(e); if(e.pointerType==='mouse'){ try{cv.setPointerCapture(e.pointerId);}catch(_){} } }
+function gMove(e){ if(e.pointerId===tPid || (e.pointerType==='mouse'&&e.buttons)){ const n=performance.now(); if(lastF){ const dt=Math.max(.008,(n-lastF.t)/1000), a=.25; fv.x+=((e.clientX-lastF.x)/dt-fv.x)*a; fv.y+=((e.clientY-lastF.y)/dt-fv.y)*a; } const pf=lastF; lastF={x:e.clientX,y:e.clientY,t:n}; lastInput=n; if(CAMMODE==='orig') return;
+  // 손가락이 움직인 만큼만 목표원을 옮김 (지금 카메라 기준 두 점의 차이). 절대 위치로 다시 놓으면 카메라가 앞을 비추며 움직인 만큼 원이 더 밀려나서 말이 원을 '드리블'하게 됨
+  if(pf&&TGT){ const w0=screenToWorld(pf.x+tOff.x,pf.y+tOff.y,new THREE.Vector3()), w1=screenToWorld(e.clientX+tOff.x,e.clientY+tOff.y,new THREE.Vector3()); if(w0&&w1){ TGT.x+=w1.x-w0.x; TGT.z+=w1.z-w0.z; } } else placeTarget(e); } }
+function gUp(e){ ACTIVE.delete(e.pointerId); if(e.pointerId===tPid){ tPid=null; touching=false; relT=performance.now(); } }
+// 마우스·펜은 포인터 이벤트로, 손가락은 터치 이벤트로 받음.
+// 아이폰(특히 앱 안 미리보기)에서는 손가락을 끌면 앱이 화면 스크롤로 가져가며 포인터 이벤트를 끊어버려서 원이 안 따라옴. 터치 이벤트는 막아두면 끝까지 옴
+cv.addEventListener('pointerdown',e=>{ if(e.pointerType!=='touch') gDown(e); });
+cv.addEventListener('pointermove',e=>{ if(e.pointerType!=='touch') gMove(e); });
+['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,e=>{ if(e.pointerType!=='touch') gUp(e); }));
+// 먹통 방지: 아이폰에서 앱이 제스처를 가로채면 손 뗀 신호(touchend)가 안 오는 때가 있음
+// → 새 터치가 올 때마다 화면에 실제로 닿아 있는 손가락(e.touches)과 맞춰서, 사라진 손가락은 뗀 걸로 처리
+function syncTouches(e){ const live=new Set([...e.touches].map(t=>'t'+t.identifier));
+  for(const id of [...ACTIVE]) if(String(id).startsWith('t')&&!live.has(id)) gUp({pointerId:id});
+  if(lvPid!==null&&String(lvPid).startsWith('t')&&!live.has(lvPid)) lvUpF({pointerId:lvPid}); }
+// 앱을 내렸다 올리거나 화면이 가려지면 입력 상태를 전부 초기화
+function resetInput(){ ACTIVE.clear(); if(tPid!==null){ tPid=null; touching=false; relT=performance.now(); } if(lvPid!==null) lvUpF({pointerId:lvPid}); boostKey=false; strafe=0; backKey=false; }
+addEventListener('blur',resetInput); document.addEventListener('visibilitychange',()=>{ if(document.hidden) resetInput(); });
+cv.addEventListener('touchstart',e=>{ e.preventDefault(); syncTouches(e); for(const t of e.changedTouches) gDown(T2P(t)); },{passive:false});
+cv.addEventListener('touchmove',e=>{ e.preventDefault(); for(const t of e.changedTouches) gMove(T2P(t)); },{passive:false});
+['touchend','touchcancel'].forEach(n=>cv.addEventListener(n,e=>{ e.preventDefault(); for(const t of e.changedTouches) gUp(T2P(t)); },{passive:false}));
+// 십자키
+// 레버: 손잡이를 밀어서 위 = 부스터, 왼쪽·오른쪽 = 옆걸음, 아래 = 제자리 사격 (아래로 톡 튕기면 가벼운 탄 한 발). 대각선은 둘 다
+const T2P=t=>({clientX:t.clientX,clientY:t.clientY,pointerId:'t'+t.identifier,pointerType:'touch'});
+const pad=$('#pad'), knob=$('#knob'); let lvPid=null, lvDown=false;
+function lever(x,y){ const r=Math.hypot(x,y), m=Math.min(1,r); const nx=r?x/r*m:0, ny=r?y/r*m:0; knob.style.transform=`translate(${nx*44}px,${ny*44}px)`;
+  /* 위 = 부스터, 아래 = 사격 모드 (쏘는 운석에서 거리 벌리기), 옆 = 옆걸음 (어느 모드든) */
+  boostKey=ny<-.45; strafe=nx<-.45?-1:nx>.45?1:0; const down=ny>.45; backKey=down; lvDown=down;
+  pad.querySelector('.u').classList.toggle('on',boostKey); pad.querySelector('.d').classList.toggle('on',down); pad.querySelector('.l').classList.toggle('on',strafe<0); pad.querySelector('.r').classList.toggle('on',strafe>0); }
+function leverAt(e){ const r=pad.getBoundingClientRect(); lever((e.clientX-(r.left+r.width/2))/50,(e.clientY-(r.top+r.height/2))/50); }
+function lvDownF(e){ lvPid=e.pointerId; pad.classList.add('held'); lastInput=performance.now(); leverAt(e); }
+function lvMoveF(e){ if(e.pointerId===lvPid){ leverAt(e); lastInput=performance.now(); } }
+function lvUpF(e){ if(e.pointerId!==lvPid) return; lvPid=null; pad.classList.remove('held'); lever(0,0); }
+pad.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') return; e.preventDefault(); e.stopPropagation(); try{pad.setPointerCapture(e.pointerId);}catch(_){} lvDownF(e); });
+pad.addEventListener('pointermove',e=>{ if(e.pointerType!=='touch') lvMoveF(e); });
+['pointerup','pointercancel'].forEach(n=>pad.addEventListener(n,e=>{ if(e.pointerType!=='touch') lvUpF(e); }));
+pad.addEventListener('touchstart',e=>{ e.preventDefault(); e.stopPropagation(); syncTouches(e); if(lvPid===null) lvDownF(T2P(e.changedTouches[0])); },{passive:false});
+pad.addEventListener('touchmove',e=>{ e.preventDefault(); for(const t of e.changedTouches) lvMoveF(T2P(t)); },{passive:false});
+['touchend','touchcancel'].forEach(n=>pad.addEventListener(n,e=>{ e.preventDefault(); for(const t of e.changedTouches) lvUpF(T2P(t)); },{passive:false}));
+let lightShot=false;
+addEventListener('keydown',e=>{ if(e.repeat) return; if(e.key==='ArrowUp') boostKey=true; if(e.key==='ArrowLeft') strafe=-1; if(e.key==='ArrowRight') strafe=1; if(e.key==='ArrowDown') backKey=true; });
+addEventListener('keyup',e=>{ if(e.key==='ArrowUp') boostKey=false; if(e.key==='ArrowLeft'&&strafe<0) strafe=0; if(e.key==='ArrowRight'&&strafe>0) strafe=0; if(e.key==='ArrowDown') backKey=false; });
+const rangeOfMain=()=>Math.min(RG_CAP,TYPES[sel].rg*Math.pow(MAINVOL/BASE_V[sel],RG_EXP));
+function aimPoint(){ if(!TGT) return null; const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz), mx=rangeOfMain(); return d<=mx?{x:TGT.x,z:TGT.z}:{x:PL.x+dx*mx/d,z:PL.z+dz*mx/d}; }
+const scrS=()=>Math.min(innerWidth,innerHeight)/370*.84;   // 원작 화면 배율
+const aimR=()=>AIM_O[sel]*scrS()*pxWorld();               // 조준원 반경(월드)
+const gripR=()=>gripPx()*pxWorld();
+// 조준 보정: 운석이 움직이는 만큼 앞을 노림 (탄이 날아가는 시간 동안 운석이 갈 자리, 4번 다시 계산)
+function lead(m){ const sp=TYPES[sel].sp*(sel===2?clf(2,MAINVOL):1), vx=m.v.x+m.kick.x, vz=m.v.z+m.kick.z; let t=Math.hypot(m.p.x-PL.x,m.p.z-PL.z)/sp, x=m.p.x, z=m.p.z;
+  for(let i=0;i<CTRL.leadIter;i++){ x=m.p.x+vx*t; z=m.p.z+vz*t; t=Math.hypot(x-PL.x,z-PL.z)/sp; } return {x,z}; }
+// 한 프레임 이동: 멀면 최대 속도, 가까울수록 느려지고 원 안이면 정지. 방향은 선회력만큼만 꺾여서 급커브 때 줄이 휨
+function movePlayer(dt){
+  if(TGT && !touching && relT && performance.now()-relT>LINGER*1000){ TGT=null; tScr=null; relT=0; }   // 손 뗀 뒤 잠시 남았다가 사라짐
+  const boosting=boostKey && !exhausted && fuel>0 && !!TGT;
+  if(boosting){ fuel=Math.max(0,fuel-dt*CTRL.boostDrain); if(fuel===0) exhausted=true; } else if(!boostKey){ fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; }   // 원작: 초당 0.42 닳고 0.36 참. 바닥나면 손을 떼야 다시 씀
+  const mo=MOT[sel], BM=CTRL.boostMax-(mo.s-1)/9*CTRL.boostSpan, TOP=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, stop=STOP_PX*pxWorld();   // 원작: 목표원 중심에서 화면 약 64px(원작 월드 72) 떨어진 곳에서 멈춤. 바짝 붙지 않고 조준원 바깥쯤에 섬
+  let req=0, want=pHead;
+  if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5) want=Math.atan2(dz,dx); req=boosting?TOP*BM:(d<stop?0:Math.min(TOP,(d-stop)*1.5));
+    /* 부스터 돌진: 목표원 가까이에서 부스터면 되돌아서지 않고 앞으로 */
+    if(boosting && d<stop*CTRL.boostThru) want=aroundEarth(pHead,CTRL.maxR*2);
+    else want=aroundEarth(want,d); }   // 부스터 배율: 느린 탄일수록 큼 (1.5~2배)
+  // 조준원(작은 원)에 운석이 들어오면 멈춰서 쏨. 큰 원 안 운석은 움직이면서 쏨
+  // 멈춤은 (1) 그 운석이 사거리 안이고 (2) 목표원을 빠르게 끌고 있지 않을 때만. 끌면 언제든 빠져나갈 수 있게
+  LOCK=null; const dragging=touching&&Math.hypot(fv.x,fv.y)>220;
+  if(TGT && !dragging){ let bd=aimR(); const rg=rangeOfMain(); for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-TGT.x,m.p.z-TGT.z)-m.r*.5; if(d<bd && Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<=rg+m.r){ bd=d; LOCK=m; } } }
+  /* 이동 모드(기본): 조준원에 운석이 있어도 안 멈추고 목표원으로 가며 쏨. 사격 모드(▼)면 앞으로는 안 감 */
+  if(backKey && !boosting) req=0;
+  let dA=Math.atan2(Math.sin(want-pHead),Math.cos(want-pHead)); const turn=(CTRL.turnBase+mo.t*CTRL.turnPer)*dt; /* 선회: 탄마다 다름 */ pHead+=Math.max(-turn,Math.min(turn,dA));
+  const step=(req>pSpd?(CTRL.accelBase+mo.a*CTRL.accelPer)*CTRL.unit:CTRL.decel)*dt*(boosting?2:1); /* 가속: 탄마다 다름, 감속은 공통 */ pSpd+=Math.max(-step,Math.min(step,req-pSpd)); if(req===0&&TGT&&!boosting&&Math.hypot(TGT.x-PL.x,TGT.z-PL.z)<stop) pSpd=0;   // 원작 가속·감속, 작은 원 안이면 바로 멈춤
+  PL.x+=Math.cos(pHead)*pSpd*dt; PL.z+=Math.sin(pHead)*pSpd*dt;
+  /* ▼ 사격 모드: 큰 원 안에서 쏘는 운석이 사거리×keep 보다 가까우면 그 운석 반대쪽으로 물러나며 쏨 (거리 두기)
+     쏠 운석이 없으면 제자리에서 조준원 쪽으로 쏨 */
+  if(backKey && !boosting && SHOTM && !SHOTM.dead && TGT){
+    const R=gripR(), inM=Math.hypot(SHOTM.p.x-TGT.x,SHOTM.p.z-TGT.z)<=R+SHOTM.r, gap=rangeOfMain()*CTRL.keep+SHOTM.r-Math.hypot(PL.x-SHOTM.p.x,PL.z-SHOTM.p.z), near=gap>0;
+    /* 주차하듯 천천히: 최고 속도 × keepSpd, 지켜야 할 거리에 가까워질수록 더 느려짐 */
+    const ks=TOP*CTRL.keepSpd*Math.max(.3,Math.min(1,gap/CTRL.keepEase));
+    if(inM && near){ let bx=PL.x-SHOTM.p.x, bz=PL.z-SHOTM.p.z; const bl=Math.hypot(bx,bz)||1; bx/=bl; bz/=bl;
+      [bx,bz]=slideEarth(bx,bz); PL.x+=bx*ks*dt; PL.z+=bz*ks*dt; } }
+  /* ◀▶ 옆걸음: 목표원 방향 기준 (없으면 진행 방향) */
+  if(strafe){ let fx=Math.cos(pHead), fz=Math.sin(pHead); if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5){ fx=dx/d; fz=dz/d; } }
+    let [sx,sz]=slideEarth(-fz*strafe,fx*strafe); PL.x+=sx*9*dt; PL.z+=sz*9*dt; }
+  const r=Math.hypot(PL.x,PL.z); if(r<CTRL.minR){ PL.x*=CTRL.minR/r; PL.z*=CTRL.minR/r; } if(r>CTRL.maxR){ PL.x*=CTRL.maxR/r; PL.z*=CTRL.maxR/r; }   // 원작 비율: 지구 반경의 약 12배까지
+  if(pSpd>1) player.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead))+Math.PI/2*0;
+  // 앞으로 부딪힐 운석 경고
+  danger=0; if(pSpd>1.5){ const ux=Math.cos(pHead), uz=Math.sin(pHead); for(const m of M){ if(m.dead) continue; const ex=m.p.x-PL.x, ez=m.p.z-PL.z, fw=ex*ux+ez*uz, sd=Math.abs(ex*uz-ez*ux), lim=Math.min(22,pSpd*1.3+6), wd=m.r+2.5; if(fw>0&&fw<lim&&sd<wd) danger=Math.max(danger,(1-fw/lim)*(1-sd/wd)); } }
+}
+const STOP_PX=CTRL.stopPx;
+// 지구 표면에서 안쪽으로 미는 움직임은 둘레 방향으로 바꿈 (안 막히고 미끄러짐)
+function slideEarth(x,z){
+  const r=Math.hypot(PL.x,PL.z), ux=PL.x/r, uz=PL.z/r, inw=x*ux+z*uz;
+  if(r>CTRL.minR+CTRL.earthPad+.5 || inw>=0) return [x,z];
+  let tx=x-inw*ux, tz=z-inw*uz; const tl=Math.hypot(tx,tz);
+  if(tl<.15){ const sd=TGT&&(PL.x*TGT.z-PL.z*TGT.x)<0?-1:1; tx=-uz*sd; tz=ux*sd; } else { tx/=tl; tz/=tl; }
+  const m=Math.hypot(x,z); return [tx*m,tz*m];
+}
+// 가려는 길이 지구에 막히면 지구 둘레 접선 쪽으로 방향을 바꿈 (목표가 있는 쪽으로 돌아감)
+function aroundEarth(want,d){
+  const Ra=CTRL.minR+CTRL.earthPad, r=Math.hypot(PL.x,PL.z), ux=Math.cos(want), uz=Math.sin(want);
+  const ahead=-(PL.x*ux+PL.z*uz);
+  if(ahead<=0 || ahead>d) return want;
+  const miss=Math.abs(PL.x*uz-PL.z*ux);
+  if(miss>=Ra) return want;
+  const a=Math.atan2(PL.z,PL.x), side=(PL.x*TGT.z-PL.z*TGT.x)>=0?1:-1;
+  if(r<=Ra+.05) return a+side*Math.PI/2;
+  const q=a+side*Math.acos(Ra/r);
+  return Math.atan2(Ra*Math.sin(q)-PL.z,Ra*Math.cos(q)-PL.x);
+}
+function pxWorld(){ const a=screenToWorld(innerWidth/2,innerHeight/2,new THREE.Vector3()), b=screenToWorld(innerWidth/2+100,innerHeight/2,new THREE.Vector3()); return a&&b?Math.hypot(b.x-a.x,b.z-a.z)/100:.05; }  // 화면 1px = 월드 몇
+function gripWorld(){ if(!tScr) return 6; const a=screenToWorld(tScr.x,tScr.y,new THREE.Vector3()), b=screenToWorld(tScr.x+gripPx(),tScr.y,new THREE.Vector3()); return a&&b?Math.hypot(b.x-a.x,b.z-a.z):6; }
+

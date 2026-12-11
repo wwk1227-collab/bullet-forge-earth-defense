@@ -1,0 +1,79 @@
+// 게임 한 판: 시간, 경험치·레벨, 카드(얻기·잃기), 말 피격, 끝
+// 배치 규칙은 AGENTS.md. 숫자는 data/balance.js 의 GAMECFG
+const GAME={on:false, over:false, lv:0, xp:0, gains:[], picks:0, inv:0, players:1, cardT:0, offer:null};
+const gameMaxLv=()=>GAMECFG.maxLv[Math.min(7,GAME.players-1)];
+const xpNeed=l=>GAMECFG.xpBase+GAMECFG.xpGrow*l;
+// 카드 기록 g = {id 탄, mode, slot}. mode: 'inject' 주입 (같은 탄 총 전부가 나눠 큼) · 'merge' 본체에 다른 탄 섞기 · 'attach' 빈칸(slot 0~7)에 붙이기
+const gameAtts=()=>GAME.gains.filter(g=>g.mode==='attach');
+const gameAtt=()=>gameAtts().map(g=>g.id);
+const gameSlots=()=>gameAtts().map(g=>g.slot);
+// 본체의 주입 순서 (섞기 계산용): 본 탄 주입 + 섞기
+const gameInj=()=>GAME.gains.filter(g=>g.mode==='merge'||(g.mode==='inject'&&g.id===sel)).map(g=>g.id);
+
+// 판 시작: 운석·탄 정리, 말 제자리, 카드 0장
+function gameStart(){
+  for(const m of M) if(!m.dead) removeMeteor(m);
+  for(const b of B) kill(b);
+  B.length=0; LATER.length=0; PULLS.length=0;
+  Object.assign(GAME,{on:true, over:false, lv:0, xp:0, gains:[], picks:0, inv:GAMECFG.startInvuln, offer:null});
+  SIMT=0; score=0; shield=100; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
+  player.userData.tank=null; player.userData.cd=0;
+  AI.forEach(a=>a.o.visible=false);
+  applyGains(); cardsHide(); resultHide();
+  document.body.classList.add('clean','game');
+}
+// 카드 목록 → 주입(본체·섞기)과 부착을 다시 계산
+function applyGains(){
+  INJ=GAME.gains.filter(g=>g.mode!=='attach').length; ATT=gameAtt().length;
+  buildHalo(); buildAtt();
+}
+// 경험치: 레벨업 몫이 생기면 카드 고르기 대기열에 쌓음
+function gameXp(x){
+  if(!GAME.on||GAME.over) return;
+  GAME.xp+=x;
+  while(GAME.lv+GAME.picks<gameMaxLv() && GAME.xp>=xpNeed(GAME.lv+GAME.picks)){
+    GAME.xp-=xpNeed(GAME.lv+GAME.picks); GAME.picks++;
+  }
+  if(GAME.picks>0 && !GAME.offer) cardsOffer();
+}
+// 카드 얻기 (놓은 자리로 정해짐, ui/dragcards.js)
+function gameTake(id,mode,slot){
+  GAME.gains.push({id,mode,slot}); GAME.picks--; GAME.lv++;
+  applyGains();
+  GAME.offer=null;
+  if(GAME.picks>0) cardsOffer(); else cardsHide();
+}
+// 맞음: 마지막 카드가 빠짐. 카드가 없으면 끝
+function gameHit(m){
+  burst(m.p,'#ff6688',12,.9); removeMeteor(m);
+  if(!GAME.gains.length){ gameEnd(false,'말이 부서졌어요'); return; }
+  GAME.gains.pop(); GAME.lv--;
+  applyGains();
+  GAME.inv=GAMECFG.invuln;
+}
+// 매 스텝: 시간, 무적, 말과 운석 충돌, 카드 자동 선택
+function gameStep(dt){
+  if(!GAME.on||GAME.over) return;
+  GAME.inv=Math.max(0,GAME.inv-dt);
+  player.visible=GAME.inv<=0||Math.sin(SIMT*30)>0;
+  if(GAME.inv<=0){
+    for(const m of M){
+      if(m.dead) continue;
+      if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+GAMECFG.hitR){ gameHit(m); break; }
+    }
+  }
+  if(GAME.offer){ GAME.cardT-=dt; if(GAME.cardT<=0) gameTake(sel,'inject'); }
+  if(SIMT>=GAMECFG.round) gameEnd(true,'5분을 버텼어요');
+}
+function gameEnd(win,why){
+  if(GAME.over) return;
+  GAME.over=true; player.visible=true; cardsHide();
+  resultShow(win,why);
+}
+function gameQuit(){
+  GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
+  INJ=0; ATT=0; buildHalo(); buildAtt(); player.visible=true;
+  AI.forEach(a=>a.o.visible=!a.extra);
+  document.body.classList.remove('game');
+  cardsHide(); resultHide();
+}

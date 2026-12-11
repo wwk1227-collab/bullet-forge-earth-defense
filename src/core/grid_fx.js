@@ -1,0 +1,36 @@
+// 공간 분할(충돌 빠르게) · 링 효과 · 작은 폭발·흡입
+// 배치 규칙은 AGENTS.md
+// 공간 분할: 운석을 칸에 나눠 담고, 탄은 주변 9칸만 확인
+const CELL=10, GRID=new Map(), gkey=(x,z)=>(Math.floor(x/CELL)+60)*1000+(Math.floor(z/CELL)+60);
+function buildGrid(){ GRID.clear(); for(const m of M){ if(m.dead) continue; const k=gkey(m.p.x,m.p.z); let a=GRID.get(k); if(!a){a=[];GRID.set(k,a);} a.push(m); } }
+function forNear(p,fn){
+  if(!GRIDON){ for(const m of M){ if(!m.dead && fn(m)) return; } return; }
+  const cx=Math.floor(p.x/CELL)+60, cz=Math.floor(p.z/CELL)+60;
+  for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++){ const a=GRID.get((cx+i)*1000+cz+j); if(a) for(const m of a){ if(!m.dead && fn(m)) return; } } }
+let checks=0;
+function nearest(p,max,skip){ let best=null,bd=max; const f=m=>{ checks++; if(skip&&skip.has(m)) return; const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<bd){bd=d;best=m;} };
+  if(max<=CELL) forNear(p,m=>{f(m);}); else for(const m of M) if(!m.dead) f(m); return best; }
+
+// 효과
+const FX=[], ringGeo=new THREE.RingGeometry(.86,1,64).rotateX(-Math.PI/2), circGeo=new THREE.CircleGeometry(1,48).rotateX(-Math.PI/2);
+function ringFx(p,c,R,life,kind){ const o=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:c,transparent:true,depthWrite:false,side:THREE.DoubleSide})); o.position.set(p.x,.3,p.z); scene.add(o);
+  const f=new THREE.Mesh(circGeo,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.18,depthWrite:false})); f.position.set(p.x,.25,p.z); scene.add(f);
+  FX.push({o,f,p:o.position.clone(),R,life,max:life,kind}); }
+function explode(p,g=G(),F=1){ const R=R25_BOOM*Math.pow(g/7.25,RANGE_EXP); ringFx(p,'#F28B82',R,.45+R*.01,'boom'); for(const m of M){ const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ const dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(); m.kick.addScaledVector(dir,30*F*Math.max(0,1-d/(R+m.r))); m.kickBy=CUR; /* 밀어내는 힘: 중심에서 셀수록 약해짐 */ hitMeteor(m); } } }
+// 자탄도 모탄 능력을 한 번 씀: 폭발 자탄은 작게 한 번 터지고, 나선 자탄은 작게 한 번 빨아들임 (효과 그림 없이 가볍게)
+function kidBoom(p,n=1){ const R=R25_BOOM*Math.pow(1/7.25,RANGE_EXP)*Math.cbrt(n); for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ hitMeteor(m); } } burst(p,'#F28B82',3,.5); }
+function kidSuck(p,n=1){ const R=R25_GRAV*Math.pow(1/7.25,RANGE_EXP)*Math.cbrt(n); PULLS.push({x:p.x,z:p.z,R,life:.8,v:4}); burst(p,'#F3A6CB',3,.5); }
+function gravity(p,g=G(),F=1){ const k=Math.pow(g/7.25,RANGE_EXP); ringFx(p,'#F3A6CB',R25_GRAV*k,DUR25_GRAV*k,'grav'); FX[FX.length-1].pull=5*F; }
+
+
+// 나선 소용돌이: 도착 지점에서 돌며 끌어오고, 정해진 횟수로 나눠 범위 안 운석을 때림. 자탄 몫 kids 를 나눠 씀
+function vortex(p,g,F,kids,bs,owner){ const k=Math.pow(Math.max(1,g)/7.25,RANGE_EXP); ringFx(p,'#F3A6CB',R25_GRAV*k,VORT_DUR,'grav');
+  const f=FX[FX.length-1]; f.pull=5*F; f.vort={left:kids,done:0,owner,bs}; const sh=shuriken(); sh.position.set(p.x,1.2,p.z); sh.scale.setScalar(.6+Math.cbrt(Math.max(1,g))*.25); scene.add(sh); f.sh=sh; }
+function vortexStep(f,dt){ const V=f.vort, q=1-f.life/f.max; if(f.sh) f.sh.rotation.y+=dt*16;
+  const tick=Math.min(VORT_TICKS,Math.floor(q*VORT_TICKS+1e-6));
+  while(V.done<tick){ V.done++; const last=V.done>=VORT_TICKS; let budget=last?V.left:Math.ceil(V.left/(VORT_TICKS-V.done+1));
+    const ins=M.filter(m=>!m.dead&&Math.hypot(m.p.x-f.p.x,m.p.z-f.p.z)<f.R+m.r).sort((a,b)=>Math.hypot(a.p.x-f.p.x,a.p.z-f.p.z)-Math.hypot(b.p.x-f.p.x,b.p.z-f.p.z));
+    const ow=CUR; CUR=V.owner; let i=0; while(budget>0&&ins.some(m=>!m.dead)){ const m=ins[i++%ins.length]; if(m.dead) continue; hitMeteor(m); budget--; V.left--; }
+    if(ins.length) burst(f.p,'#F3A6CB',6,.6);
+    if(last&&V.left>0){ const bb=bundles(V.left,V.bs), c=bb.length; bb.forEach((n,j)=>spawnBullet(3,f.p,rotY(X1,360*j/c+70),{kid:true,n,sp:10,life:1,curl:2.6})); V.left=0; }
+    CUR=ow; } }

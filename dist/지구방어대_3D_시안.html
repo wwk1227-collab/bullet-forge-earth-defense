@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>지구 방어대 3D 시안</title>
+<meta name="claude:search" content="윤호의 지구 방어대를 2.5D로 옮긴 실시간 3D 비주얼 시안. 부드러운 그라데이션 색의 스타일라이즈드 탄과 거친 갈색 운석, 바다와 울퉁불퉁한 구름층이 따로 도는 지구를 위에서 내려다보며 탄을 골라 화면을 눌러 쏜다. 외곽선과 빛 번짐 없이 부드러운 그림자와 낮은 광택으로 그린 슈팅, 디펜스 게임 프로토타입.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&display=swap">
+<style>
+/* VOICE: 부드럽고 조용한 스타일라이즈드 장난감 디오라마, 외곽선·빛 번짐 없음
+   IDEA: 무광 점토와 파스텔 도자기 같은 탄, 거친 갈색 운석, 동화책 지구
+   PICTURE: 화면 전체가 실시간 3D 장면, 탄을 골라 눌러서 쏨
+   COLOUR and TYPE: 남색→보라 바탕, 청록 #5EEAD4 · 코랄 #FB923C · 라벤더 #A78BFA · 하늘 #7DD3FC / IBM Plex Sans KR
+   LAYOUT: 전체 화면 캔버스, 위 얇은 정보 카드, 아래 탄 선택 독 */
+:root{color-scheme:dark;--ink:#eef2ff;--dim:#aab4da;--glass:rgba(18,24,52,.62);--line:rgba(170,185,255,.22);--teal:#5EEAD4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0b1029;color:var(--ink);font:15px/1.4 "IBM Plex Sans KR",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:var(--ink)}
+button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0}
+/* 게임: 카드 3장 · 결과 · 레벨 표시 */
+#ghud{font-size:12px;margin-top:3px}#ghud b{font-size:13px}
+#ghud .xp{height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:3px;overflow:hidden}#ghud .xp i{display:block;height:100%;background:#ffdc57}
+#cards{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 168px);width:min(96vw,420px);z-index:6}
+#cards .cbar{height:4px;border-radius:2px;background:rgba(255,255,255,.15);margin-bottom:6px;overflow:hidden}#cards .cbar i{display:block;height:100%;background:#5EEAD4}
+#cards .crow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#cards .card1{background:rgba(12,16,40,.82);border:1px solid var(--c);border-radius:12px;padding:7px 6px;text-align:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#cards .card1 b{display:block;font-size:13px;color:var(--c)}#cards .card1 small{display:block;font-size:10px;color:var(--dim);margin:2px 0 5px}
+#cards .card1 div{display:flex;gap:4px;justify-content:center}
+#cards button{flex:1;min-height:34px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font-size:12px;padding:0 4px}
+#cards button:disabled{opacity:.35}
+#cards .dcard{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;padding:10px 6px}
+#cards .dcard.picked{box-shadow:0 0 0 2px var(--c) inset;background:rgba(40,46,90,.9)}
+#cards .chint{text-align:center;font-size:10px;color:var(--dim);margin-top:5px}
+#cards .dcard svg{display:block;margin:0 auto 2px}
+#slotPop{position:fixed;left:50%;transform:translateX(-50%);z-index:7;background:rgba(10,14,36,.88);border:1px solid var(--line);border-radius:18px;padding:8px 10px 10px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#slotPop[hidden]{display:none}
+#slotPop.pin{animation:pin .16s ease-out}@keyframes pin{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+#slotPop .pfront{text-align:center;font-size:10px;color:var(--teal);margin-bottom:5px}
+#slotPop .pgrid{display:grid;grid-template-columns:repeat(3,70px);gap:6px}
+#slotPop .slot{height:66px;border-radius:14px;border:1px solid var(--c,rgba(255,255,255,.25));background:rgba(20,26,60,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none}
+#slotPop .slot small{font-size:10px;color:#cfe}
+#slotPop .slot.empty{border-style:dashed}#slotPop .slot.empty span{font-size:20px;color:rgba(255,255,255,.4);line-height:1}
+#slotPop .slot.main{border-width:2px}
+#slotPop .slot.ok{box-shadow:0 0 0 2px #5EEAD4}#slotPop .slot.no{opacity:.3}
+#slotPop .slot.hover.ok{background:rgba(94,234,212,.35);transform:scale(1.06)}
+.ghost{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-140%);width:90px;text-align:center;background:rgba(12,16,40,.9);border:1px solid var(--c);border-radius:12px;padding:8px 4px;color:var(--c);font-size:13px}
+#cards .cmore{text-align:center;font-size:11px;color:var(--dim);margin-top:4px}
+#cards[hidden],#result[hidden]{display:none}
+#result{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,8,25,.55);z-index:8}
+#result .rcard{background:rgba(14,18,46,.95);border:1px solid var(--line);border-radius:18px;padding:20px 22px;text-align:center;max-width:86vw}
+#result h2{margin:0 0 6px;font-size:24px}#result p{margin:6px 0;color:#d8def7;font-size:14px}#result b{color:var(--teal)}
+#result button{margin:10px 5px 0;min-height:40px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:rgba(94,234,212,.18);color:#fff;font-size:14px}
+body.game #bStress{display:none}
+.gbtn{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));z-index:5;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(12,16,40,.6);color:#e8ecff;font-size:15px;place-items:center;padding:0}
+body.game .gbtn{display:grid}
+#bRestart{top:calc(max(12px,env(safe-area-inset-top)) + 84px)}
+#bEnd{top:calc(max(12px,env(safe-area-inset-top)) + 124px)}
+/* 전투 화면: 플레이 중엔 제목·테스트 버튼·조작 설명을 접어서 시야 확보 (⚙ 로 다시 펼침) */
+body.clean .top > .card:first-child, body.clean .tg, body.clean .dock{display:none}
+body.clean #pad{bottom:calc(24px + env(safe-area-inset-bottom))}
+body.clean .stats{font-size:11px;padding:4px 9px}body.clean .stats b{font-size:13px}
+#bClean{position:fixed;right:max(10px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 44px);z-index:5;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(12,16,40,.6);color:#e8ecff;font-size:16px;display:none;place-items:center;padding:0}
+body.clean #bClean{display:grid}
+html,body{overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#stressP input,#stressP select{-webkit-user-select:auto;user-select:auto}
+#hud{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#pad{position:fixed;left:50%;transform:translateX(-50%);transition:left .35s ease;bottom:calc(112px + env(safe-area-inset-bottom));width:150px;height:150px;border-radius:50%;border:1px solid var(--line);background:rgba(12,16,40,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);touch-action:none}
+#pad .lab{position:absolute;font-size:10px;color:var(--dim);text-align:center;line-height:1.1;pointer-events:none;transition:color .1s}
+#pad .lab.on{color:#5EEAD4;font-weight:600}
+#pad .u{top:8px;left:50%;transform:translateX(-50%)}#pad .d{bottom:8px;left:50%;transform:translateX(-50%)}#pad .l{left:8px;top:50%;transform:translateY(-50%)}#pad .r{right:8px;top:50%;transform:translateY(-50%)}
+#knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9ff3e2,#3aa594 70%);box-shadow:0 4px 14px #0008;pointer-events:none;transition:transform .08s}
+#pad.held #knob{transition:none}
+#pad.left{left:max(96px,24%)}#pad.right{left:min(calc(100% - 96px),76%)}
+#kUp{grid-column:2;grid-row:1}#kLeft{grid-column:1;grid-row:2}#kRight{grid-column:3;grid-row:2}#kDown{grid-column:2;grid-row:3}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.top{position:fixed;inset:0 0 auto 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:8px 12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+h1{font-size:16px;margin:0;font-weight:700}
+.sub{font-size:12.5px;color:var(--dim);margin-top:2px}
+.stats{font-size:13px;text-align:right;white-space:nowrap}
+.stats b{font-size:17px;color:var(--teal);font-variant-numeric:tabular-nums}
+.tg{display:flex;gap:6px;margin-top:6px;justify-content:flex-end;flex-wrap:wrap;pointer-events:auto}
+.tg button{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;min-height:34px;padding:0 11px;font-size:13px;cursor:pointer}
+.camz{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;min-height:34px;padding:0 10px}.camz input{width:90px}
+.tg button[aria-pressed=true]{background:rgba(94,234,212,.18);border-color:rgba(94,234,212,.65)}
+</style>
+<div id="stage"></div>
+<canvas id="hud" aria-hidden="true"></canvas>
+<button id="bClean" aria-label="설정 펼치기">⚙</button>
+<div id="pad" role="group" aria-label="레버: 위 부스터, 왼쪽·오른쪽 옆걸음, 아래 사격 모드">
+  <span class="lab u">▲<br>부스터</span><span class="lab l">◀<br>옆</span><span class="lab r">▶<br>옆</span><span class="lab d">사격<br>▼</span>
+  <div id="knob"></div>
+</div>
+<div class="top">
+  <div class="card">
+    <h1>윤호의 지구 방어대 · 3D 시안 2</h1>
+    <div class="sub">목표원으로 말을 끌고, 조준원으로 쏴요</div>
+  </div>
+  <div>
+    <div class="card stats">보호막 <b id="sh">100%</b> · 격추 <b id="sc">0</b> · 운석 Lv <b id="mlv">1</b><br><span id="fps" style="color:var(--dim)">– fps</span></div>
+    <div class="tg">
+      <button id="bShadow" aria-pressed="true">그림자</button>
+      <button id="bCloud" aria-pressed="true">구름층</button>
+      <button id="bLow" aria-pressed="false">저사양</button>
+      <button id="bFollow" aria-pressed="true">카메라 따라가기</button>
+      <button id="bCamMode" aria-pressed="false">카메라: 원작 방식</button>
+      <label class="camz">거리<input id="sCamZ" type="range" min="60" max="220" step="5" value="100" aria-label="카메라 거리"></label>
+      <button id="bStress" aria-pressed="false">과부하 테스트</button>
+    </div>
+  </div>
+</div>
+<style>
+.stress{max-height:calc(100dvh - 190px);overflow:auto;position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 64px);width:min(330px,calc(100vw - 24px));font-size:13px}
+.stress label{display:grid;grid-template-columns:7.5em 1fr 3em;align-items:center;gap:8px;margin:4px 0}
+.stress input{width:100%;accent-color:#5EEAD4}
+.stress output{text-align:right;font-variant-numeric:tabular-nums}
+.stress .meter{margin-top:6px;line-height:1.55;font-variant-numeric:tabular-nums;color:var(--dim)}
+.stress .meter b{color:var(--ink);font-weight:500}
+.stress .tg{justify-content:flex-start}
+@media(max-width:600px){.stress{top:calc(max(12px,env(safe-area-inset-top)) + 150px);max-height:calc(100dvh - 290px)}}
+.stress .shead{display:flex;align-items:center;gap:8px;margin-bottom:4px}.stress .shead span{flex:1;color:var(--dim);font-variant-numeric:tabular-nums}.stress .shead button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;min-height:32px;padding:0 12px;cursor:pointer}.stress.folded .shead{margin:0}
+.stress details.stats{margin:6px 0}.stress summary{cursor:pointer;min-height:32px;display:flex;align-items:center;color:var(--ink)}.stress table{width:100%;border-collapse:collapse;font-size:12.5px}.stress th{font-weight:500;color:var(--dim);text-align:right;padding:2px}.stress th:first-child,.stress td:first-child{text-align:left}.stress td{padding:2px}.stress td input{width:4.4em;font:inherit;color:var(--ink);background:#1b2350;border:1px solid var(--line);border-radius:6px;padding:3px 4px;text-align:right}
+.stress select{font:inherit;color:var(--ink);background:#1b2350;border:1px solid var(--line);border-radius:8px;min-height:32px}
+</style>
+<div class="card stress" id="stressP" hidden>
+  <div class="shead"><b>테스트 설정</b><span id="mini"></span><button id="bFold" aria-expanded="true" aria-controls="sbody">접기</button></div>
+  <div id="sbody">
+  <label>탄 종류<select id="sT"><option value="6">팔각 집속</option><option value="5">네모 산탄</option><option value="4">별 파편</option><option value="7">육각 폭발</option><option value="3">수리검 나선</option><option value="2">세모 관통</option><option value="1">원 도탄</option><option value="0">오각 유도</option></select><span></span></label>
+  <label>발사 속도<input id="sFire" type="range" min="0" max="200" step="5" value="100"><output id="oFire">1.00×</output></label>
+  <label>부착할 말<input id="sAtt" type="range" min="0" max="8" value="8"><output id="oAtt">8</output></label>
+  <label>부착 방식<select id="sAttM"><option value="same">한 말 통일</option><option value="rand">랜덤</option></select><span></span></label>
+  <label>주입 방식<select id="sMix"><option value="same">한 말 통일</option><option value="rand">랜덤</option><option value="mix">8종 번갈아</option></select><span></span></label>
+  <label>복합탄 형질<select id="sInh"><option value="share">주입 비율만큼 확률로</option><option value="all">섞인 형질 전부 물려받음</option><option value="off">안 물려받음</option></select><span></span></label>
+  <label>주입 횟수<input id="sInj" type="range" min="0" max="24" value="16" disabled><output id="oInj">16</output></label>
+  <label>나눠 갖기<select id="sShare"><option value="eq">1/N 균등</option><option value="old">예전 (본체 50 : 부착 50)</option></select><span></span></label>
+  <label>1회 증가량<input id="sGain" type="range" min="25" max="100" step="25" value="100"><output id="oGain">100%</output></label>
+  <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">1/N 균등: 주입 1번·부착 1개 = 그 탄 기본 부피 × 증가량. 같은 종류 전체(본체 + 부착 말)가 똑같이 나눠 가짐</div>
+  <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">부착 + 주입 = 24 · 주입 횟수는 24 − 부착할 말 · 부착은 8방향에 하나씩, 최대 8개</div>
+  <label>운석 양 (Lv1)<input id="sMet" type="range" min="6" max="200" step="2" value="120"><output id="oMet">120</output></label>
+  <label>자탄 한도<input id="sCap" type="range" min="20" max="400" step="10" value="150"><output id="oCap">150</output></label>
+  <label>말 1개당 +<input id="sCapP" type="range" min="0" max="60" step="5" value="20"><output id="oCapP">20</output></label>
+  <label>장전 대기<input id="sRld" type="range" min="0" max="30" value="10"><output id="oRld">1.0초</output></label>
+  <label>성장 모델<select id="sModel"><option value="v2">v2 펌프·탄통</option><option value="v1">v1 (나눠 갖기)</option></select><span></span></label>
+  <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">v2: 주입·부착 1번마다 펌프(초당 장전 구슬)가 기본 × 증가량만큼 늘어남. 주입은 본체가 크거나 빨라지고(성향), 부착은 탄통이 커지고 쏘는 방향이 늘어남. 부착 말 탄은 기본 크기 고정. 탱크 장전 방식으로 동작</div>
+  <label>기본 탄통 (초)<input id="sCapS" type="range" min="5" max="60" step="5" value="20"><output id="oCapS">2.0</output></label>
+  <label>부착 1개당 탄통 +초<input id="sCapA" type="range" min="0" max="30" value="5"><output id="oCapA">0.5</output></label>
+  <label>발동 확률 (구슬당)<input id="sProb" type="range" min="1" max="30" value="10"><output id="oProb">10%</output></label>
+  <label>발동 방식<select id="sTrig"><option value="gauge">게이지 (쌓이면 발동)</option><option value="rand">랜덤</option></select><span></span></label>
+  <label>유도 떨구는 비율<input id="sHShed" type="range" min="10" max="100" step="10" value="30"><output id="oHShed">30%</output></label>
+  <label>유도 구간 수<input id="sHSeg" type="range" min="2" max="8" value="3"><output id="oHSeg">3</output></label>
+  <label>유도 꺾는 각도<input id="sHVeer" type="range" min="0" max="90" step="5" value="40"><output id="oHVeer">40°</output></label>
+  <label>자탄 능력<select id="sKid2"><option value="2">모탄 능력 한 번 (관통 자탄 한 번 더 뚫음, 도탄 자탄 한 번 더 튐)</option><option value="1">1번 맞으면 끝</option></select><span></span></label>
+  <label>자탄 묶음<input id="sGroup" type="range" min="0" max="50" step="5" value="0"><output id="oGroup">0%</output></label>
+  <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">모탄 자탄 수의 이 비율만큼씩 묶어서 한 덩어리로 날아감. 덩어리는 처음 맞은 운석에 몰아서 때리고, 운석이 먼저 부서지면 남은 만큼 계속 감. 0%면 묶지 않음</div>
+  <label>자탄 생성 흩어짐<input id="sJit" type="range" min="0" max="30" value="30"><output id="oJit">0.30초</output></label>
+  <label>산탄 기본 퍼짐<input id="sSgW" type="range" min="40" max="170" step="10" value="150"><output id="oSgW">150°</output></label>
+  <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">실제 퍼짐 = 기본 퍼짐 ÷ 뭉침 배수. 많이 주입해도 넓게 남기려면 산탄 뭉침 지수를 낮추면 됨</div>
+  <label>집속 한 번에 떨굼<input id="sCDrop" type="range" min="5" max="50" step="5" value="15"><output id="oCDrop">15%</output></label>
+  <label>집속 지뢰<select id="sMine"><option value="0">제자리에서 버팀 (유도 없음)</option><option value="1">가까이 오면 달려듦 (예전)</option></select><span></span></label>
+  <label>떨구는 비율<input id="sShed" type="range" min="10" max="100" step="10" value="50"><output id="oShed">50%</output></label>
+  <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">관통·도탄: 확률 = 남은 구슬 × 구슬당 확률. 발동하면 남은 자탄 중 떨구는 비율만큼 떨구고 자탄 사거리만큼 더 감. 유도: 비행 거리를 구간 수로 나눈 지점마다 남은 자탄의 유도 떨구는 비율만큼 뿜고, 반대쪽으로 꺾는 각도만큼 꺾어서 S자로 날아감. 남은 자탄은 부딪힐 때 뿜음</div>
+  <label>최대 사거리<input id="sRgCap" type="range" min="20" max="120" step="5" value="55"><output id="oRgCap">55</output></label>
+  <label>탄 버리는 거리<input id="sOffR" type="range" min="40" max="160" step="5" value="125"><output id="oOffR">125</output></label>
+  <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">주입해도 사거리는 최대 사거리를 넘지 않음. 지구 중심에서 탄 버리는 거리보다 멀리 간 탄은 사라짐 (운석: 근거리 30~45 · 중거리 55~75 · 원거리 90~105)</div>
+  <label>여유 탄통<input id="sThr" type="range" min="0" max="100" step="10" value="50"><output id="oThr">50%</output></label>
+  <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">탄통이 이 비율 밑으로 내려가면 모든 총이 고르게 천천히 쏨. 탄통은 이 비율의 절반쯤에서 펌프 속도와 맞아 머물러서 바닥나 끊기지 않음. 위에서는 전속력. 0%면 처음부터 펌프에 맞춰 쏨</div>
+  <label>장전 방식<select id="sRlm"><option value="tank">구슬 공유 탱크</option><option value="round">탄 1발씩 (예전)</option></select><span></span></label>
+  <label>초당 장전 구슬<input id="sTkR" type="range" min="1" max="60" value="3"><output id="oTkR">3</output></label>
+  <label>펌프 바닥<input id="sPump0" type="range" min="1" max="15" value="5"><output id="oPump0">5</output></label>
+  <label>구슬 수 지수<input id="sTkE" type="range" min="0" max="100" step="5" value="100"><output id="oTkE">1.00</output></label>
+  <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">탱크: 말 한 대(본체 + 부착 말 전부)가 구슬 탱크 하나를 같이 씀. 한 발 쏠 때 (구슬 수)^지수만큼 빠지고, 장전 대기 뒤 초당 장전 구슬만큼 참. 지수 1이면 주입하든 부착하든 초당 구슬이 같음</div>
+  <label>자동 밸런스 방식<select id="sBMode"><option value="size">시작 크기 먼저, 그다음 효율 (5회)</option><option value="eff">효율만 (3회)</option></select><span></span></label>
+  <button id="bBench" style="width:100%;margin:6px 0">자동 밸런스 시작</button><div id="benchOut" style="font-size:12px;overflow-x:auto"></div>
+  <details class="stats"><summary>탄 시작 스탯 (발사 간격 · 장탄 · 1발 장전 · 기본 사거리 · 성향 · 효율 · 뭉침 지수 · 시작 크기)</summary><table id="stTab"></table><label>사거리 증가 지수<input id="sRgE" type="range" min="0" max="100" step="5" value="70"><output id="oRgE">0.70</output></label><div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">사거리 = 기본 사거리 × (부피 ÷ 기본 부피)^지수. 자탄 낼 때 줄어드는 것도 같은 지수</div></details>
+  <label>운석 레벨<input id="sThk" type="range" min="1" max="10" value="4"><output id="oThk">4</output></label>
+  <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px" id="lvInfo"></div>
+  <label>반동<input id="sRec" type="range" min="0" max="10" value="3"><output id="oRec">3</output></label>
+  <label>복원력<input id="sRes" type="range" min="1" max="40" value="8"><output id="oRes">0.8</output></label>
+  <label>고리 두께<input id="sRw" type="range" min="15" max="100" value="70"><output id="oRw">70%</output></label>
+  <label>고리 간격<input id="sRg" type="range" min="0" max="8" value="2"><output id="oRg">2</output></label>
+  <div class="tg"><button id="bInst" aria-pressed="true">인스턴싱</button><button id="bGrid" aria-pressed="true">공간 분할 충돌</button></div>
+  <div class="meter" id="meter">측정 중…</div>
+  </div>
+</div>
+
+<style>
+.dock{position:fixed;inset:auto 0 0 0;padding:0 max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.hint{text-align:center;font-size:12px;color:var(--dim);margin-bottom:4px;text-shadow:0 1px 6px #000}
+.row{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px;scrollbar-width:none;background:var(--glass);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.row::-webkit-scrollbar{display:none}
+.row button{flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid transparent;background:rgba(255,255,255,.05);cursor:pointer;font-size:14px;white-space:nowrap}
+.row button i{width:12px;height:12px;border-radius:4px;background:linear-gradient(160deg,#fff8,transparent 70%),var(--c);transform:rotate(45deg)}
+.row button[aria-pressed=true]{background:rgba(255,255,255,.13);border-color:var(--c)}
+#err[hidden]{display:none}#err{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--dim)}
+</style>
+<div class="dock">
+  <div class="hint">화면을 누르면 손가락 위에 목표원 · 말이 쏘면서 따라가요 · 레버: ▲부스터 ◀▶옆걸음 ▼사격 모드(거리 두며 쏨)</div>
+  <div class="row" id="row" role="toolbar" aria-label="탄 선택"></div>
+</div>
+<div id="err" hidden>3D 라이브러리를 불러오지 못했어요. 네트워크를 확인하고 새로고침해 주세요.</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+// 수치 표: 엑셀(지구방어대_탄_밸런스표.xlsx)과 같은 순서
+// 탄 순서는 항상 유도·도탄·관통·나선·파편·산탄·집속·폭발 (오각·원·세모·수리검·별·네모·팔각·육각)
+// 배치 규칙은 AGENTS.md. 숫자는 여기서만 바꾸고, 엑셀도 같이 고친다.
+
+// ── 시트 「탄스펙」 ──
+// 탄 = 지름 10 구슬(자탄)이 N개 뭉친 덩어리. 부피 N으로 성능, 지름 10×∛N으로 크기와 판정
+const TYPES = [
+  {n:'오각 유도', c:'#B9A4F7', sp:16, rg:46, cd:0.16},
+  {n:'원 도탄',   c:'#8FD3F5', sp:15, rg:42, cd:0.2},
+  {n:'세모 관통', c:'#E6EAF5', sp:18, rg:38, cd:0.26},
+  {n:'수리검 나선',c:'#F3A6CB', sp:11, rg:30, cd:0.34},
+  {n:'별 파편',   c:'#F7D774', sp:12, rg:28, cd:0.38},
+  {n:'네모 산탄', c:'#F7A56A', sp:14, rg:20, cd:0.42},
+  {n:'팔각 집속', c:'#7FDCCB', sp:11, rg:26, cd:0.5},
+  {n:'육각 폭발', c:'#F28B82', sp:10, rg:24, cd:0.6}
+];
+// 시작 크기(구슬): 자동 밸런스(크기 먼저) 결과
+const BASE_V=[10,3,3,15,12,18,12,3];
+// 효율: 높을수록 한 발에 구슬이 덜 듦 (자동 밸런스 결과, 펌프 3 · 펌프 바닥 5 기준)
+const EFF=[1.38,.87,.67,1.53,1.32,1.68,1.71,.68];
+// 성향: 0 = 작고 빠르게, 1 = 크고 느리게
+const PER=[.7,.4,.8,.6,.5,.6,.9,.8];
+// 뭉침 지수: 대표 능력 배수 = 구슬 수 ^ 지수
+// (유도 선회력 · 도탄 탐색 범위 · 관통 탄속 · 나선 끌어당김 · 파편 비거리 · 산탄 집탄 · 집속 지뢰 · 폭발 넉백)
+const CL_E=[.3,.3,.3,.3,.3,.3,.3,.3];
+// 조준원(정지 사격) 반경 (원작 월드 단위). 원작은 탄마다 달랐는데 (42,36,22,80,45,75,50,78) 사거리 짧은 탄이 너무 넓어서 모두 45로 통일
+const AIM_O=[45,45,45,45,45,45,45,45];
+// 이동 속도 · 가속 · 선회 (원작 1~10)
+const MOT=[{s:4,a:7,t:6},{s:5,a:5,t:5},{s:10,a:1,t:1},{s:8,a:3,t:3},{s:9,a:2,t:2},{s:1,a:10,t:10},{s:4,a:9,t:9},{s:3,a:8,t:8}];
+
+// ── 시트 「공통규칙」 ──
+// 주입 1회 증가량 GAIN · 기본 펌프 TK_R · 사거리 증가 지수 RG_EXP
+let SHARE='eq', GAIN=1, RG_EXP=.7, RLM='tank', TK_R=3, TK_E=1;
+// 성장 모델 v2 · 기본 탄통 CAPS(초) · 부착 1개당 탄통 CAPA(초)
+let MODEL='v2', MAINFR=1, CAPS=2, CAPA=.5, BENCH=null;
+// 펌프 바닥: 펌프 = 기본 펌프 × (바닥 + 주입·부착 횟수). 1렙(주입 0)에도 이만큼은 쏠 수 있게
+let PUMP0=5;
+// 최대 사거리 · 탄 버리는 거리 · 여유 탄통 · 산탄 기본 퍼짐 · 집속 한 번에 떨굼 · 자탄 흩어짐 · 자탄 묶음
+// 집속 지뢰 달려듦 · 자탄 능력 한 번 · 구슬당 발동 확률 · 발동 방식 · 관통·도탄 떨굼 · 유도 떨굼 · 유도 구간 · 유도 꺾는 각
+let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=0, MINESEEK=false, KID2=true;
+let PROB=.1, TRIG='gauge', SHED=.5, HSHED=.3, HSEG=3, HVEER=40;
+// 복합탄 자탄 형질 물려받기: 'all' = 섞인 종류 형질을 전부 · 'share' = 그 종류 주입 비율만큼의 확률로 · 'off'
+let INHERIT='share';
+// 복합 모탄이 받는 움직임: 유도 몫 = 자탄 낼 때마다 이 거리 안 운석 쪽으로 최대 HVEER° 꺾음
+// 집속 몫 = 떨굴 때마다 다른 탄처럼 가속 (THRUST). 갈수록 빨라져 끝에서 팍
+// 파편 몫 = 맞은 운석이 파편화: 파편 주입 1번당 FRAG_PER번, 운석이 FRAG_STEP 움직일 때마다 −10씩 떨어져 나감
+let HSEEK=30, FRAG_PER=2, FRAG_STEP=2;
+// 산탄 펠릿: 폭발 에너지로 팍 나갔다가 빨리 멈추며 사라짐. 탄속 SG_SP, 감속 SG_DRAG, 수명 SG_LIFE (사거리 ≈ 예전 16×1.3)
+// 펠릿 나가는 시간 흩어짐은 산탄만 SG_JIT 초 (다른 탄은 KJIT)
+let SG_SP=40, SG_DRAG=1.2, SG_LIFE=.8, SG_JIT=.15;
+// 폭발·중력장: 25회 주입했을 때 이 크기, 그 아래는 제곱근으로 줄어듦
+// ── 모탄 움직임 (core/parent.js) ──
+// 탄속 = 기본 탄속 × 크기배수^SP_EXP (거거익모탄: 클수록 빠름. 0이면 예전처럼 고정)
+// 중간 분리: 순수 도탄·관통·나선·파편·폭발은 비행 MID_AT 지점에서 남은 자탄의 MID_SHED 를 앞으로 내보냄
+// 가속: 자탄을 비율 f 만큼 내보내면 속도 +THRUST×f, THR_T 초에 걸쳐 원래대로 (유도 구간 분리도 같음)
+// 밀어내기: 폭발 모탄은 비행 중 반경 (터질 때 반경 × FLY_R) 앞쪽 운석을 FLY_PUSH 로 밀고 감 (그림 없음). FLY_PULL 은 지금 안 씀
+// 나선 소용돌이 (원작 방식): 조준점에 도착하면 VORT_DUR 초 동안 돌며 끌어오고, VORT_TICKS 번 나눠 범위 안 운석을 때림 (자탄 몫을 나눠 씀). 남은 몫은 마지막에 흩뿌림
+// 집속 뿌리는 모양 CLSHAPE: 'side' 옆 55~110° 들쭉날쭉(지붕 모양) · 'line' 정확히 90° (두 줄 ㅣㅣ) · 'sweep' 앞쪽 V (원작처럼 앞으로 퍼짐)
+let VORT_DUR=2, VORT_TICKS=4, CLSHAPE='side';
+let SP_EXP=.5, MID_AT=.5, MID_SHED=.3, THRUST=1, THR_T=.7, FLY_R=.6, FLY_PULL=4, FLY_PUSH=1.2;
+const R25_BOOM=7, R25_GRAV=9, DUR25_GRAV=1.4, RANGE_EXP=.5;
+// 예전 v1 모델·'탄 1발씩' 장전에서만 쓰는 값: ammo(장탄 = 24 ÷ 부피) · rl(1발 장전)
+// 발사 간격은 TYPES.cd 하나만 씀 (패널에서 바꾸면 TYPES.cd가 바뀜)
+const START=TYPES.map((T,i)=>{ const V=BASE_V[i], am=Math.max(1,Math.floor(24/V));
+  return {ammo:am, rl:Math.round(50*Math.pow(V/5,.35)*Math.pow(4/am,.15))/100}; });
+
+// ── 시트 「조작법」 (원작 코드 값, 속도는 원작의 unit배) ──
+const CTRL={
+  unit:.1,                      // 원작 속도 → 시안 속도 배율
+  speedBase:105, speedPer:8,    // 최고 이동 속도 = (105 + 이동속도×8) × unit
+  accelBase:300, accelPer:38,   // 가속 = (300 + 가속×38) × unit
+  decel:69,                     // 감속 (공통)
+  turnBase:4, turnPer:.65,      // 선회(rad/초) = 4 + 선회×0.65
+  boostMax:2, boostSpan:.5,     // 부스터 배율 = 2 − (이동속도−1)/9 × 0.5
+  boostDrain:.42, boostRegen:.36,
+  stopPx:64,                    // 목표원 중심에서 이 화면 거리 안이면 멈춤
+  back:.6,                      // 뒤로 가기 = 최고 속도 × 0.6
+  linger:2.5,                   // 손 뗀 뒤 목표원이 남는 시간(초)
+  gripMin:96, gripMax:140, gripW:.3,   // 큰 원 반경(px) = 화면 폭×0.3, 96~140
+  offMin:96, offK:.24,          // 손가락에서 원까지 거리(px)
+  leadIter:4,                   // 조준 보정 반복 횟수
+  minR:9, maxR:78,              // 말이 다닐 수 있는 거리 (지구 중심에서)
+  // 지구 돌아가기: 목표가 지구 뒤면 (minR + earthPad) 원에 접선으로 붙어 미끄러지듯 돌아감
+  // 부스터 돌진: 부스터 중 목표원과 이 배수×멈춤거리 안이면 되돌아서지 않고 앞으로 계속 감
+  earthPad:1.5, boostThru:1.5,
+  // 사격 모드(▼) 거리 두기: 쏘는 운석이 사거리 × keep 보다 가까우면 물러남
+  // 물러나는 속도 = 최고 속도 × keepSpd (주차하듯 천천히). 남은 거리가 keepEase 보다 적으면 더 느리게 (최소 30%)
+  keep:.8, keepSpd:.25, keepEase:5,
+  camLookCap:53, camLookRange:.75, camLookDist:.7, camFollow:3.8, camFast:10
+};
+
+// ── 운석 ──
+const KINDS={comet:{size:10,th:1,sp:9.5}, normal:{size:30,th:1,sp:3.1}, large:{size:50,th:2,sp:1.9}};
+const SPAWN={
+  dirs:8, jitter:20,                       // 8방향 ± 20°
+  nearR:[30,45], midR:[55,75], farR:[90,105],
+  nearStart:.16, nearGrow:.2, mid:.3,      // 근거리 비율 16% → 36%, 중거리 30%
+  round:300,                               // 한 판(초)
+  stun:.8, avoid:7.5,                      // 근거리: 멈춰 있는 시간, 말과 떨어질 거리
+  wobble:.2, wobbleSpd:2,                  // 좌우 흔들림
+  countStart:16, countGrow:24,             // 평소 운석 수 16 → 40
+  levelEvery:60, levelMax:5,               // 평소 운석 레벨: 1분마다 1씩 (1 → 5)
+  removeR:118,                             // 이보다 멀리 밀려나면 지우고 새로 뿌림
+  benchR:[48,54], benchRemove:75           // 자동 밸런스 측정용 예전 맵
+};
+
+// ── 게임 (한 판) ──
+// 만렙: 인원 1명 25 · 2명 23 · … · 8명 11 (인원이 적을수록 혼자 감당할 게 많아서 높게)
+// 경험치: 운석을 부수면 크기÷10 (혜성 1 · 보통 3 · 큰 것 5). 다음 레벨까지 = xpBase + xpGrow × 지금 레벨 (처음엔 빨리, 뒤로 갈수록 천천히)
+// 체력 = 얻은 카드 수. 맞으면 마지막 카드가 빠지고 invuln초 무적. 카드 없이 맞으면 끝
+const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
+  invuln:.9, startInvuln:2, pickTime:5, hitR:1.3, attMax:8 };
+</script>
+<script>
+// 시작: 공용 도우미, 탄 선택 버튼, three.js 확인
+// 배치 규칙은 AGENTS.md
+const $ = s => document.querySelector(s);
+let sel = 0, lastInput = -1e9, STRESS=false, INJ=0, CAP=0, INST=true, GRIDON=true, MCOUNT=6, LOW=false;
+const row = $('#row');
+row.innerHTML = TYPES.map((t,i)=>`<button data-i="${i}" style="--c:${t.c}" aria-pressed="${i===0}"><i></i>${t.n}</button>`).join('');
+function setSel(i){ sel=i; row.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.i===i)); }
+row.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; setSel(+b.dataset.i); lastInput=performance.now(); });
+const G=()=>1+.25*INJ;
+const volOf=t=>BASE_V[t]*G();
+const lives=t=>Math.max(1,Math.floor(volOf(t)));
+const g25=()=>Math.pow(G()/7.25,RANGE_EXP);
+const boomR=()=>R25_BOOM*g25(), gravR=()=>R25_GRAV*g25(), gravDur=()=>DUR25_GRAV*g25();
+const kidsFor=t=>Math.max(1,Math.floor(volOf(t)));
+let RL_DELAY=1, KCAP=150, KPER=20, CUR=null;
+const KR=new Array(8).fill(0);
+
+if(!window.THREE){ $('#err').hidden=false; throw new Error('three.js를 불러오지 못했어요'); }
+</script>
+<script>
+// 3D 장면: 렌더러, 조명, 바닥, 지구, 말, 탄 모양, 입자
+// 배치 규칙은 AGENTS.md
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, .1, 600);
+
+// 바탕
+const bgc=document.createElement('canvas'); bgc.width=256; bgc.height=512; const bx=bgc.getContext('2d');
+const lg=bx.createLinearGradient(0,0,0,512); lg.addColorStop(0,'#2a2457'); lg.addColorStop(.5,'#151c48'); lg.addColorStop(1,'#0a0f2a');
+bx.fillStyle=lg; bx.fillRect(0,0,256,512);
+[['rgba(167,139,250,.22)',60,120,170],['rgba(251,146,60,.12)',210,330,150],['rgba(94,234,212,.10)',120,460,160]].forEach(([c,x,y,r])=>{ const g=bx.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,c); g.addColorStop(1,'rgba(0,0,0,0)'); bx.fillStyle=g; bx.fillRect(0,0,256,512); });
+scene.background=new THREE.CanvasTexture(bgc);
+
+// 조명
+scene.add(new THREE.HemisphereLight('#d9defd','#3b2f5e',.95));
+const LW=new THREE.Vector3(-.55,1,.42).normalize();
+const sun=new THREE.DirectionalLight('#fff3e2',.85);
+sun.position.copy(LW).multiplyScalar(90); sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-62,right:62,top:62,bottom:-62,near:1,far:260});   // 그림자 범위는 카메라가 보는 곳을 따라다님 (맵이 넓어져도 선명하게)
+scene.add(sun.target);
+sun.shadow.mapSize.set(1024,1024); sun.shadow.bias=-.0006; sun.shadow.normalBias=.03;
+scene.add(sun); scene.add(sun.target);
+
+function grad(g,top,bot,amt=0){ g.computeBoundingBox(); const a=g.attributes.position, b=g.boundingBox, c=new THREE.Color(), t=new THREE.Color(top), d=new THREE.Color(bot), col=[];
+  for(let i=0;i<a.count;i++){ const y=(a.getY(i)-b.min.y)/((b.max.y-b.min.y)||1), x=(a.getX(i)-b.min.x)/((b.max.x-b.min.x)||1); c.copy(d).lerp(t,Math.min(1,y*.75+x*.25)); if(amt){ const n=Math.abs(Math.sin(i*12.9898)*43758.5453)%1; c.offsetHSL(0,0,(n-.5)*amt); } col.push(c.r,c.g,c.b); }
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); return g; }
+const mat=(o={})=>new THREE.MeshStandardMaterial(Object.assign({vertexColors:true,roughness:.78,metalness:0},o));
+function mesh(g,m,cast=true){ const o=new THREE.Mesh(g,m); o.castShadow=cast; return o; }
+const lighten=(h,k)=>'#'+new THREE.Color(h).lerp(new THREE.Color('#ffffff'),k).getHexString();
+const darken=(h,k)=>'#'+new THREE.Color(h).lerp(new THREE.Color('#2a2050'),k).getHexString();
+
+// 바닥
+const disc=new THREE.Mesh(new THREE.CircleGeometry(56,72).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
+disc.position.y=-.05; scene.add(disc);
+const catcher=new THREE.Mesh(new THREE.CircleGeometry(56,72).rotateX(-Math.PI/2), new THREE.ShadowMaterial({opacity:.32}));
+catcher.receiveShadow=true; scene.add(catcher);
+[12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });
+const sp=[]; for(let i=0;i<700;i++) sp.push((Math.random()-.5)*200,-8-Math.random()*12,(Math.random()-.5)*170);
+const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+scene.add(new THREE.Points(sg,new THREE.PointsMaterial({size:.22,color:'#c9d2f5',transparent:true,opacity:.7})));
+
+// 지구
+function noiseTex(W,H,seed,paint){
+  const oct=[4,8,16,32].map(f=>{ const r=[]; let s=seed*9301+f; for(let i=0;i<f*(f/2+2);i++){ s=(s*16807)%2147483647; r.push(s/2147483647); } return {f,r}; });
+  const fbm=(u,v)=>{ let t=0,a=.5,n=0; for(const {f,r} of oct){ const gx=u*f, gy=v*f/2, x0=Math.floor(gx), y0=Math.floor(gy), fx=gx-x0, fy=gy-y0, sx=fx*fx*(3-2*fx), sy=fy*fy*(3-2*fy);
+    const at=(x,y)=>r[((x%f)+f)%f + y*f]; const a1=at(x0,y0)+(at(x0+1,y0)-at(x0,y0))*sx, a2=at(x0,y0+1)+(at(x0+1,y0+1)-at(x0,y0+1))*sx; t+=a*(a1+(a2-a1)*sy); n+=a; a*=.5; } return t/n; };
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'), im=x.createImageData(W,H);
+  for(let j=0;j<H;j++) for(let i=0;i<W;i++){ const k=(j*W+i)*4, v=paint(fbm(i/W,j/H),j/H); im.data[k]=v[0]; im.data[k+1]=v[1]; im.data[k+2]=v[2]; im.data[k+3]=v[3]; }
+  x.putImageData(im,0,0); const t=new THREE.CanvasTexture(c); t.wrapS=THREE.RepeatWrapping; return t; }
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), sm=(e0,e1,x)=>{ const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0))); return t*t*(3-2*t); };
+const landTex=noiseTex(512,256,3,(n,v)=>{ const lat=Math.abs(v-.5)*2; let c=mix([46,132,186],[70,186,200],sm(.2,.9,1-lat));
+  c=mix(c,[233,216,166],sm(.53,.58,n)*sm(.5,.53,n)); c=mix(c,mix([126,196,122],[86,160,110],sm(.6,.75,n)),sm(.55,.6,n));
+  c=mix(c,[240,244,252],sm(.82,.9,lat)); return [c[0],c[1],c[2],255]; });
+const cloudTex=noiseTex(512,256,11,(n,v)=>{ const k=sm(.5,.68,n)*(1-sm(.9,1,Math.abs(v-.5)*2)); const g=Math.round(255*k); return [g,g,g,255]; });
+const earthG=new THREE.Group(); scene.add(earthG);
+const ocean=mesh(new THREE.SphereGeometry(6,64,48), new THREE.MeshStandardMaterial({map:landTex,roughness:.82,metalness:0}));
+ocean.receiveShadow=true; earthG.add(ocean);
+const clouds=mesh(new THREE.SphereGeometry(6.18,160,110), new THREE.MeshStandardMaterial({color:'#ffffff',alphaMap:cloudTex,transparent:true,depthWrite:false,roughness:1,displacementMap:cloudTex,displacementScale:.55}));
+clouds.rotation.z=.25; earthG.add(clouds); earthG.rotation.x=.35;
+
+// 말 (메탈릭 0.5)
+function piece(geo,c){ return mesh(grad(geo,lighten(c,.35),darken(c,.25)),mat({roughness:.42,metalness:.5})); }
+function starGeo(r1=.72,r2=.3,d=.26){ const s=new THREE.Shape(); for(let i=0;i<10;i++){ const r=i%2?r2:r1, a=i/10*Math.PI*2-Math.PI/2; i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(Math.cos(a)*r,Math.sin(a)*r); } const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:.08,bevelSize:.06,bevelSegments:3}); g.center(); g.rotateX(-Math.PI/2); return g; }
+const player=piece(new THREE.CylinderGeometry(1.15,1.15,.75,8),'#5EEAD4'); player.position.set(0,1.2,15); scene.add(player);
+const rangeRing=new THREE.Mesh(new THREE.RingGeometry(4.9,5.05,64).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color:'#7fdccb',transparent:true,opacity:.45,depthWrite:false}));
+rangeRing.position.set(0,.04,15); scene.add(rangeRing);
+const AIDEF=[[new THREE.ConeGeometry(1.1,.9,3),'#B9A4F7',19,0],[starGeo(1.25,.55,.5),'#F7D774',26,2.1],[new THREE.BoxGeometry(1.5,.75,1.5),'#F7A56A',33,4.2],
+  [new THREE.SphereGeometry(.9,20,14),'#8FD3F5',22,1],[new THREE.CylinderGeometry(1,1,.7,5),'#F3A6CB',30,3],[new THREE.CylinderGeometry(1.05,1.05,.7,6),'#F28B82',36,5.2],[new THREE.BoxGeometry(1.4,.7,1.4),'#E6EAF5',16,3.6]];
+const AI=AIDEF.map(([g,c,r,a],i)=>{ const o=piece(g,c); o.position.y=1.2; scene.add(o); return {o,r,a,cd:Math.random(),extra:i>=3}; });
+
+// 탄
+const GEO=[new THREE.CylinderGeometry(.55,.55,.38,5), new THREE.SphereGeometry(.55,20,14), new THREE.TetrahedronGeometry(.78), null, starGeo(), new THREE.BoxGeometry(.82,.82,.82), new THREE.CylinderGeometry(.72,.72,.4,8), new THREE.CylinderGeometry(.85,.85,.45,6)];
+GEO.forEach((g,i)=>g&&grad(g,lighten(TYPES[i].c,.45),darken(TYPES[i].c,.18)));
+const MAT=TYPES.map(()=>mat({roughness:.72}));
+const kidGeo=new THREE.TetrahedronGeometry(.34), KID=TYPES.map(t=>grad(kidGeo.clone(),lighten(t.c,.4),darken(t.c,.15)));
+const bladeGeo=grad(new THREE.BoxGeometry(.8,.12,.26),lighten(TYPES[3].c,.45),darken(TYPES[3].c,.2));
+function shuriken(){ const g=new THREE.Group(); for(let i=0;i<4;i++){ const a=i*Math.PI/2, m=mesh(bladeGeo,MAT[3]); m.position.set(Math.cos(a)*.45,0,Math.sin(a)*.45); m.rotation.y=-a+.55; g.add(m);} g.add(mesh(grad(new THREE.OctahedronGeometry(.26),lighten(TYPES[3].c,.5),TYPES[3].c),MAT[3])); return g; }
+// 자탄 인스턴싱: 탄 종류마다 한 번에 그리기
+const ICAP=9000, INSTM=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(KID[i],MAT[i],ICAP); m.count=0; m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; });
+const dummy=new THREE.Object3D();
+
+// 조각 입자
+const cmats=new Map(); const cm=c=>{ if(!cmats.has(c)) cmats.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.9})); return cmats.get(c); };
+const P=[]; for(let i=0;i<110;i++){ const m=new THREE.Mesh(kidGeo,cm('#fff')); m.visible=false; scene.add(m); P.push({m,v:new THREE.Vector3(),life:0,s:.7}); }
+let pi=0;
+function burst(p,c,n,s=.7){ if(STRESS) n=Math.min(n,3); for(let i=0;i<n;i++){ const q=P[pi++%P.length]; q.m.material=cm(c); q.m.position.copy(p); q.v.set((Math.random()-.5)*14,2+Math.random()*7,(Math.random()-.5)*14); q.life=.75; q.s=s; q.m.visible=true; } }
+
+</script>
+<script>
+// 운석: 모양, 종류, 출현(8방향 근·중·원거리), 제거, 맞기
+// 배치 규칙은 AGENTS.md
+// 운석: 모양 6가지를 미리 만들어 공유
+function smoothNormals(g){ const a=g.attributes.position, map=new Map(), key=i=>a.getX(i).toFixed(3)+','+a.getY(i).toFixed(3)+','+a.getZ(i).toFixed(3);
+  const va=new THREE.Vector3(),vb=new THREE.Vector3(),vc=new THREE.Vector3(),n=new THREE.Vector3();
+  for(let i=0;i<a.count;i+=3){ va.fromBufferAttribute(a,i); vb.fromBufferAttribute(a,i+1); vc.fromBufferAttribute(a,i+2); n.subVectors(vc,vb).cross(vb.clone().sub(va)); for(let k=0;k<3;k++){ const s=key(i+k); const v=map.get(s)||new THREE.Vector3(); v.add(n); map.set(s,v); } }
+  const out=[]; for(let i=0;i<a.count;i++){ const v=map.get(key(i)).clone().normalize(); out.push(v.x,v.y,v.z); } g.setAttribute('normal',new THREE.Float32BufferAttribute(out,3)); return g; }
+function rockGeo(seed,detail,bump){ const g=new THREE.IcosahedronGeometry(1,detail), a=g.attributes.position, v=new THREE.Vector3();
+  for(let i=0;i<a.count;i++){ v.fromBufferAttribute(a,i); const f=1+bump*Math.sin(v.x*3.1+seed)*Math.sin(v.y*2.7+seed*.5)*Math.sin(v.z*3.7+seed*1.3)+bump*.4*Math.sin(v.x*7.3+seed*2)*Math.sin(v.z*6.1); v.multiplyScalar(f); a.setXYZ(i,v.x,v.y,v.z); }
+  return smoothNormals(g); }
+const CORES=[0,1,2,3,4,5].map(s=>grad(rockGeo(s*1.7,3,.18),'#b8916a','#5b3f2c',.06));
+const CRUSTS=[0,1,2,3,4,5].map(s=>grad(rockGeo(s*1.7+4,2,.32),'#7a5a43','#3e2a1f',.08));
+const crustMat=mat({roughness:1}), trailGeo=new THREE.SphereGeometry(.5,10,8);
+const M=[]; let score=0, shield=100;
+// 운석 레벨 (체력 = 크기÷10 × 두께 × 레벨). 평소엔 한 판(5분) 동안 1분마다 1씩 올라감. 과부하·측정 땐 패널의 운석 레벨
+function metLv(){ return (STRESS||BENCH)?THICK:Math.min(SPAWN.levelMax,1+Math.floor((SIMT%SPAWN.round)/SPAWN.levelEvery)); }
+function spawnMeteor(kind){
+  const k=KINDS[kind], r=.5+k.size*.042, s=Math.random()*6|0;
+  const core=mesh(CORES[s], mat({roughness:1,emissive:'#ffffff',emissiveIntensity:0}));
+  core.scale.setScalar(r);
+  // 출현: 8방향(±20°)에서 근·중·원거리. 판이 진행될수록 근거리가 늘어남 (원작: 16%→36%). 근거리는 분홍 표시 뒤 0.8초 멈췄다 출발, 말 바로 옆엔 안 나옴
+  let a, R, band='far';
+  if(BENCH){ a=Math.random()*Math.PI*2; R=SPAWN.benchR[0]+Math.random()*(SPAWN.benchR[1]-SPAWN.benchR[0]); }
+  else { const wave=(SIMT%SPAWN.round)/SPAWN.round, q=Math.random(), pn=SPAWN.nearStart+SPAWN.nearGrow*wave; band=q<pn?'near':q<pn+SPAWN.mid?'mid':'far';
+    for(let tries=0;tries<6;tries++){ a=((Math.random()*SPAWN.dirs|0)*(360/SPAWN.dirs)+(Math.random()*2*SPAWN.jitter-SPAWN.jitter))*Math.PI/180; const RB=band==='near'?SPAWN.nearR:band==='mid'?SPAWN.midR:SPAWN.farR; R=RB[0]+Math.random()*(RB[1]-RB[0]);
+      if(band!=='near'||Math.hypot(Math.cos(a)*R-PL.x,Math.sin(a)*R-PL.z)>SPAWN.avoid) break; } }
+  core.position.set(Math.cos(a)*R, r+.8, Math.sin(a)*R); scene.add(core);
+  const to=new THREE.Vector3(-core.position.x,0,-core.position.z).normalize();
+  const tan=new THREE.Vector3(-to.z,0,to.x).multiplyScalar(Math.random()<.5?-1:1);
+  const m={o:core,p:core.position,r,size:k.size,sp:k.sp,phase:Math.random()*6.28,stun:band==='near'?SPAWN.stun:0,lv:metLv(),hp:k.size/10*k.th*metLv(),v:to.multiplyScalar(k.sp).add(tan.multiplyScalar(k.sp*.35)),kick:new THREE.Vector3(),spin:new THREE.Vector3(Math.random(),Math.random(),Math.random()).multiplyScalar(1.2),flash:0,trail:[]};
+  if(k.th>1){ m.crust=mesh(CRUSTS[s],crustMat); m.crust.scale.setScalar(1.2); core.add(m.crust); }
+  if(kind==='comet' && !STRESS){ for(let i=0;i<7;i++){ const t=new THREE.Mesh(trailGeo,new THREE.MeshStandardMaterial({color:'#dbe8f5',roughness:1,transparent:true,opacity:.55-i*.07,depthWrite:false})); t.scale.setScalar(1.1-i*.12); scene.add(t); m.trail.push(t); } }
+  if(band==='near') ringFx(core.position,'#fa8eb6',2.6,.8,'warn');
+  M.push(m);
+}
+function removeMeteor(m){ m.dead=true; scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
+function hitMeteor(m){
+  if(m.dead) return; if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++; m.hp--; m.flash=1; burst(m.p,'#8a6447',3,.55);
+  if(m.crust && m.hp<=m.size/10*m.lv){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
+  if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(CUR===player) gameXp(m.size/10); removeMeteor(m); }
+}
+
+</script>
+<script>
+// 공간 분할(충돌 빠르게) · 링 효과 · 작은 폭발·흡입
+// 배치 규칙은 AGENTS.md
+// 공간 분할: 운석을 칸에 나눠 담고, 탄은 주변 9칸만 확인
+const CELL=10, GRID=new Map(), gkey=(x,z)=>(Math.floor(x/CELL)+60)*1000+(Math.floor(z/CELL)+60);
+function buildGrid(){ GRID.clear(); for(const m of M){ if(m.dead) continue; const k=gkey(m.p.x,m.p.z); let a=GRID.get(k); if(!a){a=[];GRID.set(k,a);} a.push(m); } }
+function forNear(p,fn){
+  if(!GRIDON){ for(const m of M){ if(!m.dead && fn(m)) return; } return; }
+  const cx=Math.floor(p.x/CELL)+60, cz=Math.floor(p.z/CELL)+60;
+  for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++){ const a=GRID.get((cx+i)*1000+cz+j); if(a) for(const m of a){ if(!m.dead && fn(m)) return; } } }
+let checks=0;
+function nearest(p,max,skip){ let best=null,bd=max; const f=m=>{ checks++; if(skip&&skip.has(m)) return; const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<bd){bd=d;best=m;} };
+  if(max<=CELL) forNear(p,m=>{f(m);}); else for(const m of M) if(!m.dead) f(m); return best; }
+
+// 효과
+const FX=[], ringGeo=new THREE.RingGeometry(.86,1,64).rotateX(-Math.PI/2), circGeo=new THREE.CircleGeometry(1,48).rotateX(-Math.PI/2);
+function ringFx(p,c,R,life,kind){ const o=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:c,transparent:true,depthWrite:false,side:THREE.DoubleSide})); o.position.set(p.x,.3,p.z); scene.add(o);
+  const f=new THREE.Mesh(circGeo,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.18,depthWrite:false})); f.position.set(p.x,.25,p.z); scene.add(f);
+  FX.push({o,f,p:o.position.clone(),R,life,max:life,kind}); }
+function explode(p,g=G(),F=1){ const R=R25_BOOM*Math.pow(g/7.25,RANGE_EXP); ringFx(p,'#F28B82',R,.45+R*.01,'boom'); for(const m of M){ const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ const dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(); m.kick.addScaledVector(dir,30*F*Math.max(0,1-d/(R+m.r))); m.kickBy=CUR; /* 밀어내는 힘: 중심에서 셀수록 약해짐 */ hitMeteor(m); } } }
+// 자탄도 모탄 능력을 한 번 씀: 폭발 자탄은 작게 한 번 터지고, 나선 자탄은 작게 한 번 빨아들임 (효과 그림 없이 가볍게)
+function kidBoom(p,n=1){ const R=R25_BOOM*Math.pow(1/7.25,RANGE_EXP)*Math.cbrt(n); for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ hitMeteor(m); } } burst(p,'#F28B82',3,.5); }
+function kidSuck(p,n=1){ const R=R25_GRAV*Math.pow(1/7.25,RANGE_EXP)*Math.cbrt(n); PULLS.push({x:p.x,z:p.z,R,life:.8,v:4}); burst(p,'#F3A6CB',3,.5); }
+function gravity(p,g=G(),F=1){ const k=Math.pow(g/7.25,RANGE_EXP); ringFx(p,'#F3A6CB',R25_GRAV*k,DUR25_GRAV*k,'grav'); FX[FX.length-1].pull=5*F; }
+
+
+// 나선 소용돌이: 도착 지점에서 돌며 끌어오고, 정해진 횟수로 나눠 범위 안 운석을 때림. 자탄 몫 kids 를 나눠 씀
+function vortex(p,g,F,kids,bs,owner){ const k=Math.pow(Math.max(1,g)/7.25,RANGE_EXP); ringFx(p,'#F3A6CB',R25_GRAV*k,VORT_DUR,'grav');
+  const f=FX[FX.length-1]; f.pull=5*F; f.vort={left:kids,done:0,owner,bs}; const sh=shuriken(); sh.position.set(p.x,1.2,p.z); sh.scale.setScalar(.6+Math.cbrt(Math.max(1,g))*.25); scene.add(sh); f.sh=sh; }
+function vortexStep(f,dt){ const V=f.vort, q=1-f.life/f.max; if(f.sh) f.sh.rotation.y+=dt*16;
+  const tick=Math.min(VORT_TICKS,Math.floor(q*VORT_TICKS+1e-6));
+  while(V.done<tick){ V.done++; const last=V.done>=VORT_TICKS; let budget=last?V.left:Math.ceil(V.left/(VORT_TICKS-V.done+1));
+    const ins=M.filter(m=>!m.dead&&Math.hypot(m.p.x-f.p.x,m.p.z-f.p.z)<f.R+m.r).sort((a,b)=>Math.hypot(a.p.x-f.p.x,a.p.z-f.p.z)-Math.hypot(b.p.x-f.p.x,b.p.z-f.p.z));
+    const ow=CUR; CUR=V.owner; let i=0; while(budget>0&&ins.some(m=>!m.dead)){ const m=ins[i++%ins.length]; if(m.dead) continue; hitMeteor(m); budget--; V.left--; }
+    if(ins.length) burst(f.p,'#F3A6CB',6,.6);
+    if(last&&V.left>0){ const bb=bundles(V.left,V.bs), c=bb.length; bb.forEach((n,j)=>spawnBullet(3,f.p,rotY(X1,360*j/c+70),{kid:true,n,sp:10,life:1,curl:2.6})); V.left=0; }
+    CUR=ow; } }
+</script>
+<script>
+// 성장·장전: 주입, 펌프·탄통, 뭉침 능력, 확률 발동, 자동 밸런스
+// 배치 규칙은 AGENTS.md
+// 탄 로직
+const B=[], LATER=[];
+// 주입 순서 테두리: 원래 크기는 그대로, 늘어난 부피만큼 반투명 고리. 바깥(나중 주입)일수록 어두움
+let SEQ=[], haloGeo=null, MIXMODE='same';
+const haloMat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
+function buildHalo(){
+  if(haloGeo){ haloGeo.dispose(); haloGeo=null; }
+  if(GAME.on) SEQ=gameInj();
+  else { SEQ=[]; for(let k=0;k<INJ;k++) SEQ.push(MIXMODE==='same'?sel:MIXMODE==='mix'?k%8:(Math.abs(Math.sin(k*91.7+3))*8|0)); }
+  if(!SEQ.length){ unitHalos(); return; }
+  const pos=[],col=[],r0=.62,c=new THREE.Color(),dark=new THREE.Color('#1a1440');
+  SEQ.forEach((ty,k)=>{ const a0=r0*Math.cbrt(1+.25*k)+RING_GAP*k, w=(r0*Math.cbrt(1+.25*(k+1))-r0*Math.cbrt(1+.25*k))*RING_W; const g=new THREE.RingGeometry(a0+.01,a0+.01+Math.max(.004,w),36).rotateX(-Math.PI/2).toNonIndexed(), a=g.attributes.position;
+    c.set(TYPES[ty].c).lerp(dark,.08+.6*k/Math.max(1,SEQ.length-1));
+    for(let i=0;i<a.count;i++){ pos.push(a.getX(i),a.getY(i),a.getZ(i)); col.push(c.r,c.g,c.b); } g.dispose(); });
+  haloGeo=new THREE.BufferGeometry(); haloGeo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); haloGeo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  unitHalos();
+}
+// 나눠 갖기: 주입 한 번 = 본체 시작 부피의 25%. 같은 종류의 부착 말이 있으면 본체 50%, 나머지 50%를 그 말들이 나눠 가짐
+// 부착한 말은 자기 종류 능력치의 절반(부피·장탄)으로 시작
+let MAINVOL=1;
+const clf=(t,v)=>Math.pow(Math.max(1,v),CL_E[t]);
+// 확률 발동 (관통·도탄·유도): 확률 = 남은 구슬 × 구슬당 확률. 게이지 방식은 확률을 쌓다가 100%가 되면 발동 (평균은 같고 연속 불운이 없음)
+function trig(b){ const p=Math.min(1,PROB*b.vol); if(TRIG==='rand') return Math.random()<p; b.gauge=(b.gauge||0)+p; if(b.gauge>=1){ b.gauge-=1; return true; } return false; }
+function applyCl(b){ if(b.kid) return; const f=clf(b.t,b.vol);
+  if(b.t===0) b.turn=Math.min(14,3.4*f);
+  if(b.t===1) b.seek=24*f;
+  if(b.t===2){ const ns=TYPES[2].sp*f; if(b.s>0){ const rem=Math.max(0,b.max-b.life)*b.s; b.s=ns; b.max=b.life+rem/ns; b.v.setLength(ns); } } }
+// 자탄 k개 떨구기: 예산·부피·남은 사거리 같이 줄어듦
+// 자탄 묶음: 자탄 k개를 bs개씩 묶은 덩어리 크기 목록. 묶음은 한 덩어리로 날아가서 처음 맞은 운석에 몰아서 때림
+function bundles(k,bs){ const a=[]; bs=Math.max(1,bs|0); while(k>0){ const n=Math.min(bs,k); a.push(n); k-=n; } return a; }
+// 자탄 생성 흩어짐: 조금씩 늦게, 각도·속도 제각각 → 삐죽삐죽
+function soon(fn,jit=KJIT){ const ow=CUR; if(jit<=0) return fn(); LATER.push({at:Math.random()*jit,fn:()=>{ CUR=ow; fn(); }}); }
+const bsOf=k=>Math.max(1,Math.round(GROUP*k));
+const PULLS=[]; // 가벼운 흡입 (그림 없이): 범위 안 운석을 중심으로 천천히, 가장자리일수록 빠르게 끌어옴
+function shed(b,k){ k=Math.min(k,b.budget); b.budget-=k; for(let i=0;i<k;i++) shrink(b); return k; }           // 효율 배수: 높을수록 한 발에 구슬이 덜 듦 (자동 밸런스가 조정)
+const pump=()=>MODEL==='v2'?TK_R*(PUMP0+GAIN*(INJ+ATT)):TK_R;
+// 구슬 공유 탱크: 말 한 대당 하나. 최대치 = 각 총의 (장탄 × 한 발 비용) 합
+const cost=(v,t)=>Math.pow(Math.max(1,v),TK_E)/(EFF[t]||1);
+function tankMax(u){ if(MODEL==='v2'){ let big=cost(MAINVOL,sel); for(const x of (u.userData.att||[])) big=Math.max(big,cost(x.vol,x.t)); return Math.max(big*1.05,pump()*(CAPS+CAPA*ATT)); }
+  let m=mainAmmo()*cost(MAINVOL,sel); for(const x of (u.userData.att||[])) m+=x.max*cost(x.vol,x.t); return m; }
+function tankOf(u){ const d=u.userData; if(!d.tank) d.tank={p:tankMax(u),last:-9}; return d.tank; }
+function tankFill(u,dt,t){ const k=tankOf(u), mx=tankMax(u); if(k.p>mx) k.p=mx; k.p=Math.min(mx,k.p+pump()*dt); // 탱크: 쏘는 중에도 펌프는 계속 돎 (장전 대기는 예전 '탄 1발씩' 방식에만)
+  // 탄가난 방지: 모든 총이 원하는 구슬(초당)이 펌프보다 많으면, 탄통이 여유 기준 밑으로 내려갈수록 모든 총의 연사를 고르게 늦춰서 펌프에 맞춤. 바닥나서 끊기는 일이 없음
+  const d=u.userData; if(FIRE<=0){ d.slow=1; return; } let D=cost(MAINVOL,sel)/(TYPES[sel].cd/FIRE/MAINFR); for(const x of (d.att||[])) D+=cost(x.vol,x.t)/(TYPES[x.t].cd/FIRE);
+  const r=Math.max(1,D/pump()), fill=mx>0?k.p/mx:1; d.slow=THR>0?1+(r-1)*Math.max(0,Math.min(2,(THR-fill)/(THR*.5))):r; } // 탄통이 여유 기준의 절반에서 딱 펌프에 맞고, 그 밑이면 더 늦춰서 다시 채움
+// 게임: 같은 탄을 쏘는 총(본체 + 붙인 총)이 그 탄 주입을 N빵. 총이 하나면 100%, 둘이면 50%씩 (수도꼭지가 많으면 성장이 더딤)
+let ATTFR=[];
+function sharesGame(){ const inj=new Array(8).fill(0), N=new Array(8).fill(0); let merges=0;
+  N[sel]++; ATTS.forEach(t=>N[t]++);
+  for(const g of GAME.gains){ if(g.mode==='inject') inj[g.id]++; else if(g.mode==='merge') merges++; }
+  const mOf=t=>1+GAIN*inj[t]/Math.max(1,N[t]), mm=mOf(sel)+GAIN*merges, P=PER[sel];
+  MAINVOL=BASE_V[sel]*Math.pow(mm,P); MAINFR=Math.pow(mm,1-P);
+  ATTFR=ATTS.map(t=>Math.pow(mOf(t),1-PER[t])); return ATTS.map(t=>BASE_V[t]*Math.pow(mOf(t),PER[t])); }
+function shares(){ MAINFR=1; ATTFR=[]; if(GAME.on&&MODEL==='v2') return sharesGame();
+  if(MODEL==='v2'){ const m=1+GAIN*SEQ.length, P=PER[sel]; MAINVOL=BASE_V[sel]*Math.pow(m,P); MAINFR=Math.pow(m,1-P); return ATTS.map(t=>BASE_V[t]); }
+  if(SHARE==='eq') return sharesEq(); MAINVOL=BASE_V[sel]; const av=ATTS.map(t=>.5*BASE_V[t]);
+  for(const ty of SEQ){ const bonus=.25*BASE_V[sel], same=[]; ATTS.forEach((t,i)=>{ if(t===ty) same.push(i); });
+    if(same.length){ MAINVOL+=bonus/2; for(const i of same) av[i]+=bonus/2/same.length; } else MAINVOL+=bonus; }
+  return av; }
+// 1/N 균등: 종류별로 부피를 모은 뒤 그 종류를 쏘는 모두(본체 포함)가 똑같이 나눔
+function sharesEq(){ const pool=new Array(8).fill(0), cnt=new Array(8).fill(0);
+  pool[sel]+=BASE_V[sel]; cnt[sel]++;
+  ATTS.forEach(t=>{ pool[t]+=GAIN*BASE_V[t]; cnt[t]++; });
+  for(const ty of SEQ){ if(cnt[ty]) pool[ty]+=GAIN*BASE_V[ty]; else pool[sel]+=GAIN*BASE_V[sel]; }
+  MAINVOL=pool[sel]/cnt[sel]; return ATTS.map(t=>pool[t]/cnt[t]); }
+const kidLimit=()=>BENCH?4000:KCAP+KPER*ATT;
+// 자동 밸런스: 8종 × 주입 0/8/16/24, 부착 0, AI 정지, 1/30초 고정 스텝으로 빨리 돌려서 초당 처리량을 잼 (명중 + 쫓아낸 운석의 남은 체력)
+const BLV=[0,8,16,24];
+let BPASS=0, BLOG=[];
+let BMODE='size', BTOTAL=5;
+function benchStart(e,pass){ if(BENCH) return; if(!pass){ BPASS=0; BLOG=[]; BMODE=$('#sBMode').value; BTOTAL=BMODE==='size'?5:3; if(BMODE==='size') EFF.fill(1); } BPASS++; const list=[]; for(let t=0;t<8;t++) for(const L of BLV) list.push([t,L]);
+  BENCH={list,i:-1,T:0,hits:0,warm:4,len:20,res:TYPES.map(()=>({})),keep:sel}; $('#bBench').disabled=true; benchNext(); }
+function benchClear(){ PL.set(0,0,15); pSpd=0; TGT=null; tScr=null; for(const b of B) kill(b); B.length=0; PULLS.length=0; for(const m of M) if(!m.dead) removeMeteor(m); for(const u of [player,...AI.map(a=>a.o)]){ u.userData.tank=null; u.userData.mag=null; u.userData.kids=0; u.userData.cd=0; } }
+function benchNext(){ const Bn=BENCH; Bn.i++; if(Bn.i>=Bn.list.length) return benchEnd();
+  const [t,L]=Bn.list[Bn.i]; ATT=0; INJ=L; RLM='tank'; FIRE=1; setSel(t); buildHalo(); buildAtt(); benchClear(); Bn.T=0; Bn.hits=0;
+  $('#benchOut').textContent=`측정 중… ${BPASS}/${BTOTAL}회차${BMODE==='size'&&BPASS<=3?' (크기)':' (효율)'} · ${TYPES[t].n} 주입 ${L} (${Bn.i+1}/${Bn.list.length})`; }
+function benchStep(dt){ const Bn=BENCH; Bn.T+=dt; if(Bn.T>=Bn.warm+Bn.len){ const [t,L]=Bn.list[Bn.i]; Bn.res[t][L]=Bn.hits/Bn.len; benchNext(); } }
+function benchEnd(){ const Bn=BENCH, res=Bn.res; BENCH=null; benchClear();
+  // 레벨마다 8종 평균 대비 비율 → 종류별 기하평균 → 효율 배수 조정
+  const ratio=res.map(()=>0);
+  for(const L of BLV){ const avg=res.reduce((a,r)=>a+(r[L]||0),0)/8; res.forEach((r,t)=>ratio[t]+=Math.log(Math.max(.01,(r[L]||0)/Math.max(.01,avg)))/BLV.length); }
+  const old=EFF.slice(), oldV=BASE_V.slice(), sizing=BMODE==='size'&&BPASS<=3;
+  // 크기 단계: 너무 센 탄은 시작 크기 −1, 너무 약한 탄은 +1 (평균 대비 ±15% 밖일 때, 차이가 크면 ±2). 효율 단계: 효율을 곱으로 조정
+  if(sizing) ratio.forEach((lr,t)=>{ const r=Math.exp(lr), st=(r>1.6||r<.62)?2:1; if(r>1.15) BASE_V[t]=Math.max(3,BASE_V[t]-st); /* 시작 크기는 3 밑으로 안 내림: 모탄·자탄 성격이 살아 있게. 그 밑은 효율이 맞춤 */ else if(r<.87) BASE_V[t]=Math.min(20,BASE_V[t]+st); });
+  else ratio.forEach((lr,t)=>{ EFF[t]=Math.max(.1,Math.min(10,EFF[t]*Math.exp(-.8*lr))); });
+  const rs=ratio.map(Math.exp); BLOG.push(`${BPASS}회차${sizing?' (크기)':' (효율)'}: 평균 대비 ${Math.round(100*Math.min(...rs))}% ~ ${Math.round(100*Math.max(...rs))}%`);
+  const spread=L=>{ const v=res.map(r=>r[L]||0); return Math.max(...v)/Math.max(.01,Math.min(...v)); };
+  $('#benchOut').innerHTML='<table class="bench"><tr><th>탄</th>'+BLV.map(L=>`<th>주입 ${L}</th>`).join('')+'<th>평균 대비</th><th>시작 크기</th><th>효율</th></tr>'+
+    res.map((r,t)=>`<tr><td>${TYPES[t].n}</td>${BLV.map(L=>`<td>${(r[L]||0).toFixed(0)}</td>`).join('')}<td>${Math.round(100*Math.exp(ratio[t]))}%</td><td>${oldV[t]===BASE_V[t]?BASE_V[t]:oldV[t]+' → <b>'+BASE_V[t]+'</b>'}</td><td>${old[t].toFixed(2)} → <b>${EFF[t].toFixed(2)}</b></td></tr>`).join('')+
+    '<tr><td>최강÷최약</td>'+BLV.map(L=>`<td>${spread(L).toFixed(1)}×</td>`).join('')+'<td></td><td></td><td></td></tr></table>'+
+    '<div style="color:var(--dim);margin-top:4px">숫자 = 초당 처리량 (운석 −10 한 번 = 1, 밀어내서 화면 밖으로 쫓아낸 운석은 남은 체력만큼). 크기 방식: 1~3회차는 효율 1로 두고 시작 크기를 ±1~2씩 조정, 4~5회차는 효율로 미세 조정. 바뀐 값은 다음 회차부터 적용. 목표: 평균 대비 85~115%</div><div style="margin-top:4px">'+BLOG.join('<br>')+'</div>';
+  document.querySelectorAll('#stTab input[data-k="eff"]').forEach(el=>el.value=EFF[+el.dataset.i].toFixed(2)); document.querySelectorAll('#stTab input[data-k="bv"]').forEach(el=>el.value=BASE_V[+el.dataset.i]);
+  setSel(Bn.keep); readStress(); if(BPASS<BTOTAL){ benchStart(null,true); return; } $('#bBench').disabled=false; }
+const mainAmmo=()=>Math.max(1,Math.floor(START[sel].ammo*MAINVOL/BASE_V[sel]));
+function reload(m,max,r,dt,t){ if(m.ammo>max) m.ammo=max; if(m.ammo<max && t-m.last>=RL_DELAY){ m.rt-=dt; while(m.rt<=0&&m.ammo<max){ m.ammo++; m.rt+=r; } } else m.rt=r; }
+</script>
+<script>
+// 탄: 부착, 생성, 크기 줄기, 산탄·파편·도착 자탄, 토해내기, 발사, 반동
+// 배치 규칙은 AGENTS.md
+// 8방향 부착: 말 N개를 8방향에 돌아가며 붙임(같은 방향에 여러 개면 바깥으로 쌓임). 각자 따로 장전·발사
+function buildAtt(){ ATTS=[]; if(GAME.on) ATTS=gameAtt(); else for(let i=0;i<ATT;i++) ATTS.push(ATTM==='same'?sel:(Math.abs(Math.sin(i*57.3+11))*8|0));
+  const av=shares();
+  for(const u of [player,...AI.map(a=>a.o)]){ const d=u.userData; (d.att||[]).forEach(x=>u.remove(x.mesh)); d.att=[];
+    const SL=GAME.on?gameSlots():null;
+    ATTS.forEach((t,i)=>{ const slot=SL?SL[i]:i%8, stack=SL?0:Math.floor(i/8), a=slot*Math.PI/4, R=1.9+stack*.8;
+      const m=t===3?shuriken():mesh(GEO[t],MAT[t]); m.scale.setScalar(.6); m.position.set(Math.sin(a)*R,0,-Math.cos(a)*R); u.add(m);
+      const vol=av[i], max=Math.max(1,Math.floor(START[t].ammo*vol/BASE_V[t])); d.att.push({t,slot,mesh:m,vol,fr:ATTFR[i]||1,max,cd:Math.random()*TYPES[t].cd,mag:{ammo:max,last:-9,rt:0}}); }); } }
+const _wp=new THREE.Vector3(), _up=new THREE.Vector3();
+function fireAtt(u,x){ x.mesh.getWorldPosition(_wp); u.getWorldPosition(_up); const dir=new THREE.Vector3(_wp.x-_up.x,0,_wp.z-_up.z).normalize();
+  const from=_wp.clone().addScaledVector(dir,.6); CUR=u;
+  const ud=u.userData; ud.kv=(ud.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(14,REC*x.vol));
+  if(x.t===5){ const N=Math.max(1,Math.floor(x.vol)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
+  else spawnBullet(x.t,from,dir,{att:true,vol:x.vol}); }
+function unitHalos(){ for(const u of [player,...AI.map(a=>a.o)]){ if(u.userData.halo){ u.remove(u.userData.halo); u.userData.halo=null; } if(haloGeo){ const h=new THREE.Mesh(haloGeo,haloMat); h.scale.setScalar(1.9); h.position.y=-.3; u.add(h); u.userData.halo=h; } } }
+function spawnBullet(t,p,dir,o={}){
+  if(o.kid && KJIT>0 && !o.noJit){ dir=rotY(dir,(Math.random()-.5)*12); if(o.sp) o.sp*=.8+Math.random()*.4; }
+  const T=TYPES[t]; let obj=null, pos; const owner=o.owner||CUR;
+  if(o.kid){ if(owner){ const d=owner.userData; if((d.kids||0)>=kidLimit()) return null; d.kids=(d.kids||0)+1; } KR[t]+=(o.n||1); }
+  if(o.kid && INST){ pos=new THREE.Vector3(p.x,1.2,p.z); }
+  else { obj=o.kid?mesh(KID[t],MAT[t]):t===3?shuriken():mesh(GEO[t],MAT[t]); obj.position.set(p.x,1.2,p.z); scene.add(obj); pos=obj.position; }
+  // 주입: 부피와 모든 스탯 +25%씩. 사거리(지수 0.7)·탄속(지수 0.5)은 덜 늘어남. 보이는 크기는 그대로, 판정은 ∛부피
+  const v0=o.kid?1:(o.vol||volOf(t)), g=o.kid?1:v0/BASE_V[t], VN=o.kid?1:Math.max(1,Math.floor(v0)), kn=o.kid?0:([3,5,7].includes(t)?VN:VN-1), range=Math.min(o.kid?1e9:RG_CAP,T.rg*Math.pow(g,RG_EXP)), s=o.sp||(o.kid?T.sp:parentSpeed(t,g));
+  /* 최대 사거리: 화면 밖으로 안 나가게. 모탄 탄속은 클수록 빠름 (parent.js) */
+  const b={t,o:obj,p:pos,v:dir.clone().setY(0).normalize().multiplyScalar(s),s,g,hitR:.45*Math.cbrt(g),vol:v0,kn,owner,turn:3.4,seek:24,mf:o.mf||1,seg:0,rot:Math.random()*6,life:0,max:o.life||Math.min(range,o.to||1e9)/s,
+    kid:!!o.kid,mine:!!o.mine,home:!!o.home,mseek:!!o.mseek,boom:!!o.boom,suck:!!o.suck,kp:o.kp||0,kb:o.kb||0,curl:o.curl||0,drag:o.drag||0,hover:false,stuck:null,emitT:.15,emitted:0,budget:kn,
+    n:o.n||1,n0:o.n||1,ks:Math.cbrt(o.n||1),bs:o.kid?1:bsOf(kn),pierce:t===2&&!o.kid?VN:0,bounce:t===1&&!o.kid?VN-1:0,vs:1,hs:o.att&&typeof MAINVOL!=='undefined'&&MAINVOL>0?Math.cbrt(v0/MAINVOL):1,hit:new Set(),drop:0,groups:t===6&&!o.kid&&kn>0?Math.ceil(1/CDROP):0};
+  if(o.to&&!o.kid) b.toD=Math.min(range,o.to);
+  if(o.kid){ b.hitR=.45*b.ks; if(obj) obj.scale.setScalar(b.ks);
+    if(b.n>1){ const m=Math.min(b.n,7), R=.32*Math.cbrt(b.n); b.offs=[]; for(let j=0;j<m;j++){ const a=Math.random()*6.28, r=R*(.25+.75*Math.random()); b.offs.push([Math.cos(a)*r,(Math.random()-.5)*R*.6,Math.sin(a)*r,.8+Math.random()*.35]); } } }
+  if(!o.kid && haloGeo){ b.halo=new THREE.Mesh(haloGeo,haloMat); b.halo.scale.setScalar(b.hs); b.halo.position.set(p.x,.95,p.z); scene.add(b.halo); } // 부착 말 탄도 테두리. 크기는 본체 대비 부피 비율
+  if(!o.kid){ sizeObj(b); applyCl(b); }
+  if(o.mix && !o.kid) makeMix(b,Math.max(0,VN-1),o.mix);   // 복합탄: 자탄 몫을 종류별로 나눔
+  B.push(b); return b;
+}
+// 모탄은 자탄을 하나 내보낼 때마다 구슬 하나만큼 작아짐. 다 내보내면 자탄 크기(구슬 1개)가 됨
+function shrink(b){ const ov=b.vol; b.vol=Math.max(1,b.vol-1); if(b.vol<ov){ const rem=Math.max(0,b.max-b.life); b.max=b.life+rem*Math.pow(b.vol/ov,RG_EXP); } // 구슬 하나 내보낼 때마다 남은 사거리도 줄어듦
+  const r=b.vol/BASE_V[b.t]; b.hitR=.45*Math.cbrt(Math.max(r,.12)); sizeObj(b); applyCl(b);
+  if(b.halo){ if(r<=1) b.halo.visible=false; else b.halo.scale.setScalar(b.hs*Math.cbrt(r)/Math.cbrt(b.g)); } }
+function sizeObj(b){ if(b.o) b.o.scale.setScalar(b.vs*Math.max(.42,Math.min(1,Math.cbrt(b.vol/BASE_V[b.t])))); }
+function kill(b){ if(b.dead) return; if(b.kid&&b.owner) b.owner.userData.kids--; b.dead=true; if(b.o) scene.remove(b.o); if(b.halo) scene.remove(b.halo); }
+const UP=new THREE.Vector3(0,1,0), X1=new THREE.Vector3(1,0,0), rotY=(v,deg)=>v.clone().applyAxisAngle(UP,deg*Math.PI/180);
+// 산탄: 펠릿이 뭉칠수록 퍼짐이 좁아짐. 퍼짐 = 90° ÷ 배수
+function shotgunAngles(n,N=n){ const W=Math.min(170,SG_W/clf(5,N)), a=[]; for(let i=0;i<n;i++) a.push(n===1?0:-W/2+W*(i+.5)/n+(Math.random()-.5)*W/n*.6); return a; }
+// 생성 시점별 자탄
+function shards(b){ const bb=bundles(Math.max(0,b.budget),b.bs), c=bb.length, p=b.p.clone(), v=b.v.clone(), ow=b.owner, F=clf(4,b.vol); bb.forEach((n,i)=>{ const a=-150+300*(i+.5)/c+(Math.random()-.5)*8; LATER.push({at:Math.random()*.28,fn:()=>{ CUR=ow; return spawnBullet(4,p,rotY(v,a),{kid:true,n,sp:13*(.85+Math.random()*.45),life:.9*F*(.75+Math.random()*.6)}); }}); }); }
+function arriveKids(b){ if(b.budget<=0) return; const bb=bundles(b.budget,b.bs), c=bb.length, p=b.p.clone();
+  bb.forEach((n,i)=>{ const d=rotY(X1,360*i/c+(Math.random()-.5)*360/c); soon(()=>{ if(b.t===7) spawnBullet(7,p,d,{kid:true,n,sp:13,life:.6}); else spawnBullet(3,p,rotY(d,70),{kid:true,n,sp:10,life:1,curl:2.6}); }); }); }
+// 남은 자탄 토해내기: 자탄을 다 쓰기 전에 부딪혀 사라지면 남은 만큼 한꺼번에 뿜음
+function spit(b,k,back){ if(k<=0) return; const base=back?b.v.clone().negate():b.v.clone(); if(base.lengthSq()<.01) base.set(0,0,1);
+  const bb=bundles(k,b.bs), c=bb.length, w=b.t===6?45:50, P0=b.p.clone(); bb.forEach((n,i)=>{ const a=(c===1?0:-w+2*w*i/(c-1))+(Math.random()-.5)*6, d=rotY(base,a); soon(()=>{
+    if(b.t===6) spawnBullet(6,P0,d,{kid:true,n,mine:true,sp:12,life:.8,drag:1.6,mf:clf(6,b.vol)});
+    else if(b.t===0) spawnBullet(0,P0,d,{kid:true,n,home:true,sp:14,life:1.4});
+    else spawnBullet(b.t,P0,d,{kid:true,n,sp:12,life:.7,kp:b.t===2&&KID2?1:0,kb:b.t===1&&KID2?1:0}); }); }); }
+function ending(b){
+  if(b.kid && KID2 && !b.used){ if(b.t===7||b.boom) kidBoom(b.p,b.n0); if(b.t===3||b.suck) kidSuck(b.p,b.n0); }
+  if(!b.kid && b.mix){ mixEnd(b); kill(b); return; }
+  if(!b.kid){ if(b.t===3){ vortex(b.p,b.g,clf(3,b.vol),Math.max(0,b.budget),b.bs,b.owner); b.budget=0; } if(b.t===7){ explode(b.p,b.g,clf(7,b.vol)); arriveKids(b); } }
+  kill(b);
+}
+// 집속 뿌리는 방향·속도 (CLSHAPE): side 옆 들쭉날쭉 · line 정확히 90° · sweep 앞쪽 V
+function clDir(V0,sd){ if(CLSHAPE==='line') return rotY(V0,sd*90); if(CLSHAPE==='sweep') return rotY(V0,sd*(18+Math.random()*22)); return rotY(V0,sd*(55+Math.random()*55)); }
+const clSp=()=>CLSHAPE==='line'?26:CLSHAPE==='sweep'?30+Math.random()*8:22+Math.random()*10;
+// 산탄 펠릿 옵션: 팍 나갔다 빨리 멈춤 (숫자는 balance.js SG_*)
+const sgOpt=n=>({kid:true,sp:SG_SP,life:SG_LIFE,drag:SG_DRAG,n});
+function fire(t,target,unit,vs=1){ const MV=MAINVOL*vs; if(unit===player) lastShotT=performance.now();
+  const dir=new THREE.Vector3(target.x-unit.position.x,0,target.z-unit.position.z); if(dir.lengthSq()<.01) dir.set(0,0,-1); dir.normalize();
+  unit.rotation.y=Math.atan2(-dir.x,-dir.z);
+  const from=unit.position.clone().addScaledVector(dir,1.5);
+  // 반동: 부피가 클수록 뒤로 더 밀림
+  const u=unit.userData; CUR=unit; u.kv=(u.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(14,REC*MV));
+  { const mi=unit.userData&&!unit.userData.isAtt?mixInfo():null; if(mi){ const det=mi.cnt[3]>0||mi.cnt[7]>0, b=spawnBullet(t,from,dir,{vol:MV,mix:mi,to:det?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0});   // 복합탄: 모탄 한 발 + 발사 순간 산탄 몫 펠릿
+      if(b&&b.mix.bud[5]>0){ const k=b.mix.bud[5], bb=bundles(k,b.bs), an=shotgunAngles(bb.length,k); bb.forEach((n,i)=>soon(()=>mixKid(5,from,rotY(dir,an[i]),n,b),SG_JIT)); mixShed(b,5,k); }
+      return; } }
+  if(t===5){ const N=Math.max(1,Math.floor(MV)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
+  else spawnBullet(t,from,dir,{vol:MV,to:(t===3||t===7)?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0}); // 나선·폭발은 조준점에서 터짐 (사거리가 더 길어도)
+}
+let FIRE=1, ATT=0, ATTM='same', ATTS=[];
+let REC=.3, RESTORE=.8, RING_W=.7, RING_GAP=.02, THICK=1;
+// 반동: 쏠 때마다 조금씩 밀리고, 복원력만큼 천천히 제자리로
+function recoil(o,dt){ const u=o.userData; if(!u.off) u.off=new THREE.Vector3(); if(u.kv){ u.off.addScaledVector(u.kv,dt); u.kv.multiplyScalar(Math.exp(-5*dt)); } u.off.multiplyScalar(Math.exp(-RESTORE*dt)); if(u.off.length()>18) u.off.setLength(18); return u.off; }
+function steer(b,m,turn,dt){ const want=Math.atan2(m.p.z-b.p.z,m.p.x-b.p.x), cur=Math.atan2(b.v.z,b.v.x); let d=want-cur; d=Math.atan2(Math.sin(d),Math.cos(d)); const st=Math.max(-turn*dt,Math.min(turn*dt,d)), a=cur+st; const sp=b.v.length(); b.v.set(Math.cos(a),0,Math.sin(a)).multiplyScalar(sp); return Math.abs(st); }
+// 명중했을 때: 탄 종류마다 생성 시점이 다름
+</script>
+<script>
+// 복합탄 + 명중 처리 + 끝날 때
+// 배치 규칙은 AGENTS.md
+// ── 복합탄: 여러 종류를 섞어 주입하면 한 발에 종류별 자탄 몫이 주입 횟수 비율대로 들어감 ──
+// 발사 순간: 산탄 몫 펠릿 · 비행 중: 유도 몫(구간마다 운석 쪽으로 꺾음) · 집속 몫(옆으로 지뢰, 모탄 느려짐)
+// 파편 몫이 있으면 맞은 운석이 파편화돼서 움직일 때마다 조금씩 떨어져 나감
+// 부딪힘: 섞은 순서대로 관통→도탄→파편 중 확률 체크, 실패하면 다음 것, 다 실패하면 효과 없이 남은 자탄 토해내고 끝
+// 사거리 끝: 폭발 몫 펑(밀어냄) → 잠시 뒤 나선 몫 흡입(천천히 끌어옴)
+function mixInfo(){ if(!SEQ.length) return null; if(!GAME.on&&(!STRESS||MIXMODE==='same')) return null; const cnt=new Array(8).fill(0), ord=[sel]; cnt[sel]++; for(const t of SEQ){ cnt[t]++; if(!ord.includes(t)) ord.push(t); } return ord.length>1?{cnt,ord}:null; }
+function makeMix(b,kn,mi){ const sum=mi.cnt.reduce((a,c)=>a+c,0), bud=mi.cnt.map(c=>Math.floor(kn*c/sum)); let left=kn-bud.reduce((a,c)=>a+c,0); for(const t of mi.ord){ if(left<=0) break; if(mi.cnt[t]){ bud[t]++; left--; } }
+  b.mix={cnt:mi.cnt.slice(),bud,ord:mi.ord.slice(),hitOrd:mi.ord.filter(t=>t===2||t===1||t===4),gauge:new Array(8).fill(0),seg:0,dist:0,drop:0,nextQ:null,veer:1}; b.budget=0; b.groups=0; }
+function mixTrig(b,t){ const p=Math.min(1,PROB*(b.mix.bud[t]+1)); if(TRIG==='rand') return Math.random()<p; b.mix.gauge[t]+=p; if(b.mix.gauge[t]>=1){ b.mix.gauge[t]-=1; return true; } return false; }
+function mixShed(b,t,k){ k=Math.min(k,b.mix.bud[t]); b.mix.bud[t]-=k; for(let i=0;i<k;i++) shrink(b); return k; }
+function mixKid(t,p,d,n,b){ const o={kid:true,n};
+  if(t===0) Object.assign(o,{home:true,sp:14,life:1.6}); else if(t===1) Object.assign(o,{sp:15,life:.9,kb:KID2?1:0}); else if(t===2) Object.assign(o,{sp:Math.max(8,b.s*.8),life:.8,kp:KID2?1:0});
+  else if(t===3) Object.assign(o,{sp:10,life:1,curl:2.6}); else if(t===4) Object.assign(o,{sp:13*(.85+Math.random()*.45),life:.9*clf(4,n)*(.75+Math.random()*.6)}); else if(t===5) Object.assign(o,{sp:SG_SP,life:SG_LIFE,drag:SG_DRAG});
+  else if(t===6) Object.assign(o,{mine:true,noJit:true,sp:clSp(),life:.9,drag:3.2,mf:clf(6,b.vol)}); else Object.assign(o,{sp:13,life:.6});
+  inherit(o,t,b);
+  return spawnBullet(t,p,d,o); }
+// 형질 물려받기: 섞인 종류의 자탄 성질을 다른 자탄도 가짐
+// 유도 → 따라감(집속 지뢰는 가까이 오면 달려듦) · 관통 → 한 번 더 뚫음 · 도탄 → 한 번 더 튐 · 폭발 → 끝날 때 작게 터짐 · 나선 → 끝날 때 작게 흡입
+// (산탄·파편·집속은 자탄을 '내는 방식'이라 물려줄 성질이 없음)
+function inherit(o,t,b){ if(INHERIT==='off'||!b||!b.mix) return; const c=b.mix.cnt, sum=c.reduce((a,v)=>a+v,0);
+  const has=tt=>tt!==t&&c[tt]>0&&(INHERIT==='all'||Math.random()<c[tt]/sum);
+  if(has(0)){ if(t===6) o.mseek=true; else o.home=true; }
+  if(has(2)) o.kp=(o.kp||0)+1;
+  if(has(1)) o.kb=(o.kb||0)+1;
+  if(has(7)) o.boom=true;
+  if(has(3)) o.suck=true; }
+function mixSpitAll(b,back){ const base=back?b.v.clone().negate():b.v.clone(); if(base.lengthSq()<.01) base.set(0,0,1); const P0=b.p.clone(), ow=b.owner;
+  for(let t=0;t<8;t++){ const k=b.mix.bud[t]; if(k<=0) continue; b.mix.bud[t]=0; bundles(k,b.bs).forEach((n,i,arr)=>{ const a=(arr.length===1?0:-50+100*i/(arr.length-1))+(Math.random()-.5)*10; soon(()=>mixKid(t,P0,rotY(base,a),n,b)); }); } }
+function mixHit(b,m){ const B=b.mix.bud;
+  if(b.mix.cnt[4]>0 && !m.dead){ m.frag=(m.frag||0)+FRAG_PER*b.mix.cnt[4]; m.fragOw=b.owner; }
+  for(const t of b.mix.hitOrd){ if(B[t]<=0) continue; if(!mixTrig(b,t)) continue;
+    if(t===2){ const k=Math.max(1,Math.ceil(SHED*B[t])); bundles(k,b.bs).forEach((n,i)=>mixKid(2,b.p,rotY(b.v,(i%2?1:-1)*(2+2*(i>>1))),n,b)); mixShed(b,2,k); b.max+=12.8/b.s; return false; }   // 관통: 뚫고 더 감
+    if(t===1){ const nx=nearest(b.p,24*clf(1,B[1]),b.hit); if(!nx) continue; const k=Math.max(1,Math.ceil(SHED*B[t])), base=new THREE.Vector3(nx.p.x-b.p.x,0,nx.p.z-b.p.z);
+      const bb=bundles(k,b.bs); bb.forEach((n,i)=>{ const kid=mixKid(1,b.p,rotY(base,(i-(bb.length-1)/2)*4),n,b); if(kid) kid.hit.add(m); }); mixShed(b,1,k); b.v.copy(base.normalize().multiplyScalar(b.s)); b.max+=13.5/b.s; return true; }   // 도탄: 다음 운석으로
+    if(t===4){ const k=B[4], bb=bundles(k,b.bs), c=bb.length, P0=b.p.clone(), V0=b.v.clone(), ow=b.owner; bb.forEach((n,i)=>{ const a=-150+300*(i+.5)/c+(Math.random()-.5)*8; LATER.push({at:Math.random()*.28,fn:()=>{ CUR=ow; return mixKid(4,P0,rotY(V0,a),n,b); }}); }); mixShed(b,4,k); return false; }   // 파편: 튀어나오고 모탄은 계속
+  }
+  const any=b.mix.bud.some(v=>v>0); if(any) mixSpitAll(b,false); kill(b); return true;   // 다 실패: 효과 없이 토해내고 끝
+}
+function mixEnd(b){ const B=b.mix.bud, P0=b.p.clone(), ow=b.owner;
+  if(B[7]>0){ const k=B[7]; explode(P0,Math.max(1,k/BASE_V[7]),clf(7,k)); bundles(k,b.bs).forEach((n,i,arr)=>soon(()=>mixKid(7,P0,rotY(X1,360*i/arr.length),n,b))); B[7]=0; }   // 폭발 몫: 터지며 밀어냄
+  if(B[3]>0){ const k=B[3], bs=b.bs; LATER.push({at:.3,fn:()=>{ CUR=ow; vortex(P0,Math.max(1,k/BASE_V[3]),clf(3,k),k,bs,ow); }}); B[3]=0; }   /* 나선 몫: 잠시 뒤 소용돌이 (돌며 끌어오고 나눠 때림) */
+  mixSpitAll(b,false); }
+function mixFly(b,dt){ const B=b.mix.bud, X=b.mix;
+  X.dist+=b.s*dt; if(!X.R0) X.R0=b.max*b.s;
+  /* 유도 몫: 구간마다 가까운 운석 쪽으로 최대 HVEER° 꺾고, 꺾는 반대쪽으로 유도 자탄. 운석이 없으면 직진 */
+  if(B[0]>0) while(X.seg<HSEG-1 && X.dist>=X.R0*(X.seg+1)/HSEG){ X.seg++;
+    const tg=nearest(b.p,HSEEK,b.hit); let turn=0;
+    if(tg){ let d=Math.atan2(tg.p.z-b.p.z,tg.p.x-b.p.x)-Math.atan2(b.v.z,b.v.x); d=Math.atan2(Math.sin(d),Math.cos(d)); turn=Math.max(-HVEER,Math.min(HVEER,d*180/Math.PI)); }
+    const side=turn?Math.sign(turn):(X.seg%2?1:-1), k=Math.max(1,Math.ceil(HSHED*B[0])), P0=b.p.clone(), V0=b.v.clone(), bb=bundles(k,b.bs);
+    bb.forEach((n,i)=>soon(()=>mixKid(0,P0,rotY(V0,side*(70+(bb.length>1?40*i/(bb.length-1):0))),n,b)));
+    const bf=b.mix.bud.reduce((a,v)=>a+v,0); mixShed(b,0,k); thrust(b,k/Math.max(1,bf)); b.v.copy(rotY(b.v,-turn)); }
+  if(B[6]>0){ const q=b.life/b.max, G=Math.ceil(1/CDROP); if(X.nextQ===null) X.nextQ=(1+(Math.random()-.5)*.3)/(G+1);
+    if(q>=X.nextQ){ X.drop++; X.nextQ=(X.drop+1+(Math.random()-.5)*.3)/(G+1); const k=X.drop>=G?B[6]:Math.min(B[6],Math.ceil(CDROP*(B[6]+X.drop))), P0=b.p.clone(), V0=b.v.clone(); let side=Math.random()<.5?1:-1;
+      bundles(k,b.bs).forEach(n=>{ side=-side; const sd=side; soon(()=>mixKid(6,P0,clDir(V0,sd),n,b)); }); mixShed(b,6,k);
+      /* 집속 몫: 떨굴 때마다 가속 */
+      thrust(b,k/Math.max(1,k+b.mix.bud.reduce((a,v)=>a+v,0))); } }
+}
+function onHit(b,m){
+  hitMeteor(m);
+  if(b.kid){ let n=(b.n||1)-1; while(n>0 && !m.dead){ hitMeteor(m); n--; }   // 묶음: 처음 맞은 운석에 몰아서 때림
+    if(n>0){ b.n=n; b.ks=Math.cbrt(n); b.hitR=.45*b.ks; if(b.o) b.o.scale.setScalar(b.ks); return false; }  // 운석이 먼저 부서지면 남은 묶음은 계속 날아감
+    b.n=1;
+    if(KID2&&(b.t===7||b.t===3)){ if(b.t===7) kidBoom(b.p,b.n0); else kidSuck(b.p,b.n0); if(b.boom&&b.t!==7) kidBoom(b.p,b.n0); if(b.suck&&b.t!==3) kidSuck(b.p,b.n0); b.used=true; kill(b); return true; }
+    // 물려받은 폭발·흡입: 더 뚫거나 튈 게 없는 마지막 명중 때
+    if((b.boom||b.suck) && b.kp<=0 && b.kb<=0){ if(b.boom) kidBoom(b.p,b.n0); if(b.suck) kidSuck(b.p,b.n0); b.used=true; }
+    if(b.kp>0){ b.kp--; return false; }
+    if(b.kb>0){ b.kb--; const n=nearest(b.p,24,b.hit); if(n){ b.v.set(n.p.x-b.p.x,0,n.p.z-b.p.z).normalize().multiplyScalar(b.s); b.life=0; b.max=.9; return true; } }
+    kill(b); return true; }
+  if(b.mix) return mixHit(b,m);
+  if(b.t===3||b.t===7){ b.stuck=m; b.v.set(0,0,0); return true; }          // 도착 전 명중: 최대 사거리 도달 시간까지 붙어서 대기 후 터짐
+  // 관통: 자탄이 남아 있으면 계속 뚫음. 확률 발동 시 남은 자탄의 SHED만큼 떨구고 자탄 사거리만큼 더 나아감. 자탄 1개(모탄만) 남으면 다음 명중에서 끝
+  if(b.t===2){ if(b.budget<=0){ kill(b); return true; }
+    if(trig(b)){ const k=Math.max(1,Math.ceil(SHED*b.budget)); bundles(k,b.bs).forEach((n,i)=>spawnBullet(2,b.p,rotY(b.v,(i%2?1:-1)*(2+2*(i>>1))),{kid:true,n,sp:Math.max(8,b.s*.8),life:.8,kp:KID2?1:0})); shed(b,k); /* 관통 자탄: 모탄 뒤를 따라감 */ b.max+=12.8/b.s; }
+    return false; }
+  if(b.t===1){ // 도탄: 튕길 때마다 자탄 1발씩 다른 운석으로. 더 튕길 곳이 없으면 남은 자탄 토해냄
+    // 자탄이 남아 있으면 탐색 범위 안 다음 운석으로 튕김. 확률 발동 시 남은 자탄의 SHED만큼 떨구고 자탄 사거리만큼 더 날아감
+    if(b.budget<=0){ kill(b); return true; }
+    // 도탄: 발동했을 때만 튐. 발동 안 하면 그 자리에서 끝나며 남은 자탄을 뿜음 → 뭉친 도탄일수록 길게 튐
+    const n=nearest(b.p,b.seek,b.hit); let ext=0;
+    if(!trig(b)){ spit(b,b.budget,false); kill(b); return true; }
+    { const k=Math.max(1,Math.ceil(SHED*b.budget)); const base=n?new THREE.Vector3(n.p.x-b.p.x,0,n.p.z-b.p.z):b.v.clone().negate();
+      const bb=bundles(k,b.bs); bb.forEach((n,i)=>{ const kid=spawnBullet(1,b.p,rotY(base,(i-(bb.length-1)/2)*4),{kid:true,n,sp:Math.max(8,b.s*.8),life:.9,kb:KID2?1:0}); if(kid) kid.hit.add(m); }); shed(b,k); /* 도탄 자탄: 모탄이 가는 운석으로 따라감 */ ext=13.5/b.s; }
+    if(n){ b.v.set(n.p.x-b.p.x,0,n.p.z-b.p.z).normalize().multiplyScalar(b.s); b.max+=ext; return true; }
+    spit(b,b.budget,false); kill(b); return true; }
+  if(b.t===4){ shards(b); kill(b); return true; }                          // 파편: 명중할 때 자탄
+  if(b.t===6) spit(b,b.budget,false);           // 집속: 부딪히면 남은 자탄 토해냄
+  if(b.t===0) spit(b,b.budget,false);           // 유도: 부딪히면 남은 자탄 토해냄
+  kill(b); return true;
+}
+
+</script>
+<script>
+// 모탄 움직임: 크기에 따른 탄속, 중간 자탄 분리 + 가속, 폭발 밀어내기
+// 배치 규칙은 AGENTS.md. 숫자는 data/balance.js (SP_EXP · MID_* · THRUST · THR_T · FLY_*)
+
+// 모탄 탄속 = 기본 탄속 × 크기배수^SP_EXP (거거익모탄: 클수록 빠름)
+const parentSpeed=(t,g)=>TYPES[t].sp*Math.pow(Math.max(1,g),SP_EXP);
+
+// 가속: 자탄을 frac 만큼 내보내면 속도 +THRUST×frac. THR_T 초에 걸쳐 점점 원래 속도로
+function thrust(b,frac){ if(THRUST<=0||frac<=0) return; b.boost=(b.boost||0)+THRUST*frac; }
+function thrustStep(b,dt){ if(!b.boost) return; const old=b.bmul||1; b.boost*=Math.exp(-dt/THR_T); if(b.boost<.005) b.boost=0;
+  const nw=1+b.boost; b.v.multiplyScalar(nw/old); b.bmul=nw; }
+
+// 중간 분리: 순수 도탄·관통·나선·파편·폭발 모탄이 비행 거리 MID_AT 지점에서 남은 자탄의 MID_SHED 를 앞쪽으로 내보내고 가속
+function midShed(b,dt){
+  if(b.kid||b.mix||b.midDone||![1,2,3,4,7].includes(b.t)||b.budget<=0||MID_SHED<=0) return;
+  if(!b.R0p) b.R0p=b.max*b.s;
+  if((b.trav||0)<b.R0p*MID_AT) return;
+  b.midDone=true;
+  const before=b.budget, k=Math.max(1,Math.ceil(MID_SHED*before)), bb=bundles(k,b.bs), c=bb.length, P0=b.p.clone(), V0=b.v.clone(), sp=b.s*.75;
+  bb.forEach((n,i)=>{ const a=(c===1?0:-35+70*i/(c-1))+(Math.random()-.5)*8; soon(()=>spawnBullet(b.t,P0,rotY(V0,a),{kid:true,n,sp,life:.9})); });
+  shed(b,k); thrust(b,k/before); burst(b.p,TYPES[b.t].c,6,.6);
+}
+
+// 비행 중 밀어내기: 폭발 = 앞쪽 운석을 밀고 감 (그림 없음). 복합탄은 섞인 비율만큼. 나선은 도착 후 소용돌이라 비행 중엔 안 끌어옴
+function share(b,t){ if(!b.mix) return b.t===t?1:0; const c=b.mix.cnt, s=c.reduce((a,v)=>a+v,0); return c[t]/s; }
+function auraStep(b,dt){
+  const sb=share(b,7); if(b.kid||sb<=0) return;
+  const k=Math.pow(Math.max(1,b.g)/7.25,RANGE_EXP), R=R25_BOOM*k*FLY_R*Math.sqrt(sb)+1, sp=b.v.length()||1, ux=b.v.x/sp, uz=b.v.z/sp;
+  for(const m of M){ if(m.dead) continue; const ex=m.p.x-b.p.x, ez=m.p.z-b.p.z, d=Math.hypot(ex,ez), fw=ex*ux+ez*uz; if(d<R+m.r&&fw>-m.r){
+    m.kick.x+=ux*FLY_PUSH*sb*dt*60*(1-d/(R+m.r)); m.kick.z+=uz*FLY_PUSH*sb*dt*60*(1-d/(R+m.r)); m.kickBy=b.owner; } }
+}
+
+// 한 프레임: 루프에서 모탄마다 부름
+// 나선·폭발(섞인 것 포함)은 시간이 아니라 날아간 거리로 조준점에서 터짐 (가속·분리로 속도가 바뀌어도)
+function parentStep(b,dt){ if(b.kid) return;
+  b.trav=(b.trav||0)+b.v.length()*dt;
+  midShed(b,dt); thrustStep(b,dt); auraStep(b,dt);
+  if(b.toD && !b.stuck){ const sp=b.v.length()||1; b.max=b.life+Math.max(0,b.toD-b.trav)/sp; } }
+</script>
+<script>
+// 조작: 목표원, 반쪽 손잡이, 레버, 말 이동, 조준 보정
+// 배치 규칙은 AGENTS.md
+// 입력
+const ray=new THREE.Raycaster(), plane=new THREE.Plane(UP,-1.2), aim=new THREE.Vector3(), ndc=new THREE.Vector2();
+let firing=false, cd=0, autoT=0, autoN=0;
+const cv=renderer.domElement;
+function setAim(e){ const r=cv.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera); ray.ray.intersectPlane(plane,aim); }
+// ── 목표원 조작 ──
+// 손가락 위쪽(조금 떨어진 곳)에 큰 원(목표원)이 생기고, 말은 줄에 끌리듯 목표원을 따라감. 원 안에 들어오면 멈춤.
+// 큰 원 안의 조준원에 운석이 들어오면 자동 사격. 십자키: 레버: ▲부스터 ◀▶옆걸음 ▼뒤로 가며 사격 · 조준원에 운석이 들어오면 멈춰서 쏨
+const PL=new THREE.Vector3(0,0,15); let pHead=-Math.PI/2, pSpd=0;   // 말 위치(x,z)·진행 방향·속도
+let TGT=null, tPid=null, tOff={x:0,y:0}, tScr=null, touching=false;  // 목표원(월드), 잡은 손가락, 손가락→원 거리
+let backKey=false, LOCK=null, SHOTM=null, fuel=1, exhausted=false, boostKey=false, strafe=0, fireHeld=false, fireT=0, danger=0, FOLLOW=true;
+// 잡은 반쪽: 0=파랑, 1=빨강. heldAng=잡은 반쪽 가운데 방향(화면 각도). 손을 떼도 목표원은 LINGER초 남아 있다가 사라짐
+let restAng=null, held=null, heldAng=Math.PI/2, fv={x:0,y:0}, lastF=null, relT=0, lastShotT=-9; const LINGER=CTRL.linger;
+const gripPx=()=>Math.max(CTRL.gripMin,Math.min(CTRL.gripMax,innerWidth*CTRL.gripW));
+function screenToWorld(x,y,out){ const r=cv.getBoundingClientRect(); ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera); return ray.ray.intersectPlane(plane,out||new THREE.Vector3()); }
+const _pv=new THREE.Vector3();
+function toScreen(x,z,y=1.2){ _pv.set(x,y,z).project(camera); return {x:(_pv.x+1)/2*innerWidth,y:(1-_pv.y)/2*innerHeight}; }
+function placeTarget(e){ const x=e.clientX+tOff.x, y=e.clientY+tOff.y; /* 화면 밖으로 나가도 막지 않음: 가장자리 운석도 조준원으로 노릴 수 있게 */ tScr={x,y}; TGT=screenToWorld(x,y,TGT||new THREE.Vector3()); }
+// 잡기: 화면 왼쪽을 누르면 파랑, 오른쪽이면 빨강을 잡음 (이미 있는 원을 다시 잡으면 손가락이 있는 반쪽).
+// 원 위치: 손가락에서 대각선 45° 위. 빨강(오른손)이면 왼쪽 위, 파랑(왼손)이면 오른쪽 위. 화면 어디를 눌러도 같음
+function bandOffset(e,h){ const o=Math.max(CTRL.offMin,Math.min(innerWidth,innerHeight)*CTRL.offK)*Math.SQRT1_2; if(e.pointerType==='mouse') return {x:0,y:0}; return {x:h===1?-o:o,y:-o}; }
+const ACTIVE=new Set();
+// iOS: 길게 누르면 글자 선택 메뉴(복사하기·찾아보기)가 떠서 터치를 빼앗음 → 화면과 십자키에서는 막음
+for(const el of [cv,document.getElementById('pad')]){ el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); el.addEventListener('touchmove',e=>e.preventDefault(),{passive:false}); el.addEventListener('contextmenu',e=>e.preventDefault()); }
+addEventListener('selectstart',e=>{ if(!e.target.closest||!e.target.closest('#stressP')) e.preventDefault(); });
+// 처음 화면을 누르면 전투 화면으로 (위 설정·탄 선택·설명 접음). ⚙ 누르면 다시 펼쳐서 탄도 거기서 고름
+$('#bClean').addEventListener('click',()=>document.body.classList.remove('clean'));
+function gDown(e){ if(!STRESS) document.body.classList.add('clean'); if(tPid!==null && ACTIVE.has(tPid) && e.pointerType!=='mouse') return; if(e.preventDefault) e.preventDefault(); ACTIVE.add(e.pointerId); tPid=e.pointerId; restAng=null; touching=true; lastInput=performance.now();
+  const near=tScr&&TGT&&Math.hypot(e.clientX-tScr.x,e.clientY-tScr.y)<gripPx()+18;
+  if(near){ tOff={x:tScr.x-e.clientX,y:tScr.y-e.clientY}; const a=Math.atan2(e.clientY-tScr.y,e.clientX-tScr.x), blueC=held===1?heldAng+Math.PI:heldAng; held=Math.cos(a-blueC)>=0?0:1; heldAng=held===0?blueC:blueC+Math.PI; }
+  else { held=e.clientX<innerWidth/2?0:1; tOff=bandOffset(e,held); heldAng=Math.PI/2; }
+  pad.className=held===1?'left':'right';   // 빨강(오른손)이면 십자키 왼쪽, 파랑(왼손)이면 오른쪽
+  lastF={x:e.clientX,y:e.clientY,t:performance.now()}; fv={x:0,y:0}; relT=0;
+  placeTarget(e); if(e.pointerType==='mouse'){ try{cv.setPointerCapture(e.pointerId);}catch(_){} } }
+function gMove(e){ if(e.pointerId===tPid || (e.pointerType==='mouse'&&e.buttons)){ const n=performance.now(); if(lastF){ const dt=Math.max(.008,(n-lastF.t)/1000), a=.25; fv.x+=((e.clientX-lastF.x)/dt-fv.x)*a; fv.y+=((e.clientY-lastF.y)/dt-fv.y)*a; } const pf=lastF; lastF={x:e.clientX,y:e.clientY,t:n}; lastInput=n; if(CAMMODE==='orig') return;
+  // 손가락이 움직인 만큼만 목표원을 옮김 (지금 카메라 기준 두 점의 차이). 절대 위치로 다시 놓으면 카메라가 앞을 비추며 움직인 만큼 원이 더 밀려나서 말이 원을 '드리블'하게 됨
+  if(pf&&TGT){ const w0=screenToWorld(pf.x+tOff.x,pf.y+tOff.y,new THREE.Vector3()), w1=screenToWorld(e.clientX+tOff.x,e.clientY+tOff.y,new THREE.Vector3()); if(w0&&w1){ TGT.x+=w1.x-w0.x; TGT.z+=w1.z-w0.z; } } else placeTarget(e); } }
+function gUp(e){ ACTIVE.delete(e.pointerId); if(e.pointerId===tPid){ tPid=null; touching=false; relT=performance.now(); } }
+// 마우스·펜은 포인터 이벤트로, 손가락은 터치 이벤트로 받음.
+// 아이폰(특히 앱 안 미리보기)에서는 손가락을 끌면 앱이 화면 스크롤로 가져가며 포인터 이벤트를 끊어버려서 원이 안 따라옴. 터치 이벤트는 막아두면 끝까지 옴
+cv.addEventListener('pointerdown',e=>{ if(e.pointerType!=='touch') gDown(e); });
+cv.addEventListener('pointermove',e=>{ if(e.pointerType!=='touch') gMove(e); });
+['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,e=>{ if(e.pointerType!=='touch') gUp(e); }));
+// 먹통 방지: 아이폰에서 앱이 제스처를 가로채면 손 뗀 신호(touchend)가 안 오는 때가 있음
+// → 새 터치가 올 때마다 화면에 실제로 닿아 있는 손가락(e.touches)과 맞춰서, 사라진 손가락은 뗀 걸로 처리
+function syncTouches(e){ const live=new Set([...e.touches].map(t=>'t'+t.identifier));
+  for(const id of [...ACTIVE]) if(String(id).startsWith('t')&&!live.has(id)) gUp({pointerId:id});
+  if(lvPid!==null&&String(lvPid).startsWith('t')&&!live.has(lvPid)) lvUpF({pointerId:lvPid}); }
+// 앱을 내렸다 올리거나 화면이 가려지면 입력 상태를 전부 초기화
+function resetInput(){ ACTIVE.clear(); if(tPid!==null){ tPid=null; touching=false; relT=performance.now(); } if(lvPid!==null) lvUpF({pointerId:lvPid}); boostKey=false; strafe=0; backKey=false; }
+addEventListener('blur',resetInput); document.addEventListener('visibilitychange',()=>{ if(document.hidden) resetInput(); });
+cv.addEventListener('touchstart',e=>{ e.preventDefault(); syncTouches(e); for(const t of e.changedTouches) gDown(T2P(t)); },{passive:false});
+cv.addEventListener('touchmove',e=>{ e.preventDefault(); for(const t of e.changedTouches) gMove(T2P(t)); },{passive:false});
+['touchend','touchcancel'].forEach(n=>cv.addEventListener(n,e=>{ e.preventDefault(); for(const t of e.changedTouches) gUp(T2P(t)); },{passive:false}));
+// 십자키
+// 레버: 손잡이를 밀어서 위 = 부스터, 왼쪽·오른쪽 = 옆걸음, 아래 = 제자리 사격 (아래로 톡 튕기면 가벼운 탄 한 발). 대각선은 둘 다
+const T2P=t=>({clientX:t.clientX,clientY:t.clientY,pointerId:'t'+t.identifier,pointerType:'touch'});
+const pad=$('#pad'), knob=$('#knob'); let lvPid=null, lvDown=false;
+function lever(x,y){ const r=Math.hypot(x,y), m=Math.min(1,r); const nx=r?x/r*m:0, ny=r?y/r*m:0; knob.style.transform=`translate(${nx*44}px,${ny*44}px)`;
+  /* 위 = 부스터, 아래 = 사격 모드 (쏘는 운석에서 거리 벌리기), 옆 = 옆걸음 (어느 모드든) */
+  boostKey=ny<-.45; strafe=nx<-.45?-1:nx>.45?1:0; const down=ny>.45; backKey=down; lvDown=down;
+  pad.querySelector('.u').classList.toggle('on',boostKey); pad.querySelector('.d').classList.toggle('on',down); pad.querySelector('.l').classList.toggle('on',strafe<0); pad.querySelector('.r').classList.toggle('on',strafe>0); }
+function leverAt(e){ const r=pad.getBoundingClientRect(); lever((e.clientX-(r.left+r.width/2))/50,(e.clientY-(r.top+r.height/2))/50); }
+function lvDownF(e){ lvPid=e.pointerId; pad.classList.add('held'); lastInput=performance.now(); leverAt(e); }
+function lvMoveF(e){ if(e.pointerId===lvPid){ leverAt(e); lastInput=performance.now(); } }
+function lvUpF(e){ if(e.pointerId!==lvPid) return; lvPid=null; pad.classList.remove('held'); lever(0,0); }
+pad.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') return; e.preventDefault(); e.stopPropagation(); try{pad.setPointerCapture(e.pointerId);}catch(_){} lvDownF(e); });
+pad.addEventListener('pointermove',e=>{ if(e.pointerType!=='touch') lvMoveF(e); });
+['pointerup','pointercancel'].forEach(n=>pad.addEventListener(n,e=>{ if(e.pointerType!=='touch') lvUpF(e); }));
+pad.addEventListener('touchstart',e=>{ e.preventDefault(); e.stopPropagation(); syncTouches(e); if(lvPid===null) lvDownF(T2P(e.changedTouches[0])); },{passive:false});
+pad.addEventListener('touchmove',e=>{ e.preventDefault(); for(const t of e.changedTouches) lvMoveF(T2P(t)); },{passive:false});
+['touchend','touchcancel'].forEach(n=>pad.addEventListener(n,e=>{ e.preventDefault(); for(const t of e.changedTouches) lvUpF(T2P(t)); },{passive:false}));
+let lightShot=false;
+addEventListener('keydown',e=>{ if(e.repeat) return; if(e.key==='ArrowUp') boostKey=true; if(e.key==='ArrowLeft') strafe=-1; if(e.key==='ArrowRight') strafe=1; if(e.key==='ArrowDown') backKey=true; });
+addEventListener('keyup',e=>{ if(e.key==='ArrowUp') boostKey=false; if(e.key==='ArrowLeft'&&strafe<0) strafe=0; if(e.key==='ArrowRight'&&strafe>0) strafe=0; if(e.key==='ArrowDown') backKey=false; });
+const rangeOfMain=()=>Math.min(RG_CAP,TYPES[sel].rg*Math.pow(MAINVOL/BASE_V[sel],RG_EXP));
+function aimPoint(){ if(!TGT) return null; const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz), mx=rangeOfMain(); return d<=mx?{x:TGT.x,z:TGT.z}:{x:PL.x+dx*mx/d,z:PL.z+dz*mx/d}; }
+const scrS=()=>Math.min(innerWidth,innerHeight)/370*.84;   // 원작 화면 배율
+const aimR=()=>AIM_O[sel]*scrS()*pxWorld();               // 조준원 반경(월드)
+const gripR=()=>gripPx()*pxWorld();
+// 조준 보정: 운석이 움직이는 만큼 앞을 노림 (탄이 날아가는 시간 동안 운석이 갈 자리, 4번 다시 계산)
+function lead(m){ const sp=TYPES[sel].sp*(sel===2?clf(2,MAINVOL):1), vx=m.v.x+m.kick.x, vz=m.v.z+m.kick.z; let t=Math.hypot(m.p.x-PL.x,m.p.z-PL.z)/sp, x=m.p.x, z=m.p.z;
+  for(let i=0;i<CTRL.leadIter;i++){ x=m.p.x+vx*t; z=m.p.z+vz*t; t=Math.hypot(x-PL.x,z-PL.z)/sp; } return {x,z}; }
+// 한 프레임 이동: 멀면 최대 속도, 가까울수록 느려지고 원 안이면 정지. 방향은 선회력만큼만 꺾여서 급커브 때 줄이 휨
+function movePlayer(dt){
+  if(TGT && !touching && relT && performance.now()-relT>LINGER*1000){ TGT=null; tScr=null; relT=0; }   // 손 뗀 뒤 잠시 남았다가 사라짐
+  const boosting=boostKey && !exhausted && fuel>0 && !!TGT;
+  if(boosting){ fuel=Math.max(0,fuel-dt*CTRL.boostDrain); if(fuel===0) exhausted=true; } else if(!boostKey){ fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; }   // 원작: 초당 0.42 닳고 0.36 참. 바닥나면 손을 떼야 다시 씀
+  const mo=MOT[sel], BM=CTRL.boostMax-(mo.s-1)/9*CTRL.boostSpan, TOP=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, stop=STOP_PX*pxWorld();   // 원작: 목표원 중심에서 화면 약 64px(원작 월드 72) 떨어진 곳에서 멈춤. 바짝 붙지 않고 조준원 바깥쯤에 섬
+  let req=0, want=pHead;
+  if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5) want=Math.atan2(dz,dx); req=boosting?TOP*BM:(d<stop?0:Math.min(TOP,(d-stop)*1.5));
+    /* 부스터 돌진: 목표원 가까이에서 부스터면 되돌아서지 않고 앞으로 */
+    if(boosting && d<stop*CTRL.boostThru) want=aroundEarth(pHead,CTRL.maxR*2);
+    else want=aroundEarth(want,d); }   // 부스터 배율: 느린 탄일수록 큼 (1.5~2배)
+  // 조준원(작은 원)에 운석이 들어오면 멈춰서 쏨. 큰 원 안 운석은 움직이면서 쏨
+  // 멈춤은 (1) 그 운석이 사거리 안이고 (2) 목표원을 빠르게 끌고 있지 않을 때만. 끌면 언제든 빠져나갈 수 있게
+  LOCK=null; const dragging=touching&&Math.hypot(fv.x,fv.y)>220;
+  if(TGT && !dragging){ let bd=aimR(); const rg=rangeOfMain(); for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-TGT.x,m.p.z-TGT.z)-m.r*.5; if(d<bd && Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<=rg+m.r){ bd=d; LOCK=m; } } }
+  /* 이동 모드(기본): 조준원에 운석이 있어도 안 멈추고 목표원으로 가며 쏨. 사격 모드(▼)면 앞으로는 안 감 */
+  if(backKey && !boosting) req=0;
+  let dA=Math.atan2(Math.sin(want-pHead),Math.cos(want-pHead)); const turn=(CTRL.turnBase+mo.t*CTRL.turnPer)*dt; /* 선회: 탄마다 다름 */ pHead+=Math.max(-turn,Math.min(turn,dA));
+  const step=(req>pSpd?(CTRL.accelBase+mo.a*CTRL.accelPer)*CTRL.unit:CTRL.decel)*dt*(boosting?2:1); /* 가속: 탄마다 다름, 감속은 공통 */ pSpd+=Math.max(-step,Math.min(step,req-pSpd)); if(req===0&&TGT&&!boosting&&Math.hypot(TGT.x-PL.x,TGT.z-PL.z)<stop) pSpd=0;   // 원작 가속·감속, 작은 원 안이면 바로 멈춤
+  PL.x+=Math.cos(pHead)*pSpd*dt; PL.z+=Math.sin(pHead)*pSpd*dt;
+  /* ▼ 사격 모드: 큰 원 안에서 쏘는 운석이 사거리×keep 보다 가까우면 그 운석 반대쪽으로 물러나며 쏨 (거리 두기)
+     쏠 운석이 없으면 제자리에서 조준원 쪽으로 쏨 */
+  if(backKey && !boosting && SHOTM && !SHOTM.dead && TGT){
+    const R=gripR(), inM=Math.hypot(SHOTM.p.x-TGT.x,SHOTM.p.z-TGT.z)<=R+SHOTM.r, gap=rangeOfMain()*CTRL.keep+SHOTM.r-Math.hypot(PL.x-SHOTM.p.x,PL.z-SHOTM.p.z), near=gap>0;
+    /* 주차하듯 천천히: 최고 속도 × keepSpd, 지켜야 할 거리에 가까워질수록 더 느려짐 */
+    const ks=TOP*CTRL.keepSpd*Math.max(.3,Math.min(1,gap/CTRL.keepEase));
+    if(inM && near){ let bx=PL.x-SHOTM.p.x, bz=PL.z-SHOTM.p.z; const bl=Math.hypot(bx,bz)||1; bx/=bl; bz/=bl;
+      [bx,bz]=slideEarth(bx,bz); PL.x+=bx*ks*dt; PL.z+=bz*ks*dt; } }
+  /* ◀▶ 옆걸음: 목표원 방향 기준 (없으면 진행 방향) */
+  if(strafe){ let fx=Math.cos(pHead), fz=Math.sin(pHead); if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5){ fx=dx/d; fz=dz/d; } }
+    let [sx,sz]=slideEarth(-fz*strafe,fx*strafe); PL.x+=sx*9*dt; PL.z+=sz*9*dt; }
+  const r=Math.hypot(PL.x,PL.z); if(r<CTRL.minR){ PL.x*=CTRL.minR/r; PL.z*=CTRL.minR/r; } if(r>CTRL.maxR){ PL.x*=CTRL.maxR/r; PL.z*=CTRL.maxR/r; }   // 원작 비율: 지구 반경의 약 12배까지
+  if(pSpd>1) player.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead))+Math.PI/2*0;
+  // 앞으로 부딪힐 운석 경고
+  danger=0; if(pSpd>1.5){ const ux=Math.cos(pHead), uz=Math.sin(pHead); for(const m of M){ if(m.dead) continue; const ex=m.p.x-PL.x, ez=m.p.z-PL.z, fw=ex*ux+ez*uz, sd=Math.abs(ex*uz-ez*ux), lim=Math.min(22,pSpd*1.3+6), wd=m.r+2.5; if(fw>0&&fw<lim&&sd<wd) danger=Math.max(danger,(1-fw/lim)*(1-sd/wd)); } }
+}
+const STOP_PX=CTRL.stopPx;
+// 지구 표면에서 안쪽으로 미는 움직임은 둘레 방향으로 바꿈 (안 막히고 미끄러짐)
+function slideEarth(x,z){
+  const r=Math.hypot(PL.x,PL.z), ux=PL.x/r, uz=PL.z/r, inw=x*ux+z*uz;
+  if(r>CTRL.minR+CTRL.earthPad+.5 || inw>=0) return [x,z];
+  let tx=x-inw*ux, tz=z-inw*uz; const tl=Math.hypot(tx,tz);
+  if(tl<.15){ const sd=TGT&&(PL.x*TGT.z-PL.z*TGT.x)<0?-1:1; tx=-uz*sd; tz=ux*sd; } else { tx/=tl; tz/=tl; }
+  const m=Math.hypot(x,z); return [tx*m,tz*m];
+}
+// 가려는 길이 지구에 막히면 지구 둘레 접선 쪽으로 방향을 바꿈 (목표가 있는 쪽으로 돌아감)
+function aroundEarth(want,d){
+  const Ra=CTRL.minR+CTRL.earthPad, r=Math.hypot(PL.x,PL.z), ux=Math.cos(want), uz=Math.sin(want);
+  const ahead=-(PL.x*ux+PL.z*uz);
+  if(ahead<=0 || ahead>d) return want;
+  const miss=Math.abs(PL.x*uz-PL.z*ux);
+  if(miss>=Ra) return want;
+  const a=Math.atan2(PL.z,PL.x), side=(PL.x*TGT.z-PL.z*TGT.x)>=0?1:-1;
+  if(r<=Ra+.05) return a+side*Math.PI/2;
+  const q=a+side*Math.acos(Ra/r);
+  return Math.atan2(Ra*Math.sin(q)-PL.z,Ra*Math.cos(q)-PL.x);
+}
+function pxWorld(){ const a=screenToWorld(innerWidth/2,innerHeight/2,new THREE.Vector3()), b=screenToWorld(innerWidth/2+100,innerHeight/2,new THREE.Vector3()); return a&&b?Math.hypot(b.x-a.x,b.z-a.z)/100:.05; }  // 화면 1px = 월드 몇
+function gripWorld(){ if(!tScr) return 6; const a=screenToWorld(tScr.x,tScr.y,new THREE.Vector3()), b=screenToWorld(tScr.x+gripPx(),tScr.y,new THREE.Vector3()); return a&&b?Math.hypot(b.x-a.x,b.z-a.z):6; }
+
+</script>
+<script>
+// 토글 버튼, 과부하 패널, 카메라
+// 배치 규칙은 AGENTS.md
+// 토글과 과부하 패널
+function tog(id,fn){ const b=$(id); b.addEventListener('click',()=>{ const on=b.getAttribute('aria-pressed')!=='true'; b.setAttribute('aria-pressed',on); fn(on); }); }
+tog('#bShadow',on=>{ sun.castShadow=on; catcher.visible=on; });
+tog('#bCloud',on=>{ clouds.visible=on; });
+tog('#bLow',on=>{ LOW=on; const s=on?512:1024; sun.shadow.mapSize.set(s,s); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } resize(); });
+tog('#bInst',on=>{ INST=on; });
+tog('#bFollow',on=>{ FOLLOW=on; resize(); });
+$('#sCamZ').addEventListener('input',e=>{ ZM=+e.target.value/100; });
+$('#bCamMode').addEventListener('click',()=>{ const o=['orig','mid','center','target','player']; CAMMODE=o[(o.indexOf(CAMMODE)+1)%o.length]; $('#bCamMode').textContent=CAMNAME[CAMMODE]; });
+$('#stTab').innerHTML='<tr><th>탄</th><th>발사 간격</th><th>장탄</th><th>1발 장전</th><th>기본 사거리</th><th>성향</th><th>효율</th><th>뭉침 지수</th><th>시작 크기 (구슬)</th></tr>'+TYPES.map((T,i)=>`<tr><td>${T.n}</td><td><input type="number" step="0.02" min="0.05" data-i="${i}" data-k="cd" value="${TYPES[i].cd}"></td><td><input type="number" step="1" min="1" data-i="${i}" data-k="ammo" value="${START[i].ammo}"></td><td><input type="number" step="0.02" min="0.02" data-i="${i}" data-k="rl" value="${START[i].rl}"></td><td><input type="number" step="1" min="4" data-i="${i}" data-k="rg" value="${T.rg}"></td><td><input type="number" step="0.1" min="0" max="1" data-i="${i}" data-k="per" value="${PER[i]}"></td><td><input type="number" step="0.05" min="0.1" data-i="${i}" data-k="eff" value="${EFF[i].toFixed(2)}"></td><td><input type="number" step="0.05" min="0" max="1" data-i="${i}" data-k="cl" value="${CL_E[i]}"></td><td><input type="number" step="1" min="1" max="20" data-i="${i}" data-k="bv" value="${BASE_V[i]}"></td></tr>`).join('');
+$('#sRgE').addEventListener('input',e=>{ RG_EXP=+e.target.value/100; $('#oRgE').textContent=RG_EXP.toFixed(2); });
+$('#stTab').addEventListener('input',e=>{ const el=e.target; if(!el.dataset.k) return; const v=+el.value, k=el.dataset.k, i=+el.dataset.i; if(k==='per'){ PER[i]=Math.max(0,Math.min(1,v)); buildAtt(); return; } if(k==='cl'){ CL_E[i]=Math.max(0,Math.min(1,v)); return; } if(k==='bv'){ BASE_V[i]=Math.max(1,Math.round(v)); buildHalo(); buildAtt(); return; } if(v>0){ if(k==='eff'){ EFF[i]=v; return; } if(el.dataset.k==='rg') TYPES[+el.dataset.i].rg=v; else if(k==='cd'){ TYPES[i].cd=v; } else { START[+el.dataset.i][el.dataset.k]=v; buildAtt(); } } });
+$('#bFold').addEventListener('click',()=>{ const sb=$('#sbody'), open=sb.hidden; sb.hidden=!open; $('#stressP').classList.toggle('folded',!open); $('#bFold').textContent=open?'접기':'펼치기'; $('#bFold').setAttribute('aria-expanded',open); });
+tog('#bGrid',on=>{ GRIDON=on; });
+const sT=$('#sT'), sInj=$('#sInj'), sMet=$('#sMet'), sCap=$('#sCap');
+function readStress(){ THICK=STRESS?+$('#sThk').value:1; $('#oThk').textContent=$('#sThk').value; REC=+$('#sRec').value/10; $('#oRec').textContent=$('#sRec').value; RESTORE=+$('#sRes').value/10; $('#oRes').textContent=RESTORE.toFixed(1); RING_W=+$('#sRw').value/100; $('#oRw').textContent=$('#sRw').value+'%'; RING_GAP=+$('#sRg').value/100; $('#oRg').textContent=$('#sRg').value; MIXMODE=$('#sMix').value; const pf=FIRE; FIRE=+$('#sFire').value/100; $('#oFire').textContent=FIRE?FIRE.toFixed(2)+'×':'정지'; if(FIRE>0&&pf!==FIRE){ player.userData.cd=0; AI.forEach(a=>a.o.userData.cd=Math.random()*.3); } ATT=STRESS?+$('#sAtt').value:0; $('#oAtt').textContent=$('#sAtt').value; ATTM=$('#sAttM').value; INJ=STRESS?24-(+$('#sAtt').value):0; sInj.value=INJ; $('#oInj').textContent=INJ; const LV=+$('#sThk').value; MCOUNT=STRESS?Math.min(260,Math.round(+sMet.value*(1+.15*(LV-1)))):6; $('#lvInfo').textContent='레벨 '+LV+' → 체력(두께) ×'+LV+' · 운석 '+MCOUNT+'개 (레벨당 양 +15%)'; $('#oMet').textContent=sMet.value; KCAP=+sCap.value; $('#oCap').textContent=KCAP; KPER=+$('#sCapP').value; $('#oCapP').textContent=KPER; RL_DELAY=+$('#sRld').value/10; SHARE=$('#sShare').value; MODEL=$('#sModel').value; INHERIT=$('#sInh').value; RG_CAP=+$('#sRgCap').value; $('#oRgCap').textContent=RG_CAP; OFF_R=+$('#sOffR').value; $('#oOffR').textContent=OFF_R; THR=+$('#sThr').value/100; $('#oThr').textContent=$('#sThr').value+'%'; PROB=+$('#sProb').value/100; $('#oProb').textContent=$('#sProb').value+'%'; TRIG=$('#sTrig').value; SHED=+$('#sShed').value/100; KID2=$('#sKid2').value==='2'; MINESEEK=$('#sMine').value==='1'; GROUP=+$('#sGroup').value/100; KJIT=+$('#sJit').value/100; $('#oJit').textContent=KJIT.toFixed(2)+'초'; SG_W=+$('#sSgW').value; $('#oSgW').textContent=SG_W+'°'; CDROP=+$('#sCDrop').value/100; $('#oCDrop').textContent=$('#sCDrop').value+'%'; $('#oGroup').textContent=$('#sGroup').value+'%'; HSHED=+$('#sHShed').value/100; $('#oHShed').textContent=$('#sHShed').value+'%'; HSEG=+$('#sHSeg').value; $('#oHSeg').textContent=HSEG; HVEER=+$('#sHVeer').value; $('#oHVeer').textContent=HVEER+'°'; $('#oShed').textContent=$('#sShed').value+'%'; CAPS=+$('#sCapS').value/10; $('#oCapS').textContent=CAPS.toFixed(1); CAPA=+$('#sCapA').value/10; $('#oCapA').textContent=CAPA.toFixed(1); RLM=MODEL==='v2'?'tank':$('#sRlm').value; TK_R=+$('#sTkR').value; PUMP0=+$('#sPump0').value; $('#oPump0').textContent=PUMP0; $('#oTkR').textContent=TK_R; TK_E=+$('#sTkE').value/100; $('#oTkE').textContent=TK_E.toFixed(2); GAIN=+$('#sGain').value/100; $('#oGain').textContent=$('#sGain').value+'%'; $('#oRld').textContent=RL_DELAY.toFixed(1)+'초'; if(STRESS) setSel(+sT.value); buildHalo(); buildAtt(); }
+[$('#sPump0'),$('#sInh'),$('#sRgCap'),$('#sOffR'),$('#sThr'),$('#sJit'),$('#sSgW'),$('#sCDrop'),$('#sGroup'),$('#sMine'),$('#sKid2'),$('#sHShed'),$('#sHSeg'),$('#sHVeer'),$('#sProb'),$('#sTrig'),$('#sShed'),$('#sModel'),$('#sCapS'),$('#sCapA'),$('#sRlm'),$('#sTkR'),$('#sTkE'),$('#sShare'),$('#sGain'),sT,sMet,sCap,$('#sCapP'),$('#sRld'),$('#sMix'),$('#sFire'),$('#sAtt'),$('#sAttM'),$('#sThk'),$('#sRec'),$('#sRes'),$('#sRw'),$('#sRg')].forEach(el=>el.addEventListener('input',readStress));
+$('#bBench').addEventListener('click',benchStart);
+tog('#bStress',on=>{ if(!on && BENCH){ BENCH=null; $('#bBench').disabled=false; } STRESS=on; $('#stressP').hidden=!on; AI.forEach(a=>a.o.visible=on||!a.extra); if(!on){ INJ=0; MCOUNT=6; THICK=1; ATT=0; FIRE=1; buildHalo(); buildAtt(); } else readStress(); });
+AI.forEach(a=>a.o.visible=!a.extra);
+
+function resize(){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,LOW?1:2)); renderer.setSize(w,h,false);
+  camera.aspect=w/h; const k=camera.aspect<1?Math.min(2.1,.95/camera.aspect):1;
+  CAMK=k; camera.position.set(0,60*k,30*k); camera.lookAt(0,0,3); camera.updateProjectionMatrix(); if(FOLLOW) followCam(1);
+}
+let CAMK=1, ZM=1; const FOC=new THREE.Vector3(0,0,8);   // ZM: 카메라 거리 (1 = 기본, 클수록 멀리서 넓게)
+// 카메라: 말을 따라가며, 목표원 쪽을 조금 더 보여줌
+// 카메라 중심: 'mid' = 말과 조준원 사이(좌우 55%·위아래 45%) · 'center' = 말 · 'target' = 목표원 · 'player' = 말 + 가는 방향 앞쪽
+let CAMMODE='orig'; const CAMNAME={orig:'카메라: 원작 방식',mid:'카메라: 말↔목표 사이',center:'카메라: 말 중심',target:'카메라: 목표원',player:'카메라: 말 앞쪽'};   // center = 말을 화면 한가운데에
+function followCam(dt){ const AP=typeof aimPoint==='function'?aimPoint():null; let fx=PL.x, fz=PL.z;
+  // 원작 방식: 말을 중심으로, 목표 쪽으로 min(사거리×0.75, 거리×0.7, 53)만큼 앞을 비춤. 따라오는 속도는 원작 그대로(3.8)
+  if(CAMMODE==='orig'){ if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz)||1, look=Math.min(CTRL.camLookCap,rangeOfMain()*CTRL.camLookRange,d*CTRL.camLookDist); fx=PL.x+dx/d*look; fz=PL.z+dz/d*look; } }
+  else if(CAMMODE==='mid'&&AP){ fx=PL.x+(AP.x-PL.x)*.55; fz=PL.z+(AP.z-PL.z)*.45; }
+  else if(CAMMODE==='target'&&TGT){ fx=TGT.x; fz=TGT.z; }
+  else if(CAMMODE==='player'){ fx=PL.x+Math.cos(pHead)*pSpd*.9; fz=PL.z+Math.sin(pHead)*pSpd*.7; }
+  const a=1-Math.exp(-(CAMMODE==='orig'?CTRL.camFollow:CTRL.camFast)*dt);
+  FOC.x+=(fx-FOC.x)*a; FOC.z+=(fz-FOC.z)*a; camera.position.set(FOC.x,60*CAMK*ZM,FOC.z+30*CAMK*ZM); camera.lookAt(FOC.x,0,FOC.z+3*ZM); sun.target.position.set(FOC.x,0,FOC.z); sun.position.copy(LW).multiplyScalar(90).add(sun.target.position); }
+const ro=new ResizeObserver(resize); ro.observe(stage); resize();
+
+</script>
+<script>
+// 게임 한 판: 시간, 경험치·레벨, 카드(얻기·잃기), 말 피격, 끝
+// 배치 규칙은 AGENTS.md. 숫자는 data/balance.js 의 GAMECFG
+const GAME={on:false, over:false, lv:0, xp:0, gains:[], picks:0, inv:0, players:1, cardT:0, offer:null};
+const gameMaxLv=()=>GAMECFG.maxLv[Math.min(7,GAME.players-1)];
+const xpNeed=l=>GAMECFG.xpBase+GAMECFG.xpGrow*l;
+// 카드 기록 g = {id 탄, mode, slot}. mode: 'inject' 주입 (같은 탄 총 전부가 나눠 큼) · 'merge' 본체에 다른 탄 섞기 · 'attach' 빈칸(slot 0~7)에 붙이기
+const gameAtts=()=>GAME.gains.filter(g=>g.mode==='attach');
+const gameAtt=()=>gameAtts().map(g=>g.id);
+const gameSlots=()=>gameAtts().map(g=>g.slot);
+// 본체의 주입 순서 (섞기 계산용): 본 탄 주입 + 섞기
+const gameInj=()=>GAME.gains.filter(g=>g.mode==='merge'||(g.mode==='inject'&&g.id===sel)).map(g=>g.id);
+
+// 판 시작: 운석·탄 정리, 말 제자리, 카드 0장
+function gameStart(){
+  for(const m of M) if(!m.dead) removeMeteor(m);
+  for(const b of B) kill(b);
+  B.length=0; LATER.length=0; PULLS.length=0;
+  Object.assign(GAME,{on:true, over:false, lv:0, xp:0, gains:[], picks:0, inv:GAMECFG.startInvuln, offer:null});
+  SIMT=0; score=0; shield=100; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
+  player.userData.tank=null; player.userData.cd=0;
+  AI.forEach(a=>a.o.visible=false);
+  applyGains(); cardsHide(); resultHide();
+  document.body.classList.add('clean','game');
+}
+// 카드 목록 → 주입(본체·섞기)과 부착을 다시 계산
+function applyGains(){
+  INJ=GAME.gains.filter(g=>g.mode!=='attach').length; ATT=gameAtt().length;
+  buildHalo(); buildAtt();
+}
+// 경험치: 레벨업 몫이 생기면 카드 고르기 대기열에 쌓음
+function gameXp(x){
+  if(!GAME.on||GAME.over) return;
+  GAME.xp+=x;
+  while(GAME.lv+GAME.picks<gameMaxLv() && GAME.xp>=xpNeed(GAME.lv+GAME.picks)){
+    GAME.xp-=xpNeed(GAME.lv+GAME.picks); GAME.picks++;
+  }
+  if(GAME.picks>0 && !GAME.offer) cardsOffer();
+}
+// 카드 얻기 (놓은 자리로 정해짐, ui/dragcards.js)
+function gameTake(id,mode,slot){
+  GAME.gains.push({id,mode,slot}); GAME.picks--; GAME.lv++;
+  applyGains();
+  GAME.offer=null;
+  if(GAME.picks>0) cardsOffer(); else cardsHide();
+}
+// 맞음: 마지막 카드가 빠짐. 카드가 없으면 끝
+function gameHit(m){
+  burst(m.p,'#ff6688',12,.9); removeMeteor(m);
+  if(!GAME.gains.length){ gameEnd(false,'말이 부서졌어요'); return; }
+  GAME.gains.pop(); GAME.lv--;
+  applyGains();
+  GAME.inv=GAMECFG.invuln;
+}
+// 매 스텝: 시간, 무적, 말과 운석 충돌, 카드 자동 선택
+function gameStep(dt){
+  if(!GAME.on||GAME.over) return;
+  GAME.inv=Math.max(0,GAME.inv-dt);
+  player.visible=GAME.inv<=0||Math.sin(SIMT*30)>0;
+  if(GAME.inv<=0){
+    for(const m of M){
+      if(m.dead) continue;
+      if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+GAMECFG.hitR){ gameHit(m); break; }
+    }
+  }
+  if(GAME.offer){ GAME.cardT-=dt; if(GAME.cardT<=0) gameTake(sel,'inject'); }
+  if(SIMT>=GAMECFG.round) gameEnd(true,'5분을 버텼어요');
+}
+function gameEnd(win,why){
+  if(GAME.over) return;
+  GAME.over=true; player.visible=true; cardsHide();
+  resultShow(win,why);
+}
+function gameQuit(){
+  GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
+  INJ=0; ATT=0; buildHalo(); buildAtt(); player.visible=true;
+  AI.forEach(a=>a.o.visible=!a.extra);
+  document.body.classList.remove('game');
+  cardsHide(); resultHide();
+}
+</script>
+<script>
+// 게임 화면: 시작 버튼, 레벨·경험치·체력·시간 표시, 카드 3장, 결과 화면
+// 카드 고르는 동안 게임은 안 멈춤. pickTime초 안에 안 고르면 본 탄 카드가 자동으로 골라짐
+const cardsEl=document.createElement('div'); cardsEl.id='cards'; cardsEl.hidden=true; document.body.appendChild(cardsEl);
+const resEl=document.createElement('div'); resEl.id='result'; resEl.hidden=true; document.body.appendChild(resEl);
+const ghud=document.createElement('div'); ghud.id='ghud'; $('.stats').appendChild(ghud);
+{ const b=document.createElement('button'); b.id='bGame'; b.textContent='▶ 혼자 시작'; $('.tg').prepend(b); b.addEventListener('click',()=>{ if(STRESS) $('#bStress').click(); gameStart(); }); }
+
+// 게임 중 버튼: ↻ 다시 시작 · ■ 끝내기 (⚙ 아래). 형질 물려받기 확률/전부 바꾸기 (⚙ 펼친 줄에)
+{ const mk=(id,t,lab,fn)=>{ const b=document.createElement('button'); b.id=id; b.className='gbtn'; b.textContent=t; b.setAttribute('aria-label',lab); document.body.appendChild(b); b.addEventListener('click',fn); };
+  mk('bRestart','↻','다시 시작',()=>gameStart());
+  mk('bEnd','■','게임 끝내기',()=>{ if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); });
+  const ib=document.createElement('button'); ib.id='bInh'; $('.tg').appendChild(ib);
+  const show=()=>{ ib.textContent=INHERIT==='all'?'형질: 전부 발동':INHERIT==='off'?'형질: 끔':'형질: 확률 발동'; ib.setAttribute('aria-pressed',INHERIT==='all'); };
+  ib.addEventListener('click',()=>{ INHERIT=INHERIT==='all'?'share':'all'; const sl=$('#sInh'); if(sl) sl.value=INHERIT; show(); });
+  $('#sInh')?.addEventListener('change',()=>setTimeout(show)); show(); }
+// 집속 뿌리는 모양 고르기 (⚙ 펼친 줄): 지붕 → 두 줄 → 앞 V
+{ const cb=document.createElement('button'); cb.id='bClShape'; $('.tg').appendChild(cb);
+  const NM={side:'집속: 지붕',line:'집속: 두 줄',sweep:'집속: 앞 V'}, NX={side:'line',line:'sweep',sweep:'side'};
+  const show=()=>{ cb.textContent=NM[CLSHAPE]; }; cb.addEventListener('click',()=>{ CLSHAPE=NX[CLSHAPE]; show(); }); show(); }
+
+function cardsHide(){ cardsEl.hidden=true; cardsEl.innerHTML=''; dragEnd(); popHide(); }
+
+function resultShow(win,why){
+  const t=Math.min(GAMECFG.round,SIMT), mm=Math.floor(t/60), ss=String(Math.floor(t%60)).padStart(2,'0');
+  resEl.innerHTML=`<div class="rcard"><h2>${win?'클리어!':'끝'}</h2><p>${why}</p>
+    <p>버틴 시간 <b>${mm}:${ss}</b> · 격추 <b>${score}</b> · 최종 레벨 <b>${GAME.lv}</b> / ${gameMaxLv()}</p>
+    <div><button id="rAgain">다시 하기</button><button id="rQuit">나가기</button></div></div>`;
+  resEl.hidden=false;
+  $('#rAgain').onclick=()=>gameStart(); $('#rQuit').onclick=()=>gameQuit();
+}
+function resultHide(){ resEl.hidden=true; resEl.innerHTML=''; }
+
+// 매 프레임 표시
+function gameHudDraw(){
+  if(!GAME.on){ ghud.textContent=''; return; }
+  const left=Math.max(0,GAMECFG.round-SIMT), mm=Math.floor(left/60), ss=String(Math.floor(left%60)).padStart(2,'0');
+  const max=gameMaxLv(), need=xpNeed(GAME.lv+GAME.picks), pct=GAME.lv+GAME.picks>=max?100:Math.min(100,GAME.xp/need*100);
+  ghud.innerHTML=`Lv <b>${GAME.lv}</b>/${max} · 체력 <b>${GAME.gains.length}</b> · <b>${mm}:${ss}</b><div class="xp"><i style="width:${pct}%"></i></div>`;
+  if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar) bar.style.width=(GAME.cardT/GAMECFG.pickTime*100)+'%'; }
+}
+</script>
+<script>
+// 레벨업 카드: 카드를 잡으면 옆에 말 그림(가운데 본체 + 둘레 8칸)이 크게 튀어나오고, 실제 말 둘레에도 붙을 자리 점이 뜸. 놓거나 떼면 사라짐
+// 본체나 같은 탄이 붙은 칸에 놓으면 주입 (그 탄 총 전부가 N빵으로 큼) · 본체에 다른 탄 = 섞기 · 빈칸 = 그 방향에 붙이기 (맨 위 칸 = 말 앞)
+// 탭 → 탭도 됨. 게임은 안 멈춤. pickTime초 안에 안 놓으면 본 탄 카드가 본체에 주입
+const SCELL=[7,0,1,6,-1,2,5,4,3];   /* 3×3 칸 → 붙이는 자리 (0 앞, 시계 방향, -1 본체) */
+const popEl=document.createElement('div'); popEl.id='slotPop'; popEl.hidden=true; document.body.appendChild(popEl);
+let dragT=null, dragGhost=null, dragStart=null, pickT=null, slotDots=[];
+// 탄 모양 그림 (오각·원·세모·수리검·별·네모·팔각·육각)
+function shapeSvg(t,sz=26){ const c=TYPES[t].c, P=(n,r0,r1)=>{ let p=[]; const k=r1?2*n:n; for(let i=0;i<k;i++){ const a=-Math.PI/2+i*Math.PI*2/k, r=r1&&i%2?r1:r0; p.push((12+r*Math.cos(a)).toFixed(1)+','+(12+r*Math.sin(a)).toFixed(1)); } return `<polygon points="${p.join(' ')}"/>`; };
+  const g=[P(5,10),'<circle cx="12" cy="12" r="9.5"/>',P(3,11),P(4,11,3.5),P(5,11,4.5),P(4,10.5),P(8,10),P(6,10)][t];
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${c}" fill-opacity=".35" stroke="${c}" stroke-width="1.6">${g}</svg>`; }
+function slotMap(){ const m={}; for(const g of gameAtts()) m[g.slot]=g.id; return m; }
+function cardsOffer(force){
+  const others=[0,1,2,3,4,5,6,7].filter(t=>t!==sel);
+  const a=others.splice(Math.random()*others.length|0,1)[0], b=others.splice(Math.random()*others.length|0,1)[0];
+  GAME.offer=force||[sel,a,b]; GAME.cardT=GAMECFG.pickTime; pickT=null; popHide();
+  cardsEl.innerHTML='<div class="cbar"><i></i></div><div class="crow">'+GAME.offer.map((t,i)=>
+    `<div class="card1 dcard" data-t="${t}" style="--c:${TYPES[t].c}">${shapeSvg(t,22)}<b>${TYPES[t].n}</b><small>${i===0?'본 탄':'다른 탄'}</small></div>`).join('')+'</div>'+
+    '<div class="chint">카드를 끌어서 놓기 (탭 → 탭도 돼)</div>'+(GAME.picks>1?`<div class="cmore">남은 카드 ${GAME.picks}</div>`:'');
+  cardsEl.hidden=false;
+}
+// 이 카드를 이 칸에 놓으면? → [mode, slot] 또는 null
+function dropAct(t,s){ const sm=slotMap();
+  if(s<0) return t===sel?['inject',-1]:['merge',-1];
+  if(sm[s]===undefined) return gameAtts().length>=GAMECFG.attMax?null:['attach',s];
+  return sm[s]===t?['inject',s]:null; }
+// 말 그림 띄우기: 카드 아래 옆에 착
+function popShow(t){ const sm=slotMap();
+  popEl.innerHTML='<div class="pfront">▲ 말 앞</div><div class="pgrid">'+SCELL.map(s=>{ const a=dropAct(t,s), cls=a?'ok':'no', lab=a?{inject:'주입',merge:'섞기',attach:'붙이기'}[a[0]]:'';
+    if(s<0) return `<div class="slot main ${cls}" data-s="-1" style="--c:${TYPES[sel].c}">${shapeSvg(sel,30)}<small>본체 · ${lab||'—'}</small></div>`;
+    const ty=sm[s]; return ty===undefined?`<div class="slot empty ${cls}" data-s="${s}"><span>+</span><small>${lab}</small></div>`
+      :`<div class="slot ${cls}" data-s="${s}" style="--c:${TYPES[ty].c}">${shapeSvg(ty,26)}<small>${lab||'—'}</small></div>`; }).join('')+'</div>';
+  const r=cardsEl.getBoundingClientRect(); popEl.style.top=(r.bottom+6)+'px';
+  popEl.hidden=false; popEl.classList.remove('pin'); void popEl.offsetWidth; popEl.classList.add('pin'); dotsShow(); }
+function popHide(){ popEl.hidden=true; popEl.innerHTML=''; dotsHide(); cardsEl.querySelectorAll('.dcard').forEach(c=>c.classList.remove('picked')); }
+// 실제 말 둘레 8자리 점 (빈자리만)
+function dotsShow(){ dotsHide(); const sm=slotMap();
+  for(let s=0;s<8;s++){ if(sm[s]!==undefined) continue; const a=s*Math.PI/4, m=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:'#5EEAD4',transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}));
+    m.scale.setScalar(.45); m.position.set(Math.sin(a)*1.9,0,-Math.cos(a)*1.9); player.add(m); slotDots.push(m); } }
+function dotsHide(){ for(const m of slotDots){ player.remove(m); m.material.dispose(); } slotDots=[]; }
+function dropOn(t,el){ const sl=el&&el.closest('#slotPop .slot'); if(!sl) return false; const a=dropAct(t,+sl.dataset.s); if(!a) return false;
+  popHide(); gameTake(t,a[0],a[1]>=0?a[1]:undefined); return true; }
+function dragEnd(){ if(dragGhost) dragGhost.remove(); dragGhost=null; dragT=null; dragStart=null; }
+cardsEl.addEventListener('pointerdown',e=>{ const c=e.target.closest('.dcard'); if(!c||!GAME.offer) return; e.preventDefault();
+  dragT=+c.dataset.t; dragStart={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false}; try{cardsEl.setPointerCapture(e.pointerId);}catch(_){}
+  popShow(dragT); });
+cardsEl.addEventListener('pointermove',e=>{ if(dragT===null||e.pointerId!==dragStart.id) return;
+  if(!dragStart.moved && Math.hypot(e.clientX-dragStart.x,e.clientY-dragStart.y)>8){ dragStart.moved=true;
+    dragGhost=document.createElement('div'); dragGhost.className='card1 ghost'; dragGhost.style.setProperty('--c',TYPES[dragT].c); dragGhost.innerHTML=shapeSvg(dragT,24)+`<b>${TYPES[dragT].n}</b>`; document.body.appendChild(dragGhost); }
+  if(dragGhost){ dragGhost.style.left=e.clientX+'px'; dragGhost.style.top=e.clientY+'px';
+    const el=document.elementFromPoint(e.clientX,e.clientY), hs=el&&el.closest('#slotPop .slot'); popEl.querySelectorAll('.slot').forEach(s=>s.classList.toggle('hover',s===hs)); } });
+cardsEl.addEventListener('pointerup',e=>{ if(dragT===null||e.pointerId!==dragStart.id) return; const t=dragT, moved=dragStart.moved; dragEnd();
+  if(moved){ if(!dropOn(t,document.elementFromPoint(e.clientX,e.clientY))){ if(pickT!==null) popShow(pickT); else popHide(); } return; }
+  if(pickT===t){ pickT=null; popHide(); return; }
+  pickT=t; popShow(t); cardsEl.querySelectorAll('.dcard').forEach(c=>c.classList.toggle('picked',+c.dataset.t===t)); });
+cardsEl.addEventListener('pointercancel',()=>{ dragEnd(); if(pickT!==null) popShow(pickT); else popHide(); });
+// 탭으로 고른 카드가 있으면 칸을 탭해서 놓기
+popEl.addEventListener('click',e=>{ const sl=e.target.closest('.slot'); if(!sl||pickT===null||!GAME.offer) return; dropOn(pickT,sl); });
+</script>
+<script>
+// 루프: 시뮬레이션 한 스텝, HUD(목표원·줄), 그리기
+// 배치 규칙은 AGENTS.md
+// 루프
+const clock=new THREE.Clock(); let fa=0,fn=0,updMs=0,renMs=0,peakKids=0;
+const kinds=['comet','normal','normal','large'];
+let SIMT=0, LASTKIDS=0;
+function tick(){
+  const t0=performance.now(), rdt=Math.min(clock.getDelta(),.05);
+  if(BENCH){ BENCH.fr=(BENCH.fr||0)+1; do { SIMT+=1/30; simStep(1/30,SIMT,t0); benchStep(1/30); } while(BENCH && performance.now()-t0<45); } // 측정 중: 한 프레임에 45ms 동안 최대한 빨리 돌림
+  else { SIMT+=rdt; simStep(rdt,SIMT,t0); }
+  post(t0,rdt,LASTKIDS);
+}
+function simStep(dt,t,now){ checks=0;
+  ocean.rotation.y+=dt*.08; clouds.rotation.y+=dt*.17;
+  rangeRing.material.opacity=.3+Math.sin(t*3)*.12;
+
+  // 운석 수 유지
+  let alive=0; for(const m of M) if(!m.dead) alive++;
+  const want=STRESS||BENCH?MCOUNT:Math.round(SPAWN.countStart+SPAWN.countGrow*((SIMT%SPAWN.round)/SPAWN.round));   // 평소: 맵이 넓어진 만큼 16개로 시작해 5분 동안 40개까지
+  for(let i=0;i<Math.min(8,want-alive);i++) spawnMeteor(kinds[Math.random()*4|0]);
+  buildGrid();
+
+  for(const l of LATER){ l.at-=dt; if(l.at<=0){ l.fn(); l.done=true; } }
+  for(let i=LATER.length-1;i>=0;i--) if(LATER[i].done) LATER.splice(i,1);
+  // 말들의 발사 (반동 포함)
+  if(!STRESS && !GAME.on){ MAINVOL=BASE_V[sel]; MAINFR=1; }
+  gameStep(dt);
+  // 본체: 발사 간격 + 장탄 + 장전 (마지막 사격 후 장전 대기 뒤 한 발씩)
+  if(RLM==='tank') for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) tankFill(u,dt,t);
+  const gun=(u,target)=>{ const d=u.userData;
+    if(RLM==='tank'){ const k=tankOf(u), c=cost(MAINVOL,sel); d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && k.p>=c){ const tg=target(); if(tg){ fire(sel,tg,u); k.p-=c; k.last=t; d.cd=TYPES[sel].cd/FIRE/MAINFR*(d.slow||1); return true; } } return false; }
+    if(!d.mag) d.mag={ammo:mainAmmo(),last:-9,rt:0}; reload(d.mag,mainAmmo(),START[sel].rl,dt,t);
+    d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && d.mag.ammo>0){ const tg=target(); if(tg){ fire(sel,tg,u); d.mag.ammo--; d.mag.last=t; d.cd=TYPES[sel].cd/FIRE; return true; } } return false; };
+  for(const a of AI){ if(!a.o.visible) continue; a.a+=dt*(.25-a.r*.004); const off=recoil(a.o,dt); a.o.position.set(Math.cos(a.a)*a.r+off.x,1.2+Math.sin(t*2+a.r)*.12,Math.sin(a.a)*a.r+off.z);
+    if(STRESS && !BENCH) gun(a.o,()=>{ const m=nearest(a.o.position,70); return m&&m.p; }); else if(!a.o.userData.kv||a.o.userData.kv.lengthSq()<.01) a.o.rotation.y=-a.a; }
+  if(CAMMODE==='orig' && touching && lastF && !BENCH){ const w=screenToWorld(lastF.x+tOff.x,lastF.y+tOff.y,TGT||new THREE.Vector3()); if(w) TGT=w; }   // 원작: 잡고 있는 동안 매 프레임 손가락 위치로 목표원을 다시 놓음
+  if(!BENCH) movePlayer(dt);
+  const AP=aimPoint();
+  if(AP && !BENCH){
+    if(lightShot){ lightShot=false; const k=tankOf(player), c=cost(MAINVOL*.35,sel); if(RLM!=='tank'||k.p>=c){ fire(sel,AP,player,.35); if(RLM==='tank') k.p-=c; player.userData.cd=Math.max(player.userData.cd||0,.08); } } // ▼ 톡: 자탄 적은 가벼운 모탄
+    /* 조준원 안 운석을 먼저 쏨 (멈추지는 않음). SHOTM = 지금 쏘는 운석, 사격 모드에서 거리 벌릴 기준 */
+    else if(LOCK && !LOCK.dead){ SHOTM=LOCK; gun(player,()=>lead(LOCK)); }
+    else { const R=gripR(), rg=rangeOfMain(); let best=null,bd=1e9; for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-TGT.x,m.p.z-TGT.z); if(d>R+m.r||d>=bd) continue; const L=lead(m); if(Math.hypot(L.x-PL.x,L.z-PL.z)<=rg+m.r){ best=m; bd=d; } }
+      SHOTM=best; gun(player,()=>best?lead(best):backKey?AP:null); }   // ▼ 뒤로 가는 중엔 쏠 운석이 없어도 조준원 쪽으로 쏨   // 원작 자동 사격: 큰 원 안 운석 중 목표원 중심에 가장 가깝고 사거리 안인 것을, 움직임을 앞질러
+  }
+  else if(STRESS || now-lastInput>4000){ if(gun(player,()=>{ const m=nearest(player.position,70); return m&&m.p; }) && !STRESS && !GAME.on && ++autoN%7===0) setSel((sel+1)%TYPES.length); }
+  else if(RLM!=='tank' && player.userData.mag) reload(player.userData.mag,mainAmmo(),START[sel].rl,dt,t);
+  // 부착한 말: 각자 발사 간격·장탄·장전
+  if(STRESS||GAME.on) for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) for(const x of (u.userData.att||[])){ x.cd-=dt; if(RLM==='tank'){ const k=tankOf(u), c=cost(x.vol,x.t); if(FIRE>0 && x.cd<=0 && k.p>=c){ fireAtt(u,x); k.p-=c; k.last=t; x.cd=TYPES[x.t].cd/FIRE/(x.fr||1)*(u.userData.slow||1); } continue; } reload(x.mag,x.max,START[x.t].rl,dt,t); if(FIRE>0 && x.cd<=0 && x.mag.ammo>0){ fireAtt(u,x); x.mag.ammo--; x.mag.last=t; x.cd=TYPES[x.t].cd/FIRE; } }
+  { const off=recoil(player,dt); player.position.set(PL.x+off.x,1.2+Math.sin(t*2)*.12,PL.z+off.z); rangeRing.position.set(PL.x+off.x,.04,PL.z+off.z); }
+  if(FOLLOW && !BENCH) followCam(dt);
+
+  for(const m of M){ if(m.dead) continue;
+    if(m.stun>0){ m.stun-=dt; m.v.set(0,0,0); } else if(m.sp){ const d=Math.hypot(m.p.x,m.p.z)||1, nx=-m.p.x/d, nz=-m.p.z/d, side=Math.sin(SIMT*SPAWN.wobbleSpd+m.phase)*SPAWN.wobble; m.v.set((nx-side*nz)*m.sp,0,(nz+side*nx)*m.sp); }   // 원작: 지구 쪽으로 오며 좌우로 살짝(±20%) 흔들림
+    m.p.addScaledVector(m.v,dt).addScaledVector(m.kick,dt); m.kick.multiplyScalar(Math.exp(-3*dt));
+    /* 파편화된 운석: FRAG_STEP 움직일 때마다 한 조각씩 떨어져 나감 (−10) */
+    if(m.frag>0){ m.fragD=(m.fragD||0)+m.v.length()*dt;
+      if(m.fragD>=FRAG_STEP){ m.fragD-=FRAG_STEP; m.frag--; const ow=CUR; CUR=m.fragOw||player; burst(m.p,'#d9b07a',5,.7); hitMeteor(m); CUR=ow; if(m.dead) continue; } }
+    m.o.rotation.x+=m.spin.x*dt; m.o.rotation.y+=m.spin.y*dt;
+    if(m.flash>0){ m.flash=Math.max(0,m.flash-dt*6); m.o.material.emissiveIntensity=m.flash*.22; }
+    m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.size/10))));
+    if(m.trail.length){ for(let i=m.trail.length-1;i>0;i--) m.trail[i].position.lerp(m.trail[i-1].position,.5); m.trail[0].position.copy(m.p); }
+    if(Math.hypot(m.p.x,m.p.z)>(BENCH?SPAWN.benchRemove:SPAWN.removeR)){ if(BENCH && m.kickBy===player && BENCH.T>=BENCH.warm) BENCH.hits+=Math.max(0,m.hp); removeMeteor(m); continue; } /* 밀어내서 쫓아낸 운석은 남은 체력만큼 처리한 걸로 침 */ // 밀려서 화면 밖으로 나간 운석은 지우고 새로 뿌림 (안 지우면 운석 수가 꽉 차서 새 운석이 안 옴)
+    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-m.size/10*2); burst(m.p,'#a37d5a',10); removeMeteor(m); if(shield<=0){ if(GAME.on) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
+  }
+  for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
+
+  for(const f of FX){ f.life-=dt; const q=1-f.life/f.max;
+    if(f.kind==='boom'){ f.o.scale.setScalar(.5+f.R*Math.sqrt(q)); f.f.scale.setScalar(.5+f.R*Math.sqrt(q)); f.o.material.opacity=.85*(1-q); f.f.material.opacity=.2*(1-q); }
+    else { const sc=f.vort?f.R*(1+.04*Math.sin(q*40)):f.R*(1-q*.6); f.o.scale.setScalar(sc); f.f.scale.setScalar(sc); f.o.rotation.y+=dt*6; if(f.vort) vortexStep(f,dt); f.o.material.opacity=.7*(1-q); f.f.material.opacity=.16*(1-q);
+      for(const m of M){ const dx=f.p.x-m.p.x, dz=f.p.z-m.p.z, d=Math.hypot(dx,dz); if(d<f.R&&d>.4){ const sp=(f.pull||5)*(d/f.R), mv=Math.min(d,sp*dt); m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } }
+    if(f.life<=0){ scene.remove(f.o); scene.remove(f.f); if(f.sh) scene.remove(f.sh); f.o.material.dispose(); f.f.material.dispose(); f.dead=true; } }
+  for(let i=FX.length-1;i>=0;i--) if(FX[i].dead) FX.splice(i,1);
+  for(const q of PULLS){ q.life-=dt; for(const m of M){ if(m.dead) continue; const dx=q.x-m.p.x, dz=q.z-m.p.z, d=Math.hypot(dx,dz); if(d<q.R&&d>.3){ const mv=Math.min(d,q.v*(d/q.R)*dt); m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } }
+  for(let i=PULLS.length-1;i>=0;i--) if(PULLS[i].life<=0) PULLS.splice(i,1);
+
+  let kids=0;
+  for(const b of B){ if(b.dead) continue; CUR=b.owner;
+    if(b.kid) kids++;
+    if(b.hover && (MINESEEK||b.mseek)){ const m=nearest(b.p,8*b.mf); if(m){ b.hover=false; b.v.set(m.p.x-b.p.x,0,m.p.z-b.p.z).normalize().multiplyScalar(14); b.life=0; b.max=1; } }
+    if(b.mix && !b.kid) mixFly(b,dt);
+    parentStep(b,dt);
+    if(b.t===0 && !b.kid){ const m=nearest(b.p,40,b.hit); if(m) b.tAcc=(b.tAcc||0)+steer(b,m,b.turn,dt);
+      /* 유도: 비행 거리를 구간 수로 나눠 각 지점에서 남은 자탄의 HSHED만큼 뿜고, 뿜은 반대쪽으로 꺾음 (좌우 번갈아) → S자로 조준점까지 */
+      b.dist=(b.dist||0)+b.s*dt; if(!b.R0) b.R0=b.max*b.s;
+      while(b.seg<HSEG-1 && b.dist>=b.R0*(b.seg+1)/HSEG){ b.seg++; if(b.budget<=0) continue; const side=b.seg%2?1:-1, k=Math.max(1,Math.ceil(HSHED*b.budget));
+        const bb=bundles(k,b.bs), c=bb.length; const P0=b.p.clone(), V0=b.v.clone(); bb.forEach((n,i)=>soon(()=>spawnBullet(0,P0,rotY(V0,-side*(70+(c>1?40*i/(c-1):0))+(Math.random()-.5)*10),{kid:true,n,home:true,sp:14,life:1.6})));
+        const bf=b.budget; shed(b,k); thrust(b,k/Math.max(1,bf)); b.v.copy(rotY(b.v,side*HVEER)); } } // 유도: 비행 중 자탄
+    if(b.home){ const m=nearest(b.p,30,b.hit); if(m) steer(b,m,4,dt); }
+    if(b.curl) b.v.applyAxisAngle(UP,b.curl*dt);
+    /* 집속: 비행 거리를 (묶음 수+1)로 나눈 지점마다 자탄의 CDROP만큼씩 자주 떨굼 (원작 간격, 살짝 흔들림). 옆으로 튀어나가 천천히 내려앉음 */
+    if(b.groups){ const q=b.life/b.max; if(b.nextQ===undefined) b.nextQ=(1+(Math.random()-.5)*.3)/(b.groups+1);
+      while(b.drop<b.groups && b.budget>0 && q>=b.nextQ){ b.drop++; b.nextQ=(b.drop+1+(Math.random()-.5)*.3)/(b.groups+1);
+        const k=b.drop>=b.groups?b.budget:Math.min(b.budget,Math.ceil(CDROP*b.kn)), bb=bundles(k,b.bs), P0=b.p.clone(), V0=b.v.clone(), F=clf(6,b.vol); let side=Math.random()<.5?1:-1;
+        const bf=b.budget; shed(b,k); thrust(b,k/Math.max(1,bf)); bb.forEach(nn=>{ side=-side; const sd=side; soon(()=>spawnBullet(6,P0,clDir(V0,sd),{kid:true,noJit:true,n:nn,mine:true,sp:clSp(),life:.9,drag:3.2,mf:F})); }); } } // 집속: 비행 중 자탄
+    if(b.drag) b.v.multiplyScalar(Math.exp(-b.drag*dt));
+    if(b.stuck){ if(!b.stuck.dead) b.p.set(b.stuck.p.x,1.2,b.stuck.p.z); }
+    else b.p.addScaledVector(b.v,dt);
+    b.rot+=dt*(b.t===3?14:2.2);
+    if(b.o){ b.o.rotation.y=b.rot; if(b.t!==3) b.o.rotation.x=b.rot*.6; }
+    if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
+    if(!b.stuck) forNear(b.p,m=>{ checks++; if(b.hit.has(m)) return false;
+      if(Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR){ b.hit.add(m); return onHit(b,m); } return false; });
+    if(b.dead) continue;
+    if(b.p.x*b.p.x+b.p.z*b.p.z>OFF_R*OFF_R){ kill(b); continue; } // 화면 밖으로 나간 탄은 버림
+    b.life+=dt;
+    if(b.life>=b.max){ if(b.mine&&!b.hover){ b.hover=true; b.drag=0; b.v.set(0,0,0); b.life=0; b.max=1.6*b.mf; } else ending(b); }
+  }
+  for(let i=B.length-1;i>=0;i--) if(B[i].dead) B.splice(i,1);
+  peakKids=Math.max(peakKids,kids); LASTKIDS=kids;
+
+  // 인스턴싱된 자탄 그리기
+  const cnt=[0,0,0,0,0,0,0,0];
+  for(const b of B){ if(b.o) continue;
+    if(b.offs && b.n>1){ const m=Math.min(b.n,b.offs.length), c=Math.cos(b.rot*.5), s2=Math.sin(b.rot*.5); // 묶음: 구슬 여러 개를 동그랗게, 겹쳐도 됨
+      for(let j=0;j<m;j++){ const i=cnt[b.t]; if(i>=ICAP) break; cnt[b.t]++; const f=b.offs[j]; dummy.position.set(b.p.x+f[0]*c-f[2]*s2,b.p.y+f[1],b.p.z+f[0]*s2+f[2]*c); dummy.rotation.set(b.rot*.6+j,b.rot+j,0); dummy.scale.setScalar(f[3]); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
+      continue; }
+    const i=cnt[b.t]; if(i>=ICAP) continue; cnt[b.t]++;
+    dummy.position.copy(b.p); dummy.rotation.set(b.rot*.6,b.rot,0); dummy.scale.setScalar(1); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
+  INSTM.forEach((m,i)=>{ m.count=cnt[i]; m.instanceMatrix.needsUpdate=true; });
+
+}
+const hud=$('#hud'), hg=hud.getContext('2d');
+function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight; if(hud.width!==W*dpr||hud.height!==H*dpr){ hud.width=W*dpr; hud.height=H*dpr; }
+  hg.setTransform(dpr,0,0,dpr,0,0); hg.clearRect(0,0,W,H); if(!TGT||BENCH) return;
+  tScr=toScreen(TGT.x,TGT.z); const c=tScr, R=gripPx(), AP=aimPoint(), ps=toScreen(PL.x,PL.z,.05), as=toScreen(AP.x,AP.z,.05);
+  const fade=touching||!relT?1:Math.max(0,Math.min(1,LINGER-(performance.now()-relT)/1000));
+  // 반쪽 돌리기: 잡은 반쪽은 손가락 쪽을 향하고, 끄는 방향으로 기울어짐 (빨강을 아래로 잡고 왼쪽으로 끌면 우회전)
+  // 회전: 가만히 있으면 중립(잡은 반쪽이 아래). 원이 옆으로 움직이는 동안만 기울어짐: 빨강 잡고 왼쪽 = 우회전, 파랑 잡고 왼쪽 = 좌회전. 멈추면 다시 아래로
+  { const vx=touching?fv.x:0, lean=Math.max(-1,Math.min(1,vx/450))*(Math.PI*70/180), want=Math.PI/2+(held===1?-1:1)*lean, d=Math.atan2(Math.sin(want-heldAng),Math.cos(want-heldAng)); heldAng+=d*(1-Math.exp(-9*dt)); fv.x*=Math.exp(-5*dt); fv.y*=Math.exp(-5*dt); }
+  const blueC=held===1?heldAng+Math.PI:heldAng;
+  hg.save(); hg.globalAlpha=fade; hg.translate(c.x,c.y);
+  for(const [side,mid,col] of [[0,blueC,'66,186,255'],[1,blueC+Math.PI,'255,102,94']]){ const on=touching&&held===side;
+    hg.beginPath(); hg.moveTo(0,0); hg.arc(0,0,R,mid-Math.PI/2,mid+Math.PI/2); hg.closePath(); hg.fillStyle=`rgba(${col},${on?.2:.05})`; hg.fill();
+    hg.strokeStyle=`rgba(${col},${on?.95:.4})`; hg.lineWidth=on?4:2; hg.beginPath(); hg.arc(0,0,R,mid-Math.PI/2,mid+Math.PI/2); hg.stroke(); }
+  hg.setLineDash([5,8]); hg.strokeStyle='rgba(240,246,255,.38)'; hg.lineWidth=1.5; const dx=Math.cos(blueC+Math.PI/2)*R, dy=Math.sin(blueC+Math.PI/2)*R; hg.beginPath(); hg.moveTo(-dx,-dy); hg.lineTo(dx,dy); hg.stroke(); hg.setLineDash([]);
+  hg.restore();
+  hg.save(); hg.globalAlpha=fade;
+  // 미니맵: 말 주변 운석을 빨간 점으로 (큰 원 안쪽)
+  const MR=60; hg.fillStyle='#ff5a6acc'; for(const m of M){ if(m.dead) continue; const dx=m.p.x-PL.x, dz=m.p.z-PL.z, d=Math.hypot(dx,dz); if(d>MR) continue; const q=R*.92/MR; hg.beginPath(); hg.arc(c.x+dx*q,c.y+dz*q,Math.max(1.5,m.r*q*.6),0,6.29); hg.fill(); }
+  { const q=R*.92/MR, ex=-PL.x*q, ez=-PL.z*q; if(Math.hypot(ex,ez)<R){ hg.fillStyle='#5ec8ffcc'; hg.beginPath(); hg.arc(c.x+ex,c.y+ez,4,0,6.29); hg.fill(); } }
+  // 조준원 (작은 원)
+  const ar=Math.abs(toScreen(AP.x+aimR(),AP.z,.05).x-as.x)||20; hg.strokeStyle=LOCK?'#ffc18d':'#76ebd0'; hg.lineWidth=2.5; for(const r of [ar*.42,ar]){ hg.beginPath(); hg.arc(as.x,as.y,r,0,6.29); hg.stroke(); }
+  hg.beginPath(); hg.moveTo(as.x-8,as.y); hg.lineTo(as.x+8,as.y); hg.moveTo(as.x,as.y-8); hg.lineTo(as.x,as.y+8); hg.stroke();
+  // 줄: 한 가닥. 말 밑에서 시작해 조준원으로, 진행 방향으로 휨. 평소 하늘색 · 부스터 주황 · 사격 노랑 · 부딪힐 것 같으면 빨강 깜빡
+  const reach=Math.min(Math.hypot(AP.x-PL.x,AP.z-PL.z)*.55,14)*Math.min(1,pSpd/3+.2), cw=toScreen(PL.x+Math.cos(pHead)*reach,PL.z+Math.sin(pHead)*reach,.05);
+  const boosting=boostKey&&!exhausted&&fuel>0, shooting=performance.now()-lastShotT<160;
+  // 줄 세 가닥을 붙여서 한 줄처럼: 왼쪽 노랑 = 남은 탄(탄통) · 가운데 = 기본/경고 · 오른쪽 주황 = 남은 부스터. 쓸수록 짧아짐, 쓰는 중인 가닥은 밝게
+  let nx=as.y-ps.y, ny=ps.x-as.x; const nl=Math.hypot(nx,ny)||1; nx/=nl; ny/=nl;
+  const k=tankOf(player), ammo=Math.max(0,Math.min(1,k.p/Math.max(1,tankMax(player)))), G=2.3;
+  const seg=(off,f,col,a,wd)=>{ if(f<=0) return; const o={x:nx*off,y:ny*off}, qx=ps.x+(cw.x-ps.x)*f, qy=ps.y+(cw.y-ps.y)*f, ex=(1-f)*(1-f)*ps.x+2*(1-f)*f*cw.x+f*f*as.x, ey=(1-f)*(1-f)*ps.y+2*(1-f)*f*cw.y+f*f*as.y;
+    hg.globalAlpha=fade*a; hg.strokeStyle=col; hg.lineWidth=wd; hg.lineCap='butt'; hg.beginPath(); hg.moveTo(ps.x+o.x,ps.y+o.y); hg.quadraticCurveTo(qx+o.x,qy+o.y,ex+o.x,ey+o.y); hg.stroke(); };
+  seg(-G,1,'#20304a',.55,G*3.4);                                      // 바탕 (세 가닥 뒤)
+  seg(G,ammo,'#ffdc57',shooting?1:.5,G);                               // 남은 탄
+  const warn=danger>.35&&Math.sin(performance.now()/90)>0; seg(0,1,warn?'#ff3842':'#b4d6d8',warn?1:.7,G);   // 기본 · 경고
+  seg(-G,fuel,exhausted?'#a0603a':'#ff9e42',boosting?1:.5,G);          // 남은 부스터
+  hg.globalAlpha=fade; hg.fillStyle=boosting?'#ff9e42':shooting?'#ffdc57':'#b4d6d8'; hg.beginPath(); hg.arc(ps.x,ps.y,4.5,0,6.29); hg.fill();
+  hg.restore();
+}
+function post(t0,dt,kids){
+  drawHud(dt);
+  for(const q of P){ if(q.life<=0) continue; q.life-=dt; q.m.position.addScaledVector(q.v,dt); q.v.y-=14*dt; q.m.rotation.x+=dt*7; q.m.scale.setScalar(Math.max(.01,q.life/.75)*q.s); if(q.life<=0) q.m.visible=false; }
+
+  const t1=performance.now();
+  if(!BENCH || BENCH.fr%8===0) renderer.render(scene,camera);
+  const t2=performance.now();
+  updMs+=t1-t0; renMs+=t2-t1;
+  fa+=dt; fn++;
+  if(fa>.5){
+    const fps=Math.round(fn/fa);
+    $('#fps').textContent=fps+' fps'; $('#sh').textContent=shield+'%'; $('#sc').textContent=score; $('#mlv').textContent=metLv(); gameHudDraw();
+    if(STRESS){ const info=renderer.info.render; $('#mini').textContent=fps+' fps · 탄 '+B.length+' · 부착 '+ATT+' / 주입 '+INJ;
+      $('#meter').innerHTML=`<b>${fps} fps</b> · 계산 <b>${(updMs/fn).toFixed(1)}ms</b> · 그리기 준비 <b>${(renMs/fn).toFixed(1)}ms</b><br>`+
+        `탄 <b>${B.length}</b> (자탄 <b>${kids}</b>, 최고 ${peakKids}) · 운석 <b>${M.length}</b><br>`+
+        `본체 부피 <b>${MAINVOL.toFixed(1)}</b> (지름 ${(10*Math.cbrt(MAINVOL)).toFixed(0)}) · 자탄 <b>${[3,5,7].includes(sel)?Math.max(1,Math.floor(MAINVOL)):Math.max(0,Math.floor(MAINVOL)-1)}</b>/발 · ${RLM==='tank'?`탱크 <b>${player.userData.tank?player.userData.tank.p.toFixed(0):'-'}/${tankMax(player).toFixed(0)}</b> · 펌프 <b>${pump().toFixed(0)}</b>/초 · 연사 조절 ×${(1/(player.userData.slow||1)).toFixed(2)}${MODEL==='v2'?` · 연사 ×${MAINFR.toFixed(2)}`:''}`:`장탄 <b>${player.userData.mag?player.userData.mag.ammo:'-'}/${mainAmmo()}</b>`} · 부착 말 평균 부피 <b>${(player.userData.att&&player.userData.att.length)?(player.userData.att.reduce((a,x)=>a+x.vol,0)/player.userData.att.length).toFixed(1):'-'}</b><br>`+
+        `자탄 한도 <b>${kidLimit()}</b>/말 · 초당 자탄 생성 <b>${TYPES.map((T,i)=>[T.n,KR[i]/fa]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]+' '+Math.round(x[1])).join(' · ')||'-'}</b><br>`+`그리기 호출 <b>${info.calls}</b> · 삼각형 <b>${Math.round(info.triangles/1000)}k</b><br>충돌 확인 <b>${Math.round(checks/1000)}k</b>회/프레임`; }
+    fa=0; fn=0; updMs=0; renMs=0; KR.fill(0); }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

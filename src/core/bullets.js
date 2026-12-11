@@ -1,0 +1,85 @@
+// 탄: 부착, 생성, 크기 줄기, 산탄·파편·도착 자탄, 토해내기, 발사, 반동
+// 배치 규칙은 AGENTS.md
+// 8방향 부착: 말 N개를 8방향에 돌아가며 붙임(같은 방향에 여러 개면 바깥으로 쌓임). 각자 따로 장전·발사
+function buildAtt(){ ATTS=[]; if(GAME.on) ATTS=gameAtt(); else for(let i=0;i<ATT;i++) ATTS.push(ATTM==='same'?sel:(Math.abs(Math.sin(i*57.3+11))*8|0));
+  const av=shares();
+  for(const u of [player,...AI.map(a=>a.o)]){ const d=u.userData; (d.att||[]).forEach(x=>u.remove(x.mesh)); d.att=[];
+    const SL=GAME.on?gameSlots():null;
+    ATTS.forEach((t,i)=>{ const slot=SL?SL[i]:i%8, stack=SL?0:Math.floor(i/8), a=slot*Math.PI/4, R=1.9+stack*.8;
+      const m=t===3?shuriken():mesh(GEO[t],MAT[t]); m.scale.setScalar(.6); m.position.set(Math.sin(a)*R,0,-Math.cos(a)*R); u.add(m);
+      const vol=av[i], max=Math.max(1,Math.floor(START[t].ammo*vol/BASE_V[t])); d.att.push({t,slot,mesh:m,vol,fr:ATTFR[i]||1,max,cd:Math.random()*TYPES[t].cd,mag:{ammo:max,last:-9,rt:0}}); }); } }
+const _wp=new THREE.Vector3(), _up=new THREE.Vector3();
+function fireAtt(u,x){ x.mesh.getWorldPosition(_wp); u.getWorldPosition(_up); const dir=new THREE.Vector3(_wp.x-_up.x,0,_wp.z-_up.z).normalize();
+  const from=_wp.clone().addScaledVector(dir,.6); CUR=u;
+  const ud=u.userData; ud.kv=(ud.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(14,REC*x.vol));
+  if(x.t===5){ const N=Math.max(1,Math.floor(x.vol)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
+  else spawnBullet(x.t,from,dir,{att:true,vol:x.vol}); }
+function unitHalos(){ for(const u of [player,...AI.map(a=>a.o)]){ if(u.userData.halo){ u.remove(u.userData.halo); u.userData.halo=null; } if(haloGeo){ const h=new THREE.Mesh(haloGeo,haloMat); h.scale.setScalar(1.9); h.position.y=-.3; u.add(h); u.userData.halo=h; } } }
+function spawnBullet(t,p,dir,o={}){
+  if(o.kid && KJIT>0 && !o.noJit){ dir=rotY(dir,(Math.random()-.5)*12); if(o.sp) o.sp*=.8+Math.random()*.4; }
+  const T=TYPES[t]; let obj=null, pos; const owner=o.owner||CUR;
+  if(o.kid){ if(owner){ const d=owner.userData; if((d.kids||0)>=kidLimit()) return null; d.kids=(d.kids||0)+1; } KR[t]+=(o.n||1); }
+  if(o.kid && INST){ pos=new THREE.Vector3(p.x,1.2,p.z); }
+  else { obj=o.kid?mesh(KID[t],MAT[t]):t===3?shuriken():mesh(GEO[t],MAT[t]); obj.position.set(p.x,1.2,p.z); scene.add(obj); pos=obj.position; }
+  // 주입: 부피와 모든 스탯 +25%씩. 사거리(지수 0.7)·탄속(지수 0.5)은 덜 늘어남. 보이는 크기는 그대로, 판정은 ∛부피
+  const v0=o.kid?1:(o.vol||volOf(t)), g=o.kid?1:v0/BASE_V[t], VN=o.kid?1:Math.max(1,Math.floor(v0)), kn=o.kid?0:([3,5,7].includes(t)?VN:VN-1), range=Math.min(o.kid?1e9:RG_CAP,T.rg*Math.pow(g,RG_EXP)), s=o.sp||(o.kid?T.sp:parentSpeed(t,g));
+  /* 최대 사거리: 화면 밖으로 안 나가게. 모탄 탄속은 클수록 빠름 (parent.js) */
+  const b={t,o:obj,p:pos,v:dir.clone().setY(0).normalize().multiplyScalar(s),s,g,hitR:.45*Math.cbrt(g),vol:v0,kn,owner,turn:3.4,seek:24,mf:o.mf||1,seg:0,rot:Math.random()*6,life:0,max:o.life||Math.min(range,o.to||1e9)/s,
+    kid:!!o.kid,mine:!!o.mine,home:!!o.home,mseek:!!o.mseek,boom:!!o.boom,suck:!!o.suck,kp:o.kp||0,kb:o.kb||0,curl:o.curl||0,drag:o.drag||0,hover:false,stuck:null,emitT:.15,emitted:0,budget:kn,
+    n:o.n||1,n0:o.n||1,ks:Math.cbrt(o.n||1),bs:o.kid?1:bsOf(kn),pierce:t===2&&!o.kid?VN:0,bounce:t===1&&!o.kid?VN-1:0,vs:1,hs:o.att&&typeof MAINVOL!=='undefined'&&MAINVOL>0?Math.cbrt(v0/MAINVOL):1,hit:new Set(),drop:0,groups:t===6&&!o.kid&&kn>0?Math.ceil(1/CDROP):0};
+  if(o.to&&!o.kid) b.toD=Math.min(range,o.to);
+  if(o.kid){ b.hitR=.45*b.ks; if(obj) obj.scale.setScalar(b.ks);
+    if(b.n>1){ const m=Math.min(b.n,7), R=.32*Math.cbrt(b.n); b.offs=[]; for(let j=0;j<m;j++){ const a=Math.random()*6.28, r=R*(.25+.75*Math.random()); b.offs.push([Math.cos(a)*r,(Math.random()-.5)*R*.6,Math.sin(a)*r,.8+Math.random()*.35]); } } }
+  if(!o.kid && haloGeo){ b.halo=new THREE.Mesh(haloGeo,haloMat); b.halo.scale.setScalar(b.hs); b.halo.position.set(p.x,.95,p.z); scene.add(b.halo); } // 부착 말 탄도 테두리. 크기는 본체 대비 부피 비율
+  if(!o.kid){ sizeObj(b); applyCl(b); }
+  if(o.mix && !o.kid) makeMix(b,Math.max(0,VN-1),o.mix);   // 복합탄: 자탄 몫을 종류별로 나눔
+  B.push(b); return b;
+}
+// 모탄은 자탄을 하나 내보낼 때마다 구슬 하나만큼 작아짐. 다 내보내면 자탄 크기(구슬 1개)가 됨
+function shrink(b){ const ov=b.vol; b.vol=Math.max(1,b.vol-1); if(b.vol<ov){ const rem=Math.max(0,b.max-b.life); b.max=b.life+rem*Math.pow(b.vol/ov,RG_EXP); } // 구슬 하나 내보낼 때마다 남은 사거리도 줄어듦
+  const r=b.vol/BASE_V[b.t]; b.hitR=.45*Math.cbrt(Math.max(r,.12)); sizeObj(b); applyCl(b);
+  if(b.halo){ if(r<=1) b.halo.visible=false; else b.halo.scale.setScalar(b.hs*Math.cbrt(r)/Math.cbrt(b.g)); } }
+function sizeObj(b){ if(b.o) b.o.scale.setScalar(b.vs*Math.max(.42,Math.min(1,Math.cbrt(b.vol/BASE_V[b.t])))); }
+function kill(b){ if(b.dead) return; if(b.kid&&b.owner) b.owner.userData.kids--; b.dead=true; if(b.o) scene.remove(b.o); if(b.halo) scene.remove(b.halo); }
+const UP=new THREE.Vector3(0,1,0), X1=new THREE.Vector3(1,0,0), rotY=(v,deg)=>v.clone().applyAxisAngle(UP,deg*Math.PI/180);
+// 산탄: 펠릿이 뭉칠수록 퍼짐이 좁아짐. 퍼짐 = 90° ÷ 배수
+function shotgunAngles(n,N=n){ const W=Math.min(170,SG_W/clf(5,N)), a=[]; for(let i=0;i<n;i++) a.push(n===1?0:-W/2+W*(i+.5)/n+(Math.random()-.5)*W/n*.6); return a; }
+// 생성 시점별 자탄
+function shards(b){ const bb=bundles(Math.max(0,b.budget),b.bs), c=bb.length, p=b.p.clone(), v=b.v.clone(), ow=b.owner, F=clf(4,b.vol); bb.forEach((n,i)=>{ const a=-150+300*(i+.5)/c+(Math.random()-.5)*8; LATER.push({at:Math.random()*.28,fn:()=>{ CUR=ow; return spawnBullet(4,p,rotY(v,a),{kid:true,n,sp:13*(.85+Math.random()*.45),life:.9*F*(.75+Math.random()*.6)}); }}); }); }
+function arriveKids(b){ if(b.budget<=0) return; const bb=bundles(b.budget,b.bs), c=bb.length, p=b.p.clone();
+  bb.forEach((n,i)=>{ const d=rotY(X1,360*i/c+(Math.random()-.5)*360/c); soon(()=>{ if(b.t===7) spawnBullet(7,p,d,{kid:true,n,sp:13,life:.6}); else spawnBullet(3,p,rotY(d,70),{kid:true,n,sp:10,life:1,curl:2.6}); }); }); }
+// 남은 자탄 토해내기: 자탄을 다 쓰기 전에 부딪혀 사라지면 남은 만큼 한꺼번에 뿜음
+function spit(b,k,back){ if(k<=0) return; const base=back?b.v.clone().negate():b.v.clone(); if(base.lengthSq()<.01) base.set(0,0,1);
+  const bb=bundles(k,b.bs), c=bb.length, w=b.t===6?45:50, P0=b.p.clone(); bb.forEach((n,i)=>{ const a=(c===1?0:-w+2*w*i/(c-1))+(Math.random()-.5)*6, d=rotY(base,a); soon(()=>{
+    if(b.t===6) spawnBullet(6,P0,d,{kid:true,n,mine:true,sp:12,life:.8,drag:1.6,mf:clf(6,b.vol)});
+    else if(b.t===0) spawnBullet(0,P0,d,{kid:true,n,home:true,sp:14,life:1.4});
+    else spawnBullet(b.t,P0,d,{kid:true,n,sp:12,life:.7,kp:b.t===2&&KID2?1:0,kb:b.t===1&&KID2?1:0}); }); }); }
+function ending(b){
+  if(b.kid && KID2 && !b.used){ if(b.t===7||b.boom) kidBoom(b.p,b.n0); if(b.t===3||b.suck) kidSuck(b.p,b.n0); }
+  if(!b.kid && b.mix){ mixEnd(b); kill(b); return; }
+  if(!b.kid){ if(b.t===3){ vortex(b.p,b.g,clf(3,b.vol),Math.max(0,b.budget),b.bs,b.owner); b.budget=0; } if(b.t===7){ explode(b.p,b.g,clf(7,b.vol)); arriveKids(b); } }
+  kill(b);
+}
+// 집속 뿌리는 방향·속도 (CLSHAPE): side 옆 들쭉날쭉 · line 정확히 90° · sweep 앞쪽 V
+function clDir(V0,sd){ if(CLSHAPE==='line') return rotY(V0,sd*90); if(CLSHAPE==='sweep') return rotY(V0,sd*(18+Math.random()*22)); return rotY(V0,sd*(55+Math.random()*55)); }
+const clSp=()=>CLSHAPE==='line'?26:CLSHAPE==='sweep'?30+Math.random()*8:22+Math.random()*10;
+// 산탄 펠릿 옵션: 팍 나갔다 빨리 멈춤 (숫자는 balance.js SG_*)
+const sgOpt=n=>({kid:true,sp:SG_SP,life:SG_LIFE,drag:SG_DRAG,n});
+function fire(t,target,unit,vs=1){ const MV=MAINVOL*vs; if(unit===player) lastShotT=performance.now();
+  const dir=new THREE.Vector3(target.x-unit.position.x,0,target.z-unit.position.z); if(dir.lengthSq()<.01) dir.set(0,0,-1); dir.normalize();
+  unit.rotation.y=Math.atan2(-dir.x,-dir.z);
+  const from=unit.position.clone().addScaledVector(dir,1.5);
+  // 반동: 부피가 클수록 뒤로 더 밀림
+  const u=unit.userData; CUR=unit; u.kv=(u.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(14,REC*MV));
+  { const mi=unit.userData&&!unit.userData.isAtt?mixInfo():null; if(mi){ const det=mi.cnt[3]>0||mi.cnt[7]>0, b=spawnBullet(t,from,dir,{vol:MV,mix:mi,to:det?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0});   // 복합탄: 모탄 한 발 + 발사 순간 산탄 몫 펠릿
+      if(b&&b.mix.bud[5]>0){ const k=b.mix.bud[5], bb=bundles(k,b.bs), an=shotgunAngles(bb.length,k); bb.forEach((n,i)=>soon(()=>mixKid(5,from,rotY(dir,an[i]),n,b),SG_JIT)); mixShed(b,5,k); }
+      return; } }
+  if(t===5){ const N=Math.max(1,Math.floor(MV)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
+  else spawnBullet(t,from,dir,{vol:MV,to:(t===3||t===7)?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0}); // 나선·폭발은 조준점에서 터짐 (사거리가 더 길어도)
+}
+let FIRE=1, ATT=0, ATTM='same', ATTS=[];
+let REC=.3, RESTORE=.8, RING_W=.7, RING_GAP=.02, THICK=1;
+// 반동: 쏠 때마다 조금씩 밀리고, 복원력만큼 천천히 제자리로
+function recoil(o,dt){ const u=o.userData; if(!u.off) u.off=new THREE.Vector3(); if(u.kv){ u.off.addScaledVector(u.kv,dt); u.kv.multiplyScalar(Math.exp(-5*dt)); } u.off.multiplyScalar(Math.exp(-RESTORE*dt)); if(u.off.length()>18) u.off.setLength(18); return u.off; }
+function steer(b,m,turn,dt){ const want=Math.atan2(m.p.z-b.p.z,m.p.x-b.p.x), cur=Math.atan2(b.v.z,b.v.x); let d=want-cur; d=Math.atan2(Math.sin(d),Math.cos(d)); const st=Math.max(-turn*dt,Math.min(turn*dt,d)), a=cur+st; const sp=b.v.length(); b.v.set(Math.cos(a),0,Math.sin(a)).multiplyScalar(sp); return Math.abs(st); }
+// 명중했을 때: 탄 종류마다 생성 시점이 다름

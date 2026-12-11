@@ -1,0 +1,42 @@
+// 운석: 모양, 종류, 출현(8방향 근·중·원거리), 제거, 맞기
+// 배치 규칙은 AGENTS.md
+// 운석: 모양 6가지를 미리 만들어 공유
+function smoothNormals(g){ const a=g.attributes.position, map=new Map(), key=i=>a.getX(i).toFixed(3)+','+a.getY(i).toFixed(3)+','+a.getZ(i).toFixed(3);
+  const va=new THREE.Vector3(),vb=new THREE.Vector3(),vc=new THREE.Vector3(),n=new THREE.Vector3();
+  for(let i=0;i<a.count;i+=3){ va.fromBufferAttribute(a,i); vb.fromBufferAttribute(a,i+1); vc.fromBufferAttribute(a,i+2); n.subVectors(vc,vb).cross(vb.clone().sub(va)); for(let k=0;k<3;k++){ const s=key(i+k); const v=map.get(s)||new THREE.Vector3(); v.add(n); map.set(s,v); } }
+  const out=[]; for(let i=0;i<a.count;i++){ const v=map.get(key(i)).clone().normalize(); out.push(v.x,v.y,v.z); } g.setAttribute('normal',new THREE.Float32BufferAttribute(out,3)); return g; }
+function rockGeo(seed,detail,bump){ const g=new THREE.IcosahedronGeometry(1,detail), a=g.attributes.position, v=new THREE.Vector3();
+  for(let i=0;i<a.count;i++){ v.fromBufferAttribute(a,i); const f=1+bump*Math.sin(v.x*3.1+seed)*Math.sin(v.y*2.7+seed*.5)*Math.sin(v.z*3.7+seed*1.3)+bump*.4*Math.sin(v.x*7.3+seed*2)*Math.sin(v.z*6.1); v.multiplyScalar(f); a.setXYZ(i,v.x,v.y,v.z); }
+  return smoothNormals(g); }
+const CORES=[0,1,2,3,4,5].map(s=>grad(rockGeo(s*1.7,3,.18),'#b8916a','#5b3f2c',.06));
+const CRUSTS=[0,1,2,3,4,5].map(s=>grad(rockGeo(s*1.7+4,2,.32),'#7a5a43','#3e2a1f',.08));
+const crustMat=mat({roughness:1}), trailGeo=new THREE.SphereGeometry(.5,10,8);
+const M=[]; let score=0, shield=100;
+// 운석 레벨 (체력 = 크기÷10 × 두께 × 레벨). 평소엔 한 판(5분) 동안 1분마다 1씩 올라감. 과부하·측정 땐 패널의 운석 레벨
+function metLv(){ return (STRESS||BENCH)?THICK:Math.min(SPAWN.levelMax,1+Math.floor((SIMT%SPAWN.round)/SPAWN.levelEvery)); }
+function spawnMeteor(kind){
+  const k=KINDS[kind], r=.5+k.size*.042, s=Math.random()*6|0;
+  const core=mesh(CORES[s], mat({roughness:1,emissive:'#ffffff',emissiveIntensity:0}));
+  core.scale.setScalar(r);
+  // 출현: 8방향(±20°)에서 근·중·원거리. 판이 진행될수록 근거리가 늘어남 (원작: 16%→36%). 근거리는 분홍 표시 뒤 0.8초 멈췄다 출발, 말 바로 옆엔 안 나옴
+  let a, R, band='far';
+  if(BENCH){ a=Math.random()*Math.PI*2; R=SPAWN.benchR[0]+Math.random()*(SPAWN.benchR[1]-SPAWN.benchR[0]); }
+  else { const wave=(SIMT%SPAWN.round)/SPAWN.round, q=Math.random(), pn=SPAWN.nearStart+SPAWN.nearGrow*wave; band=q<pn?'near':q<pn+SPAWN.mid?'mid':'far';
+    for(let tries=0;tries<6;tries++){ a=((Math.random()*SPAWN.dirs|0)*(360/SPAWN.dirs)+(Math.random()*2*SPAWN.jitter-SPAWN.jitter))*Math.PI/180; const RB=band==='near'?SPAWN.nearR:band==='mid'?SPAWN.midR:SPAWN.farR; R=RB[0]+Math.random()*(RB[1]-RB[0]);
+      if(band!=='near'||Math.hypot(Math.cos(a)*R-PL.x,Math.sin(a)*R-PL.z)>SPAWN.avoid) break; } }
+  core.position.set(Math.cos(a)*R, r+.8, Math.sin(a)*R); scene.add(core);
+  const to=new THREE.Vector3(-core.position.x,0,-core.position.z).normalize();
+  const tan=new THREE.Vector3(-to.z,0,to.x).multiplyScalar(Math.random()<.5?-1:1);
+  const m={o:core,p:core.position,r,size:k.size,sp:k.sp,phase:Math.random()*6.28,stun:band==='near'?SPAWN.stun:0,lv:metLv(),hp:k.size/10*k.th*metLv(),v:to.multiplyScalar(k.sp).add(tan.multiplyScalar(k.sp*.35)),kick:new THREE.Vector3(),spin:new THREE.Vector3(Math.random(),Math.random(),Math.random()).multiplyScalar(1.2),flash:0,trail:[]};
+  if(k.th>1){ m.crust=mesh(CRUSTS[s],crustMat); m.crust.scale.setScalar(1.2); core.add(m.crust); }
+  if(kind==='comet' && !STRESS){ for(let i=0;i<7;i++){ const t=new THREE.Mesh(trailGeo,new THREE.MeshStandardMaterial({color:'#dbe8f5',roughness:1,transparent:true,opacity:.55-i*.07,depthWrite:false})); t.scale.setScalar(1.1-i*.12); scene.add(t); m.trail.push(t); } }
+  if(band==='near') ringFx(core.position,'#fa8eb6',2.6,.8,'warn');
+  M.push(m);
+}
+function removeMeteor(m){ m.dead=true; scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
+function hitMeteor(m){
+  if(m.dead) return; if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++; m.hp--; m.flash=1; burst(m.p,'#8a6447',3,.55);
+  if(m.crust && m.hp<=m.size/10*m.lv){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
+  if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(CUR===player) gameXp(m.size/10); removeMeteor(m); }
+}
+

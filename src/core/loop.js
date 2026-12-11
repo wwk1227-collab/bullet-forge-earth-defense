@@ -1,0 +1,180 @@
+// 루프: 시뮬레이션 한 스텝, HUD(목표원·줄), 그리기
+// 배치 규칙은 AGENTS.md
+// 루프
+const clock=new THREE.Clock(); let fa=0,fn=0,updMs=0,renMs=0,peakKids=0;
+const kinds=['comet','normal','normal','large'];
+let SIMT=0, LASTKIDS=0;
+function tick(){
+  const t0=performance.now(), rdt=Math.min(clock.getDelta(),.05);
+  if(BENCH){ BENCH.fr=(BENCH.fr||0)+1; do { SIMT+=1/30; simStep(1/30,SIMT,t0); benchStep(1/30); } while(BENCH && performance.now()-t0<45); } // 측정 중: 한 프레임에 45ms 동안 최대한 빨리 돌림
+  else { SIMT+=rdt; simStep(rdt,SIMT,t0); }
+  post(t0,rdt,LASTKIDS);
+}
+function simStep(dt,t,now){ checks=0;
+  ocean.rotation.y+=dt*.08; clouds.rotation.y+=dt*.17;
+  rangeRing.material.opacity=.3+Math.sin(t*3)*.12;
+
+  // 운석 수 유지
+  let alive=0; for(const m of M) if(!m.dead) alive++;
+  const want=STRESS||BENCH?MCOUNT:Math.round(SPAWN.countStart+SPAWN.countGrow*((SIMT%SPAWN.round)/SPAWN.round));   // 평소: 맵이 넓어진 만큼 16개로 시작해 5분 동안 40개까지
+  for(let i=0;i<Math.min(8,want-alive);i++) spawnMeteor(kinds[Math.random()*4|0]);
+  buildGrid();
+
+  for(const l of LATER){ l.at-=dt; if(l.at<=0){ l.fn(); l.done=true; } }
+  for(let i=LATER.length-1;i>=0;i--) if(LATER[i].done) LATER.splice(i,1);
+  // 말들의 발사 (반동 포함)
+  if(!STRESS && !GAME.on){ MAINVOL=BASE_V[sel]; MAINFR=1; }
+  gameStep(dt);
+  // 본체: 발사 간격 + 장탄 + 장전 (마지막 사격 후 장전 대기 뒤 한 발씩)
+  if(RLM==='tank') for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) tankFill(u,dt,t);
+  const gun=(u,target)=>{ const d=u.userData;
+    if(RLM==='tank'){ const k=tankOf(u), c=cost(MAINVOL,sel); d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && k.p>=c){ const tg=target(); if(tg){ fire(sel,tg,u); k.p-=c; k.last=t; d.cd=TYPES[sel].cd/FIRE/MAINFR*(d.slow||1); return true; } } return false; }
+    if(!d.mag) d.mag={ammo:mainAmmo(),last:-9,rt:0}; reload(d.mag,mainAmmo(),START[sel].rl,dt,t);
+    d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && d.mag.ammo>0){ const tg=target(); if(tg){ fire(sel,tg,u); d.mag.ammo--; d.mag.last=t; d.cd=TYPES[sel].cd/FIRE; return true; } } return false; };
+  for(const a of AI){ if(!a.o.visible) continue; a.a+=dt*(.25-a.r*.004); const off=recoil(a.o,dt); a.o.position.set(Math.cos(a.a)*a.r+off.x,1.2+Math.sin(t*2+a.r)*.12,Math.sin(a.a)*a.r+off.z);
+    if(STRESS && !BENCH) gun(a.o,()=>{ const m=nearest(a.o.position,70); return m&&m.p; }); else if(!a.o.userData.kv||a.o.userData.kv.lengthSq()<.01) a.o.rotation.y=-a.a; }
+  if(CAMMODE==='orig' && touching && lastF && !BENCH){ const w=screenToWorld(lastF.x+tOff.x,lastF.y+tOff.y,TGT||new THREE.Vector3()); if(w) TGT=w; }   // 원작: 잡고 있는 동안 매 프레임 손가락 위치로 목표원을 다시 놓음
+  if(!BENCH) movePlayer(dt);
+  const AP=aimPoint();
+  if(AP && !BENCH){
+    if(lightShot){ lightShot=false; const k=tankOf(player), c=cost(MAINVOL*.35,sel); if(RLM!=='tank'||k.p>=c){ fire(sel,AP,player,.35); if(RLM==='tank') k.p-=c; player.userData.cd=Math.max(player.userData.cd||0,.08); } } // ▼ 톡: 자탄 적은 가벼운 모탄
+    /* 조준원 안 운석을 먼저 쏨 (멈추지는 않음). SHOTM = 지금 쏘는 운석, 사격 모드에서 거리 벌릴 기준 */
+    else if(LOCK && !LOCK.dead){ SHOTM=LOCK; gun(player,()=>lead(LOCK)); }
+    else { const R=gripR(), rg=rangeOfMain(); let best=null,bd=1e9; for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-TGT.x,m.p.z-TGT.z); if(d>R+m.r||d>=bd) continue; const L=lead(m); if(Math.hypot(L.x-PL.x,L.z-PL.z)<=rg+m.r){ best=m; bd=d; } }
+      SHOTM=best; gun(player,()=>best?lead(best):backKey?AP:null); }   // ▼ 뒤로 가는 중엔 쏠 운석이 없어도 조준원 쪽으로 쏨   // 원작 자동 사격: 큰 원 안 운석 중 목표원 중심에 가장 가깝고 사거리 안인 것을, 움직임을 앞질러
+  }
+  else if(STRESS || now-lastInput>4000){ if(gun(player,()=>{ const m=nearest(player.position,70); return m&&m.p; }) && !STRESS && !GAME.on && ++autoN%7===0) setSel((sel+1)%TYPES.length); }
+  else if(RLM!=='tank' && player.userData.mag) reload(player.userData.mag,mainAmmo(),START[sel].rl,dt,t);
+  // 부착한 말: 각자 발사 간격·장탄·장전
+  if(STRESS||GAME.on) for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) for(const x of (u.userData.att||[])){ x.cd-=dt; if(RLM==='tank'){ const k=tankOf(u), c=cost(x.vol,x.t); if(FIRE>0 && x.cd<=0 && k.p>=c){ fireAtt(u,x); k.p-=c; k.last=t; x.cd=TYPES[x.t].cd/FIRE/(x.fr||1)*(u.userData.slow||1); } continue; } reload(x.mag,x.max,START[x.t].rl,dt,t); if(FIRE>0 && x.cd<=0 && x.mag.ammo>0){ fireAtt(u,x); x.mag.ammo--; x.mag.last=t; x.cd=TYPES[x.t].cd/FIRE; } }
+  { const off=recoil(player,dt); player.position.set(PL.x+off.x,1.2+Math.sin(t*2)*.12,PL.z+off.z); rangeRing.position.set(PL.x+off.x,.04,PL.z+off.z); }
+  if(FOLLOW && !BENCH) followCam(dt);
+
+  for(const m of M){ if(m.dead) continue;
+    if(m.stun>0){ m.stun-=dt; m.v.set(0,0,0); } else if(m.sp){ const d=Math.hypot(m.p.x,m.p.z)||1, nx=-m.p.x/d, nz=-m.p.z/d, side=Math.sin(SIMT*SPAWN.wobbleSpd+m.phase)*SPAWN.wobble; m.v.set((nx-side*nz)*m.sp,0,(nz+side*nx)*m.sp); }   // 원작: 지구 쪽으로 오며 좌우로 살짝(±20%) 흔들림
+    m.p.addScaledVector(m.v,dt).addScaledVector(m.kick,dt); m.kick.multiplyScalar(Math.exp(-3*dt));
+    /* 파편화된 운석: FRAG_STEP 움직일 때마다 한 조각씩 떨어져 나감 (−10) */
+    if(m.frag>0){ m.fragD=(m.fragD||0)+m.v.length()*dt;
+      if(m.fragD>=FRAG_STEP){ m.fragD-=FRAG_STEP; m.frag--; const ow=CUR; CUR=m.fragOw||player; burst(m.p,'#d9b07a',5,.7); hitMeteor(m); CUR=ow; if(m.dead) continue; } }
+    m.o.rotation.x+=m.spin.x*dt; m.o.rotation.y+=m.spin.y*dt;
+    if(m.flash>0){ m.flash=Math.max(0,m.flash-dt*6); m.o.material.emissiveIntensity=m.flash*.22; }
+    m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.size/10))));
+    if(m.trail.length){ for(let i=m.trail.length-1;i>0;i--) m.trail[i].position.lerp(m.trail[i-1].position,.5); m.trail[0].position.copy(m.p); }
+    if(Math.hypot(m.p.x,m.p.z)>(BENCH?SPAWN.benchRemove:SPAWN.removeR)){ if(BENCH && m.kickBy===player && BENCH.T>=BENCH.warm) BENCH.hits+=Math.max(0,m.hp); removeMeteor(m); continue; } /* 밀어내서 쫓아낸 운석은 남은 체력만큼 처리한 걸로 침 */ // 밀려서 화면 밖으로 나간 운석은 지우고 새로 뿌림 (안 지우면 운석 수가 꽉 차서 새 운석이 안 옴)
+    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-m.size/10*2); burst(m.p,'#a37d5a',10); removeMeteor(m); if(shield<=0){ if(GAME.on) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
+  }
+  for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
+
+  for(const f of FX){ f.life-=dt; const q=1-f.life/f.max;
+    if(f.kind==='boom'){ f.o.scale.setScalar(.5+f.R*Math.sqrt(q)); f.f.scale.setScalar(.5+f.R*Math.sqrt(q)); f.o.material.opacity=.85*(1-q); f.f.material.opacity=.2*(1-q); }
+    else { const sc=f.vort?f.R*(1+.04*Math.sin(q*40)):f.R*(1-q*.6); f.o.scale.setScalar(sc); f.f.scale.setScalar(sc); f.o.rotation.y+=dt*6; if(f.vort) vortexStep(f,dt); f.o.material.opacity=.7*(1-q); f.f.material.opacity=.16*(1-q);
+      for(const m of M){ const dx=f.p.x-m.p.x, dz=f.p.z-m.p.z, d=Math.hypot(dx,dz); if(d<f.R&&d>.4){ const sp=(f.pull||5)*(d/f.R), mv=Math.min(d,sp*dt); m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } }
+    if(f.life<=0){ scene.remove(f.o); scene.remove(f.f); if(f.sh) scene.remove(f.sh); f.o.material.dispose(); f.f.material.dispose(); f.dead=true; } }
+  for(let i=FX.length-1;i>=0;i--) if(FX[i].dead) FX.splice(i,1);
+  for(const q of PULLS){ q.life-=dt; for(const m of M){ if(m.dead) continue; const dx=q.x-m.p.x, dz=q.z-m.p.z, d=Math.hypot(dx,dz); if(d<q.R&&d>.3){ const mv=Math.min(d,q.v*(d/q.R)*dt); m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } }
+  for(let i=PULLS.length-1;i>=0;i--) if(PULLS[i].life<=0) PULLS.splice(i,1);
+
+  let kids=0;
+  for(const b of B){ if(b.dead) continue; CUR=b.owner;
+    if(b.kid) kids++;
+    if(b.hover && (MINESEEK||b.mseek)){ const m=nearest(b.p,8*b.mf); if(m){ b.hover=false; b.v.set(m.p.x-b.p.x,0,m.p.z-b.p.z).normalize().multiplyScalar(14); b.life=0; b.max=1; } }
+    if(b.mix && !b.kid) mixFly(b,dt);
+    parentStep(b,dt);
+    if(b.t===0 && !b.kid){ const m=nearest(b.p,40,b.hit); if(m) b.tAcc=(b.tAcc||0)+steer(b,m,b.turn,dt);
+      /* 유도: 비행 거리를 구간 수로 나눠 각 지점에서 남은 자탄의 HSHED만큼 뿜고, 뿜은 반대쪽으로 꺾음 (좌우 번갈아) → S자로 조준점까지 */
+      b.dist=(b.dist||0)+b.s*dt; if(!b.R0) b.R0=b.max*b.s;
+      while(b.seg<HSEG-1 && b.dist>=b.R0*(b.seg+1)/HSEG){ b.seg++; if(b.budget<=0) continue; const side=b.seg%2?1:-1, k=Math.max(1,Math.ceil(HSHED*b.budget));
+        const bb=bundles(k,b.bs), c=bb.length; const P0=b.p.clone(), V0=b.v.clone(); bb.forEach((n,i)=>soon(()=>spawnBullet(0,P0,rotY(V0,-side*(70+(c>1?40*i/(c-1):0))+(Math.random()-.5)*10),{kid:true,n,home:true,sp:14,life:1.6})));
+        const bf=b.budget; shed(b,k); thrust(b,k/Math.max(1,bf)); b.v.copy(rotY(b.v,side*HVEER)); } } // 유도: 비행 중 자탄
+    if(b.home){ const m=nearest(b.p,30,b.hit); if(m) steer(b,m,4,dt); }
+    if(b.curl) b.v.applyAxisAngle(UP,b.curl*dt);
+    /* 집속: 비행 거리를 (묶음 수+1)로 나눈 지점마다 자탄의 CDROP만큼씩 자주 떨굼 (원작 간격, 살짝 흔들림). 옆으로 튀어나가 천천히 내려앉음 */
+    if(b.groups){ const q=b.life/b.max; if(b.nextQ===undefined) b.nextQ=(1+(Math.random()-.5)*.3)/(b.groups+1);
+      while(b.drop<b.groups && b.budget>0 && q>=b.nextQ){ b.drop++; b.nextQ=(b.drop+1+(Math.random()-.5)*.3)/(b.groups+1);
+        const k=b.drop>=b.groups?b.budget:Math.min(b.budget,Math.ceil(CDROP*b.kn)), bb=bundles(k,b.bs), P0=b.p.clone(), V0=b.v.clone(), F=clf(6,b.vol); let side=Math.random()<.5?1:-1;
+        const bf=b.budget; shed(b,k); thrust(b,k/Math.max(1,bf)); bb.forEach(nn=>{ side=-side; const sd=side; soon(()=>spawnBullet(6,P0,clDir(V0,sd),{kid:true,noJit:true,n:nn,mine:true,sp:clSp(),life:.9,drag:3.2,mf:F})); }); } } // 집속: 비행 중 자탄
+    if(b.drag) b.v.multiplyScalar(Math.exp(-b.drag*dt));
+    if(b.stuck){ if(!b.stuck.dead) b.p.set(b.stuck.p.x,1.2,b.stuck.p.z); }
+    else b.p.addScaledVector(b.v,dt);
+    b.rot+=dt*(b.t===3?14:2.2);
+    if(b.o){ b.o.rotation.y=b.rot; if(b.t!==3) b.o.rotation.x=b.rot*.6; }
+    if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
+    if(!b.stuck) forNear(b.p,m=>{ checks++; if(b.hit.has(m)) return false;
+      if(Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR){ b.hit.add(m); return onHit(b,m); } return false; });
+    if(b.dead) continue;
+    if(b.p.x*b.p.x+b.p.z*b.p.z>OFF_R*OFF_R){ kill(b); continue; } // 화면 밖으로 나간 탄은 버림
+    b.life+=dt;
+    if(b.life>=b.max){ if(b.mine&&!b.hover){ b.hover=true; b.drag=0; b.v.set(0,0,0); b.life=0; b.max=1.6*b.mf; } else ending(b); }
+  }
+  for(let i=B.length-1;i>=0;i--) if(B[i].dead) B.splice(i,1);
+  peakKids=Math.max(peakKids,kids); LASTKIDS=kids;
+
+  // 인스턴싱된 자탄 그리기
+  const cnt=[0,0,0,0,0,0,0,0];
+  for(const b of B){ if(b.o) continue;
+    if(b.offs && b.n>1){ const m=Math.min(b.n,b.offs.length), c=Math.cos(b.rot*.5), s2=Math.sin(b.rot*.5); // 묶음: 구슬 여러 개를 동그랗게, 겹쳐도 됨
+      for(let j=0;j<m;j++){ const i=cnt[b.t]; if(i>=ICAP) break; cnt[b.t]++; const f=b.offs[j]; dummy.position.set(b.p.x+f[0]*c-f[2]*s2,b.p.y+f[1],b.p.z+f[0]*s2+f[2]*c); dummy.rotation.set(b.rot*.6+j,b.rot+j,0); dummy.scale.setScalar(f[3]); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
+      continue; }
+    const i=cnt[b.t]; if(i>=ICAP) continue; cnt[b.t]++;
+    dummy.position.copy(b.p); dummy.rotation.set(b.rot*.6,b.rot,0); dummy.scale.setScalar(1); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
+  INSTM.forEach((m,i)=>{ m.count=cnt[i]; m.instanceMatrix.needsUpdate=true; });
+
+}
+const hud=$('#hud'), hg=hud.getContext('2d');
+function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight; if(hud.width!==W*dpr||hud.height!==H*dpr){ hud.width=W*dpr; hud.height=H*dpr; }
+  hg.setTransform(dpr,0,0,dpr,0,0); hg.clearRect(0,0,W,H); if(!TGT||BENCH) return;
+  tScr=toScreen(TGT.x,TGT.z); const c=tScr, R=gripPx(), AP=aimPoint(), ps=toScreen(PL.x,PL.z,.05), as=toScreen(AP.x,AP.z,.05);
+  const fade=touching||!relT?1:Math.max(0,Math.min(1,LINGER-(performance.now()-relT)/1000));
+  // 반쪽 돌리기: 잡은 반쪽은 손가락 쪽을 향하고, 끄는 방향으로 기울어짐 (빨강을 아래로 잡고 왼쪽으로 끌면 우회전)
+  // 회전: 가만히 있으면 중립(잡은 반쪽이 아래). 원이 옆으로 움직이는 동안만 기울어짐: 빨강 잡고 왼쪽 = 우회전, 파랑 잡고 왼쪽 = 좌회전. 멈추면 다시 아래로
+  { const vx=touching?fv.x:0, lean=Math.max(-1,Math.min(1,vx/450))*(Math.PI*70/180), want=Math.PI/2+(held===1?-1:1)*lean, d=Math.atan2(Math.sin(want-heldAng),Math.cos(want-heldAng)); heldAng+=d*(1-Math.exp(-9*dt)); fv.x*=Math.exp(-5*dt); fv.y*=Math.exp(-5*dt); }
+  const blueC=held===1?heldAng+Math.PI:heldAng;
+  hg.save(); hg.globalAlpha=fade; hg.translate(c.x,c.y);
+  for(const [side,mid,col] of [[0,blueC,'66,186,255'],[1,blueC+Math.PI,'255,102,94']]){ const on=touching&&held===side;
+    hg.beginPath(); hg.moveTo(0,0); hg.arc(0,0,R,mid-Math.PI/2,mid+Math.PI/2); hg.closePath(); hg.fillStyle=`rgba(${col},${on?.2:.05})`; hg.fill();
+    hg.strokeStyle=`rgba(${col},${on?.95:.4})`; hg.lineWidth=on?4:2; hg.beginPath(); hg.arc(0,0,R,mid-Math.PI/2,mid+Math.PI/2); hg.stroke(); }
+  hg.setLineDash([5,8]); hg.strokeStyle='rgba(240,246,255,.38)'; hg.lineWidth=1.5; const dx=Math.cos(blueC+Math.PI/2)*R, dy=Math.sin(blueC+Math.PI/2)*R; hg.beginPath(); hg.moveTo(-dx,-dy); hg.lineTo(dx,dy); hg.stroke(); hg.setLineDash([]);
+  hg.restore();
+  hg.save(); hg.globalAlpha=fade;
+  // 미니맵: 말 주변 운석을 빨간 점으로 (큰 원 안쪽)
+  const MR=60; hg.fillStyle='#ff5a6acc'; for(const m of M){ if(m.dead) continue; const dx=m.p.x-PL.x, dz=m.p.z-PL.z, d=Math.hypot(dx,dz); if(d>MR) continue; const q=R*.92/MR; hg.beginPath(); hg.arc(c.x+dx*q,c.y+dz*q,Math.max(1.5,m.r*q*.6),0,6.29); hg.fill(); }
+  { const q=R*.92/MR, ex=-PL.x*q, ez=-PL.z*q; if(Math.hypot(ex,ez)<R){ hg.fillStyle='#5ec8ffcc'; hg.beginPath(); hg.arc(c.x+ex,c.y+ez,4,0,6.29); hg.fill(); } }
+  // 조준원 (작은 원)
+  const ar=Math.abs(toScreen(AP.x+aimR(),AP.z,.05).x-as.x)||20; hg.strokeStyle=LOCK?'#ffc18d':'#76ebd0'; hg.lineWidth=2.5; for(const r of [ar*.42,ar]){ hg.beginPath(); hg.arc(as.x,as.y,r,0,6.29); hg.stroke(); }
+  hg.beginPath(); hg.moveTo(as.x-8,as.y); hg.lineTo(as.x+8,as.y); hg.moveTo(as.x,as.y-8); hg.lineTo(as.x,as.y+8); hg.stroke();
+  // 줄: 한 가닥. 말 밑에서 시작해 조준원으로, 진행 방향으로 휨. 평소 하늘색 · 부스터 주황 · 사격 노랑 · 부딪힐 것 같으면 빨강 깜빡
+  const reach=Math.min(Math.hypot(AP.x-PL.x,AP.z-PL.z)*.55,14)*Math.min(1,pSpd/3+.2), cw=toScreen(PL.x+Math.cos(pHead)*reach,PL.z+Math.sin(pHead)*reach,.05);
+  const boosting=boostKey&&!exhausted&&fuel>0, shooting=performance.now()-lastShotT<160;
+  // 줄 세 가닥을 붙여서 한 줄처럼: 왼쪽 노랑 = 남은 탄(탄통) · 가운데 = 기본/경고 · 오른쪽 주황 = 남은 부스터. 쓸수록 짧아짐, 쓰는 중인 가닥은 밝게
+  let nx=as.y-ps.y, ny=ps.x-as.x; const nl=Math.hypot(nx,ny)||1; nx/=nl; ny/=nl;
+  const k=tankOf(player), ammo=Math.max(0,Math.min(1,k.p/Math.max(1,tankMax(player)))), G=2.3;
+  const seg=(off,f,col,a,wd)=>{ if(f<=0) return; const o={x:nx*off,y:ny*off}, qx=ps.x+(cw.x-ps.x)*f, qy=ps.y+(cw.y-ps.y)*f, ex=(1-f)*(1-f)*ps.x+2*(1-f)*f*cw.x+f*f*as.x, ey=(1-f)*(1-f)*ps.y+2*(1-f)*f*cw.y+f*f*as.y;
+    hg.globalAlpha=fade*a; hg.strokeStyle=col; hg.lineWidth=wd; hg.lineCap='butt'; hg.beginPath(); hg.moveTo(ps.x+o.x,ps.y+o.y); hg.quadraticCurveTo(qx+o.x,qy+o.y,ex+o.x,ey+o.y); hg.stroke(); };
+  seg(-G,1,'#20304a',.55,G*3.4);                                      // 바탕 (세 가닥 뒤)
+  seg(G,ammo,'#ffdc57',shooting?1:.5,G);                               // 남은 탄
+  const warn=danger>.35&&Math.sin(performance.now()/90)>0; seg(0,1,warn?'#ff3842':'#b4d6d8',warn?1:.7,G);   // 기본 · 경고
+  seg(-G,fuel,exhausted?'#a0603a':'#ff9e42',boosting?1:.5,G);          // 남은 부스터
+  hg.globalAlpha=fade; hg.fillStyle=boosting?'#ff9e42':shooting?'#ffdc57':'#b4d6d8'; hg.beginPath(); hg.arc(ps.x,ps.y,4.5,0,6.29); hg.fill();
+  hg.restore();
+}
+function post(t0,dt,kids){
+  drawHud(dt);
+  for(const q of P){ if(q.life<=0) continue; q.life-=dt; q.m.position.addScaledVector(q.v,dt); q.v.y-=14*dt; q.m.rotation.x+=dt*7; q.m.scale.setScalar(Math.max(.01,q.life/.75)*q.s); if(q.life<=0) q.m.visible=false; }
+
+  const t1=performance.now();
+  if(!BENCH || BENCH.fr%8===0) renderer.render(scene,camera);
+  const t2=performance.now();
+  updMs+=t1-t0; renMs+=t2-t1;
+  fa+=dt; fn++;
+  if(fa>.5){
+    const fps=Math.round(fn/fa);
+    $('#fps').textContent=fps+' fps'; $('#sh').textContent=shield+'%'; $('#sc').textContent=score; $('#mlv').textContent=metLv(); gameHudDraw();
+    if(STRESS){ const info=renderer.info.render; $('#mini').textContent=fps+' fps · 탄 '+B.length+' · 부착 '+ATT+' / 주입 '+INJ;
+      $('#meter').innerHTML=`<b>${fps} fps</b> · 계산 <b>${(updMs/fn).toFixed(1)}ms</b> · 그리기 준비 <b>${(renMs/fn).toFixed(1)}ms</b><br>`+
+        `탄 <b>${B.length}</b> (자탄 <b>${kids}</b>, 최고 ${peakKids}) · 운석 <b>${M.length}</b><br>`+
+        `본체 부피 <b>${MAINVOL.toFixed(1)}</b> (지름 ${(10*Math.cbrt(MAINVOL)).toFixed(0)}) · 자탄 <b>${[3,5,7].includes(sel)?Math.max(1,Math.floor(MAINVOL)):Math.max(0,Math.floor(MAINVOL)-1)}</b>/발 · ${RLM==='tank'?`탱크 <b>${player.userData.tank?player.userData.tank.p.toFixed(0):'-'}/${tankMax(player).toFixed(0)}</b> · 펌프 <b>${pump().toFixed(0)}</b>/초 · 연사 조절 ×${(1/(player.userData.slow||1)).toFixed(2)}${MODEL==='v2'?` · 연사 ×${MAINFR.toFixed(2)}`:''}`:`장탄 <b>${player.userData.mag?player.userData.mag.ammo:'-'}/${mainAmmo()}</b>`} · 부착 말 평균 부피 <b>${(player.userData.att&&player.userData.att.length)?(player.userData.att.reduce((a,x)=>a+x.vol,0)/player.userData.att.length).toFixed(1):'-'}</b><br>`+
+        `자탄 한도 <b>${kidLimit()}</b>/말 · 초당 자탄 생성 <b>${TYPES.map((T,i)=>[T.n,KR[i]/fa]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]+' '+Math.round(x[1])).join(' · ')||'-'}</b><br>`+`그리기 호출 <b>${info.calls}</b> · 삼각형 <b>${Math.round(info.triangles/1000)}k</b><br>충돌 확인 <b>${Math.round(checks/1000)}k</b>회/프레임`; }
+    fa=0; fn=0; updMs=0; renMs=0; KR.fill(0); }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);

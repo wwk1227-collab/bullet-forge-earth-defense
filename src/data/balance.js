@@ -1,0 +1,112 @@
+// 수치 표: 엑셀(지구방어대_탄_밸런스표.xlsx)과 같은 순서
+// 탄 순서는 항상 유도·도탄·관통·나선·파편·산탄·집속·폭발 (오각·원·세모·수리검·별·네모·팔각·육각)
+// 배치 규칙은 AGENTS.md. 숫자는 여기서만 바꾸고, 엑셀도 같이 고친다.
+
+// ── 시트 「탄스펙」 ──
+// 탄 = 지름 10 구슬(자탄)이 N개 뭉친 덩어리. 부피 N으로 성능, 지름 10×∛N으로 크기와 판정
+const TYPES = [
+  {n:'오각 유도', c:'#B9A4F7', sp:16, rg:46, cd:0.16},
+  {n:'원 도탄',   c:'#8FD3F5', sp:15, rg:42, cd:0.2},
+  {n:'세모 관통', c:'#E6EAF5', sp:18, rg:38, cd:0.26},
+  {n:'수리검 나선',c:'#F3A6CB', sp:11, rg:30, cd:0.34},
+  {n:'별 파편',   c:'#F7D774', sp:12, rg:28, cd:0.38},
+  {n:'네모 산탄', c:'#F7A56A', sp:14, rg:20, cd:0.42},
+  {n:'팔각 집속', c:'#7FDCCB', sp:11, rg:26, cd:0.5},
+  {n:'육각 폭발', c:'#F28B82', sp:10, rg:24, cd:0.6}
+];
+// 시작 크기(구슬): 자동 밸런스(크기 먼저) 결과
+const BASE_V=[10,3,3,15,12,18,12,3];
+// 효율: 높을수록 한 발에 구슬이 덜 듦 (자동 밸런스 결과, 펌프 3 · 펌프 바닥 5 기준)
+const EFF=[1.38,.87,.67,1.53,1.32,1.68,1.71,.68];
+// 성향: 0 = 작고 빠르게, 1 = 크고 느리게
+const PER=[.7,.4,.8,.6,.5,.6,.9,.8];
+// 뭉침 지수: 대표 능력 배수 = 구슬 수 ^ 지수
+// (유도 선회력 · 도탄 탐색 범위 · 관통 탄속 · 나선 끌어당김 · 파편 비거리 · 산탄 집탄 · 집속 지뢰 · 폭발 넉백)
+const CL_E=[.3,.3,.3,.3,.3,.3,.3,.3];
+// 조준원(정지 사격) 반경 (원작 월드 단위). 원작은 탄마다 달랐는데 (42,36,22,80,45,75,50,78) 사거리 짧은 탄이 너무 넓어서 모두 45로 통일
+const AIM_O=[45,45,45,45,45,45,45,45];
+// 이동 속도 · 가속 · 선회 (원작 1~10)
+const MOT=[{s:4,a:7,t:6},{s:5,a:5,t:5},{s:10,a:1,t:1},{s:8,a:3,t:3},{s:9,a:2,t:2},{s:1,a:10,t:10},{s:4,a:9,t:9},{s:3,a:8,t:8}];
+
+// ── 시트 「공통규칙」 ──
+// 주입 1회 증가량 GAIN · 기본 펌프 TK_R · 사거리 증가 지수 RG_EXP
+let SHARE='eq', GAIN=1, RG_EXP=.7, RLM='tank', TK_R=3, TK_E=1;
+// 성장 모델 v2 · 기본 탄통 CAPS(초) · 부착 1개당 탄통 CAPA(초)
+let MODEL='v2', MAINFR=1, CAPS=2, CAPA=.5, BENCH=null;
+// 펌프 바닥: 펌프 = 기본 펌프 × (바닥 + 주입·부착 횟수). 1렙(주입 0)에도 이만큼은 쏠 수 있게
+let PUMP0=5;
+// 최대 사거리 · 탄 버리는 거리 · 여유 탄통 · 산탄 기본 퍼짐 · 집속 한 번에 떨굼 · 자탄 흩어짐 · 자탄 묶음
+// 집속 지뢰 달려듦 · 자탄 능력 한 번 · 구슬당 발동 확률 · 발동 방식 · 관통·도탄 떨굼 · 유도 떨굼 · 유도 구간 · 유도 꺾는 각
+let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=0, MINESEEK=false, KID2=true;
+let PROB=.1, TRIG='gauge', SHED=.5, HSHED=.3, HSEG=3, HVEER=40;
+// 복합탄 자탄 형질 물려받기: 'all' = 섞인 종류 형질을 전부 · 'share' = 그 종류 주입 비율만큼의 확률로 · 'off'
+let INHERIT='share';
+// 복합 모탄이 받는 움직임: 유도 몫 = 자탄 낼 때마다 이 거리 안 운석 쪽으로 최대 HVEER° 꺾음
+// 집속 몫 = 떨굴 때마다 다른 탄처럼 가속 (THRUST). 갈수록 빨라져 끝에서 팍
+// 파편 몫 = 맞은 운석이 파편화: 파편 주입 1번당 FRAG_PER번, 운석이 FRAG_STEP 움직일 때마다 −10씩 떨어져 나감
+let HSEEK=30, FRAG_PER=2, FRAG_STEP=2;
+// 산탄 펠릿: 폭발 에너지로 팍 나갔다가 빨리 멈추며 사라짐. 탄속 SG_SP, 감속 SG_DRAG, 수명 SG_LIFE (사거리 ≈ 예전 16×1.3)
+// 펠릿 나가는 시간 흩어짐은 산탄만 SG_JIT 초 (다른 탄은 KJIT)
+let SG_SP=40, SG_DRAG=1.2, SG_LIFE=.8, SG_JIT=.15;
+// 폭발·중력장: 25회 주입했을 때 이 크기, 그 아래는 제곱근으로 줄어듦
+// ── 모탄 움직임 (core/parent.js) ──
+// 탄속 = 기본 탄속 × 크기배수^SP_EXP (거거익모탄: 클수록 빠름. 0이면 예전처럼 고정)
+// 중간 분리: 순수 도탄·관통·나선·파편·폭발은 비행 MID_AT 지점에서 남은 자탄의 MID_SHED 를 앞으로 내보냄
+// 가속: 자탄을 비율 f 만큼 내보내면 속도 +THRUST×f, THR_T 초에 걸쳐 원래대로 (유도 구간 분리도 같음)
+// 밀어내기: 폭발 모탄은 비행 중 반경 (터질 때 반경 × FLY_R) 앞쪽 운석을 FLY_PUSH 로 밀고 감 (그림 없음). FLY_PULL 은 지금 안 씀
+// 나선 소용돌이 (원작 방식): 조준점에 도착하면 VORT_DUR 초 동안 돌며 끌어오고, VORT_TICKS 번 나눠 범위 안 운석을 때림 (자탄 몫을 나눠 씀). 남은 몫은 마지막에 흩뿌림
+// 집속 뿌리는 모양 CLSHAPE: 'side' 옆 55~110° 들쭉날쭉(지붕 모양) · 'line' 정확히 90° (두 줄 ㅣㅣ) · 'sweep' 앞쪽 V (원작처럼 앞으로 퍼짐)
+let VORT_DUR=2, VORT_TICKS=4, CLSHAPE='side';
+let SP_EXP=.5, MID_AT=.5, MID_SHED=.3, THRUST=1, THR_T=.7, FLY_R=.6, FLY_PULL=4, FLY_PUSH=1.2;
+const R25_BOOM=7, R25_GRAV=9, DUR25_GRAV=1.4, RANGE_EXP=.5;
+// 예전 v1 모델·'탄 1발씩' 장전에서만 쓰는 값: ammo(장탄 = 24 ÷ 부피) · rl(1발 장전)
+// 발사 간격은 TYPES.cd 하나만 씀 (패널에서 바꾸면 TYPES.cd가 바뀜)
+const START=TYPES.map((T,i)=>{ const V=BASE_V[i], am=Math.max(1,Math.floor(24/V));
+  return {ammo:am, rl:Math.round(50*Math.pow(V/5,.35)*Math.pow(4/am,.15))/100}; });
+
+// ── 시트 「조작법」 (원작 코드 값, 속도는 원작의 unit배) ──
+const CTRL={
+  unit:.1,                      // 원작 속도 → 시안 속도 배율
+  speedBase:105, speedPer:8,    // 최고 이동 속도 = (105 + 이동속도×8) × unit
+  accelBase:300, accelPer:38,   // 가속 = (300 + 가속×38) × unit
+  decel:69,                     // 감속 (공통)
+  turnBase:4, turnPer:.65,      // 선회(rad/초) = 4 + 선회×0.65
+  boostMax:2, boostSpan:.5,     // 부스터 배율 = 2 − (이동속도−1)/9 × 0.5
+  boostDrain:.42, boostRegen:.36,
+  stopPx:64,                    // 목표원 중심에서 이 화면 거리 안이면 멈춤
+  back:.6,                      // 뒤로 가기 = 최고 속도 × 0.6
+  linger:2.5,                   // 손 뗀 뒤 목표원이 남는 시간(초)
+  gripMin:96, gripMax:140, gripW:.3,   // 큰 원 반경(px) = 화면 폭×0.3, 96~140
+  offMin:96, offK:.24,          // 손가락에서 원까지 거리(px)
+  leadIter:4,                   // 조준 보정 반복 횟수
+  minR:9, maxR:78,              // 말이 다닐 수 있는 거리 (지구 중심에서)
+  // 지구 돌아가기: 목표가 지구 뒤면 (minR + earthPad) 원에 접선으로 붙어 미끄러지듯 돌아감
+  // 부스터 돌진: 부스터 중 목표원과 이 배수×멈춤거리 안이면 되돌아서지 않고 앞으로 계속 감
+  earthPad:1.5, boostThru:1.5,
+  // 사격 모드(▼) 거리 두기: 쏘는 운석이 사거리 × keep 보다 가까우면 물러남
+  // 물러나는 속도 = 최고 속도 × keepSpd (주차하듯 천천히). 남은 거리가 keepEase 보다 적으면 더 느리게 (최소 30%)
+  keep:.8, keepSpd:.25, keepEase:5,
+  camLookCap:53, camLookRange:.75, camLookDist:.7, camFollow:3.8, camFast:10
+};
+
+// ── 운석 ──
+const KINDS={comet:{size:10,th:1,sp:9.5}, normal:{size:30,th:1,sp:3.1}, large:{size:50,th:2,sp:1.9}};
+const SPAWN={
+  dirs:8, jitter:20,                       // 8방향 ± 20°
+  nearR:[30,45], midR:[55,75], farR:[90,105],
+  nearStart:.16, nearGrow:.2, mid:.3,      // 근거리 비율 16% → 36%, 중거리 30%
+  round:300,                               // 한 판(초)
+  stun:.8, avoid:7.5,                      // 근거리: 멈춰 있는 시간, 말과 떨어질 거리
+  wobble:.2, wobbleSpd:2,                  // 좌우 흔들림
+  countStart:16, countGrow:24,             // 평소 운석 수 16 → 40
+  levelEvery:60, levelMax:5,               // 평소 운석 레벨: 1분마다 1씩 (1 → 5)
+  removeR:118,                             // 이보다 멀리 밀려나면 지우고 새로 뿌림
+  benchR:[48,54], benchRemove:75           // 자동 밸런스 측정용 예전 맵
+};
+
+// ── 게임 (한 판) ──
+// 만렙: 인원 1명 25 · 2명 23 · … · 8명 11 (인원이 적을수록 혼자 감당할 게 많아서 높게)
+// 경험치: 운석을 부수면 크기÷10 (혜성 1 · 보통 3 · 큰 것 5). 다음 레벨까지 = xpBase + xpGrow × 지금 레벨 (처음엔 빨리, 뒤로 갈수록 천천히)
+// 체력 = 얻은 카드 수. 맞으면 마지막 카드가 빠지고 invuln초 무적. 카드 없이 맞으면 끝
+const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
+  invuln:.9, startInvuln:2, pickTime:5, hitR:1.3, attMax:8 };

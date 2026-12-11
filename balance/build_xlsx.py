@@ -1,0 +1,242 @@
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.utils import get_column_letter as L
+F='Arial'
+H=Font(name=F,bold=True,color='FFFFFF'); HF=PatternFill('solid',fgColor='2B3A67')
+T=Font(name=F,bold=True,size=14); N=Font(name=F); B=Font(name=F,color='0000FF'); D=Font(name=F,color='666666',italic=True)
+IN=PatternFill('solid',fgColor='FFF7CC'); thin=Side(style='thin',color='CCCCCC'); BD=Border(bottom=thin)
+wb=Workbook()
+def head(ws,row,cols):
+    for i,c in enumerate(cols,1):
+        x=ws.cell(row,i,c); x.font=H; x.fill=HF; x.alignment=Alignment(wrap_text=True,vertical='center',horizontal='center')
+    ws.row_dimensions[row].height=34
+def fontall(ws):
+    for r in ws.iter_rows():
+        for c in r:
+            if c.font is None or c.font.name!=F: c.font=Font(name=F,bold=c.font.bold if c.font else False,color=c.font.color if c.font else None)
+
+names=['오각 유도','원 도탄','세모 관통','수리검 나선','별 파편','네모 산탄','팔각 집속','육각 폭발']
+BASE=[10,3,3,15,12,18,12,3]; EFF=[1.38,.87,.67,1.53,1.32,1.68,1.71,.68]; PER=[.7,.4,.8,.6,.5,.6,.9,.8]; CL=[.3]*8
+RG=[46,42,38,30,28,20,26,24]; SP=[16,15,18,11,12,14,11,10]; CD=[.16,.2,.26,.34,.38,.42,.5,.6]
+BURST=['하나씩','하나씩','하나씩','한 번에','하나씩','한 번에','하나씩','한 번에']
+CLAB=['선회력','다음 목표 찾는 범위','탄속','운석 끌어당기는 힘','파편 비거리','탄 퍼짐 좁아짐 (기본 퍼짐 ÷ 배수)','지뢰 버티는 시간','운석 밀어내는 힘 (중심에서 셀수록 약해짐)']
+KIDA=['따라감 (유도)','맞히면 한 번 더 튐','한 번 뚫고 사라짐','끝날 때 작게 한 번 빨아들임','–','–','–','맞히거나 끝날 때 작게 한 번 터짐']
+TRIG=['구간마다 30%씩 뿜고 반대로 꺾음 (S자)','발동하면 50% 떨구고 튐, 실패하면 끝 (남은 자탄 뿜음)','발동하면 50% 떨구고 더 나아감','조준점 도착 시 전부','맞은 순간 전부','쏘는 순간 전부','비행 중 50%씩 옆으로 힘차게','조준점 도착 시 전부']
+AIM=[45]*8; MS=[4,5,10,8,9,1,4,3]; MA=[7,5,1,3,2,10,9,8]; MT=[6,5,1,3,2,10,9,8]
+
+# ---------- 공통규칙 ----------
+g=wb.active; g.title='공통규칙'
+g['A1']='공통 규칙 · 지구 방어대 3D 시안 (2026-12-11 기준)'; g['A1'].font=T
+g['A2']='노란 칸(파란 글씨)은 바꿔볼 수 있는 값. 주입별성장 시트가 이 값을 읽어서 다시 계산함.'; g['A2'].font=D
+head(g,3,['항목','값','설명'])
+rows=[('주입 1회 증가량',1,'주입·부착 1번마다 펌프와 본체 성장이 기본 × 이 값만큼 늘어남 (100%)','0%'),
+('기본 펌프 (초당 구슬)',3,'펌프 = 기본 펌프 × (펌프 바닥 + 주입·부착 횟수). 쏘는 중에도 계속 돎',None),
+('기본 탄통 (초)',2,'탄통 크기 = 펌프 × 이 초',None),
+('부착 1개당 탄통 +초',0.5,'부착할수록 탄통이 커져 한꺼번에 퍼부을 수 있음',None),
+('사거리 증가 지수',0.7,'사거리 = 기본 사거리 × (부피 ÷ 시작 부피)^지수. 자탄 낼 때 줄어드는 것도 같은 지수',None),
+('최대 사거리',55,'주입해도 이 값을 넘지 않음 (화면 가장자리)',None),
+('구슬당 발동 확률',0.1,'관통·도탄 발동 확률 = 남은 구슬 × 이 값 (게이지 방식: 쌓여서 100%면 발동)','0%'),
+('관통·도탄 떨구는 비율',0.5,'발동 시 남은 자탄 중 이 비율만큼 떨굼','0%'),
+('유도 떨구는 비율',0.3,'구간 지점마다 남은 자탄 중 이 비율만큼 뿜음','0%'),
+('유도 구간 수',3,'비행 거리를 이 수로 나눈 지점마다 뿜고 꺾음',None),
+('유도 꺾는 각도 (°)',40,'뿜은 반대쪽으로 꺾는 각도, 좌우 번갈아',None),
+('집속 한 번에 떨굼',0.15,'비행 중 자탄의 이 비율만큼씩 옆으로 자주 떨굼. 떨구는 지점은 비행 거리를 (횟수+1)로 고르게 나눈 곳 (원작 간격)','0%'),
+('산탄 기본 퍼짐 (°)',150,'실제 퍼짐 = 기본 퍼짐 ÷ 뭉침 배수',None),
+('자탄 생성 흩어짐 (초)',0.3,'자탄이 0~이 시간 사이에 제각각 나옴 (각도 ±6°, 속도 ±20%)',None),
+('자탄 묶음',0,'자탄을 이 비율씩 묶어 한 덩어리로 (0% = 하나씩)','0%'),
+('슬롯 수 (주입 + 부착)',24,'주입 횟수 = 슬롯 − 부착 수',None),
+('부착 최대',8,'8방향에 하나씩',None),
+('여유 탄통',0.5,'탄통이 이 비율 밑이면 모든 총이 고르게 천천히 쏴서 끊기지 않음','0%'),
+('탄 버리는 거리',125,'지구 중심에서 이보다 멀리 간 탄은 사라짐 (balance.js OFF_R)',None),
+('폭발 반경 (25회 기준)',7,'주입 25회일 때 폭발 반경. 그 아래는 (크기÷7.25)^범위지수로 줄어듦 (R25_BOOM)',None),
+('나선 중력장 반경 (25회 기준)',9,'R25_GRAV',None),
+('나선 중력장 지속 (초, 25회 기준)',1.4,'DUR25_GRAV',None),
+('폭발·중력장 범위 지수',0.5,'RANGE_EXP',None),
+('펌프 바닥',5,'1렙(주입 0)에도 기본 펌프 × 이 값만큼은 참 (balance.js PUMP0)',None),
+('복합탄 형질 물려받기','비율 확률','INHERIT: 비율 확률(share, 기본) · 전부(all) · 끔(off). 유도→따라감, 관통→한 번 더 뚫음, 도탄→한 번 더 튐, 폭발→작게 터짐, 나선→작게 흡입',None),
+('모탄 탄속 지수',0.5,'모탄 탄속 = 기본 탄속 × 크기배수^이 값. 클수록 빠름 (거거익모탄) (SP_EXP)',None),
+('중간 분리 지점',0.5,'순수 도탄·관통·나선·파편·폭발: 비행 거리의 이 지점에서 자탄을 앞으로 내보냄 (MID_AT)',None),
+('중간 분리 비율',0.3,'남은 자탄 중 내보내는 몫 (MID_SHED)',None),
+('분리 가속',1,'자탄을 비율 f 만큼 내보내면 속도 +이 값×f (유도 구간 분리도 같음) (THRUST)',None),
+('가속 줄어드는 시간 (초)',0.7,'가속이 이 시간에 걸쳐 원래 속도로 돌아옴 (THR_T)',None),
+('폭발 밀어내기 범위',0.6,'폭발 모탄 비행 중 밀어내는 반경 = 터질 때 반경 × 이 값, 그림 없음 (FLY_R)',None),
+('폭발 밀어내기 세기',1.2,'앞쪽 운석을 탄 진행 방향으로 미는 세기 (FLY_PUSH)',None),
+('나선 소용돌이 시간 (초)',2,'조준점에 도착해 돌며 끌어오는 시간 (원작 방식) (VORT_DUR)',None),
+('나선 소용돌이 타격 횟수',4,'자탄 몫을 이 횟수로 나눠 범위 안 운석을 때림. 남은 몫은 마지막에 흩뿌림 (VORT_TICKS)',None),
+('집속 뿌리는 모양','지붕','지붕(옆 55~110° 들쭉날쭉) · 두 줄(정확히 90°) · 앞 V(앞쪽 18~40°, 원작은 ±11°). ⚙에서 바꿈 (CLSHAPE)',None),
+('복합 모탄 유도 찾는 거리',30,'유도 몫: 자탄 낼 때마다 이 거리 안 운석 쪽으로 최대 꺾는 각만큼 꺾음. 없으면 직진 (HSEEK)',None),
+('산탄 펠릿 탄속',40,'폭발 에너지로 팍 나감 (SG_SP)',None),('산탄 펠릿 감속',1.2,'빨리 멈추며 사라짐 (SG_DRAG)',None),('산탄 펠릿 수명 (초)',0.8,'(SG_LIFE)',None),('산탄 펠릿 흩어짐 (초)',0.15,'산탄만 따로. 다른 탄은 자탄 흩어짐 값 (SG_JIT)',None),
+('복합 모탄 파편화 (주입당 횟수)',2,'파편 몫: 맞은 운석이 파편 주입 1번당 이 횟수만큼 조각이 떨어져 나감 (FRAG_PER)',None),
+('파편화 조각 간격 (거리)',2,'파편화된 운석이 이만큼 움직일 때마다 −10 (FRAG_STEP)',None)]
+for i,(a,v,c,fmt) in enumerate(rows,4):
+    g.cell(i,1,a).font=N; x=g.cell(i,2,v); x.font=B; x.fill=IN
+    if fmt: x.number_format=fmt
+    g.cell(i,3,c).font=N; g.cell(i,3).alignment=Alignment(wrap_text=True)
+GR={'gain':'B4','pump':'B5','rgexp':'B8','cap':'B9'}
+PROW=4+[r_[0] for r_ in rows].index('펌프 바닥')
+r0=4+len(rows)+1
+g.cell(r0,1,'핵심 원칙').font=Font(name=F,bold=True,size=12)
+rules=['거거익모탄 다다익자탄: 모탄은 구슬이 뭉칠수록 세고, 자탄은 많을수록 셈. 자탄 하나는 항상 구슬 1개(대미지 10).',
+'모탄은 자탄을 하나 내보낼 때마다 구슬 하나만큼 작아지고 남은 사거리도 줄어듦. 다 내보내면 자탄 크기로 한 번 때림.',
+'탄마다 대표 능력 하나만 뭉칠수록 세짐: 배수 = 구슬 수 ^ 뭉침 지수 (탄스펙 시트).',
+'자탄은 모탄 능력을 딱 한 번 씀 (관통 자탄 한 번 더 뚫기, 도탄 자탄 한 번 더 튀기, 폭발 자탄 작게 한 번 터지기, 나선 자탄 작게 한 번 흡입).',
+'구슬 공유 탱크: 말 한 대(본체 + 부착 말)가 탱크 하나를 같이 씀. 한 발 비용 = 구슬 수 ÷ 효율. 주입하든 부착하든 초당 구슬이 같음.',
+'주입 = 펌프 + 본체 성장(성향에 따라 크기↔연사), 부착 = 펌프 + 탄통 + 쏘는 방향. 부착 말 탄은 시작 크기 고정.',
+'나선·폭발은 조준점에서 터짐. 넉백으로 화면 밖까지 쫓아낸 운석은 남은 체력만큼 처리한 걸로 침.',
+'밸런스는 시작 크기로 먼저 맞추고(3 밑으로는 안 내림), 남은 차이를 효율로 맞춤 (시안의 자동 밸런스 버튼).']
+for k,t in enumerate(rules,r0+1):
+    g.cell(k,1,f'{k-r0}. {t}').font=N; g.merge_cells(start_row=k,start_column=1,end_row=k,end_column=3); g.cell(k,1).alignment=Alignment(wrap_text=True,vertical='top'); g.row_dimensions[k].height=30
+g.column_dimensions['A'].width=26; g.column_dimensions['B'].width=10; g.column_dimensions['C'].width=70
+g.freeze_panes='A4'
+
+# ---------- 탄스펙 ----------
+s=wb.create_sheet('탄스펙')
+s['A1']='탄 8종 스펙'; s['A1'].font=T
+s['A2']='노란 칸(파란 글씨) = 조절 값(시작 크기·효율은 자동 밸런스 결과). 검은 글씨 = 계산. 발사 간격은 balance.js START.cd로도 쓰임. 이동·조준 수치는 원작 코드 값(원작 속도의 1/10로 환산).'; s['A2'].font=D
+cols=['탄','시작 크기 (구슬)','효율','성향 (0 작고빠르게 ~ 1 크고느리게)','뭉침 지수','기본 사거리','탄속','발사 간격 (초)','자탄 내는 방식','발동 규칙','뭉칠수록 세지는 능력','자탄 능력 (한 번)','조준원 반경 (원작)','이동 속도 (1~10)','가속 (1~10)','선회 (1~10)','최고 이동 속도','부스터 배율','선회 (rad/초)']
+head(s,4,cols)
+for i in range(8):
+    r=5+i; vals=[names[i],BASE[i],EFF[i],PER[i],CL[i],RG[i],SP[i],CD[i],BURST[i],TRIG[i],CLAB[i],KIDA[i],AIM[i],MS[i],MA[i],MT[i]]
+    for j,v in enumerate(vals,1):
+        c=s.cell(r,j,v); c.font=N; c.border=BD
+        if j in (2,3,4,5): c.font=B; c.fill=IN
+        if j in (10,11,12,9): c.alignment=Alignment(wrap_text=True,vertical='top')
+    s.cell(r,17,f'=(105+N{r}*8)*0.1').number_format='0.0'
+    s.cell(r,18,f'=2-(N{r}-1)/9*0.5').number_format='0.00"배"'
+    s.cell(r,19,f'=4+P{r}*0.65').number_format='0.00'
+    for j in (17,18,19): s.cell(r,j).font=N; s.cell(r,j).border=BD
+    s.cell(r,3).number_format='0.00'; s.cell(r,8).number_format='0.00'
+    s.row_dimensions[r].height=44
+s.cell(14,1,'최고 이동 속도 = (105 + 이동속도×8) × 0.1 · 부스터 배율 = 2 − (이동속도−1)/9 × 0.5 · 선회 = 4 + 선회×0.65 (원작 공식). 조준원 반경은 원작 월드 단위, 화면에서 원작과 같은 크기로 보이게 환산해 씀. 원작은 탄마다 달랐지만 (42·36·22·80·45·75·50·78) 모두 45로 통일.').font=D
+widths=[12,9,7,12,8,8,6,8,9,30,22,22,9,8,7,7,9,9,9]
+for j,w in enumerate(widths,1): s.column_dimensions[L(j)].width=w
+s.freeze_panes='B5'
+
+# ---------- 주입별성장 ----------
+p=wb.create_sheet('주입별성장')
+p['A1']='주입 횟수별 한 발 크기 · 자탄 수 · 화력 (부착 0, 같은 종류만 주입)'; p['A1'].font=T
+p['A2']='모두 공식. 탄스펙·공통규칙 값을 바꾸면 따라 바뀜. 초당 발사 = 펌프 ÷ 한 발 비용과 연사 한계 중 작은 값 (오래 쏠 때 기준).'; p['A2'].font=D
+cols=['탄','주입 횟수','성장 배수','한 발 구슬','한 발 자탄','연사 배수','사거리','뭉침 배수 (대표 능력)','펌프 (초당 구슬)','한 발 비용 (구슬)','초당 발사','초당 자탄','초당 구슬']
+head(p,4,cols)
+lv=[0,4,8,12,16,20,24]; r=5
+SPEC="'탄스펙'"; GRS="'공통규칙'"
+def ix(col): return f"INDEX({SPEC}!${col}$5:${col}$12,MATCH($A{{r}},{SPEC}!$A$5:$A$12,0))"
+for i in range(8):
+    for l in lv:
+        p.cell(r,1,names[i]).font=N; p.cell(r,2,l).font=N
+        base=ix('B').format(r=r); eff=ix('C').format(r=r); per=ix('D').format(r=r); cl=ix('E').format(r=r); rg=ix('F').format(r=r); cd=ix('H').format(r=r); way=ix('I').format(r=r)
+        f={3:f"=1+{GRS}!$B$4*B{r}",4:f"={base}*C{r}^{per}",5:f'=IF({way}="한 번에",INT(D{r}),MAX(0,INT(D{r})-1))',
+           6:f"=C{r}^(1-{per})",7:f"=MIN({GRS}!$B$9,{rg}*C{r}^({per}*{GRS}!$B$8))",8:f"=MAX(1,D{r})^{cl}",
+           9:f"={GRS}!$B$5*({GRS}!$B${PROW}+{GRS}!$B$4*B{r})",10:f"=MAX(1,D{r})/{eff}",11:f"=MIN(I{r}/J{r},F{r}/{cd})",12:f"=K{r}*E{r}",13:f"=K{r}*D{r}"}
+        fm={3:'0.00',4:'0.0',5:'0',6:'0.00',7:'0.0',8:'0.00"배"',9:'0.0',10:'0.0',11:'0.00',12:'0.0',13:'0.0'}
+        for j,v in f.items():
+            c=p.cell(r,j,v); c.font=N; c.number_format=fm[j]
+        for j in range(1,14): p.cell(r,j).border=BD
+        if l==24:
+            for j in range(1,14): p.cell(r,j).border=Border(bottom=Side(style='thin',color='2B3A67'))
+        r+=1
+for j,w in enumerate([12,8,9,9,9,9,8,12,10,10,9,9,9],1): p.column_dimensions[L(j)].width=w
+p.freeze_panes='C5'
+
+# ---------- 측정결과 ----------
+m=wb.create_sheet('측정결과')
+m['A1']='자동 밸런스 측정: 초당 처리량'; m['A1'].font=T
+m['A2']='출처: 시안의 자동 밸런스 버튼으로 측정 (2026-12-11, 효율만 3회 맞춘 뒤 마지막 회차). 부착 0, AI 정지, 운석 −10 한 번 = 1, 쫓아낸 운석은 남은 체력만큼. 측정마다 ±10% 정도 흔들림.'; m['A2'].font=D
+head(m,4,['탄','주입 0','주입 8','주입 16','주입 24','평균 대비 (네 단계 평균)'])
+hits=[[22,54,82,108],[20,51,75,113],[25,48,76,103],[21,50,78,102],[19,53,85,113],[24,56,83,91],[20,54,84,102],[19,59,85,120]]
+for i in range(8):
+    rr=5+i; m.cell(rr,1,names[i]).font=N
+    for j in range(4): c=m.cell(rr,2+j,hits[i][j]); c.font=B
+    m.cell(rr,6,f"=AVERAGE(B{rr}/B$13,C{rr}/C$13,D{rr}/D$13,E{rr}/E$13)").number_format='0%'
+    for j in range(1,7): m.cell(rr,j).border=BD
+m.cell(13,1,'8종 평균').font=Font(name=F,bold=True)
+m.cell(14,1,'최강 ÷ 최약').font=Font(name=F,bold=True)
+for j in range(4):
+    col=L(2+j); m.cell(13,2+j,f'=AVERAGE({col}5:{col}12)').number_format='0.0'
+    m.cell(14,2+j,f'=MAX({col}5:{col}12)/MIN({col}5:{col}12)').number_format='0.0"×"'
+m.cell(16,1,'읽는 법: 평균 대비가 100%에 가까울수록 다른 탄과 비슷. 폭발은 주입이 늘수록 상대적으로 약해지고(넉백), 주입 0에서는 셈.').font=D
+for j,w in enumerate([14,10,10,10,10,20],1): m.column_dimensions[L(j)].width=w
+
+# ---------- 조작법 ----------
+c=wb.create_sheet('조작법')
+c['A1']='조작법 (폰 세로 기준)'; c['A1'].font=T
+head(c,3,['조작','동작','메모'])
+ctl=[('화면 누르기','손가락 대각선 45° 위에 목표원(큰 원) 생성','오른쪽 화면 = 빨강 잡기(원은 왼쪽 위), 왼쪽 화면 = 파랑 잡기(원은 오른쪽 위). 화면 밖까지 갈 수 있음'),
+('끌기','목표원이 손가락에 붙어 따라오고 말이 줄에 끌리듯 따라감','멀면 최고 속도, 가까울수록 느려지고 원 중심에서 화면 약 64px 안이면 멈춤 (원작)'),
+('손 떼기','목표원이 2.5초 남았다가 사라짐','남은 원을 다시 잡으면 그 자리에서 이어 잡힘'),
+('반쪽 손잡이','가만히 있으면 잡은 반쪽이 아래(중립), 옆으로 끌면 기울어짐','빨강 잡고 왼쪽 = 우회전, 파랑 잡고 왼쪽 = 좌회전'),
+('자동 사격 (큰 원)','큰 원 안 운석 중 목표원 중심에 가장 가까운 것을 앞질러 쏨 (움직이면서)','조준 보정: 운석 이동을 4번 반복 계산해 앞지름 (원작)'),
+('이동 모드 (기본)','목표원으로 직진하며 자동 사격. 조준원 안 운석을 먼저 쏘지만 멈추지 않음','정지 사격은 없앰 (탄을 흩뿌리기 어려워서)'),
+('레버 ▲','부스터','탄마다 1.5~2배. 초당 0.42 닳고 0.36 참. 바닥나면 손을 한 번 떼야 다시 씀'),
+('레버 ◀ ▶','옆걸음 (목표원 방향 기준), 어느 모드에서든','지구에 붙으면 둘레로 미끄러짐'),
+('레버 ▼ 사격 모드 (↙ ↘)','앞으로 안 가고 쏨. 큰 원 안 쏘는 운석이 사거리×0.8보다 가까우면 그 반대쪽으로 물러나며 거리 두기 (대각선이면 +옆걸음)','물러나는 속도 = 최고 속도의 25%, 주차하듯 천천히 (거리 거의 벌어지면 더 느려짐). 쏠 운석이 없으면 제자리에서 조준원 쪽으로 흩뿌림. 미리 거리를 벌려두는 용도'),
+('레버 위치','빨강 잡으면 왼쪽, 파랑 잡으면 오른쪽',''),
+('줄 (세 가닥)','노랑 = 남은 탄 · 가운데 = 경고(부딪힐 것 같으면 빨강 깜빡) · 주황 = 남은 부스터','쓸수록 짧아지고 쓰는 중인 가닥은 밝아짐. 말 밑에서 시작'),
+('카메라 (원작 방식)','말 중심, 목표 쪽으로 min(사거리×0.75, 거리×0.7, 53)만큼 앞을 비춤','따라오는 속도 3.8 (원작). 거리 슬라이더로 멀리/가까이'),
+('맵','말은 지구 중심에서 78까지, 운석은 8방향 근(30~45)·중(55~75)·원(90~105)거리','근거리는 분홍 표시 뒤 0.8초 멈췄다 출발. 근거리 비율 16%→36% (5분)')]
+for i,(a,b_,cc) in enumerate(ctl,4):
+    for j,v in enumerate((a,b_,cc),1):
+        x=c.cell(i,j,v); x.font=N; x.alignment=Alignment(wrap_text=True,vertical='top'); x.border=BD
+    c.row_dimensions[i].height=36
+c.column_dimensions['A'].width=18; c.column_dimensions['B'].width=46; c.column_dimensions['C'].width=52
+# ---------- 조작수치 (balance.js CTRL) ----------
+k=wb.create_sheet('조작수치')
+k['A1']='조작 수치 (balance.js CTRL, 원작 코드 값)'; k['A1'].font=T
+k['A2']='노란 칸 = 바꿀 수 있는 값. 속도 관련은 원작 값 × 배율(unit)로 시안에 들어감.'; k['A2'].font=D
+head(k,3,['이름 (CTRL.)','항목','값','설명'])
+ctrl=[('unit','원작 속도 → 시안 배율',0.1,''),('speedBase','최고 속도 기본',105,'최고 이동 속도 = (기본 + 이동속도×증가) × 배율'),('speedPer','최고 속도 증가',8,''),
+('accelBase','가속 기본',300,'가속 = (기본 + 가속×증가) × 배율'),('accelPer','가속 증가',38,''),('decel','감속 (공통)',69,'시안 단위'),
+('turnBase','선회 기본 (rad/초)',4,'선회 = 기본 + 선회×증가'),('turnPer','선회 증가',0.65,''),('boostMax','부스터 최대 배율',2,'배율 = 최대 − (이동속도−1)/9 × 폭'),('boostSpan','부스터 배율 폭',0.5,''),
+('boostDrain','부스터 닳는 속도 (초당)',0.42,''),('boostRegen','부스터 차는 속도 (초당)',0.36,'바닥나면 손을 떼야 다시 씀'),('stopPx','멈춤 거리 (화면 px)',64,'목표원 중심에서 이 안이면 멈춤 (원작 월드 72)'),
+('back','뒤로 가기 속도',0.6,'최고 속도 × 이 값'),('linger','목표원 남는 시간 (초)',2.5,'손 뗀 뒤'),('gripMin','큰 원 반경 최소 (px)',96,''),('gripMax','큰 원 반경 최대 (px)',140,''),('gripW','큰 원 반경 = 화면 폭 ×',0.3,''),
+('offMin','손가락→원 거리 최소 (px)',96,'대각선 45° 위'),('offK','손가락→원 거리 = 화면 짧은 변 ×',0.24,''),('leadIter','조준 보정 반복',4,'운석 이동을 앞질러 계산'),
+('minR','말 최소 거리 (지구 중심)',9,''),('maxR','말 최대 거리 (지구 중심)',78,'지구 반경의 약 12배 (원작 비율)'),('earthPad','지구 돌아가는 여유',1.5,'목표가 지구 뒤면 (minR+이 값) 원 접선으로 미끄러지듯 돌아감'),('keep','사격 모드 거리 두기 (사거리 배수)',0.8,'쏘는 운석이 사거리×이 값보다 가까우면 물러남'),('keepSpd','거리 두기 속도 (최고 속도 배수)',0.25,'주차하듯 천천히 물러남'),('keepEase','거리 두기 감속 구간',5,'지켜야 할 거리까지 이만큼 남으면 점점 느려짐 (최소 30%)'),('boostThru','부스터 돌진 범위 (멈춤거리 배수)',1.5,'부스터 중 목표원 가까이면 되돌아서지 않고 앞으로'),('camLookCap','카메라 앞보기 최대',53,'앞보기 = min(최대, 사거리×비율, 거리×비율)'),
+('camLookRange','앞보기 사거리 비율',0.75,''),('camLookDist','앞보기 거리 비율',0.7,''),('camFollow','카메라 따라오는 속도 (원작)',3.8,''),('camFast','카메라 속도 (다른 모드)',10,'')]
+for i,(a,b_,v,dsc) in enumerate(ctrl,4):
+    k.cell(i,1,a).font=N; k.cell(i,2,b_).font=N; x=k.cell(i,3,v); x.font=B; x.fill=IN; k.cell(i,4,dsc).font=N
+k.column_dimensions['A'].width=14; k.column_dimensions['B'].width=30; k.column_dimensions['C'].width=8; k.column_dimensions['D'].width=48
+# ---------- 운석 (balance.js KINDS, SPAWN) ----------
+u=wb.create_sheet('운석')
+u['A1']='운석 (balance.js KINDS · SPAWN)'; u['A1'].font=T
+u['A2']='체력(맞아야 하는 횟수) = 크기÷10 × 두께 × 운석 레벨. 한 번 맞을 때 −10.'; u['A2'].font=D
+head(u,3,['종류 (KINDS)','크기','두께','속도','체력 (레벨 1)'])
+for i,(nm,sz,th,sp) in enumerate([('comet 혜성',10,1,9.5),('normal 보통',30,1,3.1),('large 큰 것',50,2,1.9)],4):
+    u.cell(i,1,nm).font=N
+    for j,v in enumerate((sz,th,sp),2): x=u.cell(i,j,v); x.font=B; x.fill=IN
+    u.cell(i,5,f'=B{i}/10*C{i}').font=N
+head(u,8,['출현 (SPAWN.)','항목','값','값2','설명'])
+sp=[('dirs','방향 수',8,None,'8방향'),('jitter','방향 흩어짐 (±°)',20,None,''),('nearR','근거리',30,45,'분홍 표시 후 멈췄다 출발'),('midR','중거리',55,75,''),('farR','원거리',90,105,''),
+('nearStart','근거리 비율 (시작)',0.16,None,'판이 진행될수록 + nearGrow'),('nearGrow','근거리 비율 증가',0.2,None,'5분 끝에 36%'),('mid','중거리 비율',0.3,None,'나머지는 원거리'),
+('round','한 판 (초)',300,None,''),('stun','근거리 멈춤 (초)',0.8,None,''),('avoid','말과 떨어질 거리',7.5,None,'근거리 출현 시'),('wobble','좌우 흔들림',0.2,None,'±20%'),('wobbleSpd','흔들림 속도',2,None,''),
+('levelEvery','운석 레벨 오르는 간격 (초)',60,None,'평소 판: 1분마다 레벨 +1 (체력 = 크기÷10×두께×레벨)'),('levelMax','운석 최대 레벨',5,None,'5분 판 끝에 5'),('countStart','평소 운석 수 (시작)',16,None,''),('countGrow','운석 수 증가',24,None,'5분 끝에 40'),('removeR','지우는 거리',118,None,'밀려난 운석'),('benchR','측정용 출현 거리',48,54,'자동 밸런스 전용 (예전 맵)'),('benchRemove','측정용 지우는 거리',75,None,'')]
+for i,(a,b_,v,v2,dsc) in enumerate(sp,9):
+    u.cell(i,1,a).font=N; u.cell(i,2,b_).font=N; x=u.cell(i,3,v); x.font=B; x.fill=IN
+    if v2 is not None: y=u.cell(i,4,v2); y.font=B; y.fill=IN
+    u.cell(i,5,dsc).font=N
+for i in (14,15,16): pass
+u.cell(14,3).number_format='0%'; u.cell(15,3).number_format='0%'; u.cell(16,3).number_format='0%'
+for col,w in zip('ABCDE',[16,22,8,8,34]): u.column_dimensions[col].width=w
+g=wb.create_sheet('게임')
+g['A1']='게임 한 판 (balance.js GAMECFG)'; g['A1'].font=T
+g['A2']='경험치 = 부순 운석 크기÷10. 다음 레벨까지 = xpBase + xpGrow × 지금 레벨. 체력 = 카드 수, 맞으면 마지막 카드가 빠짐.'; g['A2'].font=D
+g['E3']='카드 놓기 (끌어서 말 그림에)'; g['E3'].font=T
+for i,(k,v) in enumerate([('본체에 본 탄','주입'),('본체에 다른 탄','섞기 (형질)'),('같은 탄이 붙은 칸','주입'),('빈칸 (8방향)','그 방향에 붙이기'),('다른 탄이 붙은 칸','못 놓음'),('5초 안에 안 놓음','본 탄 카드를 본체에 주입')],4):
+    g.cell(i,5,k).font=N; g.cell(i,6,v).font=N
+g['E11']='주입 N빵: 그 탄을 쏘는 총(본체 + 같은 탄 붙인 총) 수로 나눔. 총 하나면 100%, 둘이면 50%씩 큼 (수도꼭지가 많으면 성장이 더딤)'; g['E11'].font=D
+g['E12']='각 총 크기배수 m = 1 + 주입수 ÷ 그 탄 총 수 (본체는 + 섞기 수). 크기 = 기본 × m^성장성격, 연사 = m^(1−성장성격)'; g['E12'].font=D
+g.column_dimensions['E'].width=20; g.column_dimensions['F'].width=26
+head(g,3,['항목','값','설명'])
+gc=[('round',300,'한 판 (초)'),('xpBase',6,'레벨 0→1 경험치'),('xpGrow',3,'레벨마다 늘어나는 경험치'),('invuln',0.9,'맞은 뒤 무적 (초, 원작)'),('startInvuln',2,'판 시작 무적 (초)'),('pickTime',5,'카드 고르는 시간 (지나면 본 탄 주입 자동)'),('hitR',1.3,'말 충돌 반지름'),('attMax',8,'붙이기 최대 (8방향)')]
+for i,(a_,v,d) in enumerate(gc,4):
+    g.cell(i,1,a_).font=N; x=g.cell(i,2,v); x.font=B; x.fill=IN; g.cell(i,3,d).font=N
+head(g,13,['인원','만렙 (maxLv)'])
+for i,(n,v) in enumerate(zip(range(1,9),[25,23,21,19,17,15,13,11]),14):
+    g.cell(i,1,f'{n}명').font=N; x=g.cell(i,2,v); x.font=B; x.fill=IN
+head(g,23,['레벨','다음까지 경험치','누적 경험치','보통 운석으로 (개)'])
+for i,l in enumerate(range(0,25),24):
+    g.cell(i,1,l).font=N; g.cell(i,2,f'=$B$5+$B$6*A{i}').font=N
+    g.cell(i,3,f'=B{i}' if i==24 else f'=C{i-1}+B{i}').font=N
+    g.cell(i,4,f'=C{i}/3').font=N; g.cell(i,4).number_format='0'
+for col,w in zip('ABCD',[14,16,16,18]): g.column_dimensions[col].width=w
+wb.move_sheet('탄스펙',offset=-1)
+wb.save('/home/claude/xl/지구방어대_탄_밸런스표.xlsx'); print('saved')

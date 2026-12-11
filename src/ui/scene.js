@@ -1,0 +1,90 @@
+// 3D 장면: 렌더러, 조명, 바닥, 지구, 말, 탄 모양, 입자
+// 배치 규칙은 AGENTS.md
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, .1, 600);
+
+// 바탕
+const bgc=document.createElement('canvas'); bgc.width=256; bgc.height=512; const bx=bgc.getContext('2d');
+const lg=bx.createLinearGradient(0,0,0,512); lg.addColorStop(0,'#2a2457'); lg.addColorStop(.5,'#151c48'); lg.addColorStop(1,'#0a0f2a');
+bx.fillStyle=lg; bx.fillRect(0,0,256,512);
+[['rgba(167,139,250,.22)',60,120,170],['rgba(251,146,60,.12)',210,330,150],['rgba(94,234,212,.10)',120,460,160]].forEach(([c,x,y,r])=>{ const g=bx.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,c); g.addColorStop(1,'rgba(0,0,0,0)'); bx.fillStyle=g; bx.fillRect(0,0,256,512); });
+scene.background=new THREE.CanvasTexture(bgc);
+
+// 조명
+scene.add(new THREE.HemisphereLight('#d9defd','#3b2f5e',.95));
+const LW=new THREE.Vector3(-.55,1,.42).normalize();
+const sun=new THREE.DirectionalLight('#fff3e2',.85);
+sun.position.copy(LW).multiplyScalar(90); sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-62,right:62,top:62,bottom:-62,near:1,far:260});   // 그림자 범위는 카메라가 보는 곳을 따라다님 (맵이 넓어져도 선명하게)
+scene.add(sun.target);
+sun.shadow.mapSize.set(1024,1024); sun.shadow.bias=-.0006; sun.shadow.normalBias=.03;
+scene.add(sun); scene.add(sun.target);
+
+function grad(g,top,bot,amt=0){ g.computeBoundingBox(); const a=g.attributes.position, b=g.boundingBox, c=new THREE.Color(), t=new THREE.Color(top), d=new THREE.Color(bot), col=[];
+  for(let i=0;i<a.count;i++){ const y=(a.getY(i)-b.min.y)/((b.max.y-b.min.y)||1), x=(a.getX(i)-b.min.x)/((b.max.x-b.min.x)||1); c.copy(d).lerp(t,Math.min(1,y*.75+x*.25)); if(amt){ const n=Math.abs(Math.sin(i*12.9898)*43758.5453)%1; c.offsetHSL(0,0,(n-.5)*amt); } col.push(c.r,c.g,c.b); }
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); return g; }
+const mat=(o={})=>new THREE.MeshStandardMaterial(Object.assign({vertexColors:true,roughness:.78,metalness:0},o));
+function mesh(g,m,cast=true){ const o=new THREE.Mesh(g,m); o.castShadow=cast; return o; }
+const lighten=(h,k)=>'#'+new THREE.Color(h).lerp(new THREE.Color('#ffffff'),k).getHexString();
+const darken=(h,k)=>'#'+new THREE.Color(h).lerp(new THREE.Color('#2a2050'),k).getHexString();
+
+// 바닥
+const disc=new THREE.Mesh(new THREE.CircleGeometry(56,72).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
+disc.position.y=-.05; scene.add(disc);
+const catcher=new THREE.Mesh(new THREE.CircleGeometry(56,72).rotateX(-Math.PI/2), new THREE.ShadowMaterial({opacity:.32}));
+catcher.receiveShadow=true; scene.add(catcher);
+[12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });
+const sp=[]; for(let i=0;i<700;i++) sp.push((Math.random()-.5)*200,-8-Math.random()*12,(Math.random()-.5)*170);
+const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+scene.add(new THREE.Points(sg,new THREE.PointsMaterial({size:.22,color:'#c9d2f5',transparent:true,opacity:.7})));
+
+// 지구
+function noiseTex(W,H,seed,paint){
+  const oct=[4,8,16,32].map(f=>{ const r=[]; let s=seed*9301+f; for(let i=0;i<f*(f/2+2);i++){ s=(s*16807)%2147483647; r.push(s/2147483647); } return {f,r}; });
+  const fbm=(u,v)=>{ let t=0,a=.5,n=0; for(const {f,r} of oct){ const gx=u*f, gy=v*f/2, x0=Math.floor(gx), y0=Math.floor(gy), fx=gx-x0, fy=gy-y0, sx=fx*fx*(3-2*fx), sy=fy*fy*(3-2*fy);
+    const at=(x,y)=>r[((x%f)+f)%f + y*f]; const a1=at(x0,y0)+(at(x0+1,y0)-at(x0,y0))*sx, a2=at(x0,y0+1)+(at(x0+1,y0+1)-at(x0,y0+1))*sx; t+=a*(a1+(a2-a1)*sy); n+=a; a*=.5; } return t/n; };
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'), im=x.createImageData(W,H);
+  for(let j=0;j<H;j++) for(let i=0;i<W;i++){ const k=(j*W+i)*4, v=paint(fbm(i/W,j/H),j/H); im.data[k]=v[0]; im.data[k+1]=v[1]; im.data[k+2]=v[2]; im.data[k+3]=v[3]; }
+  x.putImageData(im,0,0); const t=new THREE.CanvasTexture(c); t.wrapS=THREE.RepeatWrapping; return t; }
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), sm=(e0,e1,x)=>{ const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0))); return t*t*(3-2*t); };
+const landTex=noiseTex(512,256,3,(n,v)=>{ const lat=Math.abs(v-.5)*2; let c=mix([46,132,186],[70,186,200],sm(.2,.9,1-lat));
+  c=mix(c,[233,216,166],sm(.53,.58,n)*sm(.5,.53,n)); c=mix(c,mix([126,196,122],[86,160,110],sm(.6,.75,n)),sm(.55,.6,n));
+  c=mix(c,[240,244,252],sm(.82,.9,lat)); return [c[0],c[1],c[2],255]; });
+const cloudTex=noiseTex(512,256,11,(n,v)=>{ const k=sm(.5,.68,n)*(1-sm(.9,1,Math.abs(v-.5)*2)); const g=Math.round(255*k); return [g,g,g,255]; });
+const earthG=new THREE.Group(); scene.add(earthG);
+const ocean=mesh(new THREE.SphereGeometry(6,64,48), new THREE.MeshStandardMaterial({map:landTex,roughness:.82,metalness:0}));
+ocean.receiveShadow=true; earthG.add(ocean);
+const clouds=mesh(new THREE.SphereGeometry(6.18,160,110), new THREE.MeshStandardMaterial({color:'#ffffff',alphaMap:cloudTex,transparent:true,depthWrite:false,roughness:1,displacementMap:cloudTex,displacementScale:.55}));
+clouds.rotation.z=.25; earthG.add(clouds); earthG.rotation.x=.35;
+
+// 말 (메탈릭 0.5)
+function piece(geo,c){ return mesh(grad(geo,lighten(c,.35),darken(c,.25)),mat({roughness:.42,metalness:.5})); }
+function starGeo(r1=.72,r2=.3,d=.26){ const s=new THREE.Shape(); for(let i=0;i<10;i++){ const r=i%2?r2:r1, a=i/10*Math.PI*2-Math.PI/2; i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(Math.cos(a)*r,Math.sin(a)*r); } const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:.08,bevelSize:.06,bevelSegments:3}); g.center(); g.rotateX(-Math.PI/2); return g; }
+const player=piece(new THREE.CylinderGeometry(1.15,1.15,.75,8),'#5EEAD4'); player.position.set(0,1.2,15); scene.add(player);
+const rangeRing=new THREE.Mesh(new THREE.RingGeometry(4.9,5.05,64).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color:'#7fdccb',transparent:true,opacity:.45,depthWrite:false}));
+rangeRing.position.set(0,.04,15); scene.add(rangeRing);
+const AIDEF=[[new THREE.ConeGeometry(1.1,.9,3),'#B9A4F7',19,0],[starGeo(1.25,.55,.5),'#F7D774',26,2.1],[new THREE.BoxGeometry(1.5,.75,1.5),'#F7A56A',33,4.2],
+  [new THREE.SphereGeometry(.9,20,14),'#8FD3F5',22,1],[new THREE.CylinderGeometry(1,1,.7,5),'#F3A6CB',30,3],[new THREE.CylinderGeometry(1.05,1.05,.7,6),'#F28B82',36,5.2],[new THREE.BoxGeometry(1.4,.7,1.4),'#E6EAF5',16,3.6]];
+const AI=AIDEF.map(([g,c,r,a],i)=>{ const o=piece(g,c); o.position.y=1.2; scene.add(o); return {o,r,a,cd:Math.random(),extra:i>=3}; });
+
+// 탄
+const GEO=[new THREE.CylinderGeometry(.55,.55,.38,5), new THREE.SphereGeometry(.55,20,14), new THREE.TetrahedronGeometry(.78), null, starGeo(), new THREE.BoxGeometry(.82,.82,.82), new THREE.CylinderGeometry(.72,.72,.4,8), new THREE.CylinderGeometry(.85,.85,.45,6)];
+GEO.forEach((g,i)=>g&&grad(g,lighten(TYPES[i].c,.45),darken(TYPES[i].c,.18)));
+const MAT=TYPES.map(()=>mat({roughness:.72}));
+const kidGeo=new THREE.TetrahedronGeometry(.34), KID=TYPES.map(t=>grad(kidGeo.clone(),lighten(t.c,.4),darken(t.c,.15)));
+const bladeGeo=grad(new THREE.BoxGeometry(.8,.12,.26),lighten(TYPES[3].c,.45),darken(TYPES[3].c,.2));
+function shuriken(){ const g=new THREE.Group(); for(let i=0;i<4;i++){ const a=i*Math.PI/2, m=mesh(bladeGeo,MAT[3]); m.position.set(Math.cos(a)*.45,0,Math.sin(a)*.45); m.rotation.y=-a+.55; g.add(m);} g.add(mesh(grad(new THREE.OctahedronGeometry(.26),lighten(TYPES[3].c,.5),TYPES[3].c),MAT[3])); return g; }
+// 자탄 인스턴싱: 탄 종류마다 한 번에 그리기
+const ICAP=9000, INSTM=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(KID[i],MAT[i],ICAP); m.count=0; m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; });
+const dummy=new THREE.Object3D();
+
+// 조각 입자
+const cmats=new Map(); const cm=c=>{ if(!cmats.has(c)) cmats.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.9})); return cmats.get(c); };
+const P=[]; for(let i=0;i<110;i++){ const m=new THREE.Mesh(kidGeo,cm('#fff')); m.visible=false; scene.add(m); P.push({m,v:new THREE.Vector3(),life:0,s:.7}); }
+let pi=0;
+function burst(p,c,n,s=.7){ if(STRESS) n=Math.min(n,3); for(let i=0;i<n;i++){ const q=P[pi++%P.length]; q.m.material=cm(c); q.m.position.copy(p); q.v.set((Math.random()-.5)*14,2+Math.random()*7,(Math.random()-.5)*14); q.life=.75; q.s=s; q.m.visible=true; } }
+
