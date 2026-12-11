@@ -60,6 +60,7 @@ const ocean=mesh(new THREE.SphereGeometry(6,64,48), new THREE.MeshStandardMateri
 ocean.receiveShadow=true; earthG.add(ocean);
 const clouds=mesh(new THREE.SphereGeometry(6.18,160,110), new THREE.MeshStandardMaterial({color:'#ffffff',alphaMap:cloudTex,transparent:true,depthWrite:false,roughness:1,displacementMap:cloudTex,displacementScale:.55}));
 clouds.rotation.z=.25; earthG.add(clouds); earthG.rotation.x=.35;
+earthG.position.y=6.2;   /* 지구가 판에 반쯤 파묻히지 않게, 판 위에 올라앉음 (아래가 판에 살짝 닿음) */
 
 // 말 (메탈릭 0.5)
 function piece(geo,c){ return mesh(grad(geo,lighten(c,.35),darken(c,.25)),mat({roughness:.42,metalness:.5})); }

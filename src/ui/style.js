@@ -28,7 +28,7 @@ if(ART==='dream'){
         float h=dot(vN,normalize(vec3(.55,.6,.55))); if(h>.86&&h<.93) c=mix(c,vec3(1.),.28);
         float r=1.-vN.z; if(r>.82&&vN.y<.1) c=mix(c,vec3(.62,.84,1.),.55);
         gl_FragColor=vec4(c,1.); }`});
-  ocean.castShadow=false; clouds.visible=false;
+  ocean.castShadow=true; clouds.visible=false;
   { const cv=document.createElement('canvas'); cv.width=cv.height=256; const x=cv.getContext('2d');
     [[128,'rgba(18,40,92,.55)'],[104,'rgba(22,50,110,.7)'],[86,'rgba(28,64,130,.85)']].forEach(([r,c])=>{ x.fillStyle=c; x.beginPath(); x.arc(128,128,r,0,7); x.fill(); });
     const h=new THREE.Mesh(new THREE.PlaneGeometry(21,21).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false})); h.position.y=.01; scene.add(h); }
