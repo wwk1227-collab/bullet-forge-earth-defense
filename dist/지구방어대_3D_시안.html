@@ -27,6 +27,12 @@ body.menu .top,body.menu #pad,body.menu #bClean,body.menu #cards,body.menu .stre
 #scrTitle{justify-content:space-between;padding:calc(env(safe-area-inset-top) + 9vh) 0 calc(env(safe-area-inset-bottom) + 14vh);cursor:pointer}
 #scrTitle .tt{display:flex;flex-direction:column;align-items:center;letter-spacing:.14em;line-height:1.05}
 #scrTitle .tt span{font-size:34px}#scrTitle .tt .big{font-size:72px;letter-spacing:.18em;margin-top:4px}
+/* UJU 얼굴: U 두 개 = 웃는 눈 (짧게), J = 코, 아래 웃는 입 */
+#scrTitle .face{position:relative;display:flex;align-items:flex-start;gap:.14em;letter-spacing:0;padding-bottom:26px}
+#scrTitle .face i{font-style:normal;display:inline-block;line-height:1}
+#scrTitle .face .eye{transform:scaleY(.6);transform-origin:50% 0}
+#scrTitle .face .nose{font-size:.8em;margin-top:.12em}
+#scrTitle .face .mouth{position:absolute;left:8%;right:8%;bottom:0;width:84%;height:26px;fill:none;stroke:var(--cream);stroke-width:2.2;stroke-linecap:round}
 #scrTitle .tt em{font:300 15px "Pretendard Variable",Pretendard,sans-serif;font-style:normal;letter-spacing:.35em;margin-top:12px;opacity:.8;text-shadow:0 1px 8px rgba(4,10,24,.9)}
 #scrTitle .press{font-size:21px;letter-spacing:.08em;padding:0 18px 8px;border-bottom:1px solid rgba(243,230,212,.8)}
 #scrTitle .press i{font-style:normal;animation:blink 1.4s infinite}@keyframes blink{50%{opacity:.2}}
@@ -1518,7 +1524,7 @@ function gradShape(t,sz){ return `<svg width="${sz}" height="${sz}" viewBox="0 0
 function inkShape(t,sz){ return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" fill="none" stroke="#3a2f28" stroke-width="7" stroke-linejoin="round">${shapePath(t,36)}</svg>`; }
 
 /* ── 첫 화면 ── */
-const titleEl=el('div','scrTitle',`<div class="tt"><span>Uriui</span><span>Uri</span><span class="big">UJU</span><em>우리의 우리 우주</em></div><div class="press">press any key<i>…</i></div>`);
+const titleEl=el('div','scrTitle',`<div class="tt"><span>Uriui</span><span>Uri</span><span class="big face"><i class="eye">U</i><i class="nose">J</i><i class="eye">U</i><svg class="mouth" viewBox="0 0 100 30"><path d="M8 6 Q50 34 92 6"/></svg></span><em>우리의 우리 우주</em></div><div class="press">press any key<i>…</i></div>`);
 /* ── 고르기 화면 ── */
 const selEl=el('div','scrSel'); selEl.hidden=true;
 let NPLAY=1;
