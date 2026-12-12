@@ -115,6 +115,7 @@ const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
 
 // ── 본체 특성 (core/traits.js) ── 본 탄을 주입한 횟수 n 만큼 세짐 (다른 탄 섞어도 됨)
 // 1렙(n=0)부터 쓸만하게. 부스터 능력이 켜져 있는 동안 말은 무적 (관통 · 산탄)
-// 관통: 부스터 중 검. 길이 bladeL 고정 (처음부터 길게). 굵기 = bladeW0 + bladeWPer × n, 한 번 벨 때 피해 = (bladeD0 + bladeDPer × n) × 10. 같은 운석은 bladeTick 초마다
+// 파편 유성검: 부스터 중 검. 길이 bladeL 고정 (처음부터 길게). 굵기 = bladeW0 + bladeWPer × n, 한 번 벨 때 피해 = (bladeD0 + bladeDPer × n) × 10. 같은 운석은 bladeTick 초마다
+// 관통 포인터 꼬리: 부스터 중 세모 잔상 ptrN0 + ptrPer × n 개 (ptrMax 까지), ptrGap 스텝 간격으로 지나온 길을 따라옴. 닿은 운석 피해 = (ptrD0 + ptrDPer × n) × 10, 잔상 반경 ptrR
 // 산탄: 부스터 중 cloneGap 거리마다 분신. 최대 1 + n÷clonePerInj 개 (cloneMax 까지). 쏠 때 같이 쏘고 사라짐, cloneLife 초 지나면 혼자 쏘고 사라짐
-const TRAIT={ bladeL:14, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
+const TRAIT={ ptrN0:6, ptrPer:1, ptrMax:20, ptrGap:3, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:14, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
