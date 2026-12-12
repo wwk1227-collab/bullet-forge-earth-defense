@@ -15,7 +15,7 @@ function traitStep(dt){
   const n=mainInj();
   /* 파편 유성검 */
   if(sel===4){ const want=BOOSTVIS?TRAIT.bladeL:0, wid=TRAIT.bladeW0+TRAIT.bladeWPer*n, dmg=TRAIT.bladeD0+TRAIT.bladeDPer*n; bladeLen+=(want-bladeLen)*Math.min(1,dt*(want>bladeLen?14:8));
-    if(bladeLen>.2){ if(!blade) blade=bladeMesh(); blade.visible=true; blade.scale.set(wid/.22,1,bladeLen);
+    if(bladeLen>.2){ if(!blade) blade=bladeMesh(); blade.visible=true; blade.scale.set(wid/.22,1,bladeLen); blade.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead))-player.rotation.y;
       const bx=-Math.cos(pHead), bz=-Math.sin(pHead), ow=CUR; CUR=player;
       for(const m of M){ if(m.dead) continue; const rx=m.p.x-PL.x, rz=m.p.z-PL.z, t=Math.max(0,Math.min(bladeLen+1,rx*bx+rz*bz)), dx=rx-bx*t, dz=rz-bz*t;
         if(Math.hypot(dx,dz)<m.r*.55+wid && (m.bladeT||0)<=SIMT){ m.bladeT=SIMT+TRAIT.bladeTick; burst(m.p,TYPES[4].c,4,.5);

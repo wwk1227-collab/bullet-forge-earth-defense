@@ -49,7 +49,8 @@ body.lh #hudG{left:auto;right:max(12px,env(safe-area-inset-right))}
 body.lh #hgrid{left:auto;right:58px}
 #hgrid.pick{display:grid;animation:pin .14s ease-out}
 #hgrid .slot{height:40px;border-radius:12px;box-shadow:0 0 0 1.5px rgba(243,230,212,.75) inset;background:rgba(10,20,30,.25);display:grid;place-items:center;transition:transform .1s,opacity .1s,box-shadow .1s}
-#hgrid .slot.c6{border-radius:12px 22px 22px 12px}#hgrid .slot.c2{border-radius:22px 12px 12px 22px}#hgrid .slot.c0{border-radius:12px 12px 22px 22px}#hgrid .slot.c4{border-radius:22px 22px 12px 12px}
+#hgrid .slot.c2{border-radius:12px 22px 22px 12px}#hgrid .slot.c6{border-radius:22px 12px 12px 22px}#hgrid .slot.c4{border-radius:12px 12px 22px 22px}#hgrid .slot.c0{border-radius:22px 22px 12px 12px;position:relative}
+#hgrid .slot.c0::after{content:"";position:absolute;bottom:-9px;left:50%;margin-left:-5px;border:5px solid transparent;border-top:6px solid rgba(243,230,212,.9);border-bottom:0}
 #hgrid .slot.main{border-radius:50%;transform:scale(1.2);background:rgba(10,20,30,.4)}
 #hgrid.pick .slot.ok{box-shadow:0 0 0 2px #fff inset;background:rgba(243,230,212,.14)}#hgrid.pick .slot.no{opacity:.25}#hgrid.pick .slot.hover.ok{transform:scale(1.14)}#hgrid.pick .slot.main.hover.ok{transform:scale(1.32)}
 #hTime{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 4px);right:max(16px,env(safe-area-inset-right));z-index:6;color:var(--cream);font:300 24px var(--en);letter-spacing:.04em;text-align:right}

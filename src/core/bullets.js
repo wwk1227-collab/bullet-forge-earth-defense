@@ -67,7 +67,7 @@ const clSp=()=>CLSHAPE==='line'?26:CLSHAPE==='sweep'?30+Math.random()*8:22+Math.
 const sgOpt=n=>({kid:true,sp:SG_SP,life:SG_LIFE,drag:SG_DRAG,n});
 function fire(t,target,unit,vs=1){ const MV=MAINVOL*vs; if(unit===player){ lastShotT=performance.now(); traitOnFire(t,target); }
   const dir=new THREE.Vector3(target.x-unit.position.x,0,target.z-unit.position.z); if(dir.lengthSq()<.01) dir.set(0,0,-1); dir.normalize();
-  unit.rotation.y=Math.atan2(-dir.x,-dir.z);
+  if(!(FACE_FIX&&unit===player)) unit.rotation.y=Math.atan2(-dir.x,-dir.z);
   const from=unit.position.clone().addScaledVector(dir,1.5);
   // 반동: 부피가 클수록 뒤로 더 밀림
   const u=unit.userData; CUR=unit; u.kv=(u.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(14,REC*MV));

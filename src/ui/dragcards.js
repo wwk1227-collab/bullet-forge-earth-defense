@@ -1,7 +1,7 @@
 // 레벨업 카드: 카드를 잡으면 옆에 말 그림(가운데 본체 + 둘레 8칸)이 크게 튀어나오고, 실제 말 둘레에도 붙을 자리 점이 뜸. 놓거나 떼면 사라짐
 // 본체나 같은 탄이 붙은 칸에 놓으면 주입 (그 탄 총 전부가 N빵으로 큼) · 본체에 다른 탄 = 섞기 · 빈칸 = 그 방향에 붙이기 (맨 위 칸 = 말 앞)
 // 탭 → 탭도 됨. 게임은 안 멈춤. pickTime초 안에 안 놓으면 본 탄 카드가 본체에 주입
-const SCELL=[7,0,1,6,-1,2,5,4,3];   /* 3×3 칸 → 붙이는 자리 (0 앞, 시계 방향, -1 본체) */
+const SCELL=[3,4,5,2,-1,6,1,0,7];   /* 3×3 칸 → 붙이는 자리. 말은 늘 화면 아래를 보므로 아래 가운데 칸 = 0 (앞), -1 본체 */
 let dragT=null, dragGhost=null, dragStart=null, pickT=null, slotDots=[];
 // 탄 모양 그림 (오각·원·세모·수리검·별·네모·팔각·육각)
 function shapeSvg(t,sz=26){ const c='#0b1640', P=(n,r0,r1)=>{ let p=[]; const k=r1?2*n:n; for(let i=0;i<k;i++){ const a=-Math.PI/2+i*Math.PI*2/k, r=r1&&i%2?r1:r0; p.push((12+r*Math.cos(a)).toFixed(1)+','+(12+r*Math.sin(a)).toFixed(1)); } return `<polygon points="${p.join(' ')}"/>`; };

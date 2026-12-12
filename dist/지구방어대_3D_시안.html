@@ -49,7 +49,8 @@ body.lh #hudG{left:auto;right:max(12px,env(safe-area-inset-right))}
 body.lh #hgrid{left:auto;right:58px}
 #hgrid.pick{display:grid;animation:pin .14s ease-out}
 #hgrid .slot{height:40px;border-radius:12px;box-shadow:0 0 0 1.5px rgba(243,230,212,.75) inset;background:rgba(10,20,30,.25);display:grid;place-items:center;transition:transform .1s,opacity .1s,box-shadow .1s}
-#hgrid .slot.c6{border-radius:12px 22px 22px 12px}#hgrid .slot.c2{border-radius:22px 12px 12px 22px}#hgrid .slot.c0{border-radius:12px 12px 22px 22px}#hgrid .slot.c4{border-radius:22px 22px 12px 12px}
+#hgrid .slot.c2{border-radius:12px 22px 22px 12px}#hgrid .slot.c6{border-radius:22px 12px 12px 22px}#hgrid .slot.c4{border-radius:12px 12px 22px 22px}#hgrid .slot.c0{border-radius:22px 22px 12px 12px;position:relative}
+#hgrid .slot.c0::after{content:"";position:absolute;bottom:-9px;left:50%;margin-left:-5px;border:5px solid transparent;border-top:6px solid rgba(243,230,212,.9);border-bottom:0}
 #hgrid .slot.main{border-radius:50%;transform:scale(1.2);background:rgba(10,20,30,.4)}
 #hgrid.pick .slot.ok{box-shadow:0 0 0 2px #fff inset;background:rgba(243,230,212,.14)}#hgrid.pick .slot.no{opacity:.25}#hgrid.pick .slot.hover.ok{transform:scale(1.14)}#hgrid.pick .slot.main.hover.ok{transform:scale(1.32)}
 #hTime{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 4px);right:max(16px,env(safe-area-inset-right));z-index:6;color:var(--cream);font:300 24px var(--en);letter-spacing:.04em;text-align:right}
@@ -548,6 +549,7 @@ function hitMeteor(m){
 // 화풍: 'dream' = 몽환 우주 (남색 + 노이즈 결 + 파스텔 그라데이션 + 빛 번짐 + 동심원) · 'base' = 예전 그대로
 // 게임 세계만 바꿈. UI(카드·HUD)는 납작한 포스터 스타일로 따로 감. ⚙ 의 '화풍' 버튼으로 전환 (새로고침)
 let ART='dream', artStep=null; try{ ART=localStorage.getItem('art')||'dream'; }catch(_){}
+const FACE_FIX=ART==='dream';
 function grainCanvas(W,H,base,amt){ const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); base(x,W,H);
   const im=x.getImageData(0,0,W,H), d=im.data; for(let i=0;i<d.length;i+=4){ const n=(Math.random()-.5)*amt; d[i]+=n; d[i+1]+=n; d[i+2]+=n; } x.putImageData(im,0,0); return c; }
 function glowSprite(c,size,op=.55){ const cv=document.createElement('canvas'); cv.width=cv.height=128; const x=cv.getContext('2d'), g=x.createRadialGradient(64,64,0,64,64,64);
@@ -598,7 +600,10 @@ if(ART==='dream'){
   scene.children.filter(o=>o.isHemisphereLight).forEach(h=>{ h.color.set('#dfe8ff'); h.groundColor.set('#2a3a7a'); h.intensity=.8; });
   sun.color.set('#fff0f4'); sun.intensity=.7;
   /* 도형 재질 (레퍼런스: 로우폴리 단색 면): 면마다 평평하게(각진 음영), 무광, 금속감 없음, 색 그라데이션 없이 한 색. 색은 조금 눌러서(×0.82) 빛 받아도 하얗게 안 뜨게, 스스로 빛남은 아주 약하게 */
-  const low=(m,c,glow=.05)=>{ m.vertexColors=false; m.color=new THREE.Color(c).multiplyScalar(.82); m.flatShading=true; m.metalness=0; m.roughness=1; m.emissive=new THREE.Color(c); m.emissiveIntensity=glow; m.needsUpdate=true; };
+  /* 고르기 아이콘처럼 살짝 저채도 + 미세한 결 (모든 도형이 같은 결 그림을 곱함) */
+  const grainMap=new THREE.CanvasTexture(grainCanvas(128,128,(x,W,H)=>{ x.fillStyle='#ececec'; x.fillRect(0,0,W,H); },26)); grainMap.wrapS=grainMap.wrapT=THREE.RepeatWrapping;
+  const soft=c=>{ const k=new THREE.Color(c), h={}; k.getHSL(h); k.setHSL(h.h,h.s*.62,Math.min(.78,h.l*.96)); return k; };
+  const low=(m,c,glow=.05)=>{ m.vertexColors=false; m.color=soft(c).multiplyScalar(.86); m.map=grainMap; m.flatShading=true; m.metalness=0; m.roughness=1; m.emissive=soft(c); m.emissiveIntensity=glow; m.needsUpdate=true; };
   MAT.forEach((m,i)=>low(m,TYPES[i].c));
   low(player.material,'#5EEAD4'); AI.forEach((a,i)=>low(a.o.material,AIDEF[i][1]));
   /* 도형 모양: 각기둥은 모서리를 평평하게 살짝 깎음 (작은 베벨) · 별과 수리검은 세모처럼 크게 깎아 보석처럼 각진 면 (큰 베벨) */
@@ -861,7 +866,7 @@ const clSp=()=>CLSHAPE==='line'?26:CLSHAPE==='sweep'?30+Math.random()*8:22+Math.
 const sgOpt=n=>({kid:true,sp:SG_SP,life:SG_LIFE,drag:SG_DRAG,n});
 function fire(t,target,unit,vs=1){ const MV=MAINVOL*vs; if(unit===player){ lastShotT=performance.now(); traitOnFire(t,target); }
   const dir=new THREE.Vector3(target.x-unit.position.x,0,target.z-unit.position.z); if(dir.lengthSq()<.01) dir.set(0,0,-1); dir.normalize();
-  unit.rotation.y=Math.atan2(-dir.x,-dir.z);
+  if(!(FACE_FIX&&unit===player)) unit.rotation.y=Math.atan2(-dir.x,-dir.z);
   const from=unit.position.clone().addScaledVector(dir,1.5);
   // 반동: 부피가 클수록 뒤로 더 밀림
   const u=unit.userData; CUR=unit; u.kv=(u.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(14,REC*MV));
@@ -1129,7 +1134,8 @@ function movePlayer(dt){
   if(strafe){ let fx=Math.cos(pHead), fz=Math.sin(pHead); if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5){ fx=dx/d; fz=dz/d; } }
     let [sx,sz]=slideEarth(-fz*strafe,fx*strafe); PL.x+=sx*9*dt; PL.z+=sz*9*dt; }
   const r=Math.hypot(PL.x,PL.z); if(r<CTRL.minR){ PL.x*=CTRL.minR/r; PL.z*=CTRL.minR/r; } if(r>CTRL.maxR){ PL.x*=CTRL.maxR/r; PL.z*=CTRL.maxR/r; }   // 원작 비율: 지구 반경의 약 12배까지
-  if(pSpd>1) player.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead))+Math.PI/2*0;
+  /* 말은 늘 정면(화면 아래)을 봄: 붙인 칸 방향이 화면 기준으로 고정. 예전 화풍에선 진행 방향을 봄 */
+  if(FACE_FIX) player.rotation.y=Math.PI; else if(pSpd>1) player.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead));
   // 앞으로 부딪힐 운석 경고
   danger=0; if(pSpd>1.5){ const ux=Math.cos(pHead), uz=Math.sin(pHead); for(const m of M){ if(m.dead) continue; const ex=m.p.x-PL.x, ez=m.p.z-PL.z, fw=ex*ux+ez*uz, sd=Math.abs(ex*uz-ez*ux), lim=Math.min(22,pSpd*1.3+6), wd=m.r+2.5; if(fw>0&&fw<lim&&sd<wd) danger=Math.max(danger,(1-fw/lim)*(1-sd/wd)); } }
 }
@@ -1221,7 +1227,7 @@ function traitStep(dt){
   const n=mainInj();
   /* 파편 유성검 */
   if(sel===4){ const want=BOOSTVIS?TRAIT.bladeL:0, wid=TRAIT.bladeW0+TRAIT.bladeWPer*n, dmg=TRAIT.bladeD0+TRAIT.bladeDPer*n; bladeLen+=(want-bladeLen)*Math.min(1,dt*(want>bladeLen?14:8));
-    if(bladeLen>.2){ if(!blade) blade=bladeMesh(); blade.visible=true; blade.scale.set(wid/.22,1,bladeLen);
+    if(bladeLen>.2){ if(!blade) blade=bladeMesh(); blade.visible=true; blade.scale.set(wid/.22,1,bladeLen); blade.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead))-player.rotation.y;
       const bx=-Math.cos(pHead), bz=-Math.sin(pHead), ow=CUR; CUR=player;
       for(const m of M){ if(m.dead) continue; const rx=m.p.x-PL.x, rz=m.p.z-PL.z, t=Math.max(0,Math.min(bladeLen+1,rx*bx+rz*bz)), dx=rx-bx*t, dz=rz-bz*t;
         if(Math.hypot(dx,dz)<m.r*.55+wid && (m.bladeT||0)<=SIMT){ m.bladeT=SIMT+TRAIT.bladeTick; burst(m.p,TYPES[4].c,4,.5);
@@ -1386,7 +1392,7 @@ function gameHudDraw(){ hudDraw();
 // 레벨업 카드: 카드를 잡으면 옆에 말 그림(가운데 본체 + 둘레 8칸)이 크게 튀어나오고, 실제 말 둘레에도 붙을 자리 점이 뜸. 놓거나 떼면 사라짐
 // 본체나 같은 탄이 붙은 칸에 놓으면 주입 (그 탄 총 전부가 N빵으로 큼) · 본체에 다른 탄 = 섞기 · 빈칸 = 그 방향에 붙이기 (맨 위 칸 = 말 앞)
 // 탭 → 탭도 됨. 게임은 안 멈춤. pickTime초 안에 안 놓으면 본 탄 카드가 본체에 주입
-const SCELL=[7,0,1,6,-1,2,5,4,3];   /* 3×3 칸 → 붙이는 자리 (0 앞, 시계 방향, -1 본체) */
+const SCELL=[3,4,5,2,-1,6,1,0,7];   /* 3×3 칸 → 붙이는 자리. 말은 늘 화면 아래를 보므로 아래 가운데 칸 = 0 (앞), -1 본체 */
 let dragT=null, dragGhost=null, dragStart=null, pickT=null, slotDots=[];
 // 탄 모양 그림 (오각·원·세모·수리검·별·네모·팔각·육각)
 function shapeSvg(t,sz=26){ const c='#0b1640', P=(n,r0,r1)=>{ let p=[]; const k=r1?2*n:n; for(let i=0;i<k;i++){ const a=-Math.PI/2+i*Math.PI*2/k, r=r1&&i%2?r1:r0; p.push((12+r*Math.cos(a)).toFixed(1)+','+(12+r*Math.sin(a)).toFixed(1)); } return `<polygon points="${p.join(' ')}"/>`; };

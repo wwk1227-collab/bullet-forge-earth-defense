@@ -1,6 +1,7 @@
 // 화풍: 'dream' = 몽환 우주 (남색 + 노이즈 결 + 파스텔 그라데이션 + 빛 번짐 + 동심원) · 'base' = 예전 그대로
 // 게임 세계만 바꿈. UI(카드·HUD)는 납작한 포스터 스타일로 따로 감. ⚙ 의 '화풍' 버튼으로 전환 (새로고침)
 let ART='dream', artStep=null; try{ ART=localStorage.getItem('art')||'dream'; }catch(_){}
+const FACE_FIX=ART==='dream';
 function grainCanvas(W,H,base,amt){ const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); base(x,W,H);
   const im=x.getImageData(0,0,W,H), d=im.data; for(let i=0;i<d.length;i+=4){ const n=(Math.random()-.5)*amt; d[i]+=n; d[i+1]+=n; d[i+2]+=n; } x.putImageData(im,0,0); return c; }
 function glowSprite(c,size,op=.55){ const cv=document.createElement('canvas'); cv.width=cv.height=128; const x=cv.getContext('2d'), g=x.createRadialGradient(64,64,0,64,64,64);
@@ -51,7 +52,10 @@ if(ART==='dream'){
   scene.children.filter(o=>o.isHemisphereLight).forEach(h=>{ h.color.set('#dfe8ff'); h.groundColor.set('#2a3a7a'); h.intensity=.8; });
   sun.color.set('#fff0f4'); sun.intensity=.7;
   /* 도형 재질 (레퍼런스: 로우폴리 단색 면): 면마다 평평하게(각진 음영), 무광, 금속감 없음, 색 그라데이션 없이 한 색. 색은 조금 눌러서(×0.82) 빛 받아도 하얗게 안 뜨게, 스스로 빛남은 아주 약하게 */
-  const low=(m,c,glow=.05)=>{ m.vertexColors=false; m.color=new THREE.Color(c).multiplyScalar(.82); m.flatShading=true; m.metalness=0; m.roughness=1; m.emissive=new THREE.Color(c); m.emissiveIntensity=glow; m.needsUpdate=true; };
+  /* 고르기 아이콘처럼 살짝 저채도 + 미세한 결 (모든 도형이 같은 결 그림을 곱함) */
+  const grainMap=new THREE.CanvasTexture(grainCanvas(128,128,(x,W,H)=>{ x.fillStyle='#ececec'; x.fillRect(0,0,W,H); },26)); grainMap.wrapS=grainMap.wrapT=THREE.RepeatWrapping;
+  const soft=c=>{ const k=new THREE.Color(c), h={}; k.getHSL(h); k.setHSL(h.h,h.s*.62,Math.min(.78,h.l*.96)); return k; };
+  const low=(m,c,glow=.05)=>{ m.vertexColors=false; m.color=soft(c).multiplyScalar(.86); m.map=grainMap; m.flatShading=true; m.metalness=0; m.roughness=1; m.emissive=soft(c); m.emissiveIntensity=glow; m.needsUpdate=true; };
   MAT.forEach((m,i)=>low(m,TYPES[i].c));
   low(player.material,'#5EEAD4'); AI.forEach((a,i)=>low(a.o.material,AIDEF[i][1]));
   /* 도형 모양: 각기둥은 모서리를 평평하게 살짝 깎음 (작은 베벨) · 별과 수리검은 세모처럼 크게 깎아 보석처럼 각진 면 (큰 베벨) */
