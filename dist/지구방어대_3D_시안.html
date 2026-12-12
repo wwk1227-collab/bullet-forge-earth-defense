@@ -26,7 +26,8 @@ body.menu .top,body.menu #pad,body.menu #bClean,body.menu #cards,body.menu .stre
 #scrTitle[hidden],#scrSel[hidden]{display:none}
 #scrTitle{justify-content:space-between;padding:calc(env(safe-area-inset-top) + 9vh) 0 calc(env(safe-area-inset-bottom) + 14vh);cursor:pointer}
 #scrTitle .tt{display:flex;flex-direction:column;align-items:center;letter-spacing:.14em;line-height:1.05}
-#scrTitle .tt span{font-size:34px}#scrTitle .tt .big{font-size:64px;letter-spacing:.1em;margin-top:4px}
+#scrTitle .tt span{font-size:34px}#scrTitle .tt .big{font-size:72px;letter-spacing:.18em;margin-top:4px}
+#scrTitle .tt em{font:300 15px "Pretendard Variable",Pretendard,sans-serif;font-style:normal;letter-spacing:.35em;margin-top:12px;opacity:.8;text-shadow:0 1px 8px rgba(4,10,24,.9)}
 #scrTitle .press{font-size:21px;letter-spacing:.08em;padding:0 18px 8px;border-bottom:1px solid rgba(243,230,212,.8)}
 #scrTitle .press i{font-style:normal;animation:blink 1.4s infinite}@keyframes blink{50%{opacity:.2}}
 #scrSel{justify-content:space-evenly;padding:calc(env(safe-area-inset-top) + 2vh) 0 calc(env(safe-area-inset-bottom) + 2vh);background:radial-gradient(ellipse at 50% 45%,rgba(4,10,24,.35),rgba(4,10,24,.85))}
@@ -1418,7 +1419,7 @@ cardsEl.addEventListener('pointercancel',()=>{ dragEnd(); if(pickT!==null) popSh
 document.addEventListener('click',e=>{ const sl=e.target.closest('#hgrid .slot'); if(!sl||pickT===null||!GAME.offer) return; dropOn(pickT,sl); });
 </script>
 <script>
-// 화면 UI (시안 따라): 첫 화면(제목) → 고르기 화면 → 게임 HUD (모서리 버튼 3개 · 말 칸 3×3 · 경험치 줄 · 남은 시간 · 레버)
+// 화면 UI (시안 따라): 첫 화면(제목 Uriui / Uri / UJU + 우리의 우리 우주) → 고르기 화면 → 게임 HUD (모서리 버튼 3개 · 말 칸 3×3 · 경험치 줄 · 남은 시간 · 레버)
 // UI 색은 크림·살구 (--ui), 글자: 영문·숫자 Jost, 한글 Pretendard. 손잡이 쪽(오른손/왼손)에 따라 좌우가 뒤집힘
 const EN=[['Pentagon','Guided'],['Circle','Bounce'],['Triangle','Pierce'],['Shuriken','Spiral'],['Star','Shrapnel'],['Square','Shotgun'],['Octagon','Cluster'],['Hexagon','Blast']];
 let DIFF='easy';
@@ -1432,7 +1433,7 @@ function bigShape(t){ return `<svg viewBox="0 0 100 100"><defs><linearGradient i
 function inkShape(t,sz){ return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" fill="none" stroke="#3a2f28" stroke-width="7" stroke-linejoin="round">${shapePath(t,36)}</svg>`; }
 
 /* ── 첫 화면 ── */
-const titleEl=el('div','scrTitle',`<div class="tt"><span>Ours</span><span>Our</span><span class="big">Earth</span></div><div class="press">press any key<i>…</i></div>`);
+const titleEl=el('div','scrTitle',`<div class="tt"><span>Uriui</span><span>Uri</span><span class="big">UJU</span><em>우리의 우리 우주</em></div><div class="press">press any key<i>…</i></div>`);
 /* ── 고르기 화면 ── */
 const selEl=el('div','scrSel'); selEl.hidden=true;
 let NPLAY=1;

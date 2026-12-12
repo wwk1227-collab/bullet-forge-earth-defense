@@ -1,4 +1,4 @@
-// 화면 UI (시안 따라): 첫 화면(제목) → 고르기 화면 → 게임 HUD (모서리 버튼 3개 · 말 칸 3×3 · 경험치 줄 · 남은 시간 · 레버)
+// 화면 UI (시안 따라): 첫 화면(제목 Uriui / Uri / UJU + 우리의 우리 우주) → 고르기 화면 → 게임 HUD (모서리 버튼 3개 · 말 칸 3×3 · 경험치 줄 · 남은 시간 · 레버)
 // UI 색은 크림·살구 (--ui), 글자: 영문·숫자 Jost, 한글 Pretendard. 손잡이 쪽(오른손/왼손)에 따라 좌우가 뒤집힘
 const EN=[['Pentagon','Guided'],['Circle','Bounce'],['Triangle','Pierce'],['Shuriken','Spiral'],['Star','Shrapnel'],['Square','Shotgun'],['Octagon','Cluster'],['Hexagon','Blast']];
 let DIFF='easy';
@@ -12,7 +12,7 @@ function bigShape(t){ return `<svg viewBox="0 0 100 100"><defs><linearGradient i
 function inkShape(t,sz){ return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" fill="none" stroke="#3a2f28" stroke-width="7" stroke-linejoin="round">${shapePath(t,36)}</svg>`; }
 
 /* ── 첫 화면 ── */
-const titleEl=el('div','scrTitle',`<div class="tt"><span>Ours</span><span>Our</span><span class="big">Earth</span></div><div class="press">press any key<i>…</i></div>`);
+const titleEl=el('div','scrTitle',`<div class="tt"><span>Uriui</span><span>Uri</span><span class="big">UJU</span><em>우리의 우리 우주</em></div><div class="press">press any key<i>…</i></div>`);
 /* ── 고르기 화면 ── */
 const selEl=el('div','scrSel'); selEl.hidden=true;
 let NPLAY=1;
