@@ -25,7 +25,7 @@ function selDraw(){ selEl.innerHTML=`<h1>Select</h1><div class="shapes">${[0,1,2
   <span>difficulty</span><div><button data-o="d-">◀</button><b>${DIFF}</b><button data-o="d+">▶</button></div></div>
   <button class="start">Start</button>`; }
 selEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.t!==undefined){ setSel(+b.dataset.t); selDraw(); return; }
+  if(b.dataset.t!==undefined){ PICKED=true; setSel(+b.dataset.t); selDraw(); return; }
   const o=b.dataset.o; if(o==='p-') NPLAY=Math.max(1,NPLAY-1); if(o==='p+') NPLAY=Math.min(8,NPLAY+1);
   if(o==='d-'||o==='d+'){ const i=DIFFS.indexOf(DIFF)+(o==='d+'?1:-1); DIFF=DIFFS[(i+3)%3]; }
   if(b.classList.contains('start')){ menuHide(); GAME.players=NPLAY; gameStart(); hudShow(); return; }

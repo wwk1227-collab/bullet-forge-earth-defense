@@ -56,7 +56,8 @@ let SG_SP=40, SG_DRAG=1.2, SG_LIFE=.8, SG_JIT=.15;
 // 밀어내기: 폭발 모탄은 비행 중 반경 (터질 때 반경 × FLY_R) 앞쪽 운석을 FLY_PUSH 로 밀고 감 (그림 없음). FLY_PULL 은 지금 안 씀
 // 나선 소용돌이 (원작 방식): 조준점에 도착하면 VORT_DUR 초 동안 돌며 끌어오고, VORT_TICKS 번 나눠 범위 안 운석을 때림 (자탄 몫을 나눠 씀). 남은 몫은 마지막에 흩뿌림
 // 집속 뿌리는 모양 CLSHAPE: 'side' 옆 55~110° 들쭉날쭉(지붕 모양) · 'line' 정확히 90° (두 줄 ㅣㅣ) · 'sweep' 앞쪽 V (원작처럼 앞으로 퍼짐)
-let VORT_DUR=2, VORT_TICKS=4, CLSHAPE='side';
+// 수리검+폭파 연계: 소용돌이는 한 점으로 모으지 않고 범위 안 운석을 VORT_SLOW 배속으로 느리게 + VORT_PULL 로 살살 끌어옴. 범위(R25_GRAV 9)는 폭파(R25_BOOM 7)보다 살짝 넓음
+let VORT_DUR=1.6, VORT_TICKS=4, VORT_SLOW=.35, VORT_PULL=1.6, CLSHAPE='side';
 let SP_EXP=.5, MID_AT=.5, MID_SHED=.3, THRUST=1, THR_T=.7, FLY_R=.6, FLY_PULL=4, FLY_PUSH=1.2;
 const R25_BOOM=7, R25_GRAV=9, DUR25_GRAV=1.4, RANGE_EXP=.5;
 // 예전 v1 모델·'탄 1발씩' 장전에서만 쓰는 값: ammo(장탄 = 24 ÷ 부피) · rl(1발 장전)
@@ -116,10 +117,16 @@ const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
 
 // ── 본체 특성 (core/traits.js) ── 본 탄을 주입한 횟수 n 만큼 세짐 (다른 탄 섞어도 됨)
 // 1렙(n=0)부터 쓸만하게. 부스터 능력이 켜져 있는 동안 말은 무적 (관통 · 산탄)
-// 파편 유성검: 부스터 중 bladeGrow/초로 자라 최대 bladeL, 탄도 초당 최대치 × swordFill 씩 참 (최대 = 본 탄 크기 × swordK). 닿을 때마다 최대치의 swordHit 만큼 별 자탄으로 터짐, swordEnd 아래면 부서져 남은 탄이 다 자탄. 굵기 = bladeW0 + bladeWPer × n, 한 번 벨 때 피해 = (bladeD0 + bladeDPer × n) × 10. 같은 운석은 bladeTick 초마다
+// 파편 유성검: 부스터 중 bladeGrow/초로 자라 최대 bladeL. 닿을 때마다 한 대 + 탄통에서 (본 탄 크기 × swordK × swordHit)개 값의 탄을 써서 별 자탄. 굵기 = bladeW0 + bladeWPer × n. 같은 운석은 bladeTick 초마다
 // 관통 포인터 꼬리: 부스터 중 세모 잔상 ptrN0 + ptrPer × n 개 (ptrMax 까지), ptrGap 스텝 간격으로 지나온 길을 따라옴. 닿은 운석 피해 = (ptrD0 + ptrDPer × n) × 10, 잔상 반경 ptrR
 // 산탄: 부스터 중 cloneGap 거리마다 분신. 최대 1 + n÷clonePerInj 개 (cloneMax 까지). 쏠 때 같이 쏘고 사라짐, cloneLife 초 지나면 혼자 쏘고 사라짐
-const TRAIT={ bladeGrow:18, swordK:3, swordFill:.8, swordHit:.12, swordEnd:.15, ptrN0:6, ptrPer:1, ptrMax:20, ptrGap:3, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:14, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
+// 부스터 = 모든 걸 잠깐 올려줌: 부스터 쓰는 동안 BUFF 가 up 속도로 1까지 차고, 떼면 down 속도로 빠짐 (잔향)
+// cap 탄통 최대치(장탄량) · pump 탄 회복(재장전) 속도 · fire 발사 속도. AI 동료도 같은 배수
+const BOOSTBUF={ cap:1.6, pump:2.5, fire:1.6, up:4, down:1.1 };
+// 유성검: 부스터로 공짜로 뽑음. 휘둘러 맞힐 때마다 탄통 탄을 써서 별 자탄이 터짐 (탄 없으면 맞힌 한 대만). 부스터 끝나고 swordHold(+주입당 swordHoldPer)초 뒤 접힘
+const TRAIT={ bladeGrow:18, swordK:3, swordHit:.12, swordHold:2.5, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, ptrGap:3, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:14, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
 
-// ── 8인 모드 AI 동료 (core/ai.js) ── 구역 = 지구 둘레 ±sector (라디안), 쉴 때 거리 homeR, 이동 속도 speed
-const AICFG={ sector:.5, homeR:26, speed:14 };
+// ── 8인 모드 AI 동료 (core/ai.js) ── 구역 = 지구 둘레 ±sector (라디안), 쉴 때 거리 homeR, 걷는 속도 speed, 가속 accel
+// 싸우는 법: 운석과 사거리 × keep 거리를 두고 옆으로 왔다갔다 (strafe 초마다 방향 바꿈). 멀거나(boostFar 넘게) 탄이 바닥나면 부스터 (속도 × boostK, 연료는 내 말과 같은 규칙, 버프도 같음)
+// 탄: mag 발까지 들고, 초당 refill 발씩 참 (레벨 연사 배수^0.5). 발사 간격 = 탄 간격 × cdMul ÷ 레벨 연사 배수^0.5
+const AICFG={ sector:.5, homeR:26, speed:11, accel:30, keep:.65, strafe:[1.5,3.5], boostFar:16, boostK:2.2, mag:6, refill:1.8, cdMul:1.3 };

@@ -35,13 +35,22 @@ const darken=(h,k)=>'#'+new THREE.Color(h).lerp(new THREE.Color('#2a2050'),k).ge
 // 바닥
 /* 판 반지름: 말이 다니는 곳(78)과 운석이 사라지는 곳(118)보다 넓게, 끝이 화면에 안 보이게 */
 const BOARD_R=56;
+/* 중력 우물: 바닥 모양만 깔때기처럼 (질감은 그대로). 지구 자리가 D만큼 꺼지고, 반폭 w 밖으로 갈수록 평평해짐
+   말·운석·탄은 이 높이를 따라 바닥 위에 떠 다님 (판정은 그대로 평면 x·z) */
+const WELL={D:5,w:16,lit:2.6};
+function wellY(x,z){ return -WELL.D*Math.exp(-(x*x+z*z)/(WELL.w*WELL.w)); }
+/* 눕힌 도형의 점들을 우물 모양으로 굽힘. lit=true 면 경사에 따라 왼쪽 위 빛으로 살짝 밝고 어둡게 (모양이 보이게) */
+function bend(g,lit){ const a=g.attributes.position, n=a.count, col=lit?new Float32Array(n*3):null, L=new THREE.Vector3(-.5,.75,-.45).normalize(), N=new THREE.Vector3(), e=.05;
+  for(let i=0;i<n;i++){ const x=a.getX(i), z=a.getZ(i); a.setY(i,a.getY(i)+wellY(x,z));
+    if(lit){ N.set(-(wellY(x+e,z)-wellY(x-e,z))/(2*e),1,-(wellY(x,z+e)-wellY(x,z-e))/(2*e)).normalize(); const b=Math.max(.45,Math.min(1.5,1+WELL.lit*(N.dot(L)-L.y))); col[i*3]=col[i*3+1]=col[i*3+2]=b; } }
+  a.needsUpdate=true; if(lit) g.setAttribute('color',new THREE.BufferAttribute(col,3)); g.computeVertexNormals(); return g; }
 /* 바깥 판: 판 밖에도 같은 결을 타일로 깔아 움직임이 보이게, 끝(OUTER_R)으로 갈수록 투명. 그림자도 여기까지 받음 */
 const OUTER_R=150;
-const disc=new THREE.Mesh(new THREE.CircleGeometry(BOARD_R,96).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
+const disc=new THREE.Mesh(bend(new THREE.RingGeometry(0,BOARD_R,128,64).rotateX(-Math.PI/2),true), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
 disc.position.y=-.05; scene.add(disc);
-const catcher=new THREE.Mesh(new THREE.CircleGeometry(OUTER_R,96).rotateX(-Math.PI/2), new THREE.ShadowMaterial({opacity:.32}));
+const catcher=new THREE.Mesh(bend(new THREE.RingGeometry(0,OUTER_R,128,110).rotateX(-Math.PI/2)), new THREE.ShadowMaterial({opacity:.32}));
 catcher.receiveShadow=true; scene.add(catcher);
-[12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });
+[12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(bend(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2)), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });
 const sp=[]; for(let i=0;i<700;i++) sp.push((Math.random()-.5)*200,-8-Math.random()*12,(Math.random()-.5)*170);
 const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
 scene.add(new THREE.Points(sg,new THREE.PointsMaterial({size:.22,color:'#c9d2f5',transparent:true,opacity:.7})));
@@ -64,7 +73,7 @@ const ocean=mesh(new THREE.SphereGeometry(6,64,48), new THREE.MeshStandardMateri
 ocean.receiveShadow=true; earthG.add(ocean);
 const clouds=mesh(new THREE.SphereGeometry(6.18,160,110), new THREE.MeshStandardMaterial({color:'#ffffff',alphaMap:cloudTex,transparent:true,depthWrite:false,roughness:1,displacementMap:cloudTex,displacementScale:.55}));
 clouds.rotation.z=.25; earthG.add(clouds); earthG.rotation.x=.35;
-earthG.position.y=6.2;   /* 지구가 판에 반쯤 파묻히지 않게, 판 위에 올라앉음 (아래가 판에 살짝 닿음) */
+earthG.position.y=0;   /* 원위치: 우물 바닥(−5)에 지구 아래쪽이 살짝 잠겨 앉음 */
 
 // 말 (메탈릭 0.5)
 function piece(geo,c){ return mesh(grad(geo,lighten(c,.35),darken(c,.25)),mat({roughness:.42,metalness:.5})); }

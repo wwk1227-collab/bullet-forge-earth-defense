@@ -13,7 +13,7 @@ function ribbon(pts,w0,c,k,off=0,y=.5){ const n=pts.length; if(n<2) return;
     const f0=1-i/(n-1), f1=1-(i+1)/(n-1), w=[w0,w0], o=[off,off];
     const v=[[a.x+nx*(o[0]+w[0]),a.z+nz*(o[0]+w[0])],[a.x+nx*(o[0]-w[0]),a.z+nz*(o[0]-w[0])],[b.x+nx*(o[1]+w[1]),b.z+nz*(o[1]+w[1])],[b.x+nx*(o[1]-w[1]),b.z+nz*(o[1]-w[1])]];
     const fs=[f0,f0,f1,f1], ord=[0,1,2,1,3,2], q=trQ*18;
-    ord.forEach((vi,j)=>{ trPos[q+j*3]=v[vi][0]; trPos[q+j*3+1]=y; trPos[q+j*3+2]=v[vi][1]; const s=k*fs[vi]; trCol[q+j*3]=_tc.r*s; trCol[q+j*3+1]=_tc.g*s; trCol[q+j*3+2]=_tc.b*s; });
+    ord.forEach((vi,j)=>{ trPos[q+j*3]=v[vi][0]; trPos[q+j*3+1]=y+wellY(v[vi][0],v[vi][1]); trPos[q+j*3+2]=v[vi][1]; const s=k*fs[vi]; trCol[q+j*3]=_tc.r*s; trCol[q+j*3+1]=_tc.g*s; trCol[q+j*3+2]=_tc.b*s; });
     trQ++; } }
 function trailsStep(dt){
   if(ART!=='dream'){ trMesh.visible=false; return; } trMesh.visible=true; trQ=0;

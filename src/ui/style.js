@@ -14,7 +14,7 @@ if(ART==='dream'){
   scene.background=new THREE.CanvasTexture(bg);
   /* 바닥: 결 있는 남색 판 (끝은 배경으로 스르륵 사라져 경계가 안 보임), 동심원 더 많이 · 가늘게 */
   const fl=grainCanvas(512,512,(x,W,H)=>{ const g=x.createRadialGradient(W/2,H/2,0,W/2,H/2,W/2); g.addColorStop(0,'#1d3f86'); g.addColorStop(.25,'#152f6e'); g.addColorStop(1,'#0b1a4a'); x.fillStyle=g; x.fillRect(0,0,W,H); },22);
-  disc.material=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(fl),transparent:true,opacity:.92,depthWrite:false});
+  disc.material=new THREE.MeshBasicMaterial({vertexColors:true,map:new THREE.CanvasTexture(fl),transparent:true,opacity:.92,depthWrite:false});
   /* 바깥 판 (BOARD_R → OUTER_R): 결 그림을 늘리지 않고 타일로 반복 (해상도 그대로), 안쪽 판과 이어지고 바깥 끝으로 갈수록 투명 */
   { const tile=new THREE.CanvasTexture(grainCanvas(256,256,(x,W,H)=>{ x.fillStyle='#808080'; x.fillRect(0,0,W,H); },60)); tile.wrapS=tile.wrapT=THREE.RepeatWrapping;
     const om=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{tile:{value:tile},r0:{value:BOARD_R},r1:{value:OUTER_R}},
@@ -29,7 +29,7 @@ if(ART==='dream'){
     const pg=new THREE.BufferGeometry(); pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
     scene.add(new THREE.Points(pg,new THREE.PointsMaterial({color:'#bcd6ff',size:.28,transparent:true,opacity:.55,depthWrite:false}))); }
   scene.children.filter(o=>o.geometry&&o.geometry.type==='RingGeometry'&&Math.abs(o.position.y-.02)<1e-3).forEach(o=>{ o.material.color.set('#9fe6ff'); o.material.opacity=.16; });
-  [8.5,18,30,45].forEach(r=>{ const m=new THREE.Mesh(new THREE.RingGeometry(r-.04,r+.04,128).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#c6f4ff',transparent:true,opacity:.09,depthWrite:false})); m.position.y=.02; scene.add(m); });
+  [8.5,18,30,45].forEach(r=>{ const m=new THREE.Mesh(bend(new THREE.RingGeometry(r-.04,r+.04,128).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({color:'#c6f4ff',transparent:true,opacity:.09,depthWrite:false})); m.position.y=.02; scene.add(m); });
   /* 지구: 레퍼런스(납작한 만화 지구)처럼 조명 안 받는 단색. 파랑 바다 + 연두노랑 대륙, 왼쪽 아래 그림자 초승달 · 오른쪽 위 하이라이트 호 · 아래 하늘색 테두리
      바닥에 남색 동심원 대기층 3겹 */
   const land=noiseTex(512,256,3,(n,v)=>{ const lat=Math.abs(v-.5)*2; let c=[58,124,196]; if(lat<.88) c=mix(c,[211,230,108],sm(.57,.585,n)); return [c[0],c[1],c[2],255]; });
@@ -47,7 +47,7 @@ if(ART==='dream'){
   ocean.castShadow=true; clouds.visible=false;
   { const cv=document.createElement('canvas'); cv.width=cv.height=256; const x=cv.getContext('2d');
     [[128,'rgba(18,40,92,.55)'],[104,'rgba(22,50,110,.7)'],[86,'rgba(28,64,130,.85)']].forEach(([r,c])=>{ x.fillStyle=c; x.beginPath(); x.arc(128,128,r,0,7); x.fill(); });
-    const h=new THREE.Mesh(new THREE.PlaneGeometry(21,21).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false})); h.position.y=.01; scene.add(h); }
+    const h=new THREE.Mesh(bend(new THREE.PlaneGeometry(21,21,42,42).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false})); h.position.y=.01; scene.add(h); }
     /* 운석: 남색 바탕에서 잘 보이게 따뜻한 색. 위 살구 → 아래 장밋빛 보라, 겉껍질은 진한 자주 */
   CORES.forEach(g=>grad(g,'#ecd6c4','#c08a9c',.06)); CRUSTS.forEach(g=>grad(g,'#d4a8b6','#7a5a82',.06));
   /* 빛: 차갑게, 탄은 살짝 스스로 빛남 */

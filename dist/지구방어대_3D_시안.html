@@ -324,7 +324,8 @@ let SG_SP=40, SG_DRAG=1.2, SG_LIFE=.8, SG_JIT=.15;
 // 밀어내기: 폭발 모탄은 비행 중 반경 (터질 때 반경 × FLY_R) 앞쪽 운석을 FLY_PUSH 로 밀고 감 (그림 없음). FLY_PULL 은 지금 안 씀
 // 나선 소용돌이 (원작 방식): 조준점에 도착하면 VORT_DUR 초 동안 돌며 끌어오고, VORT_TICKS 번 나눠 범위 안 운석을 때림 (자탄 몫을 나눠 씀). 남은 몫은 마지막에 흩뿌림
 // 집속 뿌리는 모양 CLSHAPE: 'side' 옆 55~110° 들쭉날쭉(지붕 모양) · 'line' 정확히 90° (두 줄 ㅣㅣ) · 'sweep' 앞쪽 V (원작처럼 앞으로 퍼짐)
-let VORT_DUR=2, VORT_TICKS=4, CLSHAPE='side';
+// 수리검+폭파 연계: 소용돌이는 한 점으로 모으지 않고 범위 안 운석을 VORT_SLOW 배속으로 느리게 + VORT_PULL 로 살살 끌어옴. 범위(R25_GRAV 9)는 폭파(R25_BOOM 7)보다 살짝 넓음
+let VORT_DUR=1.6, VORT_TICKS=4, VORT_SLOW=.35, VORT_PULL=1.6, CLSHAPE='side';
 let SP_EXP=.5, MID_AT=.5, MID_SHED=.3, THRUST=1, THR_T=.7, FLY_R=.6, FLY_PULL=4, FLY_PUSH=1.2;
 const R25_BOOM=7, R25_GRAV=9, DUR25_GRAV=1.4, RANGE_EXP=.5;
 // 예전 v1 모델·'탄 1발씩' 장전에서만 쓰는 값: ammo(장탄 = 24 ÷ 부피) · rl(1발 장전)
@@ -384,13 +385,19 @@ const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
 
 // ── 본체 특성 (core/traits.js) ── 본 탄을 주입한 횟수 n 만큼 세짐 (다른 탄 섞어도 됨)
 // 1렙(n=0)부터 쓸만하게. 부스터 능력이 켜져 있는 동안 말은 무적 (관통 · 산탄)
-// 파편 유성검: 부스터 중 bladeGrow/초로 자라 최대 bladeL, 탄도 초당 최대치 × swordFill 씩 참 (최대 = 본 탄 크기 × swordK). 닿을 때마다 최대치의 swordHit 만큼 별 자탄으로 터짐, swordEnd 아래면 부서져 남은 탄이 다 자탄. 굵기 = bladeW0 + bladeWPer × n, 한 번 벨 때 피해 = (bladeD0 + bladeDPer × n) × 10. 같은 운석은 bladeTick 초마다
+// 파편 유성검: 부스터 중 bladeGrow/초로 자라 최대 bladeL. 닿을 때마다 한 대 + 탄통에서 (본 탄 크기 × swordK × swordHit)개 값의 탄을 써서 별 자탄. 굵기 = bladeW0 + bladeWPer × n. 같은 운석은 bladeTick 초마다
 // 관통 포인터 꼬리: 부스터 중 세모 잔상 ptrN0 + ptrPer × n 개 (ptrMax 까지), ptrGap 스텝 간격으로 지나온 길을 따라옴. 닿은 운석 피해 = (ptrD0 + ptrDPer × n) × 10, 잔상 반경 ptrR
 // 산탄: 부스터 중 cloneGap 거리마다 분신. 최대 1 + n÷clonePerInj 개 (cloneMax 까지). 쏠 때 같이 쏘고 사라짐, cloneLife 초 지나면 혼자 쏘고 사라짐
-const TRAIT={ bladeGrow:18, swordK:3, swordFill:.8, swordHit:.12, swordEnd:.15, ptrN0:6, ptrPer:1, ptrMax:20, ptrGap:3, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:14, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
+// 부스터 = 모든 걸 잠깐 올려줌: 부스터 쓰는 동안 BUFF 가 up 속도로 1까지 차고, 떼면 down 속도로 빠짐 (잔향)
+// cap 탄통 최대치(장탄량) · pump 탄 회복(재장전) 속도 · fire 발사 속도. AI 동료도 같은 배수
+const BOOSTBUF={ cap:1.6, pump:2.5, fire:1.6, up:4, down:1.1 };
+// 유성검: 부스터로 공짜로 뽑음. 휘둘러 맞힐 때마다 탄통 탄을 써서 별 자탄이 터짐 (탄 없으면 맞힌 한 대만). 부스터 끝나고 swordHold(+주입당 swordHoldPer)초 뒤 접힘
+const TRAIT={ bladeGrow:18, swordK:3, swordHit:.12, swordHold:2.5, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, ptrGap:3, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:14, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
 
-// ── 8인 모드 AI 동료 (core/ai.js) ── 구역 = 지구 둘레 ±sector (라디안), 쉴 때 거리 homeR, 이동 속도 speed
-const AICFG={ sector:.5, homeR:26, speed:14 };
+// ── 8인 모드 AI 동료 (core/ai.js) ── 구역 = 지구 둘레 ±sector (라디안), 쉴 때 거리 homeR, 걷는 속도 speed, 가속 accel
+// 싸우는 법: 운석과 사거리 × keep 거리를 두고 옆으로 왔다갔다 (strafe 초마다 방향 바꿈). 멀거나(boostFar 넘게) 탄이 바닥나면 부스터 (속도 × boostK, 연료는 내 말과 같은 규칙, 버프도 같음)
+// 탄: mag 발까지 들고, 초당 refill 발씩 참 (레벨 연사 배수^0.5). 발사 간격 = 탄 간격 × cdMul ÷ 레벨 연사 배수^0.5
+const AICFG={ sector:.5, homeR:26, speed:11, accel:30, keep:.65, strafe:[1.5,3.5], boostFar:16, boostK:2.2, mag:6, refill:1.8, cdMul:1.3 };
 </script>
 <script>
 // 시작: 공용 도우미, 탄 선택 버튼, three.js 확인
@@ -399,6 +406,8 @@ const $ = s => document.querySelector(s);
 let sel = 0, lastInput = -1e9, STRESS=false, INJ=0, CAP=0, INST=true, GRIDON=true, MCOUNT=6, LOW=false;
 const row = $('#row');
 row.innerHTML = TYPES.map((t,i)=>`<button data-i="${i}" style="--c:${t.c}" aria-pressed="${i===0}"><i></i>${t.n}</button>`).join('');
+/* PICKED: 고르기 화면에서 직접 고르면 켜짐 → 손 안 대고 있을 때 도는 자동 시연이 고른 말을 바꾸지 않음 (세모 골랐는데 수리검 되던 버그) */
+let PICKED=false;
 function setSel(i){ sel=i; if(typeof artSel==='function') artSel(i); row.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.i===i)); }
 row.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; setSel(+b.dataset.i); lastInput=performance.now(); });
 const G=()=>1+.25*INJ;
@@ -450,13 +459,22 @@ const darken=(h,k)=>'#'+new THREE.Color(h).lerp(new THREE.Color('#2a2050'),k).ge
 // 바닥
 /* 판 반지름: 말이 다니는 곳(78)과 운석이 사라지는 곳(118)보다 넓게, 끝이 화면에 안 보이게 */
 const BOARD_R=56;
+/* 중력 우물: 바닥 모양만 깔때기처럼 (질감은 그대로). 지구 자리가 D만큼 꺼지고, 반폭 w 밖으로 갈수록 평평해짐
+   말·운석·탄은 이 높이를 따라 바닥 위에 떠 다님 (판정은 그대로 평면 x·z) */
+const WELL={D:5,w:16,lit:2.6};
+function wellY(x,z){ return -WELL.D*Math.exp(-(x*x+z*z)/(WELL.w*WELL.w)); }
+/* 눕힌 도형의 점들을 우물 모양으로 굽힘. lit=true 면 경사에 따라 왼쪽 위 빛으로 살짝 밝고 어둡게 (모양이 보이게) */
+function bend(g,lit){ const a=g.attributes.position, n=a.count, col=lit?new Float32Array(n*3):null, L=new THREE.Vector3(-.5,.75,-.45).normalize(), N=new THREE.Vector3(), e=.05;
+  for(let i=0;i<n;i++){ const x=a.getX(i), z=a.getZ(i); a.setY(i,a.getY(i)+wellY(x,z));
+    if(lit){ N.set(-(wellY(x+e,z)-wellY(x-e,z))/(2*e),1,-(wellY(x,z+e)-wellY(x,z-e))/(2*e)).normalize(); const b=Math.max(.45,Math.min(1.5,1+WELL.lit*(N.dot(L)-L.y))); col[i*3]=col[i*3+1]=col[i*3+2]=b; } }
+  a.needsUpdate=true; if(lit) g.setAttribute('color',new THREE.BufferAttribute(col,3)); g.computeVertexNormals(); return g; }
 /* 바깥 판: 판 밖에도 같은 결을 타일로 깔아 움직임이 보이게, 끝(OUTER_R)으로 갈수록 투명. 그림자도 여기까지 받음 */
 const OUTER_R=150;
-const disc=new THREE.Mesh(new THREE.CircleGeometry(BOARD_R,96).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
+const disc=new THREE.Mesh(bend(new THREE.RingGeometry(0,BOARD_R,128,64).rotateX(-Math.PI/2),true), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
 disc.position.y=-.05; scene.add(disc);
-const catcher=new THREE.Mesh(new THREE.CircleGeometry(OUTER_R,96).rotateX(-Math.PI/2), new THREE.ShadowMaterial({opacity:.32}));
+const catcher=new THREE.Mesh(bend(new THREE.RingGeometry(0,OUTER_R,128,110).rotateX(-Math.PI/2)), new THREE.ShadowMaterial({opacity:.32}));
 catcher.receiveShadow=true; scene.add(catcher);
-[12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });
+[12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(bend(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2)), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });
 const sp=[]; for(let i=0;i<700;i++) sp.push((Math.random()-.5)*200,-8-Math.random()*12,(Math.random()-.5)*170);
 const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
 scene.add(new THREE.Points(sg,new THREE.PointsMaterial({size:.22,color:'#c9d2f5',transparent:true,opacity:.7})));
@@ -479,7 +497,7 @@ const ocean=mesh(new THREE.SphereGeometry(6,64,48), new THREE.MeshStandardMateri
 ocean.receiveShadow=true; earthG.add(ocean);
 const clouds=mesh(new THREE.SphereGeometry(6.18,160,110), new THREE.MeshStandardMaterial({color:'#ffffff',alphaMap:cloudTex,transparent:true,depthWrite:false,roughness:1,displacementMap:cloudTex,displacementScale:.55}));
 clouds.rotation.z=.25; earthG.add(clouds); earthG.rotation.x=.35;
-earthG.position.y=6.2;   /* 지구가 판에 반쯤 파묻히지 않게, 판 위에 올라앉음 (아래가 판에 살짝 닿음) */
+earthG.position.y=0;   /* 원위치: 우물 바닥(−5)에 지구 아래쪽이 살짝 잠겨 앉음 */
 
 // 말 (메탈릭 0.5)
 function piece(geo,c){ return mesh(grad(geo,lighten(c,.35),darken(c,.25)),mat({roughness:.42,metalness:.5})); }
@@ -571,7 +589,7 @@ if(ART==='dream'){
   scene.background=new THREE.CanvasTexture(bg);
   /* 바닥: 결 있는 남색 판 (끝은 배경으로 스르륵 사라져 경계가 안 보임), 동심원 더 많이 · 가늘게 */
   const fl=grainCanvas(512,512,(x,W,H)=>{ const g=x.createRadialGradient(W/2,H/2,0,W/2,H/2,W/2); g.addColorStop(0,'#1d3f86'); g.addColorStop(.25,'#152f6e'); g.addColorStop(1,'#0b1a4a'); x.fillStyle=g; x.fillRect(0,0,W,H); },22);
-  disc.material=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(fl),transparent:true,opacity:.92,depthWrite:false});
+  disc.material=new THREE.MeshBasicMaterial({vertexColors:true,map:new THREE.CanvasTexture(fl),transparent:true,opacity:.92,depthWrite:false});
   /* 바깥 판 (BOARD_R → OUTER_R): 결 그림을 늘리지 않고 타일로 반복 (해상도 그대로), 안쪽 판과 이어지고 바깥 끝으로 갈수록 투명 */
   { const tile=new THREE.CanvasTexture(grainCanvas(256,256,(x,W,H)=>{ x.fillStyle='#808080'; x.fillRect(0,0,W,H); },60)); tile.wrapS=tile.wrapT=THREE.RepeatWrapping;
     const om=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{tile:{value:tile},r0:{value:BOARD_R},r1:{value:OUTER_R}},
@@ -586,7 +604,7 @@ if(ART==='dream'){
     const pg=new THREE.BufferGeometry(); pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
     scene.add(new THREE.Points(pg,new THREE.PointsMaterial({color:'#bcd6ff',size:.28,transparent:true,opacity:.55,depthWrite:false}))); }
   scene.children.filter(o=>o.geometry&&o.geometry.type==='RingGeometry'&&Math.abs(o.position.y-.02)<1e-3).forEach(o=>{ o.material.color.set('#9fe6ff'); o.material.opacity=.16; });
-  [8.5,18,30,45].forEach(r=>{ const m=new THREE.Mesh(new THREE.RingGeometry(r-.04,r+.04,128).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#c6f4ff',transparent:true,opacity:.09,depthWrite:false})); m.position.y=.02; scene.add(m); });
+  [8.5,18,30,45].forEach(r=>{ const m=new THREE.Mesh(bend(new THREE.RingGeometry(r-.04,r+.04,128).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({color:'#c6f4ff',transparent:true,opacity:.09,depthWrite:false})); m.position.y=.02; scene.add(m); });
   /* 지구: 레퍼런스(납작한 만화 지구)처럼 조명 안 받는 단색. 파랑 바다 + 연두노랑 대륙, 왼쪽 아래 그림자 초승달 · 오른쪽 위 하이라이트 호 · 아래 하늘색 테두리
      바닥에 남색 동심원 대기층 3겹 */
   const land=noiseTex(512,256,3,(n,v)=>{ const lat=Math.abs(v-.5)*2; let c=[58,124,196]; if(lat<.88) c=mix(c,[211,230,108],sm(.57,.585,n)); return [c[0],c[1],c[2],255]; });
@@ -604,7 +622,7 @@ if(ART==='dream'){
   ocean.castShadow=true; clouds.visible=false;
   { const cv=document.createElement('canvas'); cv.width=cv.height=256; const x=cv.getContext('2d');
     [[128,'rgba(18,40,92,.55)'],[104,'rgba(22,50,110,.7)'],[86,'rgba(28,64,130,.85)']].forEach(([r,c])=>{ x.fillStyle=c; x.beginPath(); x.arc(128,128,r,0,7); x.fill(); });
-    const h=new THREE.Mesh(new THREE.PlaneGeometry(21,21).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false})); h.position.y=.01; scene.add(h); }
+    const h=new THREE.Mesh(bend(new THREE.PlaneGeometry(21,21,42,42).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false})); h.position.y=.01; scene.add(h); }
     /* 운석: 남색 바탕에서 잘 보이게 따뜻한 색. 위 살구 → 아래 장밋빛 보라, 겉껍질은 진한 자주 */
   CORES.forEach(g=>grad(g,'#ecd6c4','#c08a9c',.06)); CRUSTS.forEach(g=>grad(g,'#d4a8b6','#7a5a82',.06));
   /* 빛: 차갑게, 탄은 살짝 스스로 빛남 */
@@ -661,7 +679,7 @@ function ribbon(pts,w0,c,k,off=0,y=.5){ const n=pts.length; if(n<2) return;
     const f0=1-i/(n-1), f1=1-(i+1)/(n-1), w=[w0,w0], o=[off,off];
     const v=[[a.x+nx*(o[0]+w[0]),a.z+nz*(o[0]+w[0])],[a.x+nx*(o[0]-w[0]),a.z+nz*(o[0]-w[0])],[b.x+nx*(o[1]+w[1]),b.z+nz*(o[1]+w[1])],[b.x+nx*(o[1]-w[1]),b.z+nz*(o[1]-w[1])]];
     const fs=[f0,f0,f1,f1], ord=[0,1,2,1,3,2], q=trQ*18;
-    ord.forEach((vi,j)=>{ trPos[q+j*3]=v[vi][0]; trPos[q+j*3+1]=y; trPos[q+j*3+2]=v[vi][1]; const s=k*fs[vi]; trCol[q+j*3]=_tc.r*s; trCol[q+j*3+1]=_tc.g*s; trCol[q+j*3+2]=_tc.b*s; });
+    ord.forEach((vi,j)=>{ trPos[q+j*3]=v[vi][0]; trPos[q+j*3+1]=y+wellY(v[vi][0],v[vi][1]); trPos[q+j*3+2]=v[vi][1]; const s=k*fs[vi]; trCol[q+j*3]=_tc.r*s; trCol[q+j*3+1]=_tc.g*s; trCol[q+j*3+2]=_tc.b*s; });
     trQ++; } }
 function trailsStep(dt){
   if(ART!=='dream'){ trMesh.visible=false; return; } trMesh.visible=true; trQ=0;
@@ -755,13 +773,13 @@ function shed(b,k){ k=Math.min(k,b.budget); b.budget-=k; for(let i=0;i<k;i++) sh
 const pump=()=>MODEL==='v2'?TK_R*(PUMP0+GAIN*(INJ+ATT)):TK_R;
 // 구슬 공유 탱크: 말 한 대당 하나. 최대치 = 각 총의 (장탄 × 한 발 비용) 합
 const cost=(v,t)=>Math.pow(Math.max(1,v),TK_E)/(EFF[t]||1);
-function tankMax(u){ if(MODEL==='v2'){ let big=cost(MAINVOL,sel); for(const x of (u.userData.att||[])) big=Math.max(big,cost(x.vol,x.t)); return Math.max(big*1.05,pump()*(CAPS+CAPA*ATT)); }
+function tankMax(u){ if(MODEL==='v2'){ let big=cost(MAINVOL,sel); for(const x of (u.userData.att||[])) big=Math.max(big,cost(x.vol,x.t)); return Math.max(big*1.05,pump()*(CAPS+CAPA*ATT))*(u===player?bufK('cap'):1); }
   let m=mainAmmo()*cost(MAINVOL,sel); for(const x of (u.userData.att||[])) m+=x.max*cost(x.vol,x.t); return m; }
 function tankOf(u){ const d=u.userData; if(!d.tank) d.tank={p:tankMax(u),last:-9}; return d.tank; }
-function tankFill(u,dt,t){ const k=tankOf(u), mx=tankMax(u); if(k.p>mx) k.p=mx; k.p=Math.min(mx,k.p+pump()*dt); // 탱크: 쏘는 중에도 펌프는 계속 돎 (장전 대기는 예전 '탄 1발씩' 방식에만)
+function tankFill(u,dt,t){ const k=tankOf(u), mx=tankMax(u); if(k.p>mx) k.p=mx; const pb=u===player?bufK('pump'):1; k.p=Math.min(mx,k.p+pump()*pb*dt); // 탱크: 쏘는 중에도 펌프는 계속 돎 (장전 대기는 예전 '탄 1발씩' 방식에만)
   // 탄가난 방지: 모든 총이 원하는 구슬(초당)이 펌프보다 많으면, 탄통이 여유 기준 밑으로 내려갈수록 모든 총의 연사를 고르게 늦춰서 펌프에 맞춤. 바닥나서 끊기는 일이 없음
   const d=u.userData; if(FIRE<=0){ d.slow=1; return; } let D=cost(MAINVOL,sel)/(TYPES[sel].cd/FIRE/MAINFR); for(const x of (d.att||[])) D+=cost(x.vol,x.t)/(TYPES[x.t].cd/FIRE);
-  const r=Math.max(1,D/pump()), fill=mx>0?k.p/mx:1; d.slow=THR>0?1+(r-1)*Math.max(0,Math.min(2,(THR-fill)/(THR*.5))):r; } // 탄통이 여유 기준의 절반에서 딱 펌프에 맞고, 그 밑이면 더 늦춰서 다시 채움
+  const r=Math.max(1,D/(pump()*pb)), fill=mx>0?k.p/mx:1; d.slow=THR>0?1+(r-1)*Math.max(0,Math.min(2,(THR-fill)/(THR*.5))):r; } // 탄통이 여유 기준의 절반에서 딱 펌프에 맞고, 그 밑이면 더 늦춰서 다시 채움
 // 게임: 같은 탄을 쏘는 총(본체 + 붙인 총)이 그 탄 주입을 나눠 가짐: 주입 ÷ 총 수^SPLIT_EXP (0.5 = √N빵: 총 4개면 50%씩, 8개면 35%씩). 전체 화력은 탄통이 막음
 let ATTFR=[];
 function sharesGame(){ const inj=new Array(8).fill(0), N=new Array(8).fill(0); let merges=0;
@@ -1046,6 +1064,7 @@ function setAim(e){ const r=cv.getBoundingClientRect(); ndc.set((e.clientX-r.lef
 // 큰 원 안의 조준원에 운석이 들어오면 자동 사격. 십자키: 레버: ▲부스터 ◀▶옆걸음 ▼뒤로 가며 사격 · 조준원에 운석이 들어오면 멈춰서 쏨
 const PL=new THREE.Vector3(0,0,15); let pHead=-Math.PI/2, pSpd=0;   // 말 위치(x,z)·진행 방향·속도
 let TGT=null, tPid=null, tOff={x:0,y:0}, tScr=null, touching=false;  // 목표원(월드), 잡은 손가락, 손가락→원 거리
+let BUFF=0; const bufK=(k,b=BUFF)=>1+(BOOSTBUF[k]-1)*b;
 let backKey=false, LOCK=null, SHOTM=null, fuel=1, exhausted=false, boostKey=false, strafe=0, fireHeld=false, fireT=0, danger=0, FOLLOW=true;
 // 잡은 반쪽: 0=파랑, 1=빨강. heldAng=잡은 반쪽 가운데 방향(화면 각도). 손을 떼도 목표원은 LINGER초 남아 있다가 사라짐
 let restAng=null, held=null, heldAng=Math.PI/2, fv={x:0,y:0}, lastF=null, relT=0, lastShotT=-9; const LINGER=CTRL.linger;
@@ -1123,6 +1142,7 @@ function lead(m){ const sp=TYPES[sel].sp*(sel===2?clf(2,MAINVOL):1), vx=m.v.x+m.
 function movePlayer(dt){
   if(TGT && !touching && relT && performance.now()-relT>LINGER*1000){ TGT=null; tScr=null; relT=0; }   // 손 뗀 뒤 잠시 남았다가 사라짐
   const boosting=boostKey && !exhausted && fuel>0 && !!TGT; BOOSTVIS=boosting&&pSpd>2;
+  BUFF=boosting?Math.min(1,BUFF+dt*BOOSTBUF.up):Math.max(0,BUFF-dt*BOOSTBUF.down);   /* 부스터 버프 (탄통·회복·연사) */
   if(boosting){ fuel=Math.max(0,fuel-dt*CTRL.boostDrain); if(fuel===0) exhausted=true; } else if(!boostKey){ fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; }   // 원작: 초당 0.42 닳고 0.36 참. 바닥나면 손을 떼야 다시 씀
   const mo=MOT[sel], BM=CTRL.boostMax-(mo.s-1)/9*CTRL.boostSpan, TOP=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, stop=STOP_PX*pxWorld();   // 원작: 목표원 중심에서 화면 약 64px(원작 월드 72) 떨어진 곳에서 멈춤. 바짝 붙지 않고 조준원 바깥쯤에 섬
   let req=0, want=pHead;
@@ -1230,11 +1250,11 @@ const ro=new ResizeObserver(resize); ro.observe(stage); resize();
 <script>
 // 본체 특성: 본 탄을 주입한 만큼 세지는 고유 능력 (다른 탄을 섞어도 됨). 숫자는 balance.js 의 TRAIT
 // 1렙(주입 0)부터 쓸만하게. 부스터 능력이 켜져 있는 동안 말은 무적
-// 파편(별) = 유성검: 부스터로 뽑고 탄을 채움. 휘두르는 동안 안 사라지고, 닿을 때마다 검의 탄이 별 자탄으로 터지며 흐려짐. 탄이 바닥나면 부서져 자탄으로 흩어짐. 주입할수록 굵고 탄이 많음
+// 파편(별) = 유성검: 부스터로 공짜로 뽑음. 닿을 때마다 탄통 탄을 써서 별 자탄이 터짐. 부스터 끝나고 잠깐 더 들고 있다 접힘. 주입할수록 굵고 오래 듦
 // 관통(세모) = 마우스 포인터 꼬리: 부스터 중 지나온 길을 따라 세모 잔상이 줄지어 따라옴 (윈도우 포인터 자국처럼). 잔상에 닿은 운석은 꿰뚫림. 주입할수록 잔상이 많아지고 세짐
 // 산탄(네모) = 부스터 중 지나온 자리에 분신을 남김. 내가 쏠 때 분신도 한 번 같이 쏘고 사라짐
 const mainInj=()=>GAME.on?GAME.gains.filter(g=>g.mode==='inject'&&g.id===sel).length:INJ;
-let blade=null, bladeLen=0, swordAmmo=0, drawn=false;
+let blade=null, bladeLen=0, swordT=0, drawn=false;
 const PTH=[], PTR=[];
 const ptrMesh=()=>{ const g=new THREE.ConeGeometry(.6,1.25,3).rotateX(-Math.PI/2), m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[2].c,transparent:true,opacity:.8,depthWrite:false})); m.visible=false; scene.add(m); return m; };
 const CLONES=[]; let cloneDist=0, SGAIM='near';
@@ -1243,18 +1263,19 @@ function bladeMesh(){ const g=new THREE.ConeGeometry(.22,1,3).rotateX(Math.PI/2)
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[4].c,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false})); m.position.y=.1; player.add(m); return m; }
 function traitStep(dt){
   const n=mainInj();
-  /* 파편 유성검 (둘째 안): 검 = 탄이 든 큰 탄. 부스터를 쓰는 동안 검이 스르릉 자라고 탄이 참 (탄약이 모자라면 부스터!)
-     휘두르는 동안은 안 사라짐. 운석에 닿을 때마다 탄을 swordHit 만큼 써서 닿은 자리에서 별 자탄이 터져 나감 → 남은 탄만큼 흐려짐
-     탄이 swordEnd 아래로 떨어지면 검이 부서지며 남은 탄이 전부 자탄으로 흩어짐. 다시 부스터로 뽑음 */
-  if(sel===4){ const wid=TRAIT.bladeW0+TRAIT.bladeWPer*n, mx=Math.max(4,Math.round(MAINVOL*TRAIT.swordK));
-    if(BOOSTVIS){ bladeLen=Math.min(TRAIT.bladeL,bladeLen+TRAIT.bladeGrow*dt); swordAmmo=Math.min(mx,swordAmmo+mx*TRAIT.swordFill*dt); if(bladeLen>1) drawn=true; }
+  /* 파편 유성검: 부스터를 쓰는 동안 검이 스르릉 자람 (뽑는 건 공짜). 부스터 끝나도 swordHold 초 동안 들고 휘두름, 마지막 0.6초에 흐려지며 접힘
+     운석에 닿을 때마다: 한 대 때리고, 탄통에 탄이 있으면 탄을 써서 닿은 자리에서 별 자탄이 부채꼴로 터짐 (탄 모자라면 부스터 → 탄 회복이 빨라짐) */
+  if(sel===4){ const wid=TRAIT.bladeW0+TRAIT.bladeWPer*n, hold=TRAIT.swordHold+TRAIT.swordHoldPer*n;
+    if(BOOSTVIS){ bladeLen=Math.min(TRAIT.bladeL,bladeLen+TRAIT.bladeGrow*dt); if(bladeLen>1){ drawn=true; swordT=hold; } }
+    else if(drawn){ swordT-=dt; if(swordT<=0) drawn=false; }
     if(!drawn && !BOOSTVIS){ bladeLen=Math.max(0,bladeLen-dt*TRAIT.bladeL*3); }
-    if(bladeLen>.2){ if(!blade) blade=bladeMesh(); blade.visible=true; blade.material.opacity=.2+.7*Math.min(1,swordAmmo/mx); blade.scale.set(wid/.22,1,bladeLen); blade.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead))-player.rotation.y;
+    if(bladeLen>.2){ if(!blade) blade=bladeMesh(); blade.visible=true; blade.material.opacity=.9*(drawn?Math.min(1,.3+swordT/.6):.5); blade.scale.set(wid/.22,1,bladeLen); blade.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead))-player.rotation.y;
       const bx=-Math.cos(pHead), bz=-Math.sin(pHead);
       if(drawn) for(const m of M){ if(m.dead) continue; const rx=m.p.x-PL.x, rz=m.p.z-PL.z, t=Math.max(0,Math.min(bladeLen+1,rx*bx+rz*bz)), dx=rx-bx*t, dz=rz-bz*t;
-        if(swordAmmo>=1 && Math.hypot(dx,dz)<m.r*.55+wid && (m.bladeT||0)<=SIMT){ m.bladeT=SIMT+TRAIT.bladeTick;
-          const k=Math.min(Math.floor(swordAmmo),Math.max(1,Math.ceil(mx*TRAIT.swordHit))), hp=new THREE.Vector3(PL.x+bx*t,1.2,PL.z+bz*t); swordAmmo-=k; swordBurst(hp,k,Math.atan2(m.p.z-hp.z,m.p.x-hp.x));
-          if(!BOOSTVIS && swordAmmo<=mx*TRAIT.swordEnd){ swordBreak(bx,bz); break; } } }
+        if(Math.hypot(dx,dz)<m.r*.55+wid && (m.bladeT||0)<=SIMT){ m.bladeT=SIMT+TRAIT.bladeTick;
+          const hp=new THREE.Vector3(PL.x+bx*t,1.2,PL.z+bz*t), ow=CUR; CUR=player; hitMeteor(m); CUR=ow;
+          const k=Math.max(1,Math.ceil(MAINVOL*TRAIT.swordK*TRAIT.swordHit)), tk=tankOf(player), c=cost(k,4);
+          if(tk.p>=c){ tk.p-=c; tk.last=SIMT; swordBurst(hp,k,Math.atan2(m.p.z-hp.z,m.p.x-hp.x)); } else burst(hp,TYPES[4].c,3,.4); } }
     } else if(blade) blade.visible=false; }
   else if(blade) blade.visible=false;
   /* 관통 포인터 꼬리: 지나온 자리를 따라 세모 잔상 줄. 부스터 끝나면 말 쪽으로 말려 들어가며 사라짐 */
@@ -1281,22 +1302,18 @@ function cloneShoot(c,target){ const p=c.o.position; let tg=null;
 function swordBurst(p,k,ang){ const bb=bundles(k,bsOf(k)), c=bb.length, ow=CUR; CUR=player;
   bb.forEach((nn,i)=>{ const a=ang+(c===1?0:(-1+2*i/(c-1))*1.1)+(Math.random()-.5)*.3; soon(()=>spawnBullet(4,p,new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,n:nn})); });
   burst(p,TYPES[4].c,5,.5); CUR=ow; }
-// 검이 부서짐: 남은 탄이 검 길이를 따라 양옆으로 흩어지는 자탄이 됨
-function swordBreak(bx,bz){ const left=Math.floor(swordAmmo); swordAmmo=0; drawn=false; const N=Math.max(1,Math.min(8,Math.ceil(left/3)));
-  for(let i=0;i<N;i++){ const t=bladeLen*(i+.5)/N, p=new THREE.Vector3(PL.x+bx*t,1.2,PL.z+bz*t), k=Math.round(left/N); if(k>0) swordBurst(p,k,Math.atan2(bz,bx)+(i%2?1:-1)*Math.PI/2); }
-  bladeLen=0; if(blade) blade.visible=false; burst(PL,TYPES[4].c,14,.9); }
 function traitOnFire(t,target){ if(sel===5) for(const c of CLONES.slice()) cloneShoot(c,target); }
 // 부스터 능력이 켜져 있으면 무적 (관통 검 · 산탄 분신)
 function traitInvuln(){ return BOOSTVIS && (sel===2||sel===4||sel===5); }
-function traitsReset(){ for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; swordAmmo=0; drawn=false; if(blade) blade.visible=false; PTH.length=0; PTR.forEach(o=>o.visible=false); }
+function traitsReset(){ for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; PTH.length=0; PTR.forEach(o=>o.visible=false); }
 </script>
 <script>
-// 8인 모드 AI 동료: 각자 탄 하나, 지구 둘레 자기 구역(45°씩)을 지킴. 자기가 부순 운석으로 레벨업 → 본 탄 주입 (크기·연사가 큼)
+// 8인 모드 AI 동료: 각자 탄 하나, 지구 둘레 자기 구역(45°씩)을 지킴. 거리 두고 옆으로 움직이며 싸우고, 멀거나 탄 떨어지면 부스터. 자기가 부순 운석으로 레벨업 → 본 탄 주입 (크기·연사가 큼)
 // 운석에 맞으면 레벨 1 깎임 (0.9초 무적), 죽지는 않음. 숫자는 data/balance.js 의 AICFG
 const AITYPE=[2,4,5,1,0,7,6];   /* AI 7명 탄 (scene.js AIDEF 순서: 세모·별·네모·원·오각·육각·팔각) */
 function aiStart(n){ AI.forEach((a,i)=>{ const on=i<n-1; a.o.visible=on; a.game=on; if(!on) return;
-  const ang=(i+1)*Math.PI*2/8+Math.atan2(PL.z,PL.x); Object.assign(a,{t:AITYPE[i],lv:0,xp:0,home:ang,inv:1,cd:Math.random()*.5});
-  a.o.position.set(Math.cos(ang)*AICFG.homeR,1.2,Math.sin(ang)*AICFG.homeR); aiGrow(a); }); }
+  const ang=(i+1)*Math.PI*2/8+Math.atan2(PL.z,PL.x); Object.assign(a,{t:AITYPE[i],lv:0,xp:0,home:ang,inv:1,cd:Math.random()*.5,vx:undefined});
+  a.o.position.set(Math.cos(ang)*AICFG.homeR,1.2+wellY(Math.cos(ang)*AICFG.homeR,Math.sin(ang)*AICFG.homeR),Math.sin(ang)*AICFG.homeR); aiGrow(a); }); }
 function aiStop(){ AI.forEach(a=>{ a.game=false; a.o.userData.vol=0; }); }
 // 레벨 → 크기·연사 (본 탄만 주입하는 셈)
 function aiGrow(a){ const m=1+GAIN*a.lv, P=PER[a.t]; a.o.userData.vol=BASE_V[a.t]*Math.pow(m,P); a.fr=Math.pow(m,1-P); }
@@ -1307,18 +1324,34 @@ function aiLead(a,m){ const p=a.o.position, sp=TYPES[a.t].sp, vx=m.v.x+m.kick.x,
   for(let i=0;i<3;i++){ const t=Math.hypot(x-p.x,z-p.z)/sp; x=m.p.x+vx*t; z=m.p.z+vz*t; } return new THREE.Vector3(x,0,z); }
 function aiStep(dt){
   for(const a of AI){ if(!a.game) continue; const o=a.o, p=o.position; a.inv=Math.max(0,a.inv-dt); o.visible=a.inv<=0||Math.sin(SIMT*30)>0;
+    if(a.vx===undefined) Object.assign(a,{vx:0,vz:0,side:Math.random()<.5?1:-1,sideT:0,fuel:1,boost:false,buf:0,ammo:AICFG.mag});
     /* 내 구역 안 운석 중 지구에 가장 가까운 것 */
     let best=null, bd=1e9; for(const m of M){ if(m.dead) continue; const ma=Math.atan2(m.p.z,m.p.x); let da=Math.abs(Math.atan2(Math.sin(ma-a.home),Math.cos(ma-a.home)));
       if(da>AICFG.sector) continue; const r=Math.hypot(m.p.x,m.p.z); if(r<bd){ bd=r; best=m; } }
-    /* 갈 곳: 운석이 있으면 운석과 지구 사이 (사거리 안쪽), 없으면 구역 가운데 */
+    const rg=TYPES[a.t].rg*Math.pow(Math.max(1,o.userData.vol/BASE_V[a.t]),RG_EXP);
+    /* 갈 곳: 운석이 있으면 지구 쪽으로 사거리 × keep 떨어진 자리 + 옆으로 왔다갔다, 없으면 구역 가운데 */
     let gx=Math.cos(a.home)*AICFG.homeR, gz=Math.sin(a.home)*AICFG.homeR;
-    if(best){ const rg=TYPES[a.t].rg*Math.pow(Math.max(1,o.userData.vol/BASE_V[a.t]),RG_EXP)*.7, r=Math.hypot(best.p.x,best.p.z)||1, ux=best.p.x/r, uz=best.p.z/r, k=Math.max(CTRL.minR+3,r-rg);
-      gx=ux*k; gz=uz*k; }
-    const dx=gx-p.x, dz=gz-p.z, d=Math.hypot(dx,dz); if(d>.3){ const s=Math.min(d,AICFG.speed*dt); p.x+=dx/d*s; p.z+=dz/d*s; }
+    a.sideT-=dt; if(a.sideT<=0){ a.side=-a.side; a.sideT=AICFG.strafe[0]+Math.random()*(AICFG.strafe[1]-AICFG.strafe[0]); }
+    if(best){ const kd=rg*AICFG.keep, r=Math.hypot(best.p.x,best.p.z)||1, ux=best.p.x/r, uz=best.p.z/r, k=Math.min(AICFG.homeR+12,Math.max(CTRL.minR+3,r-kd));   /* 너무 멀리 마중 나가지 않음 */
+      a.sideS=(a.sideS||0)+(a.side-(a.sideS||0))*Math.min(1,dt*1.2); gx=ux*k-uz*a.sideS*kd*.3; gz=uz*k+ux*a.sideS*kd*.3; }   /* 옆걸음은 부드럽게 */
+    const dx=gx-p.x, dz=gz-p.z, d=Math.hypot(dx,dz);
+    /* 부스터: 갈 곳이 멀거나, 싸우는 중 탄이 바닥나면 (버프로 탄이 빨리 참) */
+    /* 켜기: 멀거나 탄이 바닥 (연료 반 넘게 있을 때만) · 끄기: 가까워지고 탄이 반 넘게 찼거나 연료 바닥 */
+    const capN=AICFG.mag*bufK('cap',a.buf);
+    if(!a.boost && ((d>AICFG.boostFar && a.fuel>.5)||(best && a.ammo<1 && a.fuel>.95))) a.boost=true;
+    if(a.boost && ((d<AICFG.boostFar*.6 && (!best||a.ammo>=2)) || a.fuel<=0)) a.boost=false;
+    const boost=a.boost;
+    if(boost) a.fuel=Math.max(0,a.fuel-dt*CTRL.boostDrain); else a.fuel=Math.min(1,a.fuel+dt*CTRL.boostRegen);
+    a.buf=boost?Math.min(1,a.buf+dt*BOOSTBUF.up):Math.max(0,a.buf-dt*BOOSTBUF.down);
+    const top=AICFG.speed*(boost?AICFG.boostK:1), sp=Math.min(top,d*2), tx=d>.01?dx/d*sp:0, tz=d>.01?dz/d*sp:0, ax=tx-a.vx, az=tz-a.vz, al=Math.hypot(ax,az), st=AICFG.accel*(boost?2:1)*dt;
+    if(al>st){ a.vx+=ax/al*st; a.vz+=az/al*st; } else { a.vx=tx; a.vz=tz; }
+    p.x+=a.vx*dt; p.z+=a.vz*dt;
     const r=Math.hypot(p.x,p.z); if(r<CTRL.minR){ p.x*=CTRL.minR/r; p.z*=CTRL.minR/r; }
-    p.y=1.2+Math.sin(SIMT*2+a.home)*.12;
-    /* 쏘기 */
-    a.cd-=dt; if(best && a.cd<=0 && FIRE>0){ const ow=CUR; CUR=o; fire(a.t,aiLead(a,best),o); CUR=ow; a.cd=TYPES[a.t].cd/FIRE/a.fr; }
+    p.y=1.2+Math.sin(SIMT*2+a.home)*.12+wellY(p.x,p.z);
+    /* 쏘기: 들고 있는 탄만큼, 적당한 간격으로. 부스터 버프 중엔 더 많이 들고 더 빨리 참·쏨 */
+    const fq=Math.sqrt(a.fr||1), cap=capN;
+    a.ammo=Math.min(cap,a.ammo+AICFG.refill*fq*bufK('pump',a.buf)*dt);
+    a.cd-=dt; if(best && a.cd<=0 && FIRE>0 && a.ammo>=1 && Math.hypot(best.p.x-p.x,best.p.z-p.z)<=rg*1.1+best.r){ const ow=CUR; CUR=o; fire(a.t,aiLead(a,best),o); CUR=ow; a.ammo-=1; a.cd=TYPES[a.t].cd*AICFG.cdMul/FIRE/fq/bufK('fire',a.buf); }
     if(best) o.rotation.y=Math.atan2(-(best.p.x-p.x),-(best.p.z-p.z));
     /* 운석에 맞음 → 레벨 1 깎임 */
     if(a.inv<=0) for(const m of M){ if(m.dead) continue; if(Math.hypot(m.p.x-p.x,m.p.z-p.z)<m.r*.55+GAMECFG.hitR){ burst(m.p,'#ff6688',10,.8); removeMeteor(m); a.lv=Math.max(0,a.lv-1); aiGrow(a); a.inv=GAMECFG.invuln; break; } }
@@ -1534,7 +1567,7 @@ function selDraw(){ selEl.innerHTML=`<h1>Select</h1><div class="shapes">${[0,1,2
   <span>difficulty</span><div><button data-o="d-">◀</button><b>${DIFF}</b><button data-o="d+">▶</button></div></div>
   <button class="start">Start</button>`; }
 selEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.t!==undefined){ setSel(+b.dataset.t); selDraw(); return; }
+  if(b.dataset.t!==undefined){ PICKED=true; setSel(+b.dataset.t); selDraw(); return; }
   const o=b.dataset.o; if(o==='p-') NPLAY=Math.max(1,NPLAY-1); if(o==='p+') NPLAY=Math.min(8,NPLAY+1);
   if(o==='d-'||o==='d+'){ const i=DIFFS.indexOf(DIFF)+(o==='d+'?1:-1); DIFF=DIFFS[(i+3)%3]; }
   if(b.classList.contains('start')){ menuHide(); GAME.players=NPLAY; gameStart(); hudShow(); return; }
@@ -1604,10 +1637,10 @@ function simStep(dt,t,now){ checks=0;
   // 본체: 발사 간격 + 장탄 + 장전 (마지막 사격 후 장전 대기 뒤 한 발씩)
   if(RLM==='tank') for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) tankFill(u,dt,t);
   const gun=(u,target)=>{ const d=u.userData;
-    if(RLM==='tank'){ const k=tankOf(u), c=cost(MAINVOL,sel); d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && k.p>=c){ const tg=target(); if(tg){ fire(sel,tg,u); k.p-=c; k.last=t; d.cd=TYPES[sel].cd/FIRE/MAINFR*(d.slow||1); return true; } } return false; }
+    if(RLM==='tank'){ const k=tankOf(u), c=cost(MAINVOL,sel); d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && k.p>=c){ const tg=target(); if(tg){ fire(sel,tg,u); k.p-=c; k.last=t; d.cd=TYPES[sel].cd/FIRE/MAINFR*(d.slow||1)/(u===player?bufK('fire'):1); return true; } } return false; }
     if(!d.mag) d.mag={ammo:mainAmmo(),last:-9,rt:0}; reload(d.mag,mainAmmo(),START[sel].rl,dt,t);
     d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && d.mag.ammo>0){ const tg=target(); if(tg){ fire(sel,tg,u); d.mag.ammo--; d.mag.last=t; d.cd=TYPES[sel].cd/FIRE; return true; } } return false; };
-  for(const a of AI){ if(!a.o.visible||a.game) continue; a.a+=dt*(.25-a.r*.004); const off=recoil(a.o,dt); a.o.position.set(Math.cos(a.a)*a.r+off.x,1.2+Math.sin(t*2+a.r)*.12,Math.sin(a.a)*a.r+off.z);
+  for(const a of AI){ if(!a.o.visible||a.game) continue; a.a+=dt*(.25-a.r*.004); const off=recoil(a.o,dt); a.o.position.set(Math.cos(a.a)*a.r+off.x,1.2+Math.sin(t*2+a.r)*.12,Math.sin(a.a)*a.r+off.z); a.o.position.y+=wellY(a.o.position.x,a.o.position.z);
     if(STRESS && !BENCH) gun(a.o,()=>{ const m=nearest(a.o.position,70); return m&&m.p; }); else if(!a.o.userData.kv||a.o.userData.kv.lengthSq()<.01) a.o.rotation.y=-a.a; }
   if(GAME.on && !GAME.over) aiStep(dt);
   if(CAMMODE==='orig' && touching && lastF && !BENCH){ const w=screenToWorld(lastF.x+tOff.x,lastF.y+tOff.y,TGT||new THREE.Vector3()); if(w) TGT=w; }   // 원작: 잡고 있는 동안 매 프레임 손가락 위치로 목표원을 다시 놓음
@@ -1620,16 +1653,16 @@ function simStep(dt,t,now){ checks=0;
     else { const R=gripR(), rg=rangeOfMain(); let best=null,bd=1e9; for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-TGT.x,m.p.z-TGT.z); if(d>R+m.r||d>=bd) continue; const L=lead(m); if(Math.hypot(L.x-PL.x,L.z-PL.z)<=rg+m.r){ best=m; bd=d; } }
       SHOTM=best; gun(player,()=>best?lead(best):backKey?AP:null); }   // ▼ 뒤로 가는 중엔 쏠 운석이 없어도 조준원 쪽으로 쏨   // 원작 자동 사격: 큰 원 안 운석 중 목표원 중심에 가장 가깝고 사거리 안인 것을, 움직임을 앞질러
   }
-  else if(STRESS || now-lastInput>4000){ if(gun(player,()=>{ const m=nearest(player.position,70); return m&&m.p; }) && !STRESS && !GAME.on && ++autoN%7===0) setSel((sel+1)%TYPES.length); }
+  else if(STRESS || now-lastInput>4000){ if(gun(player,()=>{ const m=nearest(player.position,70); return m&&m.p; }) && !STRESS && !GAME.on && !PICKED && ++autoN%7===0) setSel((sel+1)%TYPES.length); }
   else if(RLM!=='tank' && player.userData.mag) reload(player.userData.mag,mainAmmo(),START[sel].rl,dt,t);
   // 부착한 말: 각자 발사 간격·장탄·장전
-  if(STRESS||GAME.on) for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) for(const x of (u.userData.att||[])){ x.cd-=dt; if(RLM==='tank'){ const k=tankOf(u), c=cost(x.vol,x.t); if(FIRE>0 && x.cd<=0 && k.p>=c){ fireAtt(u,x); k.p-=c; k.last=t; x.cd=TYPES[x.t].cd/FIRE/(x.fr||1)*(u.userData.slow||1); } continue; } reload(x.mag,x.max,START[x.t].rl,dt,t); if(FIRE>0 && x.cd<=0 && x.mag.ammo>0){ fireAtt(u,x); x.mag.ammo--; x.mag.last=t; x.cd=TYPES[x.t].cd/FIRE; } }
-  { const off=recoil(player,dt); player.position.set(PL.x+off.x,1.2+Math.sin(t*2)*.12,PL.z+off.z); rangeRing.position.set(PL.x+off.x,.04,PL.z+off.z); }
+  if(STRESS||GAME.on) for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) for(const x of (u.userData.att||[])){ x.cd-=dt; if(RLM==='tank'){ const k=tankOf(u), c=cost(x.vol,x.t); if(FIRE>0 && x.cd<=0 && k.p>=c){ fireAtt(u,x); k.p-=c; k.last=t; x.cd=TYPES[x.t].cd/FIRE/(x.fr||1)*(u.userData.slow||1)/(u===player?bufK('fire'):1); } continue; } reload(x.mag,x.max,START[x.t].rl,dt,t); if(FIRE>0 && x.cd<=0 && x.mag.ammo>0){ fireAtt(u,x); x.mag.ammo--; x.mag.last=t; x.cd=TYPES[x.t].cd/FIRE; } }
+  { const off=recoil(player,dt); player.position.set(PL.x+off.x,1.2+Math.sin(t*2)*.12+wellY(PL.x+off.x,PL.z+off.z),PL.z+off.z); rangeRing.position.set(PL.x+off.x,.04+wellY(PL.x+off.x,PL.z+off.z),PL.z+off.z); }
   if(FOLLOW && !BENCH) followCam(dt);
 
   for(const m of M){ if(m.dead) continue;
     if(m.stun>0){ m.stun-=dt; m.v.set(0,0,0); } else if(m.sp){ const d=Math.hypot(m.p.x,m.p.z)||1, nx=-m.p.x/d, nz=-m.p.z/d, side=Math.sin(SIMT*SPAWN.wobbleSpd+m.phase)*SPAWN.wobble; m.v.set((nx-side*nz)*m.sp,0,(nz+side*nx)*m.sp); }   // 원작: 지구 쪽으로 오며 좌우로 살짝(±20%) 흔들림
-    m.p.addScaledVector(m.v,dt).addScaledVector(m.kick,dt); m.kick.multiplyScalar(Math.exp(-3*dt));
+    m.p.addScaledVector(m.v,dt*((m.slowT||0)>SIMT?VORT_SLOW:1)).addScaledVector(m.kick,dt); m.p.y=m.r+.8+wellY(m.p.x,m.p.z); m.kick.multiplyScalar(Math.exp(-3*dt));
     /* 파편화된 운석: FRAG_STEP 움직일 때마다 한 조각씩 떨어져 나감 (−10) */
     if(m.frag>0){ m.fragD=(m.fragD||0)+m.v.length()*dt;
       if(m.fragD>=FRAG_STEP){ m.fragD-=FRAG_STEP; m.frag--; const ow=CUR; CUR=m.fragOw||player; burst(m.p,'#d9b07a',5,.7); hitMeteor(m); CUR=ow; if(m.dead) continue; } }
@@ -1645,7 +1678,7 @@ function simStep(dt,t,now){ checks=0;
   for(const f of FX){ f.life-=dt; const q=1-f.life/f.max;
     if(f.kind==='boom'){ f.o.scale.setScalar(.5+f.R*Math.sqrt(q)); f.f.scale.setScalar(.5+f.R*Math.sqrt(q)); f.o.material.opacity=.85*(1-q); f.f.material.opacity=.2*(1-q); }
     else { const sc=f.vort?f.R*(1+.04*Math.sin(q*40)):f.R*(1-q*.6); f.o.scale.setScalar(sc); f.f.scale.setScalar(sc); f.o.rotation.y+=dt*6; if(f.vort) vortexStep(f,dt); f.o.material.opacity=.7*(1-q); f.f.material.opacity=.16*(1-q);
-      for(const m of M){ const dx=f.p.x-m.p.x, dz=f.p.z-m.p.z, d=Math.hypot(dx,dz); if(d<f.R&&d>.4){ const sp=(f.pull||5)*(d/f.R), mv=Math.min(d,sp*dt); m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } }
+      for(const m of M){ const dx=f.p.x-m.p.x, dz=f.p.z-m.p.z, d=Math.hypot(dx,dz); if(f.vort&&d<f.R+m.r) m.slowT=SIMT+.15; if(d<f.R&&d>.4){ const sp=(f.vort?VORT_PULL:(f.pull||5))*(d/f.R), mv=Math.min(d,sp*dt); m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } }  /* 소용돌이: 한 점으로 확 모으지 않고, 범위 안 운석을 느리게 + 살살 끌어옴 */
     if(f.life<=0){ scene.remove(f.o); scene.remove(f.f); if(f.sh) scene.remove(f.sh); f.o.material.dispose(); f.f.material.dispose(); f.dead=true; } }
   for(let i=FX.length-1;i>=0;i--) if(FX[i].dead) FX.splice(i,1);
   for(const q of PULLS){ q.life-=dt; for(const m of M){ if(m.dead) continue; const dx=q.x-m.p.x, dz=q.z-m.p.z, d=Math.hypot(dx,dz); if(d<q.R&&d>.3){ const mv=Math.min(d,q.v*(d/q.R)*dt); m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } }
@@ -1673,9 +1706,10 @@ function simStep(dt,t,now){ checks=0;
     if(b.drag) b.v.multiplyScalar(Math.exp(-b.drag*dt));
     if(b.stuck){ if(!b.stuck.dead) b.p.set(b.stuck.p.x,1.2,b.stuck.p.z); }
     else b.p.addScaledVector(b.v,dt);
+    b.p.y=1.2+wellY(b.p.x,b.p.z);
     b.rot+=dt*(b.t===3?14:2.2);
     if(b.o){ b.o.rotation.y=b.rot; if(b.t!==3) b.o.rotation.x=b.rot*.6; }
-    if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
+    if(b.halo){ b.halo.position.set(b.p.x,.95+wellY(b.p.x,b.p.z),b.p.z); b.halo.rotation.y=b.rot*.3; }
     if(!b.stuck) forNear(b.p,m=>{ checks++; if(b.hit.has(m)) return false;
       if(Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR){ b.hit.add(m); return onHit(b,m); } return false; });
     if(b.dead) continue;

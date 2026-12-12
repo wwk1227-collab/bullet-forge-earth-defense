@@ -40,13 +40,13 @@ function shed(b,k){ k=Math.min(k,b.budget); b.budget-=k; for(let i=0;i<k;i++) sh
 const pump=()=>MODEL==='v2'?TK_R*(PUMP0+GAIN*(INJ+ATT)):TK_R;
 // 구슬 공유 탱크: 말 한 대당 하나. 최대치 = 각 총의 (장탄 × 한 발 비용) 합
 const cost=(v,t)=>Math.pow(Math.max(1,v),TK_E)/(EFF[t]||1);
-function tankMax(u){ if(MODEL==='v2'){ let big=cost(MAINVOL,sel); for(const x of (u.userData.att||[])) big=Math.max(big,cost(x.vol,x.t)); return Math.max(big*1.05,pump()*(CAPS+CAPA*ATT)); }
+function tankMax(u){ if(MODEL==='v2'){ let big=cost(MAINVOL,sel); for(const x of (u.userData.att||[])) big=Math.max(big,cost(x.vol,x.t)); return Math.max(big*1.05,pump()*(CAPS+CAPA*ATT))*(u===player?bufK('cap'):1); }
   let m=mainAmmo()*cost(MAINVOL,sel); for(const x of (u.userData.att||[])) m+=x.max*cost(x.vol,x.t); return m; }
 function tankOf(u){ const d=u.userData; if(!d.tank) d.tank={p:tankMax(u),last:-9}; return d.tank; }
-function tankFill(u,dt,t){ const k=tankOf(u), mx=tankMax(u); if(k.p>mx) k.p=mx; k.p=Math.min(mx,k.p+pump()*dt); // 탱크: 쏘는 중에도 펌프는 계속 돎 (장전 대기는 예전 '탄 1발씩' 방식에만)
+function tankFill(u,dt,t){ const k=tankOf(u), mx=tankMax(u); if(k.p>mx) k.p=mx; const pb=u===player?bufK('pump'):1; k.p=Math.min(mx,k.p+pump()*pb*dt); // 탱크: 쏘는 중에도 펌프는 계속 돎 (장전 대기는 예전 '탄 1발씩' 방식에만)
   // 탄가난 방지: 모든 총이 원하는 구슬(초당)이 펌프보다 많으면, 탄통이 여유 기준 밑으로 내려갈수록 모든 총의 연사를 고르게 늦춰서 펌프에 맞춤. 바닥나서 끊기는 일이 없음
   const d=u.userData; if(FIRE<=0){ d.slow=1; return; } let D=cost(MAINVOL,sel)/(TYPES[sel].cd/FIRE/MAINFR); for(const x of (d.att||[])) D+=cost(x.vol,x.t)/(TYPES[x.t].cd/FIRE);
-  const r=Math.max(1,D/pump()), fill=mx>0?k.p/mx:1; d.slow=THR>0?1+(r-1)*Math.max(0,Math.min(2,(THR-fill)/(THR*.5))):r; } // 탄통이 여유 기준의 절반에서 딱 펌프에 맞고, 그 밑이면 더 늦춰서 다시 채움
+  const r=Math.max(1,D/(pump()*pb)), fill=mx>0?k.p/mx:1; d.slow=THR>0?1+(r-1)*Math.max(0,Math.min(2,(THR-fill)/(THR*.5))):r; } // 탄통이 여유 기준의 절반에서 딱 펌프에 맞고, 그 밑이면 더 늦춰서 다시 채움
 // 게임: 같은 탄을 쏘는 총(본체 + 붙인 총)이 그 탄 주입을 나눠 가짐: 주입 ÷ 총 수^SPLIT_EXP (0.5 = √N빵: 총 4개면 50%씩, 8개면 35%씩). 전체 화력은 탄통이 막음
 let ATTFR=[];
 function sharesGame(){ const inj=new Array(8).fill(0), N=new Array(8).fill(0); let merges=0;
