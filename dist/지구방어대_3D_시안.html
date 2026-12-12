@@ -391,7 +391,7 @@ const $ = s => document.querySelector(s);
 let sel = 0, lastInput = -1e9, STRESS=false, INJ=0, CAP=0, INST=true, GRIDON=true, MCOUNT=6, LOW=false;
 const row = $('#row');
 row.innerHTML = TYPES.map((t,i)=>`<button data-i="${i}" style="--c:${t.c}" aria-pressed="${i===0}"><i></i>${t.n}</button>`).join('');
-function setSel(i){ sel=i; row.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.i===i)); }
+function setSel(i){ sel=i; if(typeof artSel==='function') artSel(i); row.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.i===i)); }
 row.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; setSel(+b.dataset.i); lastInput=performance.now(); });
 const G=()=>1+.25*INJ;
 const volOf=t=>BASE_V[t]*G();
@@ -514,13 +514,14 @@ function rockGeo(seed,detail,bump){ const g=new THREE.IcosahedronGeometry(1,deta
   return smoothNormals(g); }
 const CORES=[0,1,2,3,4,5].map(s=>grad(rockGeo(s*1.7,3,.18),'#b8916a','#5b3f2c',.06));
 const CRUSTS=[0,1,2,3,4,5].map(s=>grad(rockGeo(s*1.7+4,2,.32),'#7a5a43','#3e2a1f',.08));
+let METEOR_MAP=null;   /* 화풍에서 미세한 결 그림을 넣음 (ui/style.js) */
 const crustMat=mat({roughness:1}), trailGeo=new THREE.SphereGeometry(.5,10,8);
 const M=[]; let score=0, shield=100;
 // 운석 레벨 (체력 = 크기÷10 × 두께 × 레벨). 평소엔 한 판(5분) 동안 1분마다 1씩 올라감. 과부하·측정 땐 패널의 운석 레벨
 function metLv(){ return (STRESS||BENCH)?THICK:Math.min(SPAWN.levelMax,1+Math.floor((SIMT%SPAWN.round)/SPAWN.levelEvery)); }
 function spawnMeteor(kind){
   const k=KINDS[kind], r=.5+k.size*.042, s=Math.random()*6|0;
-  const core=mesh(CORES[s], mat({roughness:1,emissive:'#ffffff',emissiveIntensity:0}));
+  const core=mesh(CORES[s], mat({roughness:1,emissive:'#ffffff',emissiveIntensity:0,map:METEOR_MAP}));
   core.scale.setScalar(r);
   // 출현: 8방향(±20°)에서 근·중·원거리. 판이 진행될수록 근거리가 늘어남 (원작: 16%→36%). 근거리는 분홍 표시 뒤 0.8초 멈췄다 출발, 말 바로 옆엔 안 나옴
   let a, R, band='far';
@@ -548,7 +549,7 @@ function hitMeteor(m){
 <script>
 // 화풍: 'dream' = 몽환 우주 (남색 + 노이즈 결 + 파스텔 그라데이션 + 빛 번짐 + 동심원) · 'base' = 예전 그대로
 // 게임 세계만 바꿈. UI(카드·HUD)는 납작한 포스터 스타일로 따로 감. ⚙ 의 '화풍' 버튼으로 전환 (새로고침)
-let ART='dream', artStep=null; try{ ART=localStorage.getItem('art')||'dream'; }catch(_){}
+let ART='dream', artStep=null, artSel=null; try{ ART=localStorage.getItem('art')||'dream'; }catch(_){}
 const FACE_FIX=ART==='dream';
 function grainCanvas(W,H,base,amt){ const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); base(x,W,H);
   const im=x.getImageData(0,0,W,H), d=im.data; for(let i=0;i<d.length;i+=4){ const n=(Math.random()-.5)*amt; d[i]+=n; d[i+1]+=n; d[i+2]+=n; } x.putImageData(im,0,0); return c; }
@@ -586,6 +587,8 @@ if(ART==='dream'){
     vertexShader:'varying vec2 vU; varying vec3 vN; void main(){ vU=uv; vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader:`uniform sampler2D map; varying vec2 vU; varying vec3 vN;
       void main(){ vec3 c=texture2D(map,vU).rgb; float d=dot(vN,normalize(vec3(-.65,-.55,.35)));
+        float L=dot(c,vec3(.3,.59,.11)); c=mix(vec3(L),c,.66);
+        float gn=fract(sin(dot(floor(vU*vec2(900.,450.)),vec2(12.9898,78.233)))*43758.5453); c*=.94+gn*.1;
         if(d>.62) c*=.66; else if(d>.42) c*=.82;
         float h=dot(vN,normalize(vec3(.55,.6,.55))); if(h>.86&&h<.93) c=mix(c,vec3(1.),.28);
         float r=1.-vN.z; if(r>.82&&vN.y<.1) c=mix(c,vec3(.62,.84,1.),.55);
@@ -595,13 +598,14 @@ if(ART==='dream'){
     [[128,'rgba(18,40,92,.55)'],[104,'rgba(22,50,110,.7)'],[86,'rgba(28,64,130,.85)']].forEach(([r,c])=>{ x.fillStyle=c; x.beginPath(); x.arc(128,128,r,0,7); x.fill(); });
     const h=new THREE.Mesh(new THREE.PlaneGeometry(21,21).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false})); h.position.y=.01; scene.add(h); }
     /* 운석: 남색 바탕에서 잘 보이게 따뜻한 색. 위 살구 → 아래 장밋빛 보라, 겉껍질은 진한 자주 */
-  CORES.forEach(g=>grad(g,'#ffe0c4','#e0789c',.06)); CRUSTS.forEach(g=>grad(g,'#f0a0bc','#8a4a8e',.06));
+  CORES.forEach(g=>grad(g,'#ecd6c4','#c08a9c',.06)); CRUSTS.forEach(g=>grad(g,'#d4a8b6','#7a5a82',.06));
   /* 빛: 차갑게, 탄은 살짝 스스로 빛남 */
   scene.children.filter(o=>o.isHemisphereLight).forEach(h=>{ h.color.set('#dfe8ff'); h.groundColor.set('#2a3a7a'); h.intensity=.8; });
   sun.color.set('#fff0f4'); sun.intensity=.7;
   /* 도형 재질 (레퍼런스: 로우폴리 단색 면): 면마다 평평하게(각진 음영), 무광, 금속감 없음, 색 그라데이션 없이 한 색. 색은 조금 눌러서(×0.82) 빛 받아도 하얗게 안 뜨게, 스스로 빛남은 아주 약하게 */
   /* 고르기 아이콘처럼 살짝 저채도 + 미세한 결 (모든 도형이 같은 결 그림을 곱함) */
   const grainMap=new THREE.CanvasTexture(grainCanvas(128,128,(x,W,H)=>{ x.fillStyle='#ececec'; x.fillRect(0,0,W,H); },26)); grainMap.wrapS=grainMap.wrapT=THREE.RepeatWrapping;
+  METEOR_MAP=grainMap; crustMat.map=grainMap; crustMat.needsUpdate=true;   /* 운석에도 같은 결 */
   const soft=c=>{ const k=new THREE.Color(c), h={}; k.getHSL(h); k.setHSL(h.h,h.s*.62,Math.min(.78,h.l*.96)); return k; };
   const low=(m,c,glow=.05)=>{ m.vertexColors=false; m.color=soft(c).multiplyScalar(.86); m.map=grainMap; m.flatShading=true; m.metalness=0; m.roughness=1; m.emissive=soft(c); m.emissiveIntensity=glow; m.needsUpdate=true; };
   MAT.forEach((m,i)=>low(m,TYPES[i].c));
@@ -620,7 +624,10 @@ if(ART==='dream'){
     body.position.y=.25; head.position.y=.72; hair.position.set(0,.78,.05); hair.scale.set(1,.6,1); [body,head,hair].forEach(m=>{ m.castShadow=true; g.add(m); }); return g; }
   const SPIN=[];
   function rig(u,geo,mt){ u.material=u.material.clone(); u.material.visible=false; const body=new THREE.Mesh(geo,mt); body.castShadow=true; u.add(body); const pp=person(); pp.position.y=-.2; u.add(pp); SPIN.push(body); u.userData.body=body; }
-  const pm=player.material.clone(); pm.visible=true; rig(player,holed(8,1.25,.6,.5),pm);
+  /* 내 말 몸통 = 고른 탄 모양 (구멍 뚫림) · 탄 색. 고르면 바로 바뀜 */
+  const HOLED=[holed(5,1.3,.6,.5),holed(14,1.2,.6,.5,.1),holed(3,1.45,.55,.5,.12),holed(4,1.45,.45,.45,0,0,.42,true),holed(5,1.45,.5,.48,0,0,.62,true),holed(4,1.2,.6,.5,.12,Math.PI/4),holed(8,1.25,.6,.5),holed(6,1.28,.6,.5)];
+  const pm=player.material.clone(); pm.visible=true; rig(player,HOLED[sel],pm);
+  artSel=t=>{ const b=player.userData.body; if(!b) return; b.geometry=HOLED[t]; b.material.color.copy(soft(TYPES[t].c)).multiplyScalar(.86); b.material.emissive.copy(soft(TYPES[t].c)); }; artSel(sel);
   const AG=[holed(3,1.3,.55,.45,.12),holed(5,1.35,.5,.45,0,0,.62,true),holed(4,1.1,.6,.45,.12,Math.PI/4),holed(12,1.05,.6,.45,.1),holed(5,1.08,.6,.45),holed(6,1.12,.6,.45),holed(4,1.04,.6,.45,.12,Math.PI/4)];
   AI.forEach((a,i)=>{ const m=a.o.material.clone(); m.visible=true; rig(a.o,AG[i],m); });
   artStep=dt=>{ SPIN.forEach((b,i)=>{ b.rotation.y+=dt*(.9+.15*i); }); };
@@ -1134,8 +1141,9 @@ function movePlayer(dt){
   if(strafe){ let fx=Math.cos(pHead), fz=Math.sin(pHead); if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5){ fx=dx/d; fz=dz/d; } }
     let [sx,sz]=slideEarth(-fz*strafe,fx*strafe); PL.x+=sx*9*dt; PL.z+=sz*9*dt; }
   const r=Math.hypot(PL.x,PL.z); if(r<CTRL.minR){ PL.x*=CTRL.minR/r; PL.z*=CTRL.minR/r; } if(r>CTRL.maxR){ PL.x*=CTRL.maxR/r; PL.z*=CTRL.maxR/r; }   // 원작 비율: 지구 반경의 약 12배까지
-  /* 말은 늘 정면(화면 아래)을 봄: 붙인 칸 방향이 화면 기준으로 고정. 예전 화풍에선 진행 방향을 봄 */
-  if(FACE_FIX) player.rotation.y=Math.PI; else if(pSpd>1) player.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead));
+  /* 몽환 화풍: 말 정면(말 칸 아래 = 앞)이 목표원 쪽을 봄 (부드럽게 돎). 예전 화풍에선 진행 방향을 봄 */
+  if(FACE_FIX){ if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z; if(dx*dx+dz*dz>1){ const want=Math.atan2(-dx,-dz); let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*12); } } }
+  else if(pSpd>1) player.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead));
   // 앞으로 부딪힐 운석 경고
   danger=0; if(pSpd>1.5){ const ux=Math.cos(pHead), uz=Math.sin(pHead); for(const m of M){ if(m.dead) continue; const ex=m.p.x-PL.x, ez=m.p.z-PL.z, fw=ex*ux+ez*uz, sd=Math.abs(ex*uz-ez*ux), lim=Math.min(22,pSpd*1.3+6), wd=m.r+2.5; if(fw>0&&fw<lim&&sd<wd) danger=Math.max(danger,(1-fw/lim)*(1-sd/wd)); } }
 }
@@ -1662,6 +1670,8 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   const warn=danger>.35&&Math.sin(performance.now()/90)>0; seg(0,1,warn?'#ff3842':'#b4d6d8',warn?1:.7,G);   // 기본 · 경고
   seg(-G,fuel,exhausted?'#a0603a':'#ff9e42',boosting?1:.5,G);          // 남은 부스터
   hg.globalAlpha=fade; hg.fillStyle=boosting?'#ff9e42':shooting?'#ffdc57':'#b4d6d8'; hg.beginPath(); hg.arc(ps.x,ps.y,4.5,0,6.29); hg.fill();
+  /* 줄이 말 밑으로 들어가게: 말 자리만 HUD를 지움 (시안처럼 말이 줄 위) */
+  { const uc=toScreen(PL.x,PL.z,1.1), ur=Math.abs(toScreen(PL.x+1.4,PL.z,1.1).x-uc.x)||14; hg.globalAlpha=1; hg.globalCompositeOperation='destination-out'; hg.beginPath(); hg.arc(uc.x,uc.y,ur,0,6.29); hg.fill(); hg.globalCompositeOperation='source-over'; }
   hg.restore();
 }
 function post(t0,dt,kids){

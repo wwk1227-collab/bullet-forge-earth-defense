@@ -10,13 +10,14 @@ function rockGeo(seed,detail,bump){ const g=new THREE.IcosahedronGeometry(1,deta
   return smoothNormals(g); }
 const CORES=[0,1,2,3,4,5].map(s=>grad(rockGeo(s*1.7,3,.18),'#b8916a','#5b3f2c',.06));
 const CRUSTS=[0,1,2,3,4,5].map(s=>grad(rockGeo(s*1.7+4,2,.32),'#7a5a43','#3e2a1f',.08));
+let METEOR_MAP=null;   /* 화풍에서 미세한 결 그림을 넣음 (ui/style.js) */
 const crustMat=mat({roughness:1}), trailGeo=new THREE.SphereGeometry(.5,10,8);
 const M=[]; let score=0, shield=100;
 // 운석 레벨 (체력 = 크기÷10 × 두께 × 레벨). 평소엔 한 판(5분) 동안 1분마다 1씩 올라감. 과부하·측정 땐 패널의 운석 레벨
 function metLv(){ return (STRESS||BENCH)?THICK:Math.min(SPAWN.levelMax,1+Math.floor((SIMT%SPAWN.round)/SPAWN.levelEvery)); }
 function spawnMeteor(kind){
   const k=KINDS[kind], r=.5+k.size*.042, s=Math.random()*6|0;
-  const core=mesh(CORES[s], mat({roughness:1,emissive:'#ffffff',emissiveIntensity:0}));
+  const core=mesh(CORES[s], mat({roughness:1,emissive:'#ffffff',emissiveIntensity:0,map:METEOR_MAP}));
   core.scale.setScalar(r);
   // 출현: 8방향(±20°)에서 근·중·원거리. 판이 진행될수록 근거리가 늘어남 (원작: 16%→36%). 근거리는 분홍 표시 뒤 0.8초 멈췄다 출발, 말 바로 옆엔 안 나옴
   let a, R, band='far';

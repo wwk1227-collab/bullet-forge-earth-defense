@@ -1,6 +1,6 @@
 // 화풍: 'dream' = 몽환 우주 (남색 + 노이즈 결 + 파스텔 그라데이션 + 빛 번짐 + 동심원) · 'base' = 예전 그대로
 // 게임 세계만 바꿈. UI(카드·HUD)는 납작한 포스터 스타일로 따로 감. ⚙ 의 '화풍' 버튼으로 전환 (새로고침)
-let ART='dream', artStep=null; try{ ART=localStorage.getItem('art')||'dream'; }catch(_){}
+let ART='dream', artStep=null, artSel=null; try{ ART=localStorage.getItem('art')||'dream'; }catch(_){}
 const FACE_FIX=ART==='dream';
 function grainCanvas(W,H,base,amt){ const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); base(x,W,H);
   const im=x.getImageData(0,0,W,H), d=im.data; for(let i=0;i<d.length;i+=4){ const n=(Math.random()-.5)*amt; d[i]+=n; d[i+1]+=n; d[i+2]+=n; } x.putImageData(im,0,0); return c; }
@@ -38,6 +38,8 @@ if(ART==='dream'){
     vertexShader:'varying vec2 vU; varying vec3 vN; void main(){ vU=uv; vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader:`uniform sampler2D map; varying vec2 vU; varying vec3 vN;
       void main(){ vec3 c=texture2D(map,vU).rgb; float d=dot(vN,normalize(vec3(-.65,-.55,.35)));
+        float L=dot(c,vec3(.3,.59,.11)); c=mix(vec3(L),c,.66);
+        float gn=fract(sin(dot(floor(vU*vec2(900.,450.)),vec2(12.9898,78.233)))*43758.5453); c*=.94+gn*.1;
         if(d>.62) c*=.66; else if(d>.42) c*=.82;
         float h=dot(vN,normalize(vec3(.55,.6,.55))); if(h>.86&&h<.93) c=mix(c,vec3(1.),.28);
         float r=1.-vN.z; if(r>.82&&vN.y<.1) c=mix(c,vec3(.62,.84,1.),.55);
@@ -47,13 +49,14 @@ if(ART==='dream'){
     [[128,'rgba(18,40,92,.55)'],[104,'rgba(22,50,110,.7)'],[86,'rgba(28,64,130,.85)']].forEach(([r,c])=>{ x.fillStyle=c; x.beginPath(); x.arc(128,128,r,0,7); x.fill(); });
     const h=new THREE.Mesh(new THREE.PlaneGeometry(21,21).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false})); h.position.y=.01; scene.add(h); }
     /* 운석: 남색 바탕에서 잘 보이게 따뜻한 색. 위 살구 → 아래 장밋빛 보라, 겉껍질은 진한 자주 */
-  CORES.forEach(g=>grad(g,'#ffe0c4','#e0789c',.06)); CRUSTS.forEach(g=>grad(g,'#f0a0bc','#8a4a8e',.06));
+  CORES.forEach(g=>grad(g,'#ecd6c4','#c08a9c',.06)); CRUSTS.forEach(g=>grad(g,'#d4a8b6','#7a5a82',.06));
   /* 빛: 차갑게, 탄은 살짝 스스로 빛남 */
   scene.children.filter(o=>o.isHemisphereLight).forEach(h=>{ h.color.set('#dfe8ff'); h.groundColor.set('#2a3a7a'); h.intensity=.8; });
   sun.color.set('#fff0f4'); sun.intensity=.7;
   /* 도형 재질 (레퍼런스: 로우폴리 단색 면): 면마다 평평하게(각진 음영), 무광, 금속감 없음, 색 그라데이션 없이 한 색. 색은 조금 눌러서(×0.82) 빛 받아도 하얗게 안 뜨게, 스스로 빛남은 아주 약하게 */
   /* 고르기 아이콘처럼 살짝 저채도 + 미세한 결 (모든 도형이 같은 결 그림을 곱함) */
   const grainMap=new THREE.CanvasTexture(grainCanvas(128,128,(x,W,H)=>{ x.fillStyle='#ececec'; x.fillRect(0,0,W,H); },26)); grainMap.wrapS=grainMap.wrapT=THREE.RepeatWrapping;
+  METEOR_MAP=grainMap; crustMat.map=grainMap; crustMat.needsUpdate=true;   /* 운석에도 같은 결 */
   const soft=c=>{ const k=new THREE.Color(c), h={}; k.getHSL(h); k.setHSL(h.h,h.s*.62,Math.min(.78,h.l*.96)); return k; };
   const low=(m,c,glow=.05)=>{ m.vertexColors=false; m.color=soft(c).multiplyScalar(.86); m.map=grainMap; m.flatShading=true; m.metalness=0; m.roughness=1; m.emissive=soft(c); m.emissiveIntensity=glow; m.needsUpdate=true; };
   MAT.forEach((m,i)=>low(m,TYPES[i].c));
@@ -72,7 +75,10 @@ if(ART==='dream'){
     body.position.y=.25; head.position.y=.72; hair.position.set(0,.78,.05); hair.scale.set(1,.6,1); [body,head,hair].forEach(m=>{ m.castShadow=true; g.add(m); }); return g; }
   const SPIN=[];
   function rig(u,geo,mt){ u.material=u.material.clone(); u.material.visible=false; const body=new THREE.Mesh(geo,mt); body.castShadow=true; u.add(body); const pp=person(); pp.position.y=-.2; u.add(pp); SPIN.push(body); u.userData.body=body; }
-  const pm=player.material.clone(); pm.visible=true; rig(player,holed(8,1.25,.6,.5),pm);
+  /* 내 말 몸통 = 고른 탄 모양 (구멍 뚫림) · 탄 색. 고르면 바로 바뀜 */
+  const HOLED=[holed(5,1.3,.6,.5),holed(14,1.2,.6,.5,.1),holed(3,1.45,.55,.5,.12),holed(4,1.45,.45,.45,0,0,.42,true),holed(5,1.45,.5,.48,0,0,.62,true),holed(4,1.2,.6,.5,.12,Math.PI/4),holed(8,1.25,.6,.5),holed(6,1.28,.6,.5)];
+  const pm=player.material.clone(); pm.visible=true; rig(player,HOLED[sel],pm);
+  artSel=t=>{ const b=player.userData.body; if(!b) return; b.geometry=HOLED[t]; b.material.color.copy(soft(TYPES[t].c)).multiplyScalar(.86); b.material.emissive.copy(soft(TYPES[t].c)); }; artSel(sel);
   const AG=[holed(3,1.3,.55,.45,.12),holed(5,1.35,.5,.45,0,0,.62,true),holed(4,1.1,.6,.45,.12,Math.PI/4),holed(12,1.05,.6,.45,.1),holed(5,1.08,.6,.45),holed(6,1.12,.6,.45),holed(4,1.04,.6,.45,.12,Math.PI/4)];
   AI.forEach((a,i)=>{ const m=a.o.material.clone(); m.visible=true; rig(a.o,AG[i],m); });
   artStep=dt=>{ SPIN.forEach((b,i)=>{ b.rotation.y+=dt*(.9+.15*i); }); };

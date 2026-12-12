@@ -155,6 +155,8 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   const warn=danger>.35&&Math.sin(performance.now()/90)>0; seg(0,1,warn?'#ff3842':'#b4d6d8',warn?1:.7,G);   // 기본 · 경고
   seg(-G,fuel,exhausted?'#a0603a':'#ff9e42',boosting?1:.5,G);          // 남은 부스터
   hg.globalAlpha=fade; hg.fillStyle=boosting?'#ff9e42':shooting?'#ffdc57':'#b4d6d8'; hg.beginPath(); hg.arc(ps.x,ps.y,4.5,0,6.29); hg.fill();
+  /* 줄이 말 밑으로 들어가게: 말 자리만 HUD를 지움 (시안처럼 말이 줄 위) */
+  { const uc=toScreen(PL.x,PL.z,1.1), ur=Math.abs(toScreen(PL.x+1.4,PL.z,1.1).x-uc.x)||14; hg.globalAlpha=1; hg.globalCompositeOperation='destination-out'; hg.beginPath(); hg.arc(uc.x,uc.y,ur,0,6.29); hg.fill(); hg.globalCompositeOperation='source-over'; }
   hg.restore();
 }
 function post(t0,dt,kids){
