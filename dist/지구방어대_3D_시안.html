@@ -318,6 +318,8 @@ const SPAWN={
 // 만렙: 인원 1명 25 · 2명 23 · … · 8명 11 (인원이 적을수록 혼자 감당할 게 많아서 높게)
 // 경험치: 운석을 부수면 크기÷10 (혜성 1 · 보통 3 · 큰 것 5). 다음 레벨까지 = xpBase + xpGrow × 지금 레벨 (처음엔 빨리, 뒤로 갈수록 천천히)
 // 체력 = 얻은 카드 수. 맞으면 마지막 카드가 빠지고 invuln초 무적. 카드 없이 맞으면 끝
+// 주입 나눠 갖기: 같은 탄 총이 N개면 각자 주입 ÷ N^SPLIT_EXP 만큼 큼. 1 = N빵, 0.5 = √N빵, 0 = 나누지 않음
+let SPLIT_EXP=.5;
 const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
   invuln:.9, startInvuln:2, pickTime:5, hitR:1.3, attMax:8 };
 
@@ -668,12 +670,12 @@ function tankFill(u,dt,t){ const k=tankOf(u), mx=tankMax(u); if(k.p>mx) k.p=mx; 
   // 탄가난 방지: 모든 총이 원하는 구슬(초당)이 펌프보다 많으면, 탄통이 여유 기준 밑으로 내려갈수록 모든 총의 연사를 고르게 늦춰서 펌프에 맞춤. 바닥나서 끊기는 일이 없음
   const d=u.userData; if(FIRE<=0){ d.slow=1; return; } let D=cost(MAINVOL,sel)/(TYPES[sel].cd/FIRE/MAINFR); for(const x of (d.att||[])) D+=cost(x.vol,x.t)/(TYPES[x.t].cd/FIRE);
   const r=Math.max(1,D/pump()), fill=mx>0?k.p/mx:1; d.slow=THR>0?1+(r-1)*Math.max(0,Math.min(2,(THR-fill)/(THR*.5))):r; } // 탄통이 여유 기준의 절반에서 딱 펌프에 맞고, 그 밑이면 더 늦춰서 다시 채움
-// 게임: 같은 탄을 쏘는 총(본체 + 붙인 총)이 그 탄 주입을 N빵. 총이 하나면 100%, 둘이면 50%씩 (수도꼭지가 많으면 성장이 더딤)
+// 게임: 같은 탄을 쏘는 총(본체 + 붙인 총)이 그 탄 주입을 나눠 가짐: 주입 ÷ 총 수^SPLIT_EXP (0.5 = √N빵: 총 4개면 50%씩, 8개면 35%씩). 전체 화력은 탄통이 막음
 let ATTFR=[];
 function sharesGame(){ const inj=new Array(8).fill(0), N=new Array(8).fill(0); let merges=0;
   N[sel]++; ATTS.forEach(t=>N[t]++);
   for(const g of GAME.gains){ if(g.mode==='inject') inj[g.id]++; else if(g.mode==='merge') merges++; }
-  const mOf=t=>1+GAIN*inj[t]/Math.max(1,N[t]), mm=mOf(sel)+GAIN*merges, P=PER[sel];
+  const mOf=t=>1+GAIN*inj[t]/Math.pow(Math.max(1,N[t]),SPLIT_EXP), mm=mOf(sel)+GAIN*merges, P=PER[sel];
   MAINVOL=BASE_V[sel]*Math.pow(mm,P); MAINFR=Math.pow(mm,1-P);
   ATTFR=ATTS.map(t=>Math.pow(mOf(t),1-PER[t])); return ATTS.map(t=>BASE_V[t]*Math.pow(mOf(t),PER[t])); }
 function shares(){ MAINFR=1; ATTFR=[]; if(GAME.on&&MODEL==='v2') return sharesGame();

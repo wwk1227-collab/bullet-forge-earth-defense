@@ -108,6 +108,8 @@ const SPAWN={
 // 만렙: 인원 1명 25 · 2명 23 · … · 8명 11 (인원이 적을수록 혼자 감당할 게 많아서 높게)
 // 경험치: 운석을 부수면 크기÷10 (혜성 1 · 보통 3 · 큰 것 5). 다음 레벨까지 = xpBase + xpGrow × 지금 레벨 (처음엔 빨리, 뒤로 갈수록 천천히)
 // 체력 = 얻은 카드 수. 맞으면 마지막 카드가 빠지고 invuln초 무적. 카드 없이 맞으면 끝
+// 주입 나눠 갖기: 같은 탄 총이 N개면 각자 주입 ÷ N^SPLIT_EXP 만큼 큼. 1 = N빵, 0.5 = √N빵, 0 = 나누지 않음
+let SPLIT_EXP=.5;
 const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
   invuln:.9, startInvuln:2, pickTime:5, hitR:1.3, attMax:8 };
 
