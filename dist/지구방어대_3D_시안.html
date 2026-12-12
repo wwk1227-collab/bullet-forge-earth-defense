@@ -439,9 +439,11 @@ const darken=(h,k)=>'#'+new THREE.Color(h).lerp(new THREE.Color('#2a2050'),k).ge
 // 바닥
 /* 판 반지름: 말이 다니는 곳(78)과 운석이 사라지는 곳(118)보다 넓게, 끝이 화면에 안 보이게 */
 const BOARD_R=56;
+/* 바깥 판: 판 밖에도 같은 결을 타일로 깔아 움직임이 보이게, 끝(OUTER_R)으로 갈수록 투명. 그림자도 여기까지 받음 */
+const OUTER_R=150;
 const disc=new THREE.Mesh(new THREE.CircleGeometry(BOARD_R,96).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
 disc.position.y=-.05; scene.add(disc);
-const catcher=new THREE.Mesh(new THREE.CircleGeometry(BOARD_R,96).rotateX(-Math.PI/2), new THREE.ShadowMaterial({opacity:.32}));
+const catcher=new THREE.Mesh(new THREE.CircleGeometry(OUTER_R,96).rotateX(-Math.PI/2), new THREE.ShadowMaterial({opacity:.32}));
 catcher.receiveShadow=true; scene.add(catcher);
 [12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });
 const sp=[]; for(let i=0;i<700;i++) sp.push((Math.random()-.5)*200,-8-Math.random()*12,(Math.random()-.5)*170);
@@ -557,6 +559,19 @@ if(ART==='dream'){
   /* 바닥: 결 있는 남색 판 (끝은 배경으로 스르륵 사라져 경계가 안 보임), 동심원 더 많이 · 가늘게 */
   const fl=grainCanvas(512,512,(x,W,H)=>{ const g=x.createRadialGradient(W/2,H/2,0,W/2,H/2,W/2); g.addColorStop(0,'#1d3f86'); g.addColorStop(.25,'#152f6e'); g.addColorStop(1,'#0b1a4a'); x.fillStyle=g; x.fillRect(0,0,W,H); },22);
   disc.material=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(fl),transparent:true,opacity:.92,depthWrite:false});
+  /* 바깥 판 (BOARD_R → OUTER_R): 결 그림을 늘리지 않고 타일로 반복 (해상도 그대로), 안쪽 판과 이어지고 바깥 끝으로 갈수록 투명 */
+  { const tile=new THREE.CanvasTexture(grainCanvas(256,256,(x,W,H)=>{ x.fillStyle='#808080'; x.fillRect(0,0,W,H); },60)); tile.wrapS=tile.wrapT=THREE.RepeatWrapping;
+    const om=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{tile:{value:tile},r0:{value:BOARD_R},r1:{value:OUTER_R}},
+      vertexShader:'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+      fragmentShader:`uniform sampler2D tile; uniform float r0,r1; varying vec3 vW;
+        void main(){ float r=length(vW.xz); float g=texture2D(tile,vW.xz/56.).r-.5;
+          vec3 c=mix(vec3(.043,.102,.29),vec3(.035,.075,.22),smoothstep(r0,r1,r))+g*.36;
+          float a=smoothstep(r0-6.,r0+2.,r)*(1.-smoothstep(r1*.62,r1,r))*.92; gl_FragColor=vec4(c,a); }`});
+    const outer=new THREE.Mesh(new THREE.RingGeometry(BOARD_R-6,OUTER_R,96,1).rotateX(-Math.PI/2),om); outer.position.y=-.06; outer.renderOrder=-2; scene.add(outer);
+    /* 바깥 판의 작은 별·자갈 점: 바닥에 붙어 있어서 말이 움직이면 같이 흘러가 보임 */
+    const N=900, pp=new Float32Array(N*3); for(let i=0;i<N;i++){ const a=Math.random()*Math.PI*2, r=BOARD_R*.6+Math.sqrt(Math.random())*(OUTER_R*.95-BOARD_R*.6); pp[i*3]=Math.cos(a)*r; pp[i*3+1]=.03; pp[i*3+2]=Math.sin(a)*r; }
+    const pg=new THREE.BufferGeometry(); pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
+    scene.add(new THREE.Points(pg,new THREE.PointsMaterial({color:'#bcd6ff',size:.28,transparent:true,opacity:.55,depthWrite:false}))); }
   scene.children.filter(o=>o.geometry&&o.geometry.type==='RingGeometry'&&Math.abs(o.position.y-.02)<1e-3).forEach(o=>{ o.material.color.set('#9fe6ff'); o.material.opacity=.16; });
   [8.5,18,30,45].forEach(r=>{ const m=new THREE.Mesh(new THREE.RingGeometry(r-.04,r+.04,128).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#c6f4ff',transparent:true,opacity:.09,depthWrite:false})); m.position.y=.02; scene.add(m); });
   /* 지구: 레퍼런스(납작한 만화 지구)처럼 조명 안 받는 단색. 파랑 바다 + 연두노랑 대륙, 왼쪽 아래 그림자 초승달 · 오른쪽 위 하이라이트 호 · 아래 하늘색 테두리

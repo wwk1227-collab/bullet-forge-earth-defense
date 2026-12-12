@@ -35,9 +35,11 @@ const darken=(h,k)=>'#'+new THREE.Color(h).lerp(new THREE.Color('#2a2050'),k).ge
 // 바닥
 /* 판 반지름: 말이 다니는 곳(78)과 운석이 사라지는 곳(118)보다 넓게, 끝이 화면에 안 보이게 */
 const BOARD_R=56;
+/* 바깥 판: 판 밖에도 같은 결을 타일로 깔아 움직임이 보이게, 끝(OUTER_R)으로 갈수록 투명. 그림자도 여기까지 받음 */
+const OUTER_R=150;
 const disc=new THREE.Mesh(new THREE.CircleGeometry(BOARD_R,96).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
 disc.position.y=-.05; scene.add(disc);
-const catcher=new THREE.Mesh(new THREE.CircleGeometry(BOARD_R,96).rotateX(-Math.PI/2), new THREE.ShadowMaterial({opacity:.32}));
+const catcher=new THREE.Mesh(new THREE.CircleGeometry(OUTER_R,96).rotateX(-Math.PI/2), new THREE.ShadowMaterial({opacity:.32}));
 catcher.receiveShadow=true; scene.add(catcher);
 [12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });
 const sp=[]; for(let i=0;i<700;i++) sp.push((Math.random()-.5)*200,-8-Math.random()*12,(Math.random()-.5)*170);
