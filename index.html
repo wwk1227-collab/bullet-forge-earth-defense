@@ -5,19 +5,68 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>지구 방어대 3D 시안</title>
 <meta name="claude:search" content="윤호의 지구 방어대를 2.5D로 옮긴 실시간 3D 비주얼 시안. 부드러운 그라데이션 색의 스타일라이즈드 탄과 거친 갈색 운석, 바다와 울퉁불퉁한 구름층이 따로 도는 지구를 위에서 내려다보며 탄을 골라 화면을 눌러 쏜다. 외곽선과 빛 번짐 없이 부드러운 그림자와 낮은 광택으로 그린 슈팅, 디펜스 게임 프로토타입.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jost@5.0.17/300.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jost@5.0.17/500.css">
 <style>
 /* VOICE: 부드럽고 조용한 스타일라이즈드 장난감 디오라마, 외곽선·빛 번짐 없음
    IDEA: 무광 점토와 파스텔 도자기 같은 탄, 거친 갈색 운석, 동화책 지구
    PICTURE: 화면 전체가 실시간 3D 장면, 탄을 골라 눌러서 쏨
-   COLOUR and TYPE: 남색→보라 바탕, 청록 #5EEAD4 · 코랄 #FB923C · 라벤더 #A78BFA · 하늘 #7DD3FC / IBM Plex Sans KR
+   COLOUR and TYPE: 남색 우주 바탕, UI는 크림·살구 #EBC6A0 + 진갈색 잉크 / 영문·숫자 Jost (가는 기하 산세리프), 한글 Pretendard
    LAYOUT: 전체 화면 캔버스, 위 얇은 정보 카드, 아래 탄 선택 독 */
-:root{color-scheme:dark;--ink:#eef2ff;--dim:#aab4da;--glass:rgba(18,24,52,.62);--line:rgba(170,185,255,.22);--teal:#5EEAD4}
+:root{color-scheme:dark;--ui:#EBC6A0;--uiInk:#3a2f28;--cream:#f3e6d4;--en:"Jost","Pretendard Variable",Pretendard,system-ui,sans-serif;--ink:#eef2ff;--dim:#aab4da;--glass:rgba(18,24,52,.62);--line:rgba(170,185,255,.22);--teal:#5EEAD4}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:#0b1029;color:var(--ink);font:15px/1.4 "IBM Plex Sans KR",system-ui,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:#0b1029;color:var(--ink);font:15px/1.4 "Pretendard Variable",Pretendard,system-ui,sans-serif;overflow:hidden}
 button{font:inherit;color:var(--ink)}
 button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ── 화면 UI (시안) ── */
+body.menu .top,body.menu #pad,body.menu #bClean,body.menu #cards,body.menu .stress,body.menu .dock,body.menu .hint,body.menu #hint{display:none!important}
+#scrTitle,#scrSel{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;color:var(--cream);font-family:var(--en);font-weight:300;background:radial-gradient(ellipse at 50% 45%,rgba(4,10,24,.15),rgba(4,10,24,.8))}
+#scrTitle[hidden],#scrSel[hidden]{display:none}
+#scrTitle{justify-content:space-between;padding:calc(env(safe-area-inset-top) + 9vh) 0 calc(env(safe-area-inset-bottom) + 14vh);cursor:pointer}
+#scrTitle .tt{display:flex;flex-direction:column;align-items:center;letter-spacing:.14em;line-height:1.05}
+#scrTitle .tt span{font-size:34px}#scrTitle .tt .big{font-size:64px;letter-spacing:.1em;margin-top:4px}
+#scrTitle .press{font-size:21px;letter-spacing:.08em;padding:0 18px 8px;border-bottom:1px solid rgba(243,230,212,.8)}
+#scrTitle .press i{font-style:normal;animation:blink 1.4s infinite}@keyframes blink{50%{opacity:.2}}
+#scrSel{justify-content:space-evenly;padding:calc(env(safe-area-inset-top) + 2vh) 0 calc(env(safe-area-inset-bottom) + 2vh);background:radial-gradient(ellipse at 50% 45%,rgba(4,10,24,.35),rgba(4,10,24,.85))}
+#scrSel h1{margin:0;font-weight:300;font-size:46px;letter-spacing:.06em}
+#scrSel .shapes{display:grid;grid-template-columns:repeat(4,74px);gap:14px 10px}
+#scrSel button{background:none;border:0;padding:0;color:var(--cream);font-family:var(--en);font-weight:300;cursor:pointer}
+#scrSel .sh svg{width:74px;height:74px;transition:transform .15s,opacity .15s;opacity:.7}#scrSel .sh.on svg{transform:scale(1.14);opacity:1;filter:drop-shadow(0 0 10px rgba(243,207,165,.45))}
+#scrSel .nm{display:flex;flex-direction:column;align-items:center;font-size:30px;line-height:1.15}#scrSel .nm b{font-weight:300}#scrSel .nm small{font:12px "Pretendard Variable",Pretendard,sans-serif;color:rgba(243,230,212,.6);margin-top:4px}
+#scrSel .opt{display:grid;grid-template-columns:auto;justify-items:center;gap:2px;font-size:16px}#scrSel .opt span{font-size:14px;opacity:.75;margin-top:6px}
+#scrSel .opt div{display:flex;align-items:center;gap:18px;font-size:20px}#scrSel .opt b{font-weight:300;min-width:64px;text-align:center}#scrSel .opt button{font-size:14px;width:36px;height:36px}
+#scrSel .start{font-size:48px;letter-spacing:.06em;padding:0 20px;border-bottom:1px solid rgba(243,230,212,.7)}
+#hudG{position:fixed;top:calc(max(10px,env(safe-area-inset-top)));left:max(10px,env(safe-area-inset-left));z-index:6;display:flex;gap:8px}
+body.lh #hudG{left:auto;right:max(10px,env(safe-area-inset-right));flex-direction:row-reverse}
+#hudG[hidden],#hTime[hidden]{display:none}
+#hudG .hb{display:flex;flex-direction:column;gap:7px;padding-top:16px}
+#hudG .hb button{width:38px;height:38px;border-radius:11px;border:0;background:var(--ui);color:var(--uiInk);font-size:18px;font-weight:700;display:grid;place-items:center;padding:0}
+#hudG .xp{position:relative;height:10px;border-radius:6px;box-shadow:0 0 0 1.5px var(--ui) inset;margin:2px 26px 8px 0}
+#hudG .xp i{display:block;height:100%;border-radius:6px;background:var(--ui);width:0}
+#hudG .xp b{position:absolute;right:-25px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:50%;background:var(--ui);color:var(--uiInk);font:500 11px var(--en);display:grid;place-items:center}
+#hgrid{display:grid;grid-template-columns:repeat(3,40px);gap:6px}
+#hgrid .slot{height:40px;border-radius:11px;background:var(--ui);display:grid;place-items:center;transition:transform .1s,opacity .1s,box-shadow .1s}
+#hgrid .slot.main{border-radius:50%;transform:scale(1.18);box-shadow:0 0 0 3px rgba(11,16,41,.6)}
+#hgrid.pick .slot.ok{box-shadow:0 0 0 2.5px #fff}#hgrid.pick .slot.no{opacity:.3}#hgrid.pick .slot.hover.ok{transform:scale(1.15)}#hgrid.pick .slot.main.hover.ok{transform:scale(1.3)}
+#hTime{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 4px);right:max(16px,env(safe-area-inset-right));z-index:6;color:var(--cream);font:300 24px var(--en);letter-spacing:.04em;text-align:right}
+#hTime small{font-size:14px}#hTime .es{font-size:12px;opacity:.75;letter-spacing:.06em}
+#bQuit{display:none}body.game #bQuit{display:inline-block}
+body.lh #hTime{right:auto;left:max(16px,env(safe-area-inset-left));text-align:left}
+body.game .stats,body.game .gbtn,body.game #bClean,body.game #pad .lab{display:none!important}
+body.game #cards{left:max(10px,env(safe-area-inset-left));right:auto;top:calc(max(10px,env(safe-area-inset-top)) + 172px);width:234px;background:none;padding:0}
+body.game.lh #cards{left:auto;right:max(10px,env(safe-area-inset-right))}
+body.game #cards .card1{background:var(--ui);color:var(--uiInk);border-radius:12px;padding:6px 3px 5px;box-shadow:inset 0 -3px 0 var(--c)}
+body.game #cards .card1 b{font:500 12px var(--en);color:var(--uiInk)}body.game #cards .card1 small{color:rgba(58,47,40,.7)}
+body.game #cards .dcard.picked{box-shadow:inset 0 -3px 0 var(--c),0 0 0 2px #fff}
+body.game #cards .cbar{background:rgba(235,198,160,.25)}body.game #cards .cbar i{background:var(--ui)}
+body.game #cards .chint,body.game #cards .cmore{color:rgba(243,230,212,.7)}
+body.game #pad{left:calc(max(16px,env(safe-area-inset-left)) + 75px);bottom:calc(22px + env(safe-area-inset-bottom));background:rgba(8,14,30,.45);border:0}
+body.game.lh #pad{left:calc(100% - max(16px,env(safe-area-inset-right)) - 75px)}
+body.game #knob{background:radial-gradient(circle at 35% 30%,#ff9da3,#c9434f 72%);box-shadow:0 0 0 2px rgba(255,157,163,.45),0 4px 14px #0008}
+body.game.lh #knob{background:radial-gradient(circle at 35% 30%,#9ff3e2,#3aa594 72%);box-shadow:0 0 0 2px rgba(159,243,226,.45),0 4px 14px #0008}
+.ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
 </head>
@@ -224,6 +273,7 @@ h1{font-size:16px;margin:0;font-weight:700}
 <script src="src/core/game.js"></script>
 <script src="src/ui/cards.js"></script>
 <script src="src/ui/dragcards.js"></script>
+<script src="src/ui/hud.js"></script>
 <script src="src/core/loop.js"></script>
 </body>
 </html>

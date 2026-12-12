@@ -1,0 +1,55 @@
+// 화면 UI (시안 따라): 첫 화면(제목) → 고르기 화면 → 게임 HUD (모서리 버튼 3개 · 말 칸 3×3 · 경험치 줄 · 남은 시간 · 레버)
+// UI 색은 크림·살구 (--ui), 글자: 영문·숫자 Jost, 한글 Pretendard. 손잡이 쪽(오른손/왼손)에 따라 좌우가 뒤집힘
+const EN=[['Pentagon','Guided'],['Circle','Bounce'],['Triangle','Pierce'],['Shuriken','Spiral'],['Star','Shrapnel'],['Square','Shotgun'],['Octagon','Cluster'],['Hexagon','Blast']];
+let DIFF='easy';
+const DIFFS=['easy','normal','hard'];
+function el(tag,id,html){ const e=document.createElement(tag); if(id) e.id=id; if(html!==undefined) e.innerHTML=html; document.body.appendChild(e); return e; }
+// 도형 그림: 살구→청록 그라데이션 면 + 살짝 큰 흰 외곽선 + 작은 흰 점
+function shapePath(t,r){ const P=(n,r0,r1,rot=0)=>{ const p=[], k=r1?2*n:n; for(let i=0;i<k;i++){ const a=rot-Math.PI/2+i*Math.PI*2/k, rr=r1&&i%2?r1:r0; p.push((50+rr*Math.cos(a)).toFixed(1)+','+(50+rr*Math.sin(a)).toFixed(1)); } return `<polygon points="${p.join(' ')}"/>`; };
+  return [P(5,r),`<circle cx="50" cy="50" r="${r*.92}"/>`,P(3,r*1.1),P(4,r*1.05,r*.38,Math.PI/4),P(5,r*1.08,r*.45),P(4,r,0,Math.PI/4),P(8,r),P(6,r)][t]; }
+function bigShape(t){ return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g${t}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3CFA5"/><stop offset="1" stop-color="#2E6F73"/></linearGradient></defs>
+  <g fill="url(#g${t})">${shapePath(t,30)}</g><g fill="none" stroke="#fff" stroke-width="1.6" opacity=".9">${shapePath(t,38)}</g><circle cx="50" cy="88" r="5" fill="#fff"/></svg>`; }
+function inkShape(t,sz){ return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" fill="none" stroke="#3a2f28" stroke-width="7" stroke-linejoin="round">${shapePath(t,36)}</svg>`; }
+
+/* ── 첫 화면 ── */
+const titleEl=el('div','scrTitle',`<div class="tt"><span>Ours</span><span>Our</span><span class="big">Earth</span></div><div class="press">press any key<i>…</i></div>`);
+/* ── 고르기 화면 ── */
+const selEl=el('div','scrSel'); selEl.hidden=true;
+let NPLAY=1;
+function selDraw(){ selEl.innerHTML=`<h1>Select</h1><div class="shapes">${[0,1,2,3,4,5,6,7].map(t=>`<button class="sh${t===sel?' on':''}" data-t="${t}" aria-label="${TYPES[t].n}">${bigShape(t)}</button>`).join('')}</div>
+  <div class="nm"><b>${EN[sel][0]}</b><b>${EN[sel][1]}</b><small>${TYPES[sel].n}</small></div>
+  <div class="opt"><span>player</span><div><button data-o="p-">◀</button><b>${NPLAY}</b><button data-o="p+">▶</button></div>
+  <span>difficulty</span><div><button data-o="d-">◀</button><b>${DIFF}</b><button data-o="d+">▶</button></div></div>
+  <button class="start">Start</button>`; }
+selEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.t!==undefined){ setSel(+b.dataset.t); selDraw(); return; }
+  const o=b.dataset.o; if(o==='p-') NPLAY=Math.max(1,NPLAY-1); if(o==='p+') NPLAY=Math.min(8,NPLAY+1);
+  if(o==='d-'||o==='d+'){ const i=DIFFS.indexOf(DIFF)+(o==='d+'?1:-1); DIFF=DIFFS[(i+3)%3]; }
+  if(b.classList.contains('start')){ menuHide(); GAME.players=NPLAY; gameStart(); hudShow(); return; }
+  selDraw(); });
+function menuShow(which){ document.body.classList.add('menu'); titleEl.hidden=which!=='title'; selEl.hidden=which!=='sel'; if(which==='sel') selDraw(); }
+function menuHide(){ document.body.classList.remove('menu'); titleEl.hidden=true; selEl.hidden=true; }
+const goSel=()=>{ if(!titleEl.hidden) menuShow('sel'); };
+titleEl.addEventListener('click',goSel); addEventListener('keydown',goSel);
+
+/* ── 게임 HUD ── */
+const hudEl=el('div','hudG',`<div class="hb"><button id="hFull" aria-label="전체 화면">⤢</button><button id="hRe" aria-label="다시 시작">↻</button><button id="hSet" aria-label="설정">◺</button></div>
+  <div class="hg"><div class="xp"><i></i><b id="hLv">0</b></div><div id="hgrid"></div></div>`);
+const timeEl=el('div','hTime'); hudEl.hidden=timeEl.hidden=true;
+function hudShow(){ hudEl.hidden=timeEl.hidden=false; hudGrid(); }
+function hudHide(){ hudEl.hidden=timeEl.hidden=true; }
+// 3×3 칸: 가운데 본체(동그라미), 둘레 8칸 = 붙인 탄. 카드를 끌면 여기에 놓음 (ui/dragcards.js)
+function hudGrid(){ const sm={}; for(const g of gameAtts()) sm[g.slot]=g.id;
+  $('#hgrid').innerHTML=SCELL.map(s=>s<0?`<div class="slot main" data-s="-1">${inkShape(sel,26)}</div>`:`<div class="slot${sm[s]!==undefined?' full':''}" data-s="${s}">${sm[s]!==undefined?inkShape(sm[s],18):''}</div>`).join(''); }
+$('#hFull').onclick=()=>{ const d=document; try{ d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen(); }catch(_){} };
+$('#hRe').onclick=()=>{ gameStart(); hudShow(); };
+$('#hSet').onclick=()=>document.body.classList.toggle('clean');
+function hudDraw(){ if(hudEl.hidden) return;
+  const left=Math.max(0,GAMECFG.round-SIMT), mm=Math.floor(left/60), ss=String(Math.floor(left%60)).padStart(2,'0');
+  timeEl.innerHTML=`${mm}:${ss} <small>Sec</small><div class="es">Earth ${Math.max(0,Math.round(shield))}%</div>`;
+  const max=gameMaxLv(), need=xpNeed(GAME.lv+GAME.picks), pct=GAME.lv+GAME.picks>=max?100:Math.min(100,GAME.xp/need*100);
+  hudEl.querySelector('.xp i').style.width=pct+'%'; $('#hLv').textContent=GAME.lv; }
+// 설정 줄(◺로 펼침)에 '끝내기' · 예전 '혼자 시작'은 고르기 화면으로
+{ const q=document.createElement('button'); q.id='bQuit'; q.textContent='■ 끝내기'; $('.tg').prepend(q); q.onclick=()=>{ if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); }; }
+{ const g=$('#bGame'); if(g){ const n=g.cloneNode(true); n.textContent='▶ 고르기 화면'; g.replaceWith(n); n.onclick=()=>{ if(GAME.on) gameQuit(); else menuShow('sel'); }; } }
+menuShow('title');

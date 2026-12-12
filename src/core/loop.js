@@ -16,7 +16,7 @@ function simStep(dt,t,now){ checks=0;
 
   // 운석 수 유지
   let alive=0; for(const m of M) if(!m.dead) alive++;
-  const want=STRESS||BENCH?MCOUNT:Math.round(SPAWN.countStart+SPAWN.countGrow*((SIMT%SPAWN.round)/SPAWN.round));   // 평소: 맵이 넓어진 만큼 16개로 시작해 5분 동안 40개까지
+  const want=STRESS||BENCH?MCOUNT:Math.round((SPAWN.countStart+SPAWN.countGrow*((SIMT%SPAWN.round)/SPAWN.round))*(GAME.on?GAMECFG.diff[DIFF]:1));   // 평소: 맵이 넓어진 만큼 16개로 시작해 5분 동안 40개까지
   for(let i=0;i<Math.min(8,want-alive);i++) spawnMeteor(kinds[Math.random()*4|0]);
   buildGrid();
 

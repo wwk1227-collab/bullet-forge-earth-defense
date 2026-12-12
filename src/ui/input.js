@@ -31,7 +31,7 @@ function gDown(e){ if(!STRESS) document.body.classList.add('clean'); if(tPid!==n
   const near=tScr&&TGT&&Math.hypot(e.clientX-tScr.x,e.clientY-tScr.y)<gripPx()+18;
   if(near){ tOff={x:tScr.x-e.clientX,y:tScr.y-e.clientY}; const a=Math.atan2(e.clientY-tScr.y,e.clientX-tScr.x), blueC=held===1?heldAng+Math.PI:heldAng; held=Math.cos(a-blueC)>=0?0:1; heldAng=held===0?blueC:blueC+Math.PI; }
   else { held=e.clientX<innerWidth/2?0:1; tOff=bandOffset(e,held); heldAng=Math.PI/2; }
-  pad.className=held===1?'left':'right';   // 빨강(오른손)이면 십자키 왼쪽, 파랑(왼손)이면 오른쪽
+  pad.className=held===1?'left':'right'; document.body.classList.toggle('lh',held===0);   // 빨강(오른손)이면 십자키 왼쪽, 파랑(왼손)이면 오른쪽
   lastF={x:e.clientX,y:e.clientY,t:performance.now()}; fv={x:0,y:0}; relT=0;
   placeTarget(e); if(e.pointerType==='mouse'){ try{cv.setPointerCapture(e.pointerId);}catch(_){} } }
 function gMove(e){ if(e.pointerId===tPid || (e.pointerType==='mouse'&&e.buttons)){ const n=performance.now(); if(lastF){ const dt=Math.max(.008,(n-lastF.t)/1000), a=.25; fv.x+=((e.clientX-lastF.x)/dt-fv.x)*a; fv.y+=((e.clientY-lastF.y)/dt-fv.y)*a; } const pf=lastF; lastF={x:e.clientX,y:e.clientY,t:n}; lastInput=n; if(CAMMODE==='orig') return;

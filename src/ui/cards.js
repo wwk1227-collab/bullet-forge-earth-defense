@@ -37,7 +37,7 @@ function resultShow(win,why){
 function resultHide(){ resEl.hidden=true; resEl.innerHTML=''; }
 
 // 매 프레임 표시
-function gameHudDraw(){
+function gameHudDraw(){ hudDraw();
   if(!GAME.on){ ghud.textContent=''; return; }
   const left=Math.max(0,GAMECFG.round-SIMT), mm=Math.floor(left/60), ss=String(Math.floor(left%60)).padStart(2,'0');
   const max=gameMaxLv(), need=xpNeed(GAME.lv+GAME.picks), pct=GAME.lv+GAME.picks>=max?100:Math.min(100,GAME.xp/need*100);

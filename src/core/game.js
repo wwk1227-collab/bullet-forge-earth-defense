@@ -49,7 +49,7 @@ function gameHit(m){
   if(!GAME.gains.length){ gameEnd(false,'말이 부서졌어요'); return; }
   GAME.gains.pop(); GAME.lv--;
   applyGains();
-  GAME.inv=GAMECFG.invuln;
+  GAME.inv=GAMECFG.invuln; hudGrid();
 }
 // 매 스텝: 시간, 무적, 말과 운석 충돌, 카드 자동 선택
 function gameStep(dt){
@@ -70,7 +70,7 @@ function gameEnd(win,why){
   GAME.over=true; player.visible=true; cardsHide();
   resultShow(win,why);
 }
-function gameQuit(){
+function gameQuit(){ hudHide(); menuShow('sel');
   GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
   INJ=0; ATT=0; buildHalo(); buildAtt(); player.visible=true;
   AI.forEach(a=>a.o.visible=!a.extra);
