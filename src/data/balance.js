@@ -77,7 +77,7 @@ const CTRL={
   back:.6,                      // 뒤로 가기 = 최고 속도 × 0.6
   linger:2.5,                   // 손 뗀 뒤 목표원이 남는 시간(초)
   gripMin:96, gripMax:140, gripW:.3,   // 큰 원 반경(px) = 화면 폭×0.3, 96~140
-  offMin:96, offK:.24,          // 손가락에서 원까지 거리(px)
+  offMin:110, offK:.27,         // 손가락(지문 표시)에서 목표원까지 거리(px)
   leadIter:4,                   // 조준 보정 반복 횟수
   minR:9, maxR:78,              // 말이 다닐 수 있는 거리 (지구 중심에서)
   // 지구 돌아가기: 목표가 지구 뒤면 (minR + earthPad) 원에 접선으로 붙어 미끄러지듯 돌아감
@@ -120,3 +120,6 @@ const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
 // 관통 포인터 꼬리: 부스터 중 세모 잔상 ptrN0 + ptrPer × n 개 (ptrMax 까지), ptrGap 스텝 간격으로 지나온 길을 따라옴. 닿은 운석 피해 = (ptrD0 + ptrDPer × n) × 10, 잔상 반경 ptrR
 // 산탄: 부스터 중 cloneGap 거리마다 분신. 최대 1 + n÷clonePerInj 개 (cloneMax 까지). 쏠 때 같이 쏘고 사라짐, cloneLife 초 지나면 혼자 쏘고 사라짐
 const TRAIT={ ptrN0:6, ptrPer:1, ptrMax:20, ptrGap:3, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:14, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
+
+// ── 8인 모드 AI 동료 (core/ai.js) ── 구역 = 지구 둘레 ±sector (라디안), 쉴 때 거리 homeR, 이동 속도 speed
+const AICFG={ sector:.5, homeR:26, speed:14 };

@@ -18,7 +18,7 @@ function gameStart(){
   Object.assign(GAME,{on:true, over:false, lv:0, xp:0, gains:[], picks:0, inv:GAMECFG.startInvuln, offer:null});
   SIMT=0; score=0; shield=100; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
   player.userData.tank=null; player.userData.cd=0;
-  AI.forEach(a=>a.o.visible=false);
+  AI.forEach(a=>a.o.visible=false); aiStart(GAME.players);
   applyGains(); cardsHide(); resultHide(); traitsReset();
   document.body.classList.add('clean','game');
 }
@@ -56,7 +56,7 @@ function gameStep(dt){
   if(!GAME.on||GAME.over) return;
   GAME.inv=Math.max(0,GAME.inv-dt);
   player.visible=GAME.inv<=0||Math.sin(SIMT*30)>0;
-  if(GAME.inv<=0 && !traitInvuln()){
+  if(GAME.inv<=0 && !traitInvuln() && DIFF!=='easy'){
     for(const m of M){
       if(m.dead) continue;
       if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+GAMECFG.hitR){ gameHit(m); break; }
@@ -73,7 +73,7 @@ function gameEnd(win,why){
 function gameQuit(){ hudHide(); menuShow('title');
   GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
   INJ=0; ATT=0; buildHalo(); buildAtt(); player.visible=true;
-  AI.forEach(a=>a.o.visible=!a.extra);
+  aiStop(); AI.forEach(a=>a.o.visible=!a.extra);
   document.body.classList.remove('game');
   cardsHide(); resultHide();
 }

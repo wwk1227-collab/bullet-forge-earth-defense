@@ -38,6 +38,6 @@ function removeMeteor(m){ m.dead=true; scene.remove(m.o); m.o.material.dispose()
 function hitMeteor(m){
   if(m.dead) return; if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++; m.hp--; m.flash=1; burst(m.p,'#8a6447',3,.55);
   if(m.crust && m.hp<=m.size/10*m.lv){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
-  if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(CUR===player) gameXp(m.size/10); removeMeteor(m); }
+  if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); removeMeteor(m); }
 }
 

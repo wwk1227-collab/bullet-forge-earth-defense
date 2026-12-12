@@ -31,8 +31,9 @@ function simStep(dt,t,now){ checks=0;
     if(RLM==='tank'){ const k=tankOf(u), c=cost(MAINVOL,sel); d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && k.p>=c){ const tg=target(); if(tg){ fire(sel,tg,u); k.p-=c; k.last=t; d.cd=TYPES[sel].cd/FIRE/MAINFR*(d.slow||1); return true; } } return false; }
     if(!d.mag) d.mag={ammo:mainAmmo(),last:-9,rt:0}; reload(d.mag,mainAmmo(),START[sel].rl,dt,t);
     d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && d.mag.ammo>0){ const tg=target(); if(tg){ fire(sel,tg,u); d.mag.ammo--; d.mag.last=t; d.cd=TYPES[sel].cd/FIRE; return true; } } return false; };
-  for(const a of AI){ if(!a.o.visible) continue; a.a+=dt*(.25-a.r*.004); const off=recoil(a.o,dt); a.o.position.set(Math.cos(a.a)*a.r+off.x,1.2+Math.sin(t*2+a.r)*.12,Math.sin(a.a)*a.r+off.z);
+  for(const a of AI){ if(!a.o.visible||a.game) continue; a.a+=dt*(.25-a.r*.004); const off=recoil(a.o,dt); a.o.position.set(Math.cos(a.a)*a.r+off.x,1.2+Math.sin(t*2+a.r)*.12,Math.sin(a.a)*a.r+off.z);
     if(STRESS && !BENCH) gun(a.o,()=>{ const m=nearest(a.o.position,70); return m&&m.p; }); else if(!a.o.userData.kv||a.o.userData.kv.lengthSq()<.01) a.o.rotation.y=-a.a; }
+  if(GAME.on && !GAME.over) aiStep(dt);
   if(CAMMODE==='orig' && touching && lastF && !BENCH){ const w=screenToWorld(lastF.x+tOff.x,lastF.y+tOff.y,TGT||new THREE.Vector3()); if(w) TGT=w; }   // 원작: 잡고 있는 동안 매 프레임 손가락 위치로 목표원을 다시 놓음
   if(!BENCH){ movePlayer(dt); traitStep(dt); }
   const AP=aimPoint();
@@ -155,6 +156,10 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   const warn=danger>.35&&Math.sin(performance.now()/90)>0; seg(0,1,warn?'#ff3842':'#b4d6d8',warn?1:.7,G);   // 기본 · 경고
   seg(-G,fuel,exhausted?'#a0603a':'#ff9e42',boosting?1:.5,G);          // 남은 부스터
   hg.globalAlpha=fade; hg.fillStyle=boosting?'#ff9e42':shooting?'#ffdc57':'#b4d6d8'; hg.beginPath(); hg.arc(ps.x,ps.y,4.5,0,6.29); hg.fill();
+  /* 지문: 손가락이 닿은 자리 (목표원은 여기서 대각선으로 떨어져 있음). 오른손 빨강 · 왼손 청록 */
+  if(touching && lastF){ hg.save(); hg.globalAlpha=.8*fade; hg.strokeStyle=held===1?'#ff6b6b':'#5EEAD4'; hg.lineWidth=1.6; hg.translate(lastF.x,lastF.y); hg.rotate(held===1?-.35:.35);
+    for(let i=0;i<7;i++){ const rx=5+i*3.6, ry=7+i*4.6, g=.5+((i*37)%5)*.12; hg.beginPath(); hg.ellipse(0,0,rx,ry,0,-Math.PI*.95+g*.3,Math.PI*.95-g*.2); hg.stroke(); }
+    hg.restore(); }
   /* 줄이 말 밑으로 들어가게: 말 자리만 HUD를 지움 (시안처럼 말이 줄 위) */
   { const uc=toScreen(PL.x,PL.z,1.1), ur=Math.abs(toScreen(PL.x+1.4,PL.z,1.1).x-uc.x)||14; hg.globalAlpha=1; hg.globalCompositeOperation='destination-out'; hg.beginPath(); hg.arc(uc.x,uc.y,ur,0,6.29); hg.fill(); hg.globalCompositeOperation='source-over'; }
   hg.restore();

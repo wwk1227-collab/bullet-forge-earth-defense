@@ -65,13 +65,13 @@ function clDir(V0,sd){ if(CLSHAPE==='line') return rotY(V0,sd*90); if(CLSHAPE===
 const clSp=()=>CLSHAPE==='line'?26:CLSHAPE==='sweep'?30+Math.random()*8:22+Math.random()*10;
 // 산탄 펠릿 옵션: 팍 나갔다 빨리 멈춤 (숫자는 balance.js SG_*)
 const sgOpt=n=>({kid:true,sp:SG_SP,life:SG_LIFE,drag:SG_DRAG,n});
-function fire(t,target,unit,vs=1){ const MV=MAINVOL*vs; if(unit===player){ lastShotT=performance.now(); traitOnFire(t,target); }
+function fire(t,target,unit,vs=1){ const MV=(unit&&unit!==player&&unit.userData&&unit.userData.vol||MAINVOL)*vs; if(unit===player){ lastShotT=performance.now(); traitOnFire(t,target); }
   const dir=new THREE.Vector3(target.x-unit.position.x,0,target.z-unit.position.z); if(dir.lengthSq()<.01) dir.set(0,0,-1); dir.normalize();
   if(!(FACE_FIX&&unit===player)) unit.rotation.y=Math.atan2(-dir.x,-dir.z);
   const from=unit.position.clone().addScaledVector(dir,1.5);
   // 반동: 부피가 클수록 뒤로 더 밀림
   const u=unit.userData; CUR=unit; u.kv=(u.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(14,REC*MV));
-  { const mi=unit.userData&&!unit.userData.isAtt?mixInfo():null; if(mi){ const det=mi.cnt[3]>0||mi.cnt[7]>0, b=spawnBullet(t,from,dir,{vol:MV,mix:mi,to:det?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0});   // 복합탄: 모탄 한 발 + 발사 순간 산탄 몫 펠릿
+  { const mi=unit===player?mixInfo():null; if(mi){ const det=mi.cnt[3]>0||mi.cnt[7]>0, b=spawnBullet(t,from,dir,{vol:MV,mix:mi,to:det?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0});   // 복합탄: 모탄 한 발 + 발사 순간 산탄 몫 펠릿
       if(b&&b.mix.bud[5]>0){ const k=b.mix.bud[5], bb=bundles(k,b.bs), an=shotgunAngles(bb.length,k); bb.forEach((n,i)=>soon(()=>mixKid(5,from,rotY(dir,an[i]),n,b),SG_JIT)); mixShed(b,5,k); }
       return; } }
   if(t===5){ const N=Math.max(1,Math.floor(MV)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }

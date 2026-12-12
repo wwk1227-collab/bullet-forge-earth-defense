@@ -230,6 +230,9 @@ for i,(k,v,d) in enumerate([('ptrN0',6,'관통 포인터 꼬리: 세모 잔상 �
     ('cloneGap',7,'산탄: 부스터 중 분신 남기는 거리'),('clonePerInj',2,'산탄: 주입 이만큼마다 분신 최대 개수 +1'),('cloneMax',6,'산탄: 분신 최대'),('cloneLife',3,'산탄: 안 쏘면 이 시간 뒤 혼자 쏘고 사라짐 (초)')],4):
     g.cell(i,8,k).font=N; x=g.cell(i,9,v); x.font=B; x.fill=IN; g.cell(i,10,d).font=N
 g.column_dimensions['H'].width=13; g.column_dimensions['J'].width=40
+g['H14']='8인 모드 AI 동료 (AICFG)'; g['H14'].font=T
+for i,(k,v,d) in enumerate([('sector',0.5,'자기 구역: 지구 둘레 ± 이 각도 (라디안, 0.5 ≈ 29°)'),('homeR',26,'운석 없을 때 쉬는 거리'),('speed',14,'이동 속도'),('diff easy',0.8,'운석 수 배수 · 쉬움은 내 말 무적'),('diff normal',1,'운석 수 배수'),('diff hard',1.3,'운석 수 배수')],15):
+    g.cell(i,8,k).font=N; x=g.cell(i,9,v); x.font=B; x.fill=IN; g.cell(i,10,d).font=N
 head(g,3,['항목','값','설명'])
 gc=[('round',300,'한 판 (초)'),('xpBase',6,'레벨 0→1 경험치'),('xpGrow',3,'레벨마다 늘어나는 경험치'),('invuln',0.9,'맞은 뒤 무적 (초, 원작)'),('startInvuln',2,'판 시작 무적 (초)'),('pickTime',5,'카드 고르는 시간 (지나면 본 탄 주입 자동)'),('hitR',1.3,'말 충돌 반지름'),('attMax',8,'붙이기 최대 (8방향)')]
 for i,(a_,v,d) in enumerate(gc,4):
