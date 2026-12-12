@@ -11,8 +11,8 @@ if(ART==='dream'){
   const bg=grainCanvas(256,512,(x,W,H)=>{ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#14286a'); g.addColorStop(.55,'#0c1a4c'); g.addColorStop(1,'#060d2c'); x.fillStyle=g; x.fillRect(0,0,W,H);
     [['rgba(90,220,230,.16)',128,250,190],['rgba(150,120,240,.14)',40,90,150],['rgba(240,140,200,.08)',220,420,140]].forEach(([c,cx,cy,r])=>{ const q=x.createRadialGradient(cx,cy,0,cx,cy,r); q.addColorStop(0,c); q.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=q; x.fillRect(0,0,W,H); }); },26);
   scene.background=new THREE.CanvasTexture(bg);
-  /* 바닥: 결 있는 남색 판, 동심원 더 많이 · 가늘게 */
-  const fl=grainCanvas(512,512,(x,W,H)=>{ const g=x.createRadialGradient(W/2,H/2,0,W/2,H/2,W/2); g.addColorStop(0,'#1d3f86'); g.addColorStop(.25,'#152f6e'); g.addColorStop(1,'#0b1a4a'); x.fillStyle=g; x.fillRect(0,0,W,H); },22);
+  /* 바닥: 결 있는 남색 판 (끝은 배경으로 스르륵 사라져 경계가 안 보임), 동심원 더 많이 · 가늘게 */
+  const fl=grainCanvas(512,512,(x,W,H)=>{ const g=x.createRadialGradient(W/2,H/2,0,W/2,H/2,W/2); g.addColorStop(0,'#1d3f86'); g.addColorStop(.12,'#152f6e'); g.addColorStop(.55,'#0e2058'); g.addColorStop(.8,'rgba(12,26,76,.6)'); g.addColorStop(1,'rgba(12,26,76,0)'); x.fillStyle=g; x.fillRect(0,0,W,H); },22);
   disc.material=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(fl),transparent:true,opacity:.92,depthWrite:false});
   scene.children.filter(o=>o.geometry&&o.geometry.type==='RingGeometry'&&Math.abs(o.position.y-.02)<1e-3).forEach(o=>{ o.material.color.set('#9fe6ff'); o.material.opacity=.16; });
   [8.5,18,30,45].forEach(r=>{ const m=new THREE.Mesh(new THREE.RingGeometry(r-.04,r+.04,128).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#c6f4ff',transparent:true,opacity:.09,depthWrite:false})); m.position.y=.02; scene.add(m); });
