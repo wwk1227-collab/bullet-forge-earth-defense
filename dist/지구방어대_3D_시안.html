@@ -1448,8 +1448,10 @@ selEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) r
   if(o==='d-'||o==='d+'){ const i=DIFFS.indexOf(DIFF)+(o==='d+'?1:-1); DIFF=DIFFS[(i+3)%3]; }
   if(b.classList.contains('start')){ menuHide(); GAME.players=NPLAY; gameStart(); hudShow(); return; }
   selDraw(); });
-function menuShow(which){ document.body.classList.add('menu'); titleEl.hidden=which!=='title'; selEl.hidden=which!=='sel'; if(which==='sel') selDraw(); }
-function menuHide(){ document.body.classList.remove('menu'); titleEl.hidden=true; selEl.hidden=true; }
+// 메뉴 화면에선 카메라를 고정해 지구를 화면 가운데 아래쪽에 둠 (제목이 지구를 안 가리게). 게임 시작하면 다시 따라감
+function menuCam(){ FOLLOW=false; camera.position.set(0,46,40); camera.lookAt(0,2,-9); }
+function menuShow(which){ document.body.classList.add('menu'); menuCam(); titleEl.hidden=which!=='title'; selEl.hidden=which!=='sel'; if(which==='sel') selDraw(); }
+function menuHide(){ document.body.classList.remove('menu'); FOLLOW=true; titleEl.hidden=true; selEl.hidden=true; }
 const goSel=()=>{ if(!titleEl.hidden) menuShow('sel'); };
 titleEl.addEventListener('click',goSel); addEventListener('keydown',goSel);
 
