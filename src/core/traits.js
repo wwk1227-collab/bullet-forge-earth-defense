@@ -53,6 +53,6 @@ function swordBurst(p,k,ang){ const bb=bundles(k,bsOf(k)), c=bb.length, ow=CUR; 
   bb.forEach((nn,i)=>{ const a=ang+(c===1?0:(-1+2*i/(c-1))*1.1)+(Math.random()-.5)*.3; soon(()=>spawnBullet(4,p,new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,n:nn})); });
   burst(p,TYPES[4].c,5,.5); CUR=ow; }
 function traitOnFire(t,target){ if(sel===5) for(const c of CLONES.slice()) cloneShoot(c,target); }
-// 부스터 능력이 켜져 있으면 무적 (관통 검 · 산탄 분신)
-function traitInvuln(){ return BOOSTVIS && (sel===2||sel===4||sel===5); }
+// 부스터 능력이 켜져 있으면 무적 (관통 꼬리 · 산탄 분신). 유성검은 부스터 끝나도 검을 들고 있는 동안 무적
+function traitInvuln(){ return (BOOSTVIS && (sel===2||sel===4||sel===5)) || (sel===4 && drawn); }   /* 유성검은 검 들고 있는 동안 내내 무적 */
 function traitsReset(){ for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; PTH.length=0; PTR.forEach(o=>o.visible=false); }
