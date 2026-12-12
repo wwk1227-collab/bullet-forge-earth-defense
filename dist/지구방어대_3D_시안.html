@@ -1326,7 +1326,7 @@ function gameEnd(win,why){
   GAME.over=true; player.visible=true; cardsHide();
   resultShow(win,why);
 }
-function gameQuit(){ hudHide(); menuShow('sel');
+function gameQuit(){ hudHide(); menuShow('title');
   GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
   INJ=0; ATT=0; buildHalo(); buildAtt(); player.visible=true;
   AI.forEach(a=>a.o.visible=!a.extra);
