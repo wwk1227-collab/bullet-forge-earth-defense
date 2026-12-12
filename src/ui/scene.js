@@ -34,7 +34,7 @@ const darken=(h,k)=>'#'+new THREE.Color(h).lerp(new THREE.Color('#2a2050'),k).ge
 
 // 바닥
 /* 판 반지름: 말이 다니는 곳(78)과 운석이 사라지는 곳(118)보다 넓게, 끝이 화면에 안 보이게 */
-const BOARD_R=150;
+const BOARD_R=56;
 const disc=new THREE.Mesh(new THREE.CircleGeometry(BOARD_R,96).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
 disc.position.y=-.05; scene.add(disc);
 const catcher=new THREE.Mesh(new THREE.CircleGeometry(BOARD_R,96).rotateX(-Math.PI/2), new THREE.ShadowMaterial({opacity:.32}));
