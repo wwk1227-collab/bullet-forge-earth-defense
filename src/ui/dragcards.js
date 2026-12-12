@@ -5,17 +5,17 @@ const SCELL=[7,0,1,6,-1,2,5,4,3];   /* 3×3 칸 → 붙이는 자리 (0 앞, 시
 const popEl=document.createElement('div'); popEl.id='slotPop'; popEl.hidden=true; document.body.appendChild(popEl);
 let dragT=null, dragGhost=null, dragStart=null, pickT=null, slotDots=[];
 // 탄 모양 그림 (오각·원·세모·수리검·별·네모·팔각·육각)
-function shapeSvg(t,sz=26){ const c=TYPES[t].c, P=(n,r0,r1)=>{ let p=[]; const k=r1?2*n:n; for(let i=0;i<k;i++){ const a=-Math.PI/2+i*Math.PI*2/k, r=r1&&i%2?r1:r0; p.push((12+r*Math.cos(a)).toFixed(1)+','+(12+r*Math.sin(a)).toFixed(1)); } return `<polygon points="${p.join(' ')}"/>`; };
+function shapeSvg(t,sz=26){ const c='#0b1640', P=(n,r0,r1)=>{ let p=[]; const k=r1?2*n:n; for(let i=0;i<k;i++){ const a=-Math.PI/2+i*Math.PI*2/k, r=r1&&i%2?r1:r0; p.push((12+r*Math.cos(a)).toFixed(1)+','+(12+r*Math.sin(a)).toFixed(1)); } return `<polygon points="${p.join(' ')}"/>`; };
   const g=[P(5,10),'<circle cx="12" cy="12" r="9.5"/>',P(3,11),P(4,11,3.5),P(5,11,4.5),P(4,10.5),P(8,10),P(6,10)][t];
-  return `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${c}" fill-opacity=".35" stroke="${c}" stroke-width="1.6">${g}</svg>`; }
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${c}" fill-opacity=".85" stroke="none">${g}</svg>`; }
 function slotMap(){ const m={}; for(const g of gameAtts()) m[g.slot]=g.id; return m; }
 function cardsOffer(force){
   const others=[0,1,2,3,4,5,6,7].filter(t=>t!==sel);
   const a=others.splice(Math.random()*others.length|0,1)[0], b=others.splice(Math.random()*others.length|0,1)[0];
   GAME.offer=force||[sel,a,b]; GAME.cardT=GAMECFG.pickTime; pickT=null; popHide();
   cardsEl.innerHTML='<div class="cbar"><i></i></div><div class="crow">'+GAME.offer.map((t,i)=>
-    `<div class="card1 dcard" data-t="${t}" style="--c:${TYPES[t].c}">${shapeSvg(t,22)}<b>${TYPES[t].n}</b><small>${i===0?'본 탄':'다른 탄'}</small></div>`).join('')+'</div>'+
-    '<div class="chint">카드를 끌어서 놓기 (탭 → 탭도 돼)</div>'+(GAME.picks>1?`<div class="cmore">남은 카드 ${GAME.picks}</div>`:'');
+    `<div class="card1 dcard" data-t="${t}" style="--c:${TYPES[t].c}">${shapeSvg(t,18)}<b>${TYPES[t].n.split(' ').pop()}</b><small>${i===0?'본 탄':'다른 탄'}</small></div>`).join('')+'</div>'+
+    '<div class="chint">끌어서 놓기 · 탭 → 탭</div>'+(GAME.picks>1?`<div class="cmore">남은 카드 ${GAME.picks}</div>`:'');
   cardsEl.hidden=false;
 }
 // 이 카드를 이 칸에 놓으면? → [mode, slot] 또는 null
@@ -25,7 +25,7 @@ function dropAct(t,s){ const sm=slotMap();
   return sm[s]===t?['inject',s]:null; }
 // 말 그림 띄우기: 카드 아래 옆에 착
 function popShow(t){ const sm=slotMap();
-  popEl.innerHTML='<div class="pfront">▲ 말 앞</div><div class="pgrid">'+SCELL.map(s=>{ const a=dropAct(t,s), cls=a?'ok':'no', lab=a?{inject:'주입',merge:'섞기',attach:'붙이기'}[a[0]]:'';
+  popEl.innerHTML='<div class="pfront">▲ 앞</div><div class="pgrid">'+SCELL.map(s=>{ const a=dropAct(t,s), cls=a?'ok':'no', lab=a?{inject:'주입',merge:'섞기',attach:'붙이기'}[a[0]]:'';
     if(s<0) return `<div class="slot main ${cls}" data-s="-1" style="--c:${TYPES[sel].c}">${shapeSvg(sel,30)}<small>본체 · ${lab||'—'}</small></div>`;
     const ty=sm[s]; return ty===undefined?`<div class="slot empty ${cls}" data-s="${s}"><span>+</span><small>${lab}</small></div>`
       :`<div class="slot ${cls}" data-s="${s}" style="--c:${TYPES[ty].c}">${shapeSvg(ty,26)}<small>${lab||'—'}</small></div>`; }).join('')+'</div>';

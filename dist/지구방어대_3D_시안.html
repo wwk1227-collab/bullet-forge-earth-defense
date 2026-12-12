@@ -27,31 +27,31 @@ button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 /* 게임: 카드 3장 · 결과 · 레벨 표시 */
 #ghud{font-size:12px;margin-top:3px}#ghud b{font-size:13px}
 #ghud .xp{height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:3px;overflow:hidden}#ghud .xp i{display:block;height:100%;background:#ffdc57}
-#cards{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 168px);width:min(96vw,420px);z-index:6}
-#cards .cbar{height:4px;border-radius:2px;background:rgba(255,255,255,.15);margin-bottom:6px;overflow:hidden}#cards .cbar i{display:block;height:100%;background:#5EEAD4}
+#cards{position:fixed;left:max(8px,env(safe-area-inset-left));right:calc(max(10px,env(safe-area-inset-right)) + 44px);top:calc(max(8px,env(safe-area-inset-top)));max-width:380px;z-index:6;background:rgba(9,14,40,.92);border-radius:18px;padding:7px 7px 6px}
+#cards .cbar{height:2px;background:rgba(255,255,255,.18);margin-bottom:5px;overflow:hidden}#cards .cbar i{display:block;height:100%;background:#fff}
 #cards .crow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#cards .card1{background:rgba(12,16,40,.82);border:1px solid var(--c);border-radius:12px;padding:7px 6px;text-align:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-#cards .card1 b{display:block;font-size:13px;color:var(--c)}#cards .card1 small{display:block;font-size:10px;color:var(--dim);margin:2px 0 5px}
+#cards .card1{background:var(--c);border-radius:14px;padding:6px 4px;text-align:center;color:#0b1640}
+#cards .card1 b{display:block;font-size:12px;font-weight:800;color:#0b1640;letter-spacing:-.2px}#cards .card1 small{display:block;font-size:9px;color:rgba(11,22,64,.7);margin-top:1px}
 #cards .card1 div{display:flex;gap:4px;justify-content:center}
 #cards button{flex:1;min-height:34px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font-size:12px;padding:0 4px}
 #cards button:disabled{opacity:.35}
-#cards .dcard{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;padding:10px 6px}
-#cards .dcard.picked{box-shadow:0 0 0 2px var(--c) inset;background:rgba(40,46,90,.9)}
-#cards .chint{text-align:center;font-size:10px;color:var(--dim);margin-top:5px}
+#cards .dcard{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#cards .dcard.picked{box-shadow:0 0 0 2px #fff inset}
+#cards .chint{text-align:left;font-size:10px;color:rgba(255,255,255,.55);margin-top:4px;padding-left:2px}
 #cards .dcard svg{display:block;margin:0 auto 2px}
-#slotPop{position:fixed;left:50%;transform:translateX(-50%);z-index:7;background:rgba(10,14,36,.88);border:1px solid var(--line);border-radius:18px;padding:8px 10px 10px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#slotPop{position:fixed;left:max(8px,env(safe-area-inset-left));z-index:7;background:rgba(9,14,40,.86);border-radius:16px;padding:7px 8px 8px}
 #slotPop[hidden]{display:none}
-#slotPop.pin{animation:pin .16s ease-out}@keyframes pin{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
-#slotPop .pfront{text-align:center;font-size:10px;color:var(--teal);margin-bottom:5px}
-#slotPop .pgrid{display:grid;grid-template-columns:repeat(3,70px);gap:6px}
-#slotPop .slot{height:66px;border-radius:14px;border:1px solid var(--c,rgba(255,255,255,.25));background:rgba(20,26,60,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none}
-#slotPop .slot small{font-size:10px;color:#cfe}
-#slotPop .slot.empty{border-style:dashed}#slotPop .slot.empty span{font-size:20px;color:rgba(255,255,255,.4);line-height:1}
-#slotPop .slot.main{border-width:2px}
-#slotPop .slot.ok{box-shadow:0 0 0 2px #5EEAD4}#slotPop .slot.no{opacity:.3}
-#slotPop .slot.hover.ok{background:rgba(94,234,212,.35);transform:scale(1.06)}
-.ghost{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-140%);width:90px;text-align:center;background:rgba(12,16,40,.9);border:1px solid var(--c);border-radius:12px;padding:8px 4px;color:var(--c);font-size:13px}
-#cards .cmore{text-align:center;font-size:11px;color:var(--dim);margin-top:4px}
+#slotPop.pin{animation:pin .14s ease-out;transform-origin:top left}@keyframes pin{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+#slotPop .pfront{text-align:center;font-size:9px;color:rgba(255,255,255,.6);margin-bottom:4px;letter-spacing:.5px}
+#slotPop .pgrid{display:grid;grid-template-columns:repeat(3,56px);gap:5px}
+#slotPop .slot{height:54px;border-radius:12px;background:var(--c,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:none;color:#0b1640}
+#slotPop .slot small{font-size:9px;font-weight:700;color:#0b1640}
+#slotPop .slot.empty{background:transparent;box-shadow:0 0 0 1px rgba(255,255,255,.35) inset}#slotPop .slot.empty span{font-size:16px;color:rgba(255,255,255,.45);line-height:1}#slotPop .slot.empty small{color:rgba(255,255,255,.7)}
+#slotPop .slot.main{border-radius:50%}
+#slotPop .slot.ok{box-shadow:0 0 0 2px #fff inset}#slotPop .slot.empty.ok{box-shadow:0 0 0 1.5px #fff inset}#slotPop .slot.no{opacity:.25}
+#slotPop .slot.hover.ok{transform:scale(1.08)}
+.ghost{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-140%);width:84px;text-align:center;background:var(--c);border-radius:14px;padding:6px 4px;color:#0b1640;font-size:12px;font-weight:800}
+#cards .cmore{text-align:left;font-size:10px;color:#fff;margin-top:2px;padding-left:2px}
 #cards[hidden],#result[hidden]{display:none}
 #result{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,8,25,.55);z-index:8}
 #result .rcard{background:rgba(14,18,46,.95);border:1px solid var(--line);border-radius:18px;padding:20px 22px;text-align:center;max-width:86vw}
@@ -1322,17 +1322,17 @@ const SCELL=[7,0,1,6,-1,2,5,4,3];   /* 3×3 칸 → 붙이는 자리 (0 앞, 시
 const popEl=document.createElement('div'); popEl.id='slotPop'; popEl.hidden=true; document.body.appendChild(popEl);
 let dragT=null, dragGhost=null, dragStart=null, pickT=null, slotDots=[];
 // 탄 모양 그림 (오각·원·세모·수리검·별·네모·팔각·육각)
-function shapeSvg(t,sz=26){ const c=TYPES[t].c, P=(n,r0,r1)=>{ let p=[]; const k=r1?2*n:n; for(let i=0;i<k;i++){ const a=-Math.PI/2+i*Math.PI*2/k, r=r1&&i%2?r1:r0; p.push((12+r*Math.cos(a)).toFixed(1)+','+(12+r*Math.sin(a)).toFixed(1)); } return `<polygon points="${p.join(' ')}"/>`; };
+function shapeSvg(t,sz=26){ const c='#0b1640', P=(n,r0,r1)=>{ let p=[]; const k=r1?2*n:n; for(let i=0;i<k;i++){ const a=-Math.PI/2+i*Math.PI*2/k, r=r1&&i%2?r1:r0; p.push((12+r*Math.cos(a)).toFixed(1)+','+(12+r*Math.sin(a)).toFixed(1)); } return `<polygon points="${p.join(' ')}"/>`; };
   const g=[P(5,10),'<circle cx="12" cy="12" r="9.5"/>',P(3,11),P(4,11,3.5),P(5,11,4.5),P(4,10.5),P(8,10),P(6,10)][t];
-  return `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${c}" fill-opacity=".35" stroke="${c}" stroke-width="1.6">${g}</svg>`; }
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${c}" fill-opacity=".85" stroke="none">${g}</svg>`; }
 function slotMap(){ const m={}; for(const g of gameAtts()) m[g.slot]=g.id; return m; }
 function cardsOffer(force){
   const others=[0,1,2,3,4,5,6,7].filter(t=>t!==sel);
   const a=others.splice(Math.random()*others.length|0,1)[0], b=others.splice(Math.random()*others.length|0,1)[0];
   GAME.offer=force||[sel,a,b]; GAME.cardT=GAMECFG.pickTime; pickT=null; popHide();
   cardsEl.innerHTML='<div class="cbar"><i></i></div><div class="crow">'+GAME.offer.map((t,i)=>
-    `<div class="card1 dcard" data-t="${t}" style="--c:${TYPES[t].c}">${shapeSvg(t,22)}<b>${TYPES[t].n}</b><small>${i===0?'본 탄':'다른 탄'}</small></div>`).join('')+'</div>'+
-    '<div class="chint">카드를 끌어서 놓기 (탭 → 탭도 돼)</div>'+(GAME.picks>1?`<div class="cmore">남은 카드 ${GAME.picks}</div>`:'');
+    `<div class="card1 dcard" data-t="${t}" style="--c:${TYPES[t].c}">${shapeSvg(t,18)}<b>${TYPES[t].n.split(' ').pop()}</b><small>${i===0?'본 탄':'다른 탄'}</small></div>`).join('')+'</div>'+
+    '<div class="chint">끌어서 놓기 · 탭 → 탭</div>'+(GAME.picks>1?`<div class="cmore">남은 카드 ${GAME.picks}</div>`:'');
   cardsEl.hidden=false;
 }
 // 이 카드를 이 칸에 놓으면? → [mode, slot] 또는 null
@@ -1342,7 +1342,7 @@ function dropAct(t,s){ const sm=slotMap();
   return sm[s]===t?['inject',s]:null; }
 // 말 그림 띄우기: 카드 아래 옆에 착
 function popShow(t){ const sm=slotMap();
-  popEl.innerHTML='<div class="pfront">▲ 말 앞</div><div class="pgrid">'+SCELL.map(s=>{ const a=dropAct(t,s), cls=a?'ok':'no', lab=a?{inject:'주입',merge:'섞기',attach:'붙이기'}[a[0]]:'';
+  popEl.innerHTML='<div class="pfront">▲ 앞</div><div class="pgrid">'+SCELL.map(s=>{ const a=dropAct(t,s), cls=a?'ok':'no', lab=a?{inject:'주입',merge:'섞기',attach:'붙이기'}[a[0]]:'';
     if(s<0) return `<div class="slot main ${cls}" data-s="-1" style="--c:${TYPES[sel].c}">${shapeSvg(sel,30)}<small>본체 · ${lab||'—'}</small></div>`;
     const ty=sm[s]; return ty===undefined?`<div class="slot empty ${cls}" data-s="${s}"><span>+</span><small>${lab}</small></div>`
       :`<div class="slot ${cls}" data-s="${s}" style="--c:${TYPES[ty].c}">${shapeSvg(ty,26)}<small>${lab||'—'}</small></div>`; }).join('')+'</div>';
