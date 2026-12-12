@@ -39,30 +39,32 @@ body.menu .top,body.menu #pad,body.menu #bClean,body.menu #cards,body.menu .stre
 #scrSel .opt{display:grid;grid-template-columns:auto;justify-items:center;gap:2px;font-size:16px}#scrSel .opt span{font-size:14px;opacity:.75;margin-top:6px}
 #scrSel .opt div{display:flex;align-items:center;gap:18px;font-size:20px}#scrSel .opt b{font-weight:300;min-width:64px;text-align:center}#scrSel .opt button{font-size:14px;width:36px;height:36px}
 #scrSel .start{font-size:48px;letter-spacing:.06em;padding:0 20px;border-bottom:1px solid rgba(243,230,212,.7)}
-#hudG{position:fixed;top:calc(max(10px,env(safe-area-inset-top)));left:max(10px,env(safe-area-inset-left));z-index:6;display:flex;gap:8px}
-body.lh #hudG{left:auto;right:max(10px,env(safe-area-inset-right));flex-direction:row-reverse}
+#hudG{position:fixed;top:calc(max(10px,env(safe-area-inset-top)));left:max(12px,env(safe-area-inset-left));z-index:6;width:150px}
+body.lh #hudG{left:auto;right:max(12px,env(safe-area-inset-right))}
 #hudG[hidden],#hTime[hidden]{display:none}
-#hudG .hb{display:flex;flex-direction:column;gap:7px;padding-top:16px}
-#hudG .hb button{width:38px;height:38px;border-radius:11px;border:0;background:var(--ui);color:var(--uiInk);font-size:18px;font-weight:700;display:grid;place-items:center;padding:0}
-#hudG .xp{position:relative;height:10px;border-radius:6px;box-shadow:0 0 0 1.5px var(--ui) inset;margin:2px 26px 8px 0}
-#hudG .xp i{display:block;height:100%;border-radius:6px;background:var(--ui);width:0}
-#hudG .xp b{position:absolute;right:-25px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:50%;background:var(--ui);color:var(--uiInk);font:500 11px var(--en);display:grid;place-items:center}
-#hgrid{display:grid;grid-template-columns:repeat(3,40px);gap:6px}
-#hgrid .slot{height:40px;border-radius:11px;background:var(--ui);display:grid;place-items:center;transition:transform .1s,opacity .1s,box-shadow .1s}
-#hgrid .slot.main{border-radius:50%;transform:scale(1.18);box-shadow:0 0 0 3px rgba(11,16,41,.6)}
-#hgrid.pick .slot.ok{box-shadow:0 0 0 2.5px #fff}#hgrid.pick .slot.no{opacity:.3}#hgrid.pick .slot.hover.ok{transform:scale(1.15)}#hgrid.pick .slot.main.hover.ok{transform:scale(1.3)}
+#hudG .xp{position:relative;height:11px;border-radius:6px;box-shadow:0 0 0 1.5px rgba(243,230,212,.85) inset;margin:6px 28px 0 0}
+#hudG .xp i{display:block;height:100%;border-radius:6px;background:rgba(243,230,212,.85);width:0}
+#hLv{position:absolute;right:-26px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:6px;border:0;padding:0;background:rgba(243,230,212,.85);color:#1d2a2c;font:500 11px var(--en);display:grid;place-items:center}
+#hgrid{position:absolute;top:30px;left:58px;display:none;grid-template-columns:repeat(3,40px);gap:6px}
+body.lh #hgrid{left:auto;right:58px}
+#hgrid.pick{display:grid;animation:pin .14s ease-out}
+#hgrid .slot{height:40px;border-radius:12px;box-shadow:0 0 0 1.5px rgba(243,230,212,.75) inset;background:rgba(10,20,30,.25);display:grid;place-items:center;transition:transform .1s,opacity .1s,box-shadow .1s}
+#hgrid .slot.c6{border-radius:12px 22px 22px 12px}#hgrid .slot.c2{border-radius:22px 12px 12px 22px}#hgrid .slot.c0{border-radius:12px 12px 22px 22px}#hgrid .slot.c4{border-radius:22px 22px 12px 12px}
+#hgrid .slot.main{border-radius:50%;transform:scale(1.2);background:rgba(10,20,30,.4)}
+#hgrid.pick .slot.ok{box-shadow:0 0 0 2px #fff inset;background:rgba(243,230,212,.14)}#hgrid.pick .slot.no{opacity:.25}#hgrid.pick .slot.hover.ok{transform:scale(1.14)}#hgrid.pick .slot.main.hover.ok{transform:scale(1.32)}
 #hTime{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 4px);right:max(16px,env(safe-area-inset-right));z-index:6;color:var(--cream);font:300 24px var(--en);letter-spacing:.04em;text-align:right}
 #hTime small{font-size:14px}#hTime .es{font-size:12px;opacity:.75;letter-spacing:.06em}
-#bQuit{display:none}body.game #bQuit{display:inline-block}
+.gonly{display:none}body.game .gonly{display:inline-block}
 body.lh #hTime{right:auto;left:max(16px,env(safe-area-inset-left));text-align:left}
 body.game .stats,body.game .gbtn,body.game #bClean,body.game #pad .lab{display:none!important}
-body.game #cards{left:max(10px,env(safe-area-inset-left));right:auto;top:calc(max(10px,env(safe-area-inset-top)) + 172px);width:234px;background:none;padding:0}
-body.game.lh #cards{left:auto;right:max(10px,env(safe-area-inset-right))}
-body.game #cards .card1{background:var(--ui);color:var(--uiInk);border-radius:12px;padding:6px 3px 5px;box-shadow:inset 0 -3px 0 var(--c)}
-body.game #cards .card1 b{font:500 12px var(--en);color:var(--uiInk)}body.game #cards .card1 small{color:rgba(58,47,40,.7)}
-body.game #cards .dcard.picked{box-shadow:inset 0 -3px 0 var(--c),0 0 0 2px #fff}
-body.game #cards .cbar{background:rgba(235,198,160,.25)}body.game #cards .cbar i{background:var(--ui)}
-body.game #cards .chint,body.game #cards .cmore{color:rgba(243,230,212,.7)}
+body.game #cards{left:max(12px,env(safe-area-inset-left));right:auto;top:calc(max(10px,env(safe-area-inset-top)) + 30px);width:44px;background:none;padding:0}
+body.game.lh #cards{left:auto;right:max(12px,env(safe-area-inset-right))}
+body.game #cards .crow{grid-template-columns:44px;gap:8px}
+body.game #cards .card1{width:44px;height:44px;padding:0;border-radius:12px;background:rgba(10,20,30,.3);box-shadow:0 0 0 1.5px rgba(243,230,212,.85) inset;display:grid;place-items:center}
+body.game #cards .card1 svg{margin:0}
+body.game #cards .dcard.picked{box-shadow:0 0 0 2px #fff inset;background:rgba(243,230,212,.15)}
+body.game #cards .cbar{height:2px;margin-bottom:6px;background:rgba(243,230,212,.2)}body.game #cards .cbar i{background:rgba(243,230,212,.85)}
+body.game #cards .cmore{font:300 10px var(--en);color:rgba(243,230,212,.75);margin-top:4px;padding:0;text-align:center}
 body.game #pad{left:calc(max(16px,env(safe-area-inset-left)) + 75px);bottom:calc(22px + env(safe-area-inset-bottom));background:rgba(8,14,30,.45);border:0}
 body.game.lh #pad{left:calc(100% - max(16px,env(safe-area-inset-right)) - 75px)}
 body.game #knob{background:radial-gradient(circle at 35% 30%,#ff9da3,#c9434f 72%);box-shadow:0 0 0 2px rgba(255,157,163,.45),0 4px 14px #0008}
@@ -100,7 +102,7 @@ body.game.lh #knob{background:radial-gradient(circle at 35% 30%,#9ff3e2,#3aa594 
 #slotPop .slot.main{border-radius:50%}
 #slotPop .slot.ok{box-shadow:0 0 0 2px #fff inset}#slotPop .slot.empty.ok{box-shadow:0 0 0 1.5px #fff inset}#slotPop .slot.no{opacity:.25}
 #slotPop .slot.hover.ok{transform:scale(1.08)}
-.ghost{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-140%);width:84px;text-align:center;background:var(--c);border-radius:14px;padding:6px 4px;color:#0b1640;font-size:12px;font-weight:800}
+.ghost{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-140%);width:48px;height:48px;display:grid;place-items:center;border-radius:12px;background:rgba(10,20,30,.4);box-shadow:0 0 0 1.5px #fff inset}
 #cards .cmore{text-align:left;font-size:10px;color:#fff;margin-top:2px;padding-left:2px}
 #cards[hidden],#result[hidden]{display:none}
 #result{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,8,25,.55);z-index:8}

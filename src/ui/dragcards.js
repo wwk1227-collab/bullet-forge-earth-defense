@@ -13,8 +13,8 @@ function cardsOffer(force){
   const a=others.splice(Math.random()*others.length|0,1)[0], b=others.splice(Math.random()*others.length|0,1)[0];
   GAME.offer=force||[sel,a,b]; GAME.cardT=GAMECFG.pickTime; pickT=null; popHide();
   cardsEl.innerHTML='<div class="cbar"><i></i></div><div class="crow">'+GAME.offer.map((t,i)=>
-    `<div class="card1 dcard" data-t="${t}" style="--c:${TYPES[t].c}">${inkShape(t,20)}<b>${EN[t][1]}</b><small>${TYPES[t].n.split(' ').pop()}</small></div>`).join('')+'</div>'+
-    '<div class="chint">위 칸으로 끌어 놓기</div>'+(GAME.picks>1?`<div class="cmore">남은 카드 ${GAME.picks}</div>`:'');
+    `<div class="card1 dcard" data-t="${t}" style="--c:${TYPES[t].c}" aria-label="${TYPES[t].n}">${gradShape(t,30)}</div>`).join('')+'</div>'+
+    ''+(GAME.picks>1?`<div class="cmore">남은 카드 ${GAME.picks}</div>`:'');
   cardsEl.hidden=false;
 }
 // 이 카드를 이 칸에 놓으면? → [mode, slot] 또는 null
@@ -39,7 +39,7 @@ cardsEl.addEventListener('pointerdown',e=>{ const c=e.target.closest('.dcard'); 
   popShow(dragT); });
 cardsEl.addEventListener('pointermove',e=>{ if(dragT===null||e.pointerId!==dragStart.id) return;
   if(!dragStart.moved && Math.hypot(e.clientX-dragStart.x,e.clientY-dragStart.y)>8){ dragStart.moved=true;
-    dragGhost=document.createElement('div'); dragGhost.className='card1 ghost'; dragGhost.style.setProperty('--c',TYPES[dragT].c); dragGhost.innerHTML=shapeSvg(dragT,24)+`<b>${TYPES[dragT].n}</b>`; document.body.appendChild(dragGhost); }
+    dragGhost=document.createElement('div'); dragGhost.className='card1 ghost'; dragGhost.style.setProperty('--c',TYPES[dragT].c); dragGhost.innerHTML=gradShape(dragT,34); document.body.appendChild(dragGhost); }
   if(dragGhost){ dragGhost.style.left=e.clientX+'px'; dragGhost.style.top=e.clientY+'px';
     const el=document.elementFromPoint(e.clientX,e.clientY), hs=el&&el.closest('#hgrid .slot'); $('#hgrid').querySelectorAll('.slot').forEach(s=>s.classList.toggle('hover',s===hs)); } });
 cardsEl.addEventListener('pointerup',e=>{ if(dragT===null||e.pointerId!==dragStart.id) return; const t=dragT, moved=dragStart.moved; dragEnd();

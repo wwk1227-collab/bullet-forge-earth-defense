@@ -9,6 +9,9 @@ function shapePath(t,r){ const P=(n,r0,r1,rot=0)=>{ const p=[], k=r1?2*n:n; for(
   return [P(5,r),`<circle cx="50" cy="50" r="${r*.92}"/>`,P(3,r*1.1),P(4,r*1.05,r*.38,Math.PI/4),P(5,r*1.08,r*.45),P(4,r,0,Math.PI/4),P(8,r),P(6,r)][t]; }
 function bigShape(t){ return `<svg viewBox="0 0 100 100"><defs><linearGradient id="g${t}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3CFA5"/><stop offset="1" stop-color="#2E6F73"/></linearGradient></defs>
   <g fill="url(#g${t})">${shapePath(t,30)}</g><g fill="none" stroke="#fff" stroke-width="1.6" opacity=".9">${shapePath(t,38)}</g><circle cx="50" cy="88" r="5" fill="#fff"/></svg>`; }
+// 같은 그라데이션을 모든 작은 도형이 같이 씀 (살구 → 청록)
+el('div','gradDefs','<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="ugrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3CFA5"/><stop offset="1" stop-color="#2E6F73"/></linearGradient></defs></svg>');
+function gradShape(t,sz){ return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" fill="url(#ugrad)" stroke="rgba(255,255,255,.55)" stroke-width="2">${shapePath(t,40)}</svg>`; }
 function inkShape(t,sz){ return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" fill="none" stroke="#3a2f28" stroke-width="7" stroke-linejoin="round">${shapePath(t,36)}</svg>`; }
 
 /* ── 첫 화면 ── */
@@ -35,23 +38,24 @@ const goSel=()=>{ if(!titleEl.hidden) menuShow('sel'); };
 titleEl.addEventListener('click',goSel); addEventListener('keydown',goSel);
 
 /* ── 게임 HUD ── */
-const hudEl=el('div','hudG',`<div class="hb"><button id="hFull" aria-label="전체 화면">⤢</button><button id="hRe" aria-label="다시 시작">↻</button><button id="hSet" aria-label="설정">◺</button></div>
-  <div class="hg"><div class="xp"><i></i><b id="hLv">0</b></div><div id="hgrid"></div></div>`);
+const hudEl=el('div','hudG',`<div class="xp"><i></i><button id="hLv" aria-label="레벨 · 누르면 설정">0</button></div><div id="hgrid"></div>`);
 const timeEl=el('div','hTime'); hudEl.hidden=timeEl.hidden=true;
 function hudShow(){ hudEl.hidden=timeEl.hidden=false; hudGrid(); }
 function hudHide(){ hudEl.hidden=timeEl.hidden=true; }
 // 3×3 칸: 가운데 본체(동그라미), 둘레 8칸 = 붙인 탄. 카드를 끌면 여기에 놓음 (ui/dragcards.js)
 function hudGrid(){ const sm={}; for(const g of gameAtts()) sm[g.slot]=g.id;
-  $('#hgrid').innerHTML=SCELL.map(s=>s<0?`<div class="slot main" data-s="-1">${inkShape(sel,26)}</div>`:`<div class="slot${sm[s]!==undefined?' full':''}" data-s="${s}">${sm[s]!==undefined?inkShape(sm[s],18):''}</div>`).join(''); }
-$('#hFull').onclick=()=>{ const d=document; try{ d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen(); }catch(_){} };
-$('#hRe').onclick=()=>{ gameStart(); hudShow(); };
-$('#hSet').onclick=()=>document.body.classList.toggle('clean');
+  $('#hgrid').innerHTML=SCELL.map(s=>s<0?`<div class="slot main" data-s="-1">${gradShape(sel,34)}</div>`:`<div class="slot c${s}${sm[s]!==undefined?' full':''}" data-s="${s}">${sm[s]!==undefined?gradShape(sm[s],24):''}</div>`).join(''); }
+// 레벨 동그라미를 누르면 설정 줄이 열림 (⤢ 전체 화면 · ↻ 다시 · ■ 끝내기 등)
+$('#hLv').onclick=()=>document.body.classList.toggle('clean');
+{ const tg=$('.tg'), mk=(id,t,fn)=>{ const b=document.createElement('button'); b.id=id; b.className='gonly'; b.textContent=t; b.onclick=fn; tg.prepend(b); };
+  mk('hRe','↻ 다시',()=>{ gameStart(); hudShow(); document.body.classList.add('clean'); });
+  mk('hFull','⤢ 전체 화면',()=>{ const d=document; try{ d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen(); }catch(_){} }); }
 function hudDraw(){ if(hudEl.hidden) return;
   const left=Math.max(0,GAMECFG.round-SIMT), mm=Math.floor(left/60), ss=String(Math.floor(left%60)).padStart(2,'0');
   timeEl.innerHTML=`${mm}:${ss} <small>Sec</small><div class="es">Earth ${Math.max(0,Math.round(shield))}%</div>`;
   const max=gameMaxLv(), need=xpNeed(GAME.lv+GAME.picks), pct=GAME.lv+GAME.picks>=max?100:Math.min(100,GAME.xp/need*100);
   hudEl.querySelector('.xp i').style.width=pct+'%'; $('#hLv').textContent=GAME.lv; }
 // 설정 줄(◺로 펼침)에 '끝내기' · 예전 '혼자 시작'은 고르기 화면으로
-{ const q=document.createElement('button'); q.id='bQuit'; q.textContent='■ 끝내기'; $('.tg').prepend(q); q.onclick=()=>{ if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); }; }
+{ const q=document.createElement('button'); q.id='bQuit'; q.className='gonly'; q.textContent='■ 끝내기'; $('.tg').prepend(q); q.onclick=()=>{ if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); }; }
 { const g=$('#bGame'); if(g){ const n=g.cloneNode(true); n.textContent='▶ 고르기 화면'; g.replaceWith(n); n.onclick=()=>{ if(GAME.on) gameQuit(); else menuShow('sel'); }; } }
 menuShow('title');
