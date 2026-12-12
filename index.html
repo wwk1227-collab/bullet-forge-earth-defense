@@ -27,12 +27,12 @@ body.menu .top,body.menu #pad,body.menu #bClean,body.menu #cards,body.menu .stre
 #scrTitle{justify-content:space-between;padding:calc(env(safe-area-inset-top) + 9vh) 0 calc(env(safe-area-inset-bottom) + 14vh);cursor:pointer}
 #scrTitle .tt{display:flex;flex-direction:column;align-items:center;letter-spacing:.14em;line-height:1.05}
 #scrTitle .tt span{font-size:34px}#scrTitle .tt .big{font-size:72px;letter-spacing:.18em;margin-top:4px}
-/* UJU 얼굴: U 두 개 = 웃는 눈 (짧게), J = 코, 아래 웃는 입 */
-#scrTitle .face{position:relative;display:flex;align-items:flex-start;gap:.14em;letter-spacing:0;padding-bottom:26px}
+/* UJU 얼굴: 글자로 먼저 읽히고 웃는 얼굴은 나중에. U 두 개 = 눈 (살짝 짧게, 가깝게), J = 코 (크게), 아래 작은 입 */
+#scrTitle .face{position:relative;display:flex;align-items:flex-start;gap:.04em;letter-spacing:0;padding-bottom:20px}
 #scrTitle .face i{font-style:normal;display:inline-block;line-height:1}
-#scrTitle .face .eye{transform:scaleY(.6);transform-origin:50% 0}
-#scrTitle .face .nose{font-size:.8em;margin-top:.12em}
-#scrTitle .face .mouth{position:absolute;left:8%;right:8%;bottom:0;width:84%;height:26px;fill:none;stroke:var(--cream);stroke-width:2.2;stroke-linecap:round}
+#scrTitle .face .eye{transform:scaleY(.82);transform-origin:50% 0}
+#scrTitle .face .nose{font-size:1.06em}
+#scrTitle .face .mouth{position:absolute;left:30%;bottom:0;width:40%;height:18px;fill:none;stroke:var(--cream);stroke-width:1.8;stroke-linecap:round;opacity:.75}
 #scrTitle .tt em{font:300 15px "Pretendard Variable",Pretendard,sans-serif;font-style:normal;letter-spacing:.35em;margin-top:12px;opacity:.8;text-shadow:0 1px 8px rgba(4,10,24,.9)}
 #scrTitle .press{font-size:21px;letter-spacing:.08em;padding:0 18px 8px;border-bottom:1px solid rgba(243,230,212,.8)}
 #scrTitle .press i{font-style:normal;animation:blink 1.4s infinite}@keyframes blink{50%{opacity:.2}}
