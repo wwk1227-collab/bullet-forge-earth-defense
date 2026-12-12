@@ -56,7 +56,7 @@ function gameStep(dt){
   if(!GAME.on||GAME.over) return;
   GAME.inv=Math.max(0,GAME.inv-dt);
   player.visible=GAME.inv<=0||Math.sin(SIMT*30)>0;
-  if(GAME.inv<=0){
+  if(GAME.inv<=0 && !traitInvuln()){
     for(const m of M){
       if(m.dead) continue;
       if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+GAMECFG.hitR){ gameHit(m); break; }
