@@ -32,7 +32,7 @@ body.menu .top,body.menu #pad,body.menu #bClean,body.menu #cards,body.menu .stre
 #scrTitle .face i{font-style:normal;display:block;line-height:1;text-align:center}
 #scrTitle .face .eye{width:.66em;transform:scaleY(.82);transform-origin:50% 0}
 #scrTitle .face .nose{width:.34em;font-size:1.06em;text-indent:.04em}
-#scrTitle .face .mouth{position:absolute;left:50%;bottom:0;width:1.1em;height:24px;transform:translateX(-50%);fill:none;stroke:var(--cream);stroke-width:1.8;stroke-linecap:round;opacity:.8}
+#scrTitle .face .mouth{position:absolute;left:50%;bottom:2px;width:1.1em;height:24px;transform:translateX(-50%);fill:none;stroke:var(--cream);stroke-width:1.6;stroke-linecap:round;opacity:.45}
 #scrTitle .tt em{font:300 15px "Pretendard Variable",Pretendard,sans-serif;font-style:normal;letter-spacing:.35em;margin-top:12px;opacity:.8;text-shadow:0 1px 8px rgba(4,10,24,.9)}
 #scrTitle .press{font-size:21px;letter-spacing:.08em;padding:0 18px 8px;border-bottom:1px solid rgba(243,230,212,.8)}
 #scrTitle .press i{font-style:normal;animation:blink 1.4s infinite}@keyframes blink{50%{opacity:.2}}
@@ -1524,7 +1524,7 @@ function gradShape(t,sz){ return `<svg width="${sz}" height="${sz}" viewBox="0 0
 function inkShape(t,sz){ return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" fill="none" stroke="#3a2f28" stroke-width="7" stroke-linejoin="round">${shapePath(t,36)}</svg>`; }
 
 /* ── 첫 화면 ── */
-const titleEl=el('div','scrTitle',`<div class="tt"><span>Uriui</span><span>Uri</span><span class="big face"><i class="eye">U</i><i class="nose">J</i><i class="eye">U</i><svg class="mouth" viewBox="0 0 100 40"><path d="M10 6 Q50 46 90 6"/></svg></span><em>우리의 우리 우주</em></div><div class="press">press any key<i>…</i></div>`);
+const titleEl=el('div','scrTitle',`<div class="tt"><span>Uriui</span><span>Uri</span><span class="big face"><i class="eye">U</i><i class="nose">J</i><i class="eye">U</i><svg class="mouth" viewBox="0 0 100 34"><path d="M10 6 A46.2 46.2 0 0 0 90 6"/></svg></span><em>우리의 우리 우주</em></div><div class="press">press any key<i>…</i></div>`);
 /* ── 고르기 화면 ── */
 const selEl=el('div','scrSel'); selEl.hidden=true;
 let NPLAY=1;

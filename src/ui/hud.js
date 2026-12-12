@@ -15,7 +15,7 @@ function gradShape(t,sz){ return `<svg width="${sz}" height="${sz}" viewBox="0 0
 function inkShape(t,sz){ return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" fill="none" stroke="#3a2f28" stroke-width="7" stroke-linejoin="round">${shapePath(t,36)}</svg>`; }
 
 /* ── 첫 화면 ── */
-const titleEl=el('div','scrTitle',`<div class="tt"><span>Uriui</span><span>Uri</span><span class="big face"><i class="eye">U</i><i class="nose">J</i><i class="eye">U</i><svg class="mouth" viewBox="0 0 100 40"><path d="M10 6 Q50 46 90 6"/></svg></span><em>우리의 우리 우주</em></div><div class="press">press any key<i>…</i></div>`);
+const titleEl=el('div','scrTitle',`<div class="tt"><span>Uriui</span><span>Uri</span><span class="big face"><i class="eye">U</i><i class="nose">J</i><i class="eye">U</i><svg class="mouth" viewBox="0 0 100 34"><path d="M10 6 A46.2 46.2 0 0 0 90 6"/></svg></span><em>우리의 우리 우주</em></div><div class="press">press any key<i>…</i></div>`);
 /* ── 고르기 화면 ── */
 const selEl=el('div','scrSel'); selEl.hidden=true;
 let NPLAY=1;
