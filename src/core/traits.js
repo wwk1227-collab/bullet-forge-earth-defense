@@ -1,10 +1,10 @@
 // 본체 특성: 본 탄을 주입한 만큼 세지는 고유 능력 (다른 탄을 섞어도 됨). 숫자는 balance.js 의 TRAIT
 // 1렙(주입 0)부터 쓸만하게. 부스터 능력이 켜져 있는 동안 말은 무적
-// 파편(별) = 유성검: 부스터 중 뒤로 길고 가는 빛의 검. 말과 함께 통째로 돌아서 휘두르면 운석을 벰. 처음엔 가늘고 약하지만 맞추기 쉬움, 주입할수록 굵어지고 세짐
+// 파편(별) = 유성검: 부스터로 뽑고(자람), 부스터를 끄면 남은 부스터만큼 오래 유지. 목표원을 돌리면 꼬리 쪽 검이 휩쓸며 벰. 주입할수록 굵어지고 세짐
 // 관통(세모) = 마우스 포인터 꼬리: 부스터 중 지나온 길을 따라 세모 잔상이 줄지어 따라옴 (윈도우 포인터 자국처럼). 잔상에 닿은 운석은 꿰뚫림. 주입할수록 잔상이 많아지고 세짐
 // 산탄(네모) = 부스터 중 지나온 자리에 분신을 남김. 내가 쏠 때 분신도 한 번 같이 쏘고 사라짐
 const mainInj=()=>GAME.on?GAME.gains.filter(g=>g.mode==='inject'&&g.id===sel).length:INJ;
-let blade=null, bladeLen=0;
+let blade=null, bladeLen=0, swordT=0, swordOn=false, drawn=false;
 const PTH=[], PTR=[];
 const ptrMesh=()=>{ const g=new THREE.ConeGeometry(.6,1.25,3).rotateX(-Math.PI/2), m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[2].c,transparent:true,opacity:.8,depthWrite:false})); m.visible=false; scene.add(m); return m; };
 const CLONES=[]; let cloneDist=0, SGAIM='near';
@@ -14,8 +14,14 @@ function bladeMesh(){ const g=new THREE.ConeGeometry(.22,1,3).rotateX(Math.PI/2)
 function traitStep(dt){
   const n=mainInj();
   /* 파편 유성검 */
-  if(sel===4){ const want=BOOSTVIS?TRAIT.bladeL:0, wid=TRAIT.bladeW0+TRAIT.bladeWPer*n, dmg=TRAIT.bladeD0+TRAIT.bladeDPer*n; bladeLen+=(want-bladeLen)*Math.min(1,dt*(want>bladeLen?14:8));
-    if(bladeLen>.2){ if(!blade) blade=bladeMesh(); blade.visible=true; blade.scale.set(wid/.22,1,bladeLen); blade.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead))-player.rotation.y;
+  /* 뽑기: 부스터 중 검이 스르릉 자람 (최대 bladeL) → 휘두르기: 부스터를 끄면 남은 부스터를 검 시간으로 바꿈 (기본 swordT0 + 남은 양 × swordFuelT)
+     → 목표원을 빙글빙글 돌리면 꼬리 쪽 검이 휩쓸며 벰 → 시간이 다 되면 사라짐. 다시 부스터로 뽑음 */
+  if(sel===4){ const wid=TRAIT.bladeW0+TRAIT.bladeWPer*n, dmg=TRAIT.bladeD0+TRAIT.bladeDPer*n;
+    if(BOOSTVIS){ bladeLen=Math.min(TRAIT.bladeL,bladeLen+TRAIT.bladeGrow*dt); swordT=0; drawn=bladeLen>1; }
+    else if(drawn){ if(swordT<=0&&!swordOn){ swordT=TRAIT.swordT0+fuel*TRAIT.swordFuelT; fuel=0; swordOn=true; } swordT-=dt; if(swordT<=0){ drawn=false; swordOn=false; } }
+    if(!BOOSTVIS&&!drawn) bladeLen=Math.max(0,bladeLen-dt*TRAIT.bladeL*3);
+    if(BOOSTVIS) swordOn=false;
+    if(bladeLen>.2){ if(!blade) blade=bladeMesh(); blade.visible=true; blade.material.opacity=swordOn&&swordT<.6?.4+.5*Math.abs(Math.sin(SIMT*18)):.9; blade.scale.set(wid/.22,1,bladeLen); blade.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead))-player.rotation.y;
       const bx=-Math.cos(pHead), bz=-Math.sin(pHead), ow=CUR; CUR=player;
       for(const m of M){ if(m.dead) continue; const rx=m.p.x-PL.x, rz=m.p.z-PL.z, t=Math.max(0,Math.min(bladeLen+1,rx*bx+rz*bz)), dx=rx-bx*t, dz=rz-bz*t;
         if(Math.hypot(dx,dz)<m.r*.55+wid && (m.bladeT||0)<=SIMT){ m.bladeT=SIMT+TRAIT.bladeTick; burst(m.p,TYPES[4].c,4,.5);
@@ -45,4 +51,4 @@ function cloneShoot(c,target){ const p=c.o.position; let tg=null;
 function traitOnFire(t,target){ if(sel===5) for(const c of CLONES.slice()) cloneShoot(c,target); }
 // 부스터 능력이 켜져 있으면 무적 (관통 검 · 산탄 분신)
 function traitInvuln(){ return BOOSTVIS && (sel===2||sel===4||sel===5); }
-function traitsReset(){ for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; if(blade) blade.visible=false; PTH.length=0; PTR.forEach(o=>o.visible=false); }
+function traitsReset(){ for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; swordT=0; swordOn=false; drawn=false; if(blade) blade.visible=false; PTH.length=0; PTR.forEach(o=>o.visible=false); }
