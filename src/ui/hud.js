@@ -42,9 +42,13 @@ const hudEl=el('div','hudG',`<div class="xp"><i></i><button id="hLv" aria-label=
 const timeEl=el('div','hTime'); hudEl.hidden=timeEl.hidden=true;
 function hudShow(){ hudEl.hidden=timeEl.hidden=false; hudGrid(); }
 function hudHide(){ hudEl.hidden=timeEl.hidden=true; }
-// 3×3 칸: 가운데 본체(동그라미), 둘레 8칸 = 붙인 탄. 카드를 끌면 여기에 놓음 (ui/dragcards.js)
+// 말 칸: 가운데 본체, 둘레 동그랗게 8칸 = 붙인 탄. 카드를 끌면 여기에 놓음 (ui/dragcards.js)
 function hudGrid(){ const sm={}; for(const g of gameAtts()) sm[g.slot]=g.id;
-  $('#hgrid').innerHTML=SCELL.map(s=>s<0?`<div class="slot main" data-s="-1">${gradShape(sel,34)}</div>`:`<div class="slot c${s}${sm[s]!==undefined?' full':''}" data-s="${s}">${sm[s]!==undefined?gradShape(sm[s],24):''}</div>`).join(''); }
+  /* 동그랗게: 가운데 본체, 둘레 8칸. 맨 위 칸(▲) = 정면 = 목표원 쪽, 시계 방향으로 0~7 */
+  const C=75, R=55;
+  $('#hgrid').innerHTML=`<div class="front">▲</div><div class="slot main" data-s="-1" style="left:${C}px;top:${C}px">${gradShape(sel,34)}</div>`+
+    [0,1,2,3,4,5,6,7].map(s=>{ const a=s*Math.PI/4, x=C+Math.sin(a)*R, y=C-Math.cos(a)*R;
+      return `<div class="slot${sm[s]!==undefined?' full':''}" data-s="${s}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px">${sm[s]!==undefined?gradShape(sm[s],22):''}</div>`; }).join(''); }
 // 레벨 동그라미를 누르면 설정 줄이 열림 (⤢ 전체 화면 · ↻ 다시 · ■ 끝내기 등)
 $('#hLv').onclick=()=>document.body.classList.toggle('clean');
 { const tg=$('.tg'), mk=(id,t,fn)=>{ const b=document.createElement('button'); b.id=id; b.className='gonly'; b.textContent=t; b.onclick=fn; tg.prepend(b); };

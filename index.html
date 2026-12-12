@@ -45,14 +45,13 @@ body.lh #hudG{left:auto;right:max(12px,env(safe-area-inset-right))}
 #hudG .xp{position:relative;height:11px;border-radius:6px;box-shadow:0 0 0 1.5px rgba(243,230,212,.85) inset;margin:6px 28px 0 0}
 #hudG .xp i{display:block;height:100%;border-radius:6px;background:rgba(243,230,212,.85);width:0}
 #hLv{position:absolute;right:-26px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:6px;border:0;padding:0;background:rgba(243,230,212,.85);color:#1d2a2c;font:500 11px var(--en);display:grid;place-items:center}
-#hgrid{position:absolute;top:30px;left:58px;display:none;grid-template-columns:repeat(3,40px);gap:6px}
-body.lh #hgrid{left:auto;right:58px}
-#hgrid.pick{display:grid;animation:pin .14s ease-out}
-#hgrid .slot{height:40px;border-radius:12px;box-shadow:0 0 0 1.5px rgba(243,230,212,.75) inset;background:rgba(10,20,30,.25);display:grid;place-items:center;transition:transform .1s,opacity .1s,box-shadow .1s}
-#hgrid .slot.c2{border-radius:12px 22px 22px 12px}#hgrid .slot.c6{border-radius:22px 12px 12px 22px}#hgrid .slot.c4{border-radius:12px 12px 22px 22px}#hgrid .slot.c0{border-radius:22px 22px 12px 12px;position:relative}
-#hgrid .slot.c0::after{content:"";position:absolute;bottom:-9px;left:50%;margin-left:-5px;border:5px solid transparent;border-top:6px solid rgba(243,230,212,.9);border-bottom:0}
-#hgrid .slot.main{border-radius:50%;transform:scale(1.2);background:rgba(10,20,30,.4)}
-#hgrid.pick .slot.ok{box-shadow:0 0 0 2px #fff inset;background:rgba(243,230,212,.14)}#hgrid.pick .slot.no{opacity:.25}#hgrid.pick .slot.hover.ok{transform:scale(1.14)}#hgrid.pick .slot.main.hover.ok{transform:scale(1.32)}
+#hgrid{position:absolute;top:26px;left:52px;width:150px;height:150px;display:none}
+body.lh #hgrid{left:auto;right:52px}
+#hgrid.pick{display:block;animation:pin .14s ease-out}
+#hgrid .front{position:absolute;left:75px;top:-2px;transform:translateX(-50%);font-size:10px;color:rgba(243,230,212,.9)}
+#hgrid .slot{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(243,230,212,.75) inset;background:rgba(10,20,30,.3);display:grid;place-items:center;transition:transform .1s,opacity .1s,box-shadow .1s}
+#hgrid .slot.main{width:54px;height:54px;margin:-27px 0 0 -27px;background:rgba(10,20,30,.45)}
+#hgrid.pick .slot.ok{box-shadow:0 0 0 2px #fff inset;background:rgba(243,230,212,.14)}#hgrid.pick .slot.no{opacity:.25}#hgrid.pick .slot.hover.ok{transform:scale(1.18)}
 #hTime{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 4px);right:max(16px,env(safe-area-inset-right));z-index:6;color:var(--cream);font:300 24px var(--en);letter-spacing:.04em;text-align:right}
 #hTime small{font-size:14px}#hTime .es{font-size:12px;opacity:.75;letter-spacing:.06em}
 .gonly{display:none}body.game .gonly{display:inline-block}
