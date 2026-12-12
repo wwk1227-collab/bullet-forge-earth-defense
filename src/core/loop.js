@@ -34,7 +34,7 @@ function simStep(dt,t,now){ checks=0;
   for(const a of AI){ if(!a.o.visible) continue; a.a+=dt*(.25-a.r*.004); const off=recoil(a.o,dt); a.o.position.set(Math.cos(a.a)*a.r+off.x,1.2+Math.sin(t*2+a.r)*.12,Math.sin(a.a)*a.r+off.z);
     if(STRESS && !BENCH) gun(a.o,()=>{ const m=nearest(a.o.position,70); return m&&m.p; }); else if(!a.o.userData.kv||a.o.userData.kv.lengthSq()<.01) a.o.rotation.y=-a.a; }
   if(CAMMODE==='orig' && touching && lastF && !BENCH){ const w=screenToWorld(lastF.x+tOff.x,lastF.y+tOff.y,TGT||new THREE.Vector3()); if(w) TGT=w; }   // 원작: 잡고 있는 동안 매 프레임 손가락 위치로 목표원을 다시 놓음
-  if(!BENCH) movePlayer(dt);
+  if(!BENCH){ movePlayer(dt); traitStep(dt); }
   const AP=aimPoint();
   if(AP && !BENCH){
     if(lightShot){ lightShot=false; const k=tankOf(player), c=cost(MAINVOL*.35,sel); if(RLM!=='tank'||k.p>=c){ fire(sel,AP,player,.35); if(RLM==='tank') k.p-=c; player.userData.cd=Math.max(player.userData.cd||0,.08); } } // ▼ 톡: 자탄 적은 가벼운 모탄

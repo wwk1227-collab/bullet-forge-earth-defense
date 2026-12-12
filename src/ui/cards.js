@@ -16,6 +16,9 @@ const ghud=document.createElement('div'); ghud.id='ghud'; $('.stats').appendChil
 // 화풍 바꾸기 (⚙ 펼친 줄): 몽환 ↔ 예전. 바꾸면 새로고침
 { const ab=document.createElement('button'); ab.id='bArt'; ab.textContent=ART==='dream'?'화풍: 몽환':'화풍: 예전'; $('.tg').appendChild(ab);
   ab.addEventListener('click',()=>{ try{ localStorage.setItem('art',ART==='dream'?'base':'dream'); }catch(_){} location.reload(); }); }
+// 산탄 분신이 겨눌 곳 (⚙ 펼친 줄): 가까운 적 ↔ 내 적
+{ const sb=document.createElement('button'); sb.id='bSgAim'; $('.tg').appendChild(sb);
+  const show=()=>{ sb.textContent=SGAIM==='near'?'산탄 분신: 가까운 적':'산탄 분신: 내 적'; }; sb.addEventListener('click',()=>{ SGAIM=SGAIM==='near'?'mine':'near'; show(); }); show(); }
 // 집속 뿌리는 모양 고르기 (⚙ 펼친 줄): 지붕 → 두 줄 → 앞 V
 { const cb=document.createElement('button'); cb.id='bClShape'; $('.tg').appendChild(cb);
   const NM={side:'집속: 지붕',line:'집속: 두 줄',sweep:'집속: 앞 V'}, NX={side:'line',line:'sweep',sweep:'side'};

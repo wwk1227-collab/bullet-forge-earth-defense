@@ -110,3 +110,8 @@ const SPAWN={
 // 체력 = 얻은 카드 수. 맞으면 마지막 카드가 빠지고 invuln초 무적. 카드 없이 맞으면 끝
 const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
   invuln:.9, startInvuln:2, pickTime:5, hitR:1.3, attMax:8 };
+
+// ── 본체 특성 (core/traits.js) ── 본 탄을 주입한 횟수 n 만큼 세짐 (다른 탄 섞어도 됨)
+// 관통: 부스터 중 검 길이 = bladeL0 + bladePer × n. 닿은 운석은 bladeTick 초마다 한 번씩 벰
+// 산탄: 부스터 중 cloneGap 거리마다 분신. 최대 1 + n÷clonePerInj 개 (cloneMax 까지). 쏠 때 같이 쏘고 사라짐, cloneLife 초 지나면 혼자 쏘고 사라짐
+const TRAIT={ bladeL0:3, bladePer:1.5, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };

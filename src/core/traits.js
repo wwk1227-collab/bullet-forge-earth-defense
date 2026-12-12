@@ -1,0 +1,32 @@
+// 본체 특성: 본 탄을 주입한 만큼 세지는 고유 능력 (다른 탄을 섞어도 됨). 숫자는 balance.js 의 TRAIT
+// 관통(세모) = 부스터 중 뒤로 곧은 빛의 검. 말과 함께 통째로 돌아서 휘두르면 운석을 벰
+// 산탄(네모) = 부스터 중 지나온 자리에 분신을 남김. 내가 쏠 때 분신도 한 번 같이 쏘고 사라짐
+const mainInj=()=>GAME.on?GAME.gains.filter(g=>g.mode==='inject'&&g.id===sel).length:INJ;
+let blade=null, bladeLen=0;
+const CLONES=[]; let cloneDist=0, SGAIM='near';
+const ghostMat=new THREE.MeshBasicMaterial({color:'#9fd3ff',transparent:true,opacity:.45,depthWrite:false});
+function bladeMesh(){ const g=new THREE.ConeGeometry(.22,1,3).rotateX(Math.PI/2).translate(0,0,.5);
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[2].c,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false})); m.position.y=.1; player.add(m); return m; }
+function traitStep(dt){
+  const n=mainInj();
+  /* 관통 검 */
+  if(sel===2){ const want=BOOSTVIS?TRAIT.bladeL0+TRAIT.bladePer*n:0; bladeLen+=(want-bladeLen)*Math.min(1,dt*(want>bladeLen?14:8));
+    if(bladeLen>.2){ if(!blade) blade=bladeMesh(); blade.visible=true; blade.scale.set(1+n*.04,1,bladeLen);
+      const bx=-Math.cos(pHead), bz=-Math.sin(pHead), ow=CUR; CUR=player;
+      for(const m of M){ if(m.dead) continue; const rx=m.p.x-PL.x, rz=m.p.z-PL.z, t=Math.max(0,Math.min(bladeLen+1,rx*bx+rz*bz)), dx=rx-bx*t, dz=rz-bz*t;
+        if(Math.hypot(dx,dz)<m.r*.55+.35 && (m.bladeT||0)<=SIMT){ m.bladeT=SIMT+TRAIT.bladeTick; burst(m.p,TYPES[2].c,4,.5); hitMeteor(m); } }
+      CUR=ow; } else if(blade) blade.visible=false; }
+  else if(blade) blade.visible=false;
+  /* 산탄 분신: 부스터 중 일정 거리마다 하나, 최대 개수는 주입 수에 따라 */
+  if(sel===5 && BOOSTVIS){ cloneDist+=pSpd*dt; const max=Math.min(TRAIT.cloneMax,1+Math.floor(n/TRAIT.clonePerInj));
+    if(cloneDist>=TRAIT.cloneGap){ cloneDist=0; if(CLONES.length<max){ const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o); CLONES.push({o,t:TRAIT.cloneLife}); } } }
+  for(let i=CLONES.length-1;i>=0;i--){ const c=CLONES[i]; c.t-=dt; c.o.rotation.y+=dt*3; if(c.t<=0){ cloneShoot(c,null); } }
+}
+// 분신 한 번 쏘고 사라짐. 겨눌 곳: 'mine' 내가 쏜 곳 · 'near' 분신에서 가장 가까운 운석
+function cloneShoot(c,target){ const p=c.o.position; let tg=null;
+  if(SGAIM==='near'){ const m=nearest(p,RG_CAP,null); if(m) tg=m.p; } if(!tg) tg=target;
+  if(tg){ const dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(), N=Math.max(1,Math.floor(MAINVOL)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
+    bb.forEach((nn,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); CUR=ow; }
+  burst(p,'#9fd3ff',8,.6); scene.remove(c.o); CLONES.splice(CLONES.indexOf(c),1); }
+function traitOnFire(t,target){ if(sel===5) for(const c of CLONES.slice()) cloneShoot(c,target); }
+function traitsReset(){ for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; if(blade) blade.visible=false; }

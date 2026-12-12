@@ -225,6 +225,11 @@ for i,(k,v) in enumerate([('본체에 본 탄','주입'),('본체에 다른 탄'
 g['E11']='주입 N빵: 그 탄을 쏘는 총(본체 + 같은 탄 붙인 총) 수로 나눔. 총 하나면 100%, 둘이면 50%씩 큼 (수도꼭지가 많으면 성장이 더딤)'; g['E11'].font=D
 g['E12']='각 총 크기배수 m = 1 + 주입수 ÷ 그 탄 총 수 (본체는 + 섞기 수). 크기 = 기본 × m^성장성격, 연사 = m^(1−성장성격)'; g['E12'].font=D
 g.column_dimensions['E'].width=20; g.column_dimensions['F'].width=26
+g['H3']='본체 특성 (TRAIT) · 본 탄 주입 횟수 n 만큼 세짐, 섞어도 됨'; g['H3'].font=T
+for i,(k,v,d) in enumerate([('bladeL0',3,'관통: 부스터 중 뒤로 곧은 검 기본 길이'),('bladePer',1.5,'관통: 주입 1번당 검 길이'),('bladeTick',0.15,'관통: 같은 운석을 다시 베는 간격 (초)'),
+    ('cloneGap',7,'산탄: 부스터 중 분신 남기는 거리'),('clonePerInj',2,'산탄: 주입 이만큼마다 분신 최대 개수 +1'),('cloneMax',6,'산탄: 분신 최대'),('cloneLife',3,'산탄: 안 쏘면 이 시간 뒤 혼자 쏘고 사라짐 (초)')],4):
+    g.cell(i,8,k).font=N; x=g.cell(i,9,v); x.font=B; x.fill=IN; g.cell(i,10,d).font=N
+g.column_dimensions['H'].width=13; g.column_dimensions['J'].width=40
 head(g,3,['항목','값','설명'])
 gc=[('round',300,'한 판 (초)'),('xpBase',6,'레벨 0→1 경험치'),('xpGrow',3,'레벨마다 늘어나는 경험치'),('invuln',0.9,'맞은 뒤 무적 (초, 원작)'),('startInvuln',2,'판 시작 무적 (초)'),('pickTime',5,'카드 고르는 시간 (지나면 본 탄 주입 자동)'),('hitR',1.3,'말 충돌 반지름'),('attMax',8,'붙이기 최대 (8방향)')]
 for i,(a_,v,d) in enumerate(gc,4):

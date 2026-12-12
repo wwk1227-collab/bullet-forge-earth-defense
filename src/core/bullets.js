@@ -65,7 +65,7 @@ function clDir(V0,sd){ if(CLSHAPE==='line') return rotY(V0,sd*90); if(CLSHAPE===
 const clSp=()=>CLSHAPE==='line'?26:CLSHAPE==='sweep'?30+Math.random()*8:22+Math.random()*10;
 // 산탄 펠릿 옵션: 팍 나갔다 빨리 멈춤 (숫자는 balance.js SG_*)
 const sgOpt=n=>({kid:true,sp:SG_SP,life:SG_LIFE,drag:SG_DRAG,n});
-function fire(t,target,unit,vs=1){ const MV=MAINVOL*vs; if(unit===player) lastShotT=performance.now();
+function fire(t,target,unit,vs=1){ const MV=MAINVOL*vs; if(unit===player){ lastShotT=performance.now(); traitOnFire(t,target); }
   const dir=new THREE.Vector3(target.x-unit.position.x,0,target.z-unit.position.z); if(dir.lengthSq()<.01) dir.set(0,0,-1); dir.normalize();
   unit.rotation.y=Math.atan2(-dir.x,-dir.z);
   const from=unit.position.clone().addScaledVector(dir,1.5);

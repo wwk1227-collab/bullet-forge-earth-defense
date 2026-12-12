@@ -19,7 +19,7 @@ function gameStart(){
   SIMT=0; score=0; shield=100; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
   player.userData.tank=null; player.userData.cd=0;
   AI.forEach(a=>a.o.visible=false);
-  applyGains(); cardsHide(); resultHide();
+  applyGains(); cardsHide(); resultHide(); traitsReset();
   document.body.classList.add('clean','game');
 }
 // 카드 목록 → 주입(본체·섞기)과 부착을 다시 계산
