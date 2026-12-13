@@ -440,6 +440,8 @@ const FLOOR={ bright:1.18, shadow:.5 };
 // 레이더 (목표원 안): 지구 둘레 R 거리까지 운석을 보여줌, 지구 맞은 불꽃은 flare 초 동안
 // 가운데 지구 고리 반지름 = 큰 원 × ek (e0~e1 px 사이). 이 고리가 곧 조준원
 // hitR = 운석이 지구에 부딪히는 거리 (지구 반지름 6.7). 레이더에선 이 거리가 딱 지구 고리, 그 밖 R 까지는 압축해서 보여줌
+// 지구 화면 반지름 (HUD 지우기용, 구름 포함)
+const EARTH_R=6.25;
 const RADAR={ R:70, flare:1.2, ek:.26, e0:14, e1:34, hitR:6.7 };
 // 지구 자전 속도 (라디안/초, 0.35 ≈ 18초에 한 바퀴)
 const EARTH_SPIN=.35;
@@ -1995,6 +1997,8 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
     for(let i=0;i<7;i++){ const rx=5+i*3.6, ry=7+i*4.6, g=.5+((i*37)%5)*.12; hg.beginPath(); hg.ellipse(0,0,rx,ry,0,-Math.PI*.95+g*.3,Math.PI*.95-g*.2); hg.stroke(); }
     hg.restore(); }
   /* 줄이 말 밑으로 들어가게: 말 자리만 HUD를 지움 (시안처럼 말이 줄 위) */
+  /* 지구도 HUD 위로: 지구 자리도 지움 (말과 지구 둘 다 HUD 위에 보이게, 순서 통일) */
+  { const ec=toScreen(0,0,earthG.position.y), er=Math.abs(toScreen(EARTH_R,0,earthG.position.y).x-ec.x); hg.globalAlpha=1; hg.globalCompositeOperation='destination-out'; hg.beginPath(); hg.arc(ec.x,ec.y,er,0,6.29); hg.fill(); hg.globalCompositeOperation='source-over'; }
   { const P=player.position, uc=toScreen(P.x,P.z,P.y), ur=Math.abs(toScreen(P.x+1.6,P.z,P.y).x-uc.x)||14;   /* 말 자리(반동 포함)는 HUD 를 지워서 말이 위에 보이게 */ hg.globalAlpha=1; hg.globalCompositeOperation='destination-out'; hg.beginPath(); hg.arc(uc.x,uc.y,ur,0,6.29); hg.fill(); hg.globalCompositeOperation='source-over'; }
   // 줄: 한 가닥, 말 색. 부스터 버프 중일 때만 밝게
   { const lit=BUFF>.05; hg.globalAlpha=fade*(lit?.6+.4*BUFF:.45); hg.strokeStyle=TYPES[sel].c; hg.lineWidth=lit?3:2.5;   /* 줄 = 말 색. 평소 은은하게, 부스터 버프 중이면 불 들어옴 */ hg.lineCap='round';

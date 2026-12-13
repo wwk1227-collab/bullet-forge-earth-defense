@@ -171,6 +171,8 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
     for(let i=0;i<7;i++){ const rx=5+i*3.6, ry=7+i*4.6, g=.5+((i*37)%5)*.12; hg.beginPath(); hg.ellipse(0,0,rx,ry,0,-Math.PI*.95+g*.3,Math.PI*.95-g*.2); hg.stroke(); }
     hg.restore(); }
   /* 줄이 말 밑으로 들어가게: 말 자리만 HUD를 지움 (시안처럼 말이 줄 위) */
+  /* 지구도 HUD 위로: 지구 자리도 지움 (말과 지구 둘 다 HUD 위에 보이게, 순서 통일) */
+  { const ec=toScreen(0,0,earthG.position.y), er=Math.abs(toScreen(EARTH_R,0,earthG.position.y).x-ec.x); hg.globalAlpha=1; hg.globalCompositeOperation='destination-out'; hg.beginPath(); hg.arc(ec.x,ec.y,er,0,6.29); hg.fill(); hg.globalCompositeOperation='source-over'; }
   { const P=player.position, uc=toScreen(P.x,P.z,P.y), ur=Math.abs(toScreen(P.x+1.6,P.z,P.y).x-uc.x)||14;   /* 말 자리(반동 포함)는 HUD 를 지워서 말이 위에 보이게 */ hg.globalAlpha=1; hg.globalCompositeOperation='destination-out'; hg.beginPath(); hg.arc(uc.x,uc.y,ur,0,6.29); hg.fill(); hg.globalCompositeOperation='source-over'; }
   // 줄: 한 가닥, 말 색. 부스터 버프 중일 때만 밝게
   { const lit=BUFF>.05; hg.globalAlpha=fade*(lit?.6+.4*BUFF:.45); hg.strokeStyle=TYPES[sel].c; hg.lineWidth=lit?3:2.5;   /* 줄 = 말 색. 평소 은은하게, 부스터 버프 중이면 불 들어옴 */ hg.lineCap='round';
