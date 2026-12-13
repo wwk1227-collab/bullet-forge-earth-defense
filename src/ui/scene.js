@@ -48,7 +48,7 @@ function bend(g,lit){ const a=g.attributes.position, n=a.count, col=lit?new Floa
 const OUTER_R=150;
 const disc=new THREE.Mesh(bend(new THREE.RingGeometry(0,BOARD_R,128,64).rotateX(-Math.PI/2),true), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
 disc.position.y=-.05; scene.add(disc);
-const catcher=new THREE.Mesh(bend(new THREE.RingGeometry(0,OUTER_R,128,110).rotateX(-Math.PI/2)), new THREE.ShadowMaterial({opacity:.32}));
+const catcher=new THREE.Mesh(bend(new THREE.RingGeometry(0,OUTER_R,128,110).rotateX(-Math.PI/2)), new THREE.ShadowMaterial({opacity:FLOOR.shadow}));
 catcher.receiveShadow=true; scene.add(catcher);
 [12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(bend(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2)), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });
 const sp=[]; for(let i=0;i<700;i++) sp.push((Math.random()-.5)*200,-8-Math.random()*12,(Math.random()-.5)*170);

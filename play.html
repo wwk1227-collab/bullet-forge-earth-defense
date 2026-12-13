@@ -441,6 +441,8 @@ const HEX={ dim:.4, w:1.35, r1:1.36, r2:2.44, r3:3.52, sp:.54, px:38 };   /* px 
 // 도는 높이 r0 = 제일 작은 운석(혜성)이 지구에 부딪히기 직전 그 운석 한가운데가 지나는 거리 (6.7 + 반지름/2 ≈ 7.2) → 지구 코앞 운석을 스치며 돎
 // 지구는 탄을 붙잡지 않고 보냄: 중력으로 속도가 줄지 않음 (휘기만 하고, 빨라지는 건 처음 속도의 maxK 배까지)
 const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:25 };
+// 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
+const FLOOR={ bright:1.18, shadow:.5 };
 // 레이더 (목표원 안): 지구 둘레 R 거리까지 운석을 보여줌, 지구 맞은 불꽃은 flare 초 동안
 // 가운데 지구 고리 반지름 = 큰 원 × ek (e0~e1 px 사이). 이 고리가 곧 조준원
 // hitR = 운석이 지구에 부딪히는 거리 (지구 반지름 6.7). 레이더에선 이 거리가 딱 지구 고리, 그 밖 R 까지는 압축해서 보여줌
@@ -548,7 +550,7 @@ function bend(g,lit){ const a=g.attributes.position, n=a.count, col=lit?new Floa
 const OUTER_R=150;
 const disc=new THREE.Mesh(bend(new THREE.RingGeometry(0,BOARD_R,128,64).rotateX(-Math.PI/2),true), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
 disc.position.y=-.05; scene.add(disc);
-const catcher=new THREE.Mesh(bend(new THREE.RingGeometry(0,OUTER_R,128,110).rotateX(-Math.PI/2)), new THREE.ShadowMaterial({opacity:.32}));
+const catcher=new THREE.Mesh(bend(new THREE.RingGeometry(0,OUTER_R,128,110).rotateX(-Math.PI/2)), new THREE.ShadowMaterial({opacity:FLOOR.shadow}));
 catcher.receiveShadow=true; scene.add(catcher);
 [12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(bend(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2)), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });
 const sp=[]; for(let i=0;i<700;i++) sp.push((Math.random()-.5)*200,-8-Math.random()*12,(Math.random()-.5)*170);
@@ -665,14 +667,14 @@ if(ART==='dream'){
   scene.background=new THREE.CanvasTexture(bg);
   /* 바닥: 결 있는 남색 판 (끝은 배경으로 스르륵 사라져 경계가 안 보임), 동심원 더 많이 · 가늘게 */
   const fl=grainCanvas(512,512,(x,W,H)=>{ const g=x.createRadialGradient(W/2,H/2,0,W/2,H/2,W/2); g.addColorStop(0,'#1d3f86'); g.addColorStop(.25,'#152f6e'); g.addColorStop(1,'#0b1a4a'); x.fillStyle=g; x.fillRect(0,0,W,H); },22);
-  disc.material=new THREE.MeshBasicMaterial({vertexColors:true,map:new THREE.CanvasTexture(fl),transparent:true,opacity:.92,depthWrite:false});
+  disc.material=new THREE.MeshBasicMaterial({vertexColors:true,map:new THREE.CanvasTexture(fl),transparent:true,opacity:.92,depthWrite:false}); disc.material.color.setScalar(FLOOR.bright);   /* 바닥 살짝 밝게 → 그림자가 또렷 */
   /* 바깥 판 (BOARD_R → OUTER_R): 결 그림을 늘리지 않고 타일로 반복 (해상도 그대로), 안쪽 판과 이어지고 바깥 끝으로 갈수록 투명 */
   { const tile=new THREE.CanvasTexture(grainCanvas(256,256,(x,W,H)=>{ x.fillStyle='#808080'; x.fillRect(0,0,W,H); },60)); tile.wrapS=tile.wrapT=THREE.RepeatWrapping;
     const om=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{tile:{value:tile},r0:{value:BOARD_R},r1:{value:OUTER_R}},
       vertexShader:'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader:`uniform sampler2D tile; uniform float r0,r1; varying vec3 vW;
         void main(){ float r=length(vW.xz); float g=texture2D(tile,vW.xz/56.).r-.5;
-          vec3 c=mix(vec3(.043,.102,.29),vec3(.035,.075,.22),smoothstep(r0,r1,r))+g*.36;
+          vec3 c=(mix(vec3(.043,.102,.29),vec3(.035,.075,.22),smoothstep(r0,r1,r))+g*.36)*${FLOOR.bright.toFixed(3)};
           float a=smoothstep(r0-6.,r0+2.,r)*(1.-smoothstep(r1*.62,r1,r))*.92; gl_FragColor=vec4(c,a); }`});
     const outer=new THREE.Mesh(new THREE.RingGeometry(BOARD_R-6,OUTER_R,96,1).rotateX(-Math.PI/2),om); outer.position.y=-.06; outer.renderOrder=-2; scene.add(outer);
     /* 바깥 판의 작은 별·자갈 점: 바닥에 붙어 있어서 말이 움직이면 같이 흘러가 보임 */
