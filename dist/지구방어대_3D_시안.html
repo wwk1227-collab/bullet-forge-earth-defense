@@ -73,6 +73,19 @@ body.game #cards .cbar{height:2px;margin-bottom:6px;background:rgba(243,230,212,
 body.game #cards .cmore{font:300 10px var(--en);color:rgba(243,230,212,.75);margin-top:4px;padding:0;text-align:center}
 body.game #pad{left:calc(max(16px,env(safe-area-inset-left)) + 75px);bottom:calc(22px + env(safe-area-inset-bottom));background:rgba(8,14,30,.45);border:0}
 body.game.lh #pad{left:calc(100% - max(16px,env(safe-area-inset-right)) - 75px)}
+/* 벌집 부착 칸 (카드 잡을 때 말 둘레) */
+#hex{position:fixed;inset:0;z-index:5;pointer-events:none}#hex[hidden]{display:none}
+#hex .slot{position:absolute;pointer-events:auto;transition:transform .08s}#hex .slot svg{width:100%;height:100%;overflow:visible}
+#hex .slot polygon{fill:rgba(10,20,30,.25);stroke:rgba(243,230,212,.3);stroke-width:4}
+#hex .slot.ok polygon{fill:rgba(243,230,212,.12);stroke:#f3e6d4;stroke-width:6}
+#hex .slot.hover.ok polygon{fill:rgba(243,230,212,.3)}
+#hex .slot.full polygon{fill:rgba(5,10,18,.45);stroke:rgba(243,230,212,.35)}
+#hex .slot.no polygon{stroke:rgba(243,230,212,.45)}
+#hex .slot.locked{pointer-events:none}#hex .slot.locked polygon{fill:rgba(5,10,18,.3);stroke:rgba(30,40,50,.75);stroke-width:5}
+#hex .slot.main polygon{fill:none;stroke:none}#hex .slot.main{pointer-events:auto}
+/* 고른 카드는 커짐 */
+body.game #cards .dcard{transition:transform .12s}body.game #cards .dcard.picked{transform:scale(1.25);z-index:1}
+body.game #hgrid{display:none!important}
 /* 레버: 테두리만 남기고 안쪽 비움 */
 body.game #pad{background:transparent;box-shadow:0 0 0 1.5px rgba(243,230,212,.35) inset}
 body.game #knob{background:rgba(255,107,107,.08);box-shadow:0 0 0 2px #ff6b6b inset,0 0 0 6px rgba(255,107,107,.15)}
@@ -396,7 +409,10 @@ const SPAWN={
 // 주입 나눠 갖기: 같은 탄 총이 N개면 각자 주입 ÷ N^SPLIT_EXP 만큼 큼. 1 = N빵, 0.5 = √N빵, 0 = 나누지 않음
 let SPLIT_EXP=.5;
 const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
-  invuln:.9, startInvuln:2, diff:{easy:.8,normal:1,hard:1.3}, pickTime:5, hitR:1.3, attMax:8 };
+  invuln:.9, startInvuln:2, diff:{easy:.8,normal:1,hard:1.3}, pickTime:5, hitR:1.3, attMax:24 };
+// 벌집 부착 칸 (게임 모드): 말 둘레 6방향(정면 우측부터 시계 방향), 한 방향에 최대 4칸 = 4연발. 1칸째는 늘 열림, 붙이면 2칸째가 열리고, 2칸째에 붙이면 바깥 2칸이 열림
+// h = 칸 간격(월드). 한 방향에 붙은 총은 모두 그 방향으로 나란히 쏨
+const HEX={ h:1.6, px:36 };   /* px = 화면에 그리는 칸 크기 최소 (CSS px) */
 
 // ── 본체 특성 (core/traits.js) ── 본 탄을 주입한 횟수 n 만큼 세짐 (다른 탄 섞어도 됨)
 // 1렙(n=0)부터 쓸만하게. 부스터 능력이 켜져 있는 동안 말은 무적 (관통 · 산탄)
@@ -882,10 +898,10 @@ function buildAtt(){ ATTS=[]; if(GAME.on) ATTS=gameAtt(); else for(let i=0;i<ATT
   for(const u of [player,...AI.map(a=>a.o)]){ const d=u.userData; (d.att||[]).forEach(x=>u.remove(x.mesh)); d.att=[];
     const SL=GAME.on?gameSlots():null;
     ATTS.forEach((t,i)=>{ const slot=SL?SL[i]:i%8, stack=SL?0:Math.floor(i/8), a=slot*Math.PI/4, R=1.9+stack*.8;
-      const m=t===3?shuriken():mesh(GEO[t],MAT[t]); m.scale.setScalar(.6); m.position.set(Math.sin(a)*R,0,-Math.cos(a)*R); u.add(m);
+      const m=t===3?shuriken():mesh(GEO[t],MAT[t]); m.scale.setScalar(.6); if(SL&&u===player){ const hp=hexPos(slot), hd=hexDir(Math.floor(slot/4)); m.position.set(hp[0],0,hp[1]); m.userData.fdir=new THREE.Vector3(hd[0],0,hd[1]); } else m.position.set(Math.sin(a)*R,0,-Math.cos(a)*R); u.add(m);   /* 게임 모드 내 말: 벌집 칸, 쏘는 방향 = 그 방향 (4연발이 나란히) */
       const vol=av[i], max=Math.max(1,Math.floor(START[t].ammo*vol/BASE_V[t])); d.att.push({t,slot,mesh:m,vol,fr:ATTFR[i]||1,max,cd:Math.random()*TYPES[t].cd,mag:{ammo:max,last:-9,rt:0}}); }); } }
-const _wp=new THREE.Vector3(), _up=new THREE.Vector3();
-function fireAtt(u,x){ x.mesh.getWorldPosition(_wp); u.getWorldPosition(_up); const dir=new THREE.Vector3(_wp.x-_up.x,0,_wp.z-_up.z).normalize();
+const _wp=new THREE.Vector3(), _up=new THREE.Vector3(), _yAx=new THREE.Vector3(0,1,0);
+function fireAtt(u,x){ x.mesh.getWorldPosition(_wp); u.getWorldPosition(_up); const fd=x.mesh.userData.fdir, dir=fd?fd.clone().applyAxisAngle(_yAx,u.rotation.y).setY(0).normalize():new THREE.Vector3(_wp.x-_up.x,0,_wp.z-_up.z).normalize();
   const from=_wp.clone().addScaledVector(dir,.6); CUR=u;
   const ud=u.userData; ud.kv=(ud.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(14,REC*x.vol));
   if(x.t===5){ const N=Math.max(1,Math.floor(x.vol)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
@@ -1519,6 +1535,11 @@ const xpNeed=l=>GAMECFG.xpBase+GAMECFG.xpGrow*l;
 const gameAtts=()=>GAME.gains.filter(g=>g.mode==='attach');
 const gameAtt=()=>gameAtts().map(g=>g.id);
 const gameSlots=()=>gameAtts().map(g=>g.slot);
+// 벌집 칸 s = 방향 k(0~5) × 4 + 깊이 j (0 안쪽 · 1 그다음 · 2,3 바깥 양옆). 방향 k 는 정면에서 시계 방향 30°+60°k (0 = 정면 우측)
+const hexDir=k=>{ const a=(30+60*k)*Math.PI/180; return [Math.sin(a),-Math.cos(a)]; };   /* 말 기준 [x, z], 정면 = -z */
+function hexPos(s){ const k=Math.floor(s/4), j=s%4, d=hexDir(k), h=HEX.h; let x=d[0]*h, z=d[1]*h;
+  if(j>=1){ x=d[0]*2*h; z=d[1]*2*h; } if(j>=2){ const e=hexDir((k+(j===2?1:5))%6); x+=e[0]*h; z+=e[1]*h; } return [x,z]; }
+function hexOpen(s,sm){ const k=Math.floor(s/4), j=s%4; if(j===0) return true; if(j===1) return sm[k*4]!==undefined; return sm[k*4+1]!==undefined; }
 // 본체의 주입 순서 (섞기 계산용): 본 탄 주입 + 섞기
 const gameInj=()=>GAME.gains.filter(g=>g.mode==='merge'||(g.mode==='inject'&&g.id===sel)).map(g=>g.id);
 
@@ -1663,35 +1684,40 @@ function cardsOffer(force){
 // 이 카드를 이 칸에 놓으면? → [mode, slot] 또는 null
 function dropAct(t,s){ const sm=slotMap();
   if(s<0) return t===sel?['inject',-1]:['merge',-1];
-  if(sm[s]===undefined) return gameAtts().length>=GAMECFG.attMax?null:['attach',s];
+  if(sm[s]===undefined) return (gameAtts().length>=GAMECFG.attMax||!hexOpen(s,sm))?null:['attach',s];
   return sm[s]===t?['inject',s]:null; }
-// 카드를 잡으면 HUD 3×3 칸에 놓을 수 있는 칸이 빛남 (따로 그림을 띄우지 않음)
-function popShow(t){ hudGrid(); $('#hgrid').querySelectorAll('.slot').forEach(el=>{ const a=dropAct(t,+el.dataset.s); el.classList.toggle('ok',!!a); el.classList.toggle('no',!a); });
-  $('#hgrid').classList.add('pick'); dotsShow(); }
-function popHide(){ const g=$('#hgrid'); if(g){ g.classList.remove('pick'); g.querySelectorAll('.slot').forEach(el=>el.classList.remove('ok','no','hover')); } dotsHide(); cardsEl.querySelectorAll('.dcard').forEach(c=>c.classList.remove('picked')); }
-// 실제 말 둘레 8자리 점 (빈자리만)
-function dotsShow(){ dotsHide(); const sm=slotMap();
-  for(let s=0;s<8;s++){ if(sm[s]!==undefined) continue; const a=s*Math.PI/4, m=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:'#5EEAD4',transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}));
-    m.scale.setScalar(.45); m.position.set(Math.sin(a)*1.9,0,-Math.cos(a)*1.9); player.add(m); slotDots.push(m); } }
-function dotsHide(){ for(const m of slotDots){ player.remove(m); m.material.dispose(); } slotDots=[]; }
-function dropOn(t,el){ const sl=el&&el.closest('#hgrid .slot'); if(!sl) return false; const a=dropAct(t,+sl.dataset.s); if(!a) return false;
+// 카드를 잡으면 말 둘레에 벌집 칸이 뜸: 놓을 수 있는 칸은 밝게, 붙어 있는 칸은 불 꺼짐, 아직 안 열린 칸은 어둡게. 말이 돌면 벌집도 같이 돎
+const hexEl=document.createElement('div'); hexEl.id='hex'; hexEl.hidden=true; document.body.appendChild(hexEl);
+const HEXSVG='<svg viewBox="-50 -50 100 100"><polygon points="0,-48 41.6,-24 41.6,24 0,48 -41.6,24 -41.6,-24"/></svg>';
+function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="-1">${HEXSVG}</div>`;
+  for(let s=0;s<24;s++){ const full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s); h+=`<div class="slot ${a?'ok':full?'full':open?'no':'locked'}" data-s="${s}">${HEXSVG}</div>`; }
+  for(let k=0;k<6;k++) h+=`<div class="slot deco locked" data-c="${k}">${HEXSVG}</div>`;   /* 장식: 방향 사이 칸 (항상 잠김) */
+  hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }
+function hexPlace(){ if(hexEl.hidden) return; const ry=player.rotation.y, c=Math.cos(ry), sn=Math.sin(ry), P=player.position, w=(x,z)=>toScreen(P.x+x*c+z*sn,P.z-x*sn+z*c), o=w(0,0), f=w(0,-1), px=Math.hypot(f.x-o.x,f.y-o.y), rot=Math.atan2(f.x-o.x,-(f.y-o.y));
+  const sc=Math.max(1,HEX.px/(px*HEX.h)), size=px*HEX.h*sc*1.08;   /* 손가락으로 누르기 좋게 칸 크기는 최소 HEX.px (말 둘레를 확대한 그림처럼) */
+  hexEl.querySelectorAll('.slot').forEach(el=>{ let x=0,z=0; if(el.dataset.c!==undefined){ const k=+el.dataset.c, d=hexDir(k), e=hexDir((k+1)%6); x=(d[0]+e[0])*HEX.h; z=(d[1]+e[1])*HEX.h; } else { const s=+el.dataset.s; if(s>=0){ const q=hexPos(s); x=q[0]; z=q[1]; } }
+    const q=w(x,z), p={x:o.x+(q.x-o.x)*sc,y:o.y+(q.y-o.y)*sc}; el.style.left=p.x+'px'; el.style.top=p.y+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${rot}rad)`; }); }
+function popShow(t){ hexBuild(t); }
+function popHide(){ hexEl.hidden=true; hexEl.innerHTML=''; cardsEl.querySelectorAll('.dcard').forEach(c=>c.classList.remove('picked')); }
+function dotsShow(){} function dotsHide(){}
+function dropOn(t,el){ const sl=el&&el.closest('#hex .slot[data-s]'); if(!sl) return false; const a=dropAct(t,+sl.dataset.s); if(!a) return false;
   popHide(); gameTake(t,a[0],a[1]>=0?a[1]:undefined); hudGrid(); return true; }
 function dragEnd(){ if(dragGhost) dragGhost.remove(); dragGhost=null; dragT=null; dragStart=null; }
 cardsEl.addEventListener('pointerdown',e=>{ const c=e.target.closest('.dcard'); if(!c||!GAME.offer) return; e.preventDefault();
-  dragT=+c.dataset.t; dragStart={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false}; try{cardsEl.setPointerCapture(e.pointerId);}catch(_){}
+  dragT=+c.dataset.t; dragStart={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false}; cardsEl.querySelectorAll('.dcard').forEach(q=>q.classList.toggle('picked',q===c)); try{cardsEl.setPointerCapture(e.pointerId);}catch(_){}
   popShow(dragT); });
 cardsEl.addEventListener('pointermove',e=>{ if(dragT===null||e.pointerId!==dragStart.id) return;
   if(!dragStart.moved && Math.hypot(e.clientX-dragStart.x,e.clientY-dragStart.y)>8){ dragStart.moved=true;
     dragGhost=document.createElement('div'); dragGhost.className='card1 ghost'; dragGhost.style.setProperty('--c',TYPES[dragT].c); dragGhost.innerHTML=gradShape(dragT,34); document.body.appendChild(dragGhost); }
   if(dragGhost){ dragGhost.style.left=e.clientX+'px'; dragGhost.style.top=e.clientY+'px';
-    const el=document.elementFromPoint(e.clientX,e.clientY), hs=el&&el.closest('#hgrid .slot'); $('#hgrid').querySelectorAll('.slot').forEach(s=>s.classList.toggle('hover',s===hs)); } });
+    const el=document.elementFromPoint(e.clientX,e.clientY), hs=el&&el.closest('#hex .slot[data-s]'); hexEl.querySelectorAll('.slot').forEach(s=>s.classList.toggle('hover',s===hs)); } });
 cardsEl.addEventListener('pointerup',e=>{ if(dragT===null||e.pointerId!==dragStart.id) return; const t=dragT, moved=dragStart.moved; dragEnd();
   if(moved){ if(!dropOn(t,document.elementFromPoint(e.clientX,e.clientY))){ if(pickT!==null) popShow(pickT); else popHide(); } return; }
   if(pickT===t){ pickT=null; popHide(); return; }
   pickT=t; popShow(t); cardsEl.querySelectorAll('.dcard').forEach(c=>c.classList.toggle('picked',+c.dataset.t===t)); });
 cardsEl.addEventListener('pointercancel',()=>{ dragEnd(); if(pickT!==null) popShow(pickT); else popHide(); });
 // 탭으로 고른 카드가 있으면 칸을 탭해서 놓기
-document.addEventListener('click',e=>{ const sl=e.target.closest('#hgrid .slot'); if(!sl||pickT===null||!GAME.offer) return; dropOn(pickT,sl); });
+document.addEventListener('click',e=>{ const sl=e.target.closest('#hex .slot[data-s]'); if(!sl||pickT===null||!GAME.offer) return; dropOn(pickT,sl); });
 </script>
 <script>
 // 화면 UI (시안 따라): 첫 화면(제목 Uriui / Uri / UJU + 우리의 우리 우주) → 고르기 화면 → 게임 HUD (모서리 버튼 3개 · 말 칸 3×3 · 경험치 줄 · 남은 시간 · 레버)
@@ -1889,7 +1915,7 @@ function simStep(dt,t,now){ checks=0;
 
 }
 const hud=$('#hud'), hg=hud.getContext('2d'), EHITS=[];
-function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight; if(hud.width!==W*dpr||hud.height!==H*dpr){ hud.width=W*dpr; hud.height=H*dpr; }
+function drawHud(dt){ if(typeof hexPlace==='function') hexPlace(); const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight; if(hud.width!==W*dpr||hud.height!==H*dpr){ hud.width=W*dpr; hud.height=H*dpr; }
   hg.setTransform(dpr,0,0,dpr,0,0); hg.clearRect(0,0,W,H); if(!TGT||BENCH) return;
   tScr=toScreen(TGT.x,TGT.z); const c=tScr, R=gripPx(), AP=aimPoint(), ps=toScreen(PL.x,PL.z,.05), as=toScreen(AP.x,AP.z,.05);
   const fade=touching||!relT?1:Math.max(0,Math.min(1,LINGER-(performance.now()-relT)/1000));

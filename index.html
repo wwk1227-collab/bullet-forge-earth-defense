@@ -73,6 +73,19 @@ body.game #cards .cbar{height:2px;margin-bottom:6px;background:rgba(243,230,212,
 body.game #cards .cmore{font:300 10px var(--en);color:rgba(243,230,212,.75);margin-top:4px;padding:0;text-align:center}
 body.game #pad{left:calc(max(16px,env(safe-area-inset-left)) + 75px);bottom:calc(22px + env(safe-area-inset-bottom));background:rgba(8,14,30,.45);border:0}
 body.game.lh #pad{left:calc(100% - max(16px,env(safe-area-inset-right)) - 75px)}
+/* 벌집 부착 칸 (카드 잡을 때 말 둘레) */
+#hex{position:fixed;inset:0;z-index:5;pointer-events:none}#hex[hidden]{display:none}
+#hex .slot{position:absolute;pointer-events:auto;transition:transform .08s}#hex .slot svg{width:100%;height:100%;overflow:visible}
+#hex .slot polygon{fill:rgba(10,20,30,.25);stroke:rgba(243,230,212,.3);stroke-width:4}
+#hex .slot.ok polygon{fill:rgba(243,230,212,.12);stroke:#f3e6d4;stroke-width:6}
+#hex .slot.hover.ok polygon{fill:rgba(243,230,212,.3)}
+#hex .slot.full polygon{fill:rgba(5,10,18,.45);stroke:rgba(243,230,212,.35)}
+#hex .slot.no polygon{stroke:rgba(243,230,212,.45)}
+#hex .slot.locked{pointer-events:none}#hex .slot.locked polygon{fill:rgba(5,10,18,.3);stroke:rgba(30,40,50,.75);stroke-width:5}
+#hex .slot.main polygon{fill:none;stroke:none}#hex .slot.main{pointer-events:auto}
+/* 고른 카드는 커짐 */
+body.game #cards .dcard{transition:transform .12s}body.game #cards .dcard.picked{transform:scale(1.25);z-index:1}
+body.game #hgrid{display:none!important}
 /* 레버: 테두리만 남기고 안쪽 비움 */
 body.game #pad{background:transparent;box-shadow:0 0 0 1.5px rgba(243,230,212,.35) inset}
 body.game #knob{background:rgba(255,107,107,.08);box-shadow:0 0 0 2px #ff6b6b inset,0 0 0 6px rgba(255,107,107,.15)}

@@ -6,10 +6,10 @@ function buildAtt(){ ATTS=[]; if(GAME.on) ATTS=gameAtt(); else for(let i=0;i<ATT
   for(const u of [player,...AI.map(a=>a.o)]){ const d=u.userData; (d.att||[]).forEach(x=>u.remove(x.mesh)); d.att=[];
     const SL=GAME.on?gameSlots():null;
     ATTS.forEach((t,i)=>{ const slot=SL?SL[i]:i%8, stack=SL?0:Math.floor(i/8), a=slot*Math.PI/4, R=1.9+stack*.8;
-      const m=t===3?shuriken():mesh(GEO[t],MAT[t]); m.scale.setScalar(.6); m.position.set(Math.sin(a)*R,0,-Math.cos(a)*R); u.add(m);
+      const m=t===3?shuriken():mesh(GEO[t],MAT[t]); m.scale.setScalar(.6); if(SL&&u===player){ const hp=hexPos(slot), hd=hexDir(Math.floor(slot/4)); m.position.set(hp[0],0,hp[1]); m.userData.fdir=new THREE.Vector3(hd[0],0,hd[1]); } else m.position.set(Math.sin(a)*R,0,-Math.cos(a)*R); u.add(m);   /* 게임 모드 내 말: 벌집 칸, 쏘는 방향 = 그 방향 (4연발이 나란히) */
       const vol=av[i], max=Math.max(1,Math.floor(START[t].ammo*vol/BASE_V[t])); d.att.push({t,slot,mesh:m,vol,fr:ATTFR[i]||1,max,cd:Math.random()*TYPES[t].cd,mag:{ammo:max,last:-9,rt:0}}); }); } }
-const _wp=new THREE.Vector3(), _up=new THREE.Vector3();
-function fireAtt(u,x){ x.mesh.getWorldPosition(_wp); u.getWorldPosition(_up); const dir=new THREE.Vector3(_wp.x-_up.x,0,_wp.z-_up.z).normalize();
+const _wp=new THREE.Vector3(), _up=new THREE.Vector3(), _yAx=new THREE.Vector3(0,1,0);
+function fireAtt(u,x){ x.mesh.getWorldPosition(_wp); u.getWorldPosition(_up); const fd=x.mesh.userData.fdir, dir=fd?fd.clone().applyAxisAngle(_yAx,u.rotation.y).setY(0).normalize():new THREE.Vector3(_wp.x-_up.x,0,_wp.z-_up.z).normalize();
   const from=_wp.clone().addScaledVector(dir,.6); CUR=u;
   const ud=u.userData; ud.kv=(ud.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(14,REC*x.vol));
   if(x.t===5){ const N=Math.max(1,Math.floor(x.vol)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }

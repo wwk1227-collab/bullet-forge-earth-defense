@@ -20,32 +20,37 @@ function cardsOffer(force){
 // 이 카드를 이 칸에 놓으면? → [mode, slot] 또는 null
 function dropAct(t,s){ const sm=slotMap();
   if(s<0) return t===sel?['inject',-1]:['merge',-1];
-  if(sm[s]===undefined) return gameAtts().length>=GAMECFG.attMax?null:['attach',s];
+  if(sm[s]===undefined) return (gameAtts().length>=GAMECFG.attMax||!hexOpen(s,sm))?null:['attach',s];
   return sm[s]===t?['inject',s]:null; }
-// 카드를 잡으면 HUD 3×3 칸에 놓을 수 있는 칸이 빛남 (따로 그림을 띄우지 않음)
-function popShow(t){ hudGrid(); $('#hgrid').querySelectorAll('.slot').forEach(el=>{ const a=dropAct(t,+el.dataset.s); el.classList.toggle('ok',!!a); el.classList.toggle('no',!a); });
-  $('#hgrid').classList.add('pick'); dotsShow(); }
-function popHide(){ const g=$('#hgrid'); if(g){ g.classList.remove('pick'); g.querySelectorAll('.slot').forEach(el=>el.classList.remove('ok','no','hover')); } dotsHide(); cardsEl.querySelectorAll('.dcard').forEach(c=>c.classList.remove('picked')); }
-// 실제 말 둘레 8자리 점 (빈자리만)
-function dotsShow(){ dotsHide(); const sm=slotMap();
-  for(let s=0;s<8;s++){ if(sm[s]!==undefined) continue; const a=s*Math.PI/4, m=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:'#5EEAD4',transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}));
-    m.scale.setScalar(.45); m.position.set(Math.sin(a)*1.9,0,-Math.cos(a)*1.9); player.add(m); slotDots.push(m); } }
-function dotsHide(){ for(const m of slotDots){ player.remove(m); m.material.dispose(); } slotDots=[]; }
-function dropOn(t,el){ const sl=el&&el.closest('#hgrid .slot'); if(!sl) return false; const a=dropAct(t,+sl.dataset.s); if(!a) return false;
+// 카드를 잡으면 말 둘레에 벌집 칸이 뜸: 놓을 수 있는 칸은 밝게, 붙어 있는 칸은 불 꺼짐, 아직 안 열린 칸은 어둡게. 말이 돌면 벌집도 같이 돎
+const hexEl=document.createElement('div'); hexEl.id='hex'; hexEl.hidden=true; document.body.appendChild(hexEl);
+const HEXSVG='<svg viewBox="-50 -50 100 100"><polygon points="0,-48 41.6,-24 41.6,24 0,48 -41.6,24 -41.6,-24"/></svg>';
+function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="-1">${HEXSVG}</div>`;
+  for(let s=0;s<24;s++){ const full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s); h+=`<div class="slot ${a?'ok':full?'full':open?'no':'locked'}" data-s="${s}">${HEXSVG}</div>`; }
+  for(let k=0;k<6;k++) h+=`<div class="slot deco locked" data-c="${k}">${HEXSVG}</div>`;   /* 장식: 방향 사이 칸 (항상 잠김) */
+  hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }
+function hexPlace(){ if(hexEl.hidden) return; const ry=player.rotation.y, c=Math.cos(ry), sn=Math.sin(ry), P=player.position, w=(x,z)=>toScreen(P.x+x*c+z*sn,P.z-x*sn+z*c), o=w(0,0), f=w(0,-1), px=Math.hypot(f.x-o.x,f.y-o.y), rot=Math.atan2(f.x-o.x,-(f.y-o.y));
+  const sc=Math.max(1,HEX.px/(px*HEX.h)), size=px*HEX.h*sc*1.08;   /* 손가락으로 누르기 좋게 칸 크기는 최소 HEX.px (말 둘레를 확대한 그림처럼) */
+  hexEl.querySelectorAll('.slot').forEach(el=>{ let x=0,z=0; if(el.dataset.c!==undefined){ const k=+el.dataset.c, d=hexDir(k), e=hexDir((k+1)%6); x=(d[0]+e[0])*HEX.h; z=(d[1]+e[1])*HEX.h; } else { const s=+el.dataset.s; if(s>=0){ const q=hexPos(s); x=q[0]; z=q[1]; } }
+    const q=w(x,z), p={x:o.x+(q.x-o.x)*sc,y:o.y+(q.y-o.y)*sc}; el.style.left=p.x+'px'; el.style.top=p.y+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${rot}rad)`; }); }
+function popShow(t){ hexBuild(t); }
+function popHide(){ hexEl.hidden=true; hexEl.innerHTML=''; cardsEl.querySelectorAll('.dcard').forEach(c=>c.classList.remove('picked')); }
+function dotsShow(){} function dotsHide(){}
+function dropOn(t,el){ const sl=el&&el.closest('#hex .slot[data-s]'); if(!sl) return false; const a=dropAct(t,+sl.dataset.s); if(!a) return false;
   popHide(); gameTake(t,a[0],a[1]>=0?a[1]:undefined); hudGrid(); return true; }
 function dragEnd(){ if(dragGhost) dragGhost.remove(); dragGhost=null; dragT=null; dragStart=null; }
 cardsEl.addEventListener('pointerdown',e=>{ const c=e.target.closest('.dcard'); if(!c||!GAME.offer) return; e.preventDefault();
-  dragT=+c.dataset.t; dragStart={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false}; try{cardsEl.setPointerCapture(e.pointerId);}catch(_){}
+  dragT=+c.dataset.t; dragStart={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false}; cardsEl.querySelectorAll('.dcard').forEach(q=>q.classList.toggle('picked',q===c)); try{cardsEl.setPointerCapture(e.pointerId);}catch(_){}
   popShow(dragT); });
 cardsEl.addEventListener('pointermove',e=>{ if(dragT===null||e.pointerId!==dragStart.id) return;
   if(!dragStart.moved && Math.hypot(e.clientX-dragStart.x,e.clientY-dragStart.y)>8){ dragStart.moved=true;
     dragGhost=document.createElement('div'); dragGhost.className='card1 ghost'; dragGhost.style.setProperty('--c',TYPES[dragT].c); dragGhost.innerHTML=gradShape(dragT,34); document.body.appendChild(dragGhost); }
   if(dragGhost){ dragGhost.style.left=e.clientX+'px'; dragGhost.style.top=e.clientY+'px';
-    const el=document.elementFromPoint(e.clientX,e.clientY), hs=el&&el.closest('#hgrid .slot'); $('#hgrid').querySelectorAll('.slot').forEach(s=>s.classList.toggle('hover',s===hs)); } });
+    const el=document.elementFromPoint(e.clientX,e.clientY), hs=el&&el.closest('#hex .slot[data-s]'); hexEl.querySelectorAll('.slot').forEach(s=>s.classList.toggle('hover',s===hs)); } });
 cardsEl.addEventListener('pointerup',e=>{ if(dragT===null||e.pointerId!==dragStart.id) return; const t=dragT, moved=dragStart.moved; dragEnd();
   if(moved){ if(!dropOn(t,document.elementFromPoint(e.clientX,e.clientY))){ if(pickT!==null) popShow(pickT); else popHide(); } return; }
   if(pickT===t){ pickT=null; popHide(); return; }
   pickT=t; popShow(t); cardsEl.querySelectorAll('.dcard').forEach(c=>c.classList.toggle('picked',+c.dataset.t===t)); });
 cardsEl.addEventListener('pointercancel',()=>{ dragEnd(); if(pickT!==null) popShow(pickT); else popHide(); });
 // 탭으로 고른 카드가 있으면 칸을 탭해서 놓기
-document.addEventListener('click',e=>{ const sl=e.target.closest('#hgrid .slot'); if(!sl||pickT===null||!GAME.offer) return; dropOn(pickT,sl); });
+document.addEventListener('click',e=>{ const sl=e.target.closest('#hex .slot[data-s]'); if(!sl||pickT===null||!GAME.offer) return; dropOn(pickT,sl); });
