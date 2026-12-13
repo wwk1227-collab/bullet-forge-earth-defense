@@ -156,8 +156,8 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   // 줄: 한 가닥. 말 밑에서 시작해 조준원으로, 진행 방향으로 휨. 평소 하늘색 · 부스터 주황 · 사격 노랑 · 부딪힐 것 같으면 빨강 깜빡
   const reach=Math.min(Math.hypot(AP.x-PL.x,AP.z-PL.z)*.55,14)*Math.min(1,pSpd/3+.2), cw=toScreen(PL.x+Math.cos(pHead)*reach,PL.z+Math.sin(pHead)*reach,.05);
   const boosting=boostKey&&!exhausted&&fuel>0, shooting=performance.now()-lastShotT<160;
-  // 줄: 한 가닥. 평소엔 채도·밝기 살짝 낮은 빨강, 부딪힐 것 같으면 쨍한 빨강으로 깜빡
-  { const warn=danger>.35&&Math.sin(performance.now()/90)>0; hg.globalAlpha=fade*(warn?1:.75); hg.strokeStyle=warn?'#ff3842':'#a8585e'; hg.lineWidth=2.5;   /* 평소: 같은 빨강을 채도·밝기만 살짝 낮춰서 */ hg.lineCap='round';
+  // 줄: 한 가닥, 말 색. 부스터 버프 중일 때만 밝게
+  { const lit=BUFF>.05; hg.globalAlpha=fade*(lit?.6+.4*BUFF:.45); hg.strokeStyle=TYPES[sel].c; hg.lineWidth=lit?3:2.5;   /* 줄 = 말 색. 평소 은은하게, 부스터 버프 중이면 불 들어옴 */ hg.lineCap='round';
     hg.beginPath(); hg.moveTo(ps.x,ps.y); hg.quadraticCurveTo(cw.x,cw.y,as.x,as.y); hg.stroke(); }
   // 큰 원 위쪽 호 (안→밖): 부스터 · 탄 · 부스터 탄통 · 레벨업 경험치. 경험치 호 끝에 레벨. 그 위에 말 속도, 그 위에 남은 시간
   { const k=tankOf(player), ammo=Math.max(0,Math.min(1,k.p/Math.max(1,tankMax(player)))), xp=GAME.on?(GAME.lv+GAME.picks>=gameMaxLv()?1:Math.min(1,GAME.xp/xpNeed(GAME.lv+GAME.picks))):0;

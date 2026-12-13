@@ -20,8 +20,8 @@ let backKey=false, LOCK=null, SHOTM=null, fuel=1, exhausted=false, boostKey=fals
 let restAng=null, held=null, heldAng=Math.PI/2, fv={x:0,y:0}, lastF=null, relT=0, lastShotT=-9; const LINGER=CTRL.linger;
 const gripPx=()=>Math.max(CTRL.gripMin,Math.min(CTRL.gripMax,innerWidth*CTRL.gripW));
 function screenToWorld(x,y,out){ const r=cv.getBoundingClientRect(); ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera); return ray.ray.intersectPlane(plane,out||new THREE.Vector3()); }
-const _pv=new THREE.Vector3();
-function toScreen(x,z,y=1.2){ _pv.set(x,y,z).project(camera); return {x:(_pv.x+1)/2*innerWidth,y:(1-_pv.y)/2*innerHeight}; }
+const _pv=new THREE.Vector3(); let _cvR=null, _cvT=0; const cvRect=()=>{ const t=performance.now(); if(!_cvR||t-_cvT>250){ _cvR=cv.getBoundingClientRect(); _cvT=t; } return _cvR; };   /* 캔버스 자리는 0.25초마다만 다시 잼 */
+function toScreen(x,z,y=1.2){ _pv.set(x,y,z).project(camera); const r=cvRect(); return {x:r.left+(_pv.x+1)/2*r.width,y:r.top+(1-_pv.y)/2*r.height}; }   /* 3D 캔버스 실제 크기 기준 (폰에서 창 크기와 달라 줄·레이더가 어긋나던 것) */
 function placeTarget(e){ const x=e.clientX+tOff.x, y=e.clientY+tOff.y; /* 화면 밖으로 나가도 막지 않음: 가장자리 운석도 조준원으로 노릴 수 있게 */ tScr={x,y}; TGT=screenToWorld(x,y,TGT||new THREE.Vector3()); }
 // 잡기: 화면 왼쪽을 누르면 파랑, 오른쪽이면 빨강을 잡음 (이미 있는 원을 다시 잡으면 손가락이 있는 반쪽).
 // 원 위치: 손가락에서 대각선 45° 위. 빨강(오른손)이면 왼쪽 위, 파랑(왼손)이면 오른쪽 위. 화면 어디를 눌러도 같음

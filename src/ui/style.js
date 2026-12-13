@@ -78,7 +78,7 @@ if(ART==='dream'){
   const domeG=new THREE.SphereGeometry(.62,10,5,0,Math.PI*2,0,Math.PI/2);
   const vivid=c=>{ const k=new THREE.Color(c), h={}; k.getHSL(h); k.setHSL(h.h,Math.min(1,h.s*1.15+.1),Math.min(.82,h.l*1.12+.06)); return k; };
   const topOf=g=>{ if(!g.boundingBox) g.computeBoundingBox(); return g.boundingBox.max.y; };
-  function setDome(u,c){ const d=u.userData.dome, b=u.userData.body; if(!d||!b) return; const y=topOf(b.geometry); d.position.y=y-.04; d.material.color.copy(vivid(c)); d.material.emissive.copy(vivid(c)); if(u.userData.pp) u.userData.pp.position.y=y-.62; }
+  function setDome(u,c){ const d=u.userData.dome, b=u.userData.body; if(!d||!b) return; const y=topOf(b.geometry); d.position.y=y-.04; const w=new THREE.Color('#ffffff').lerp(vivid(c),.28); d.material.color.copy(w); d.material.emissive.copy(w);   /* 흰 유리에 말 색이 살짝 감돎 */ if(u.userData.pp) u.userData.pp.position.y=y-.62; }
   function rig(u,geo,mt,c){ u.material=u.material.clone(); u.material.visible=false; const body=new THREE.Mesh(geo,mt); body.castShadow=true; u.add(body); const pp=person(); pp.scale.setScalar(.8); u.add(pp); SPIN.push(body); u.userData.body=body; u.userData.pp=pp;
     const dome=new THREE.Mesh(domeG,new THREE.MeshStandardMaterial({color:'#fff',roughness:.35,metalness:0,flatShading:true,transparent:true,opacity:.72,emissiveIntensity:.35})); u.add(dome); u.userData.dome=dome; setDome(u,c); }
   /* 원 = UFO (눌린 구) · 네모 = 위아래로 누른 마름모 (팔면체). 둘 다 구멍 없이 위에 콕핏 */

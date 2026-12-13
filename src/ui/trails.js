@@ -20,7 +20,7 @@ function trailsStep(dt){
   for(const b of B){ if(b.dead||b.kid) continue;
     (b.tr||(b.tr=[])).unshift({x:b.p.x,z:b.p.z}); if(b.tr.length>TR_N) b.tr.pop();
     ribbon(b.tr,.06,TYPES[b.t].c,1.1); }
-  if(BOOSTVIS) boostPts.unshift({x:PL.x,z:PL.z}); else if(boostPts.length) boostPts.pop();
+  if(BOOSTVIS) boostPts.unshift({x:player.position.x,z:player.position.z});   /* 말이 실제로 그려진 자리 (반동 포함) */ else if(boostPts.length) boostPts.pop();
   if(boostPts.length>BOOST_N) boostPts.pop();
   if(boostPts.length>1){ ribbon(boostPts,.08,'#5EEAD4',1.1,0,.3); ribbon(boostPts,.06,'#F7A56A',1,.45,.3); ribbon(boostPts,.06,'#F3A6CB',1,-.45,.3); }
   trGeo.setDrawRange(0,trQ*6); trGeo.attributes.position.needsUpdate=true; trGeo.attributes.color.needsUpdate=true;
