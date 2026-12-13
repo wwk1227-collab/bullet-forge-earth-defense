@@ -42,5 +42,5 @@ function gameHudDraw(){ hudDraw();
   const left=Math.max(0,GAMECFG.round-SIMT), mm=Math.floor(left/60), ss=String(Math.floor(left%60)).padStart(2,'0');
   const max=gameMaxLv(), need=xpNeed(GAME.lv+GAME.picks), pct=GAME.lv+GAME.picks>=max?100:Math.min(100,GAME.xp/need*100);
   ghud.innerHTML=`Lv <b>${GAME.lv}</b>/${max} · 체력 <b>${GAME.gains.length}</b> · <b>${mm}:${ss}</b><div class="xp"><i style="width:${pct}%"></i></div>`;
-  if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar) bar.style.width=(GAME.cardT/GAMECFG.pickTime*100)+'%'; }
+  if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=(GAME.cardT/GAMECFG.pickTime*100)+'%'; bar.style.width=f; bar.style.height=f; } }
 }

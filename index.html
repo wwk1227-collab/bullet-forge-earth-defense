@@ -73,8 +73,18 @@ body.game #cards .cbar{height:2px;margin-bottom:6px;background:rgba(243,230,212,
 body.game #cards .cmore{font:300 10px var(--en);color:rgba(243,230,212,.75);margin-top:4px;padding:0;text-align:center}
 body.game #pad{left:calc(max(16px,env(safe-area-inset-left)) + 75px);bottom:calc(22px + env(safe-area-inset-bottom));background:rgba(8,14,30,.45);border:0}
 body.game.lh #pad{left:calc(100% - max(16px,env(safe-area-inset-right)) - 75px)}
-body.game #knob{background:radial-gradient(circle at 35% 30%,#ff9da3,#c9434f 72%);box-shadow:0 0 0 2px rgba(255,157,163,.45),0 4px 14px #0008}
-body.game.lh #knob{background:radial-gradient(circle at 35% 30%,#9ff3e2,#3aa594 72%);box-shadow:0 0 0 2px rgba(159,243,226,.45),0 4px 14px #0008}
+/* 레버: 테두리만 남기고 안쪽 비움 */
+body.game #pad{background:transparent;box-shadow:0 0 0 1.5px rgba(243,230,212,.35) inset}
+body.game #knob{background:rgba(255,107,107,.08);box-shadow:0 0 0 2px #ff6b6b inset,0 0 0 6px rgba(255,107,107,.15)}
+body.game.lh #knob{background:rgba(94,234,212,.08);box-shadow:0 0 0 2px #5eead4 inset,0 0 0 6px rgba(94,234,212,.15)}
+/* 시간·지구%·경험치는 목표원 둘레로 옮김 → 위쪽 구석 시간과 맨 위 경험치 바는 숨김 (레벨 배지 = 설정 버튼은 남김) */
+body.game #hTime{display:none}
+body.game #hudG .xp{box-shadow:none}body.game #hudG .xp i{display:none}
+/* 카드: 레벨업 때만, 왼쪽 세로 막대 = 고르는 제한시간 (다 지나면 본체 주입) */
+body.game #cards:not([hidden]){display:flex;gap:6px;width:auto}
+body.game #cards .cbar{width:3px;height:auto;margin:0;border-radius:2px;display:flex;align-items:flex-end;overflow:hidden}
+body.game #cards .cbar i{width:100%!important;border-radius:2px}
+body.game.lh #cards{flex-direction:row-reverse}
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>

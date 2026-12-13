@@ -62,7 +62,7 @@ function simStep(dt,t,now){ checks=0;
     m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.size/10))));
     if(m.trail.length){ for(let i=m.trail.length-1;i>0;i--) m.trail[i].position.lerp(m.trail[i-1].position,.5); m.trail[0].position.copy(m.p); }
     if(Math.hypot(m.p.x,m.p.z)>(BENCH?SPAWN.benchRemove:SPAWN.removeR)){ if(BENCH && m.kickBy===player && BENCH.T>=BENCH.warm) BENCH.hits+=Math.max(0,m.hp); removeMeteor(m); continue; } /* 밀어내서 쫓아낸 운석은 남은 체력만큼 처리한 걸로 침 */ // 밀려서 화면 밖으로 나간 운석은 지우고 새로 뿌림 (안 지우면 운석 수가 꽉 차서 새 운석이 안 옴)
-    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-m.size/10*2); burst(m.p,'#a37d5a',10); removeMeteor(m); if(shield<=0){ if(GAME.on) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
+    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-m.size/10*2); burst(m.p,'#ff4650',14,1.2); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
@@ -125,7 +125,7 @@ function simStep(dt,t,now){ checks=0;
   INSTM.forEach((m,i)=>{ m.count=cnt[i]; m.instanceMatrix.needsUpdate=true; });
 
 }
-const hud=$('#hud'), hg=hud.getContext('2d');
+const hud=$('#hud'), hg=hud.getContext('2d'), EHITS=[];
 function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight; if(hud.width!==W*dpr||hud.height!==H*dpr){ hud.width=W*dpr; hud.height=H*dpr; }
   hg.setTransform(dpr,0,0,dpr,0,0); hg.clearRect(0,0,W,H); if(!TGT||BENCH) return;
   tScr=toScreen(TGT.x,TGT.z); const c=tScr, R=gripPx(), AP=aimPoint(), ps=toScreen(PL.x,PL.z,.05), as=toScreen(AP.x,AP.z,.05);
@@ -141,25 +141,34 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   hg.setLineDash([5,8]); hg.strokeStyle='rgba(240,246,255,.38)'; hg.lineWidth=1.5; const dx=Math.cos(blueC+Math.PI/2)*R, dy=Math.sin(blueC+Math.PI/2)*R; hg.beginPath(); hg.moveTo(-dx,-dy); hg.lineTo(dx,dy); hg.stroke(); hg.setLineDash([]);
   hg.restore();
   hg.save(); hg.globalAlpha=fade;
-  // 미니맵: 말 주변 운석을 빨간 점으로 (큰 원 안쪽)
-  const MR=60; hg.fillStyle='#ff5a6acc'; for(const m of M){ if(m.dead) continue; const dx=m.p.x-PL.x, dz=m.p.z-PL.z, d=Math.hypot(dx,dz); if(d>MR) continue; const q=R*.92/MR; hg.beginPath(); hg.arc(c.x+dx*q,c.y+dz*q,Math.max(1.5,m.r*q*.6),0,6.29); hg.fill(); }
-  { const q=R*.92/MR, ex=-PL.x*q, ez=-PL.z*q; if(Math.hypot(ex,ez)<R){ hg.fillStyle='#5ec8ffcc'; hg.beginPath(); hg.arc(c.x+ex,c.y+ez,4,0,6.29); hg.fill(); } }
+  // 레이더 (큰 원 안): 가운데 = 지구, 지구를 두른 파란 선 = 지구 보호막 게이지, 빨간 점 = 운석, 지구가 맞은 방향에 빨간 불꽃, 작은 크림 점 = 내 말
+  { const MR=RADAR.R, q=R*.9/MR, er=Math.max(7,6.7*q);
+    hg.fillStyle='#ff5a6acc'; for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x,m.p.z); if(d>MR) continue; hg.beginPath(); hg.arc(c.x+m.p.x*q,c.y+m.p.z*q,Math.max(1.5,m.r*q*.6),0,6.29); hg.fill(); }
+    hg.strokeStyle='rgba(94,200,255,.25)'; hg.lineWidth=2.5; hg.beginPath(); hg.arc(c.x,c.y,er+4,0,6.29); hg.stroke();
+    hg.strokeStyle='#5ec8ff'; hg.beginPath(); hg.arc(c.x,c.y,er+4,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,shield)/100); hg.stroke();
+    for(let j=EHITS.length-1;j>=0;j--){ const h=EHITS[j], age=SIMT-h.t; if(age>RADAR.flare){ EHITS.splice(j,1); continue; } const a=1-age/RADAR.flare, x=c.x+Math.cos(h.a)*(er+4), y=c.y+Math.sin(h.a)*(er+4);
+      hg.strokeStyle=`rgba(255,70,80,${a})`; hg.lineWidth=3; hg.beginPath(); for(let s=-1;s<=1;s++){ const b=h.a+s*.35; hg.moveTo(x,y); hg.lineTo(x+Math.cos(b)*(8+6*a),y+Math.sin(b)*(8+6*a)); } hg.stroke(); }
+    const px=PL.x*q, pz=PL.z*q; if(Math.hypot(px,pz)<R){ hg.fillStyle='#f3e6d4'; hg.beginPath(); hg.arc(c.x+px,c.y+pz,2.5,0,6.29); hg.fill(); } }
   // 조준원 (작은 원)
   const ar=Math.abs(toScreen(AP.x+aimR(),AP.z,.05).x-as.x)||20; hg.strokeStyle=LOCK?'#ffc18d':'#76ebd0'; hg.lineWidth=2.5; for(const r of [ar*.42,ar]){ hg.beginPath(); hg.arc(as.x,as.y,r,0,6.29); hg.stroke(); }
   hg.beginPath(); hg.moveTo(as.x-8,as.y); hg.lineTo(as.x+8,as.y); hg.moveTo(as.x,as.y-8); hg.lineTo(as.x,as.y+8); hg.stroke();
   // 줄: 한 가닥. 말 밑에서 시작해 조준원으로, 진행 방향으로 휨. 평소 하늘색 · 부스터 주황 · 사격 노랑 · 부딪힐 것 같으면 빨강 깜빡
   const reach=Math.min(Math.hypot(AP.x-PL.x,AP.z-PL.z)*.55,14)*Math.min(1,pSpd/3+.2), cw=toScreen(PL.x+Math.cos(pHead)*reach,PL.z+Math.sin(pHead)*reach,.05);
   const boosting=boostKey&&!exhausted&&fuel>0, shooting=performance.now()-lastShotT<160;
-  // 줄 네 가닥을 붙여서 한 줄처럼: 노랑 = 남은 탄(탄통) · 가운데 = 기본/경고 · 주황 = 남은 부스터 · 연보라 = 부스터 탄통. 쓸수록 짧아짐, 쓰는 중인 가닥은 밝게
-  let nx=as.y-ps.y, ny=ps.x-as.x; const nl=Math.hypot(nx,ny)||1; nx/=nl; ny/=nl;
-  const k=tankOf(player), ammo=Math.max(0,Math.min(1,k.p/Math.max(1,tankMax(player)))), G=2.3;
-  const seg=(off,f,col,a,wd)=>{ if(f<=0) return; const o={x:nx*off,y:ny*off}, qx=ps.x+(cw.x-ps.x)*f, qy=ps.y+(cw.y-ps.y)*f, ex=(1-f)*(1-f)*ps.x+2*(1-f)*f*cw.x+f*f*as.x, ey=(1-f)*(1-f)*ps.y+2*(1-f)*f*cw.y+f*f*as.y;
-    hg.globalAlpha=fade*a; hg.strokeStyle=col; hg.lineWidth=wd; hg.lineCap='butt'; hg.beginPath(); hg.moveTo(ps.x+o.x,ps.y+o.y); hg.quadraticCurveTo(qx+o.x,qy+o.y,ex+o.x,ey+o.y); hg.stroke(); };
-  seg(G*.5,1,'#20304a',.55,G*4.6);                                    // 바탕 (네 가닥 뒤)
-  seg(G,ammo,'#ffdc57',shooting?1:.5,G);                               // 남은 탄
-  const warn=danger>.35&&Math.sin(performance.now()/90)>0; seg(0,1,warn?'#ff3842':'#b4d6d8',warn?1:.7,G);   // 기본 · 경고
-  seg(-G,fuel,exhausted?'#a0603a':'#ff9e42',boosting?1:.5,G);          // 남은 부스터
-  seg(G*2,btFill(),'#c9a7ff',BT.p>0?.9:.3,G);                          // 부스터 탄통 (부스터로 생기는 무기·자탄용, 연보라)
+  // 줄: 한 가닥. 평소엔 어둡게, 부딪힐 것 같으면 빨간불 깜빡
+  { const warn=danger>.35&&Math.sin(performance.now()/90)>0; hg.globalAlpha=fade*(warn?1:.6); hg.strokeStyle=warn?'#ff3842':'#0d1a2c'; hg.lineWidth=warn?2.5:2; hg.lineCap='round';
+    hg.beginPath(); hg.moveTo(ps.x,ps.y); hg.quadraticCurveTo(cw.x,cw.y,as.x,as.y); hg.stroke(); }
+  // 큰 원 위쪽 호 (안→밖): 부스터 · 탄 · 부스터 탄통 · 레벨업 경험치. 경험치 호 끝에 레벨. 그 위에 말 속도, 그 위에 남은 시간
+  { const k=tankOf(player), ammo=Math.max(0,Math.min(1,k.p/Math.max(1,tankMax(player)))), xp=GAME.on?(GAME.lv+GAME.picks>=gameMaxLv()?1:Math.min(1,GAME.xp/xpNeed(GAME.lv+GAME.picks))):0;
+    const arcs=[[fuel,exhausted?'#a0603a':'#ff9e42',boosting],[ammo,'#ffdc57',shooting],[btFill(),'#c9a7ff',BT.p>0],[xp,'#5eead4',GAME.on&&GAME.picks>0]];
+    hg.lineCap='butt'; arcs.forEach(([f,col,on],i)=>{ const r=R+7+i*6; hg.globalAlpha=fade*.25; hg.strokeStyle='#f3e6d4'; hg.lineWidth=1; hg.beginPath(); hg.arc(c.x,c.y,r,Math.PI,Math.PI*2); hg.stroke();
+      if(f>0){ hg.globalAlpha=fade*(on?1:.75); hg.strokeStyle=col; hg.lineWidth=4; hg.beginPath(); hg.arc(c.x,c.y,r,Math.PI,Math.PI+Math.PI*f); hg.stroke(); } });
+    hg.globalAlpha=fade; const top=c.y-R-7-3*6;
+    if(GAME.on){ const bx=c.x+R+7+3*6+2, by=c.y+3; hg.fillStyle=GAME.picks>0?'#5eead4':'rgba(243,230,212,.85)'; hg.beginPath(); hg.roundRect?hg.roundRect(bx-1,by-8,15,14,4):hg.rect(bx-1,by-8,15,14); hg.fill(); hg.fillStyle='#0b1428'; hg.font='600 10px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(GAME.lv,bx+6.5,by+3); }
+    hg.fillStyle='rgba(243,230,212,.9)'; hg.textAlign='center'; hg.font='300 13px Jost,sans-serif'; hg.fillText(pSpd.toFixed(1),c.x,top-10);
+    if(GAME.on){ const left=Math.max(0,GAMECFG.round-SIMT); hg.font='300 18px Jost,sans-serif'; hg.fillText(Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' Sec',c.x,top-28); } }
+  // 말 둘레 고리: 주입한 순서대로 그 탄 색 고리가 하나씩 (안쪽이 먼저)
+  if(GAME.on){ const inj=GAME.gains.filter(g=>g.mode!=='attach'); hg.globalAlpha=fade; hg.lineWidth=1.5; inj.forEach((g,i)=>{ hg.strokeStyle=TYPES[g.id].c; hg.beginPath(); hg.arc(ps.x,ps.y,15+i*4,0,6.29); hg.stroke(); }); }
   hg.globalAlpha=fade; hg.fillStyle=boosting?'#ff9e42':shooting?'#ffdc57':'#b4d6d8'; hg.beginPath(); hg.arc(ps.x,ps.y,4.5,0,6.29); hg.fill();
   /* 지문: 손가락이 닿은 자리 (목표원은 여기서 대각선으로 떨어져 있음). 오른손 빨강 · 왼손 청록 */
   if(touching && lastF){ hg.save(); hg.globalAlpha=.8*fade; hg.strokeStyle=held===1?'#ff6b6b':'#5EEAD4'; hg.lineWidth=1.6; hg.translate(lastF.x,lastF.y); hg.rotate(held===1?-.35:.35);
