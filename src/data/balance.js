@@ -134,11 +134,11 @@ const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
 const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, whipSeg:1.5, whipDamp:.94, whipCrack:45, whipTipK:3, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
-// 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR (검 길이 22). 원 안 운석을 batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
+// 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반). 원 안 운석을 batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
 // 육각 박치기: 부스터 중 ramGap 거리마다 크기 ramG(×(1+ramGPer×n)) 폭발, 끝날 때 크기 bigG(×(1+bigGPer×n)) 큰 폭발
 // 팔각 지뢰: 부스터 중 mineGap 거리마다 지뢰 (최대 mineMax + minePer×n). 끝나면 각자 mineSeek 안 운석한테 자탄 mineK + mineKPer×n 개 묶음으로 달려듦
 // 오각 호위탄: 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n), 반경 escR 로 돎. 끝나면 각자 다른 운석(escSeek 안)으로 자탄 escK + escKPer×n 개 묶음 발사
-const TRAIT2={ shieldR:22, batSp:38, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
+const TRAIT2={ shieldR:11, batSp:38, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
   ramGap:5, ramG:2, ramGPer:.15, bigG:12, bigGPer:.15,
   mineGap:3, mineMax:6, minePer:1, mineSeek:40, mineK:3, mineKPer:.5,
   escGap:.25, escMax:3, escPer:.5, escR:2.4, escSpin:6, escSeek:45, escK:3, escKPer:.5 };

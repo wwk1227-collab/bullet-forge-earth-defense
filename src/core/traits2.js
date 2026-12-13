@@ -10,8 +10,8 @@ function traitStep2(dt,n){
   const T=TRAIT2, ending=wasBoost&&!BOOSTVIS; wasBoost=BOOSTVIS;
   /* 원 보호막: 부스터 쓰는 동안 말 둘레에 원이 검처럼 자라 퍼짐 (최대 반경 = 검 길이). 원 안으로 들어온 운석은 한 대 맞고 바깥으로 튕겨 나감 (탱탱볼) */
   if(sel===1 && BOOSTVIS) shieldR=Math.min(T.shieldR||TRAIT.bladeL,shieldR+TRAIT.bladeGrow*dt); else shieldR=Math.max(0,shieldR-TRAIT.bladeL*3*dt);
-  if(!shieldO){ shieldO=new THREE.Mesh(new THREE.RingGeometry(.94,1,96).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:TYPES[1].c,transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false})); scene.add(shieldO); }
-  shieldO.visible=sel===1&&shieldR>.3; if(shieldO.visible){ shieldO.position.set(PL.x,1.1,PL.z); shieldO.scale.setScalar(shieldR); shieldO.material.opacity=.35+.3*Math.sin(SIMT*12)**2; }
+  if(!shieldO){ const pts=[]; for(let i=0;i<128;i++){ const t=i/128*Math.PI*2; pts.push(new THREE.Vector3(Math.cos(t),0,Math.sin(t))); } shieldO=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:TYPES[1].c,transparent:true,opacity:.8,depthWrite:false}));   /* 목표원처럼 얇은 선 */ scene.add(shieldO); }
+  shieldO.visible=sel===1&&shieldR>.3; if(shieldO.visible){ shieldO.position.set(PL.x,1.1,PL.z); shieldO.scale.setScalar(shieldR); shieldO.material.opacity=.6+.3*Math.sin(SIMT*12)**2; }
   if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const ox=m.p.x-PL.x, oz=m.p.z-PL.z, ol=Math.hypot(ox,oz)||1;
     if(ol<shieldR+m.r*.55){ const sp=T.batSp*(1+T.batSpPer*n); m.kick.set(ox/ol*sp,0,oz/ol*sp); m.p.x=PL.x+ox/ol*(shieldR+m.r*.55); m.p.z=PL.z+oz/ol*(shieldR+m.r*.55);
       m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[1].c,6,.6); } }
