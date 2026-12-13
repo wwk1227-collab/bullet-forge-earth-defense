@@ -76,8 +76,8 @@ body.game.lh #pad{left:calc(100% - max(16px,env(safe-area-inset-right)) - 75px)}
 /* 벌집 부착 칸 (카드 잡을 때 말 둘레) */
 #hex{position:fixed;inset:0;z-index:5;pointer-events:none}#hex[hidden]{display:none}
 #hex .slot{position:absolute;pointer-events:auto;transition:transform .08s}#hex .slot svg{width:100%;height:100%;overflow:visible}
-#hex .slot polygon{fill:rgba(10,20,30,.25);stroke:rgba(243,230,212,.3);stroke-width:4}
-#hex .slot.ok polygon{fill:rgba(243,230,212,.12);stroke:#f3e6d4;stroke-width:6}
+#hex .slot polygon{fill:rgba(10,20,30,.25);stroke:rgba(243,230,212,.3);stroke-width:7;stroke-linejoin:round}
+#hex .slot.ok polygon{fill:rgba(243,230,212,.12);stroke:#f3e6d4;stroke-width:9}
 #hex .slot.hover.ok polygon{fill:rgba(243,230,212,.3)}
 #hex .slot.full polygon{fill:rgba(5,10,18,.45);stroke:rgba(243,230,212,.35)}
 #hex .slot.no polygon{stroke:rgba(243,230,212,.45)}
@@ -422,10 +422,10 @@ const SPAWN={
 // 주입 나눠 갖기: 같은 탄 총이 N개면 각자 주입 ÷ N^SPLIT_EXP 만큼 큼. 1 = N빵, 0.5 = √N빵, 0 = 나누지 않음
 let SPLIT_EXP=.5;
 const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
-  invuln:.9, startInvuln:2, diff:{easy:.8,normal:1,hard:1.3}, pickTime:5, hitR:1.3, attMax:24 };
-// 벌집 부착 칸 (게임 모드): 말 둘레 6방향(정면 우측부터 시계 방향), 한 방향에 최대 4칸 = 4연발. 1칸째는 늘 열림, 붙이면 2칸째가 열리고, 2칸째에 붙이면 바깥 2칸이 열림
+  invuln:.9, startInvuln:2, diff:{easy:.8,normal:1,hard:1.3}, pickTime:5, hitR:1.3, attMax:32 };
+// 벌집 부착 칸 (게임 모드): 말 둘레 8방향(정면부터 시계 방향 45°씩), 육각 칸을 동그랗게 돌려 배치. 한 방향에 최대 4칸 = 4연발. 1칸째는 늘 열림, 붙이면 2칸째가 열리고, 2칸째에 붙이면 바깥 2칸이 열림
 // h = 칸 간격(월드). 한 방향에 붙은 총은 모두 그 방향으로 나란히 쏨
-const HEX={ h:1.6, px:36 };   /* px = 화면에 그리는 칸 크기 최소 (CSS px) */
+const HEX={ h:1.35, r1:1.9, r2:3.3, r3:4.7, sp:.72, px:30 };   /* h 칸 크기, r1·r2·r3 고리 반지름, sp 바깥 2칸 벌어짐 (월드) */   /* px = 화면에 그리는 칸 크기 최소 (CSS px) */
 
 // ── 본체 특성 (core/traits.js) ── 본 탄을 주입한 횟수 n 만큼 세짐 (다른 탄 섞어도 됨)
 // 1렙(n=0)부터 쓸만하게. 부스터 능력이 켜져 있는 동안 말은 무적 (관통 · 산탄)
@@ -1550,10 +1550,12 @@ const xpNeed=l=>GAMECFG.xpBase+GAMECFG.xpGrow*l;
 const gameAtts=()=>GAME.gains.filter(g=>g.mode==='attach');
 const gameAtt=()=>gameAtts().map(g=>g.id);
 const gameSlots=()=>gameAtts().map(g=>g.slot);
-// 벌집 칸 s = 방향 k(0~5) × 4 + 깊이 j (0 안쪽 · 1 그다음 · 2,3 바깥 양옆). 방향 k 는 정면에서 시계 방향 30°+60°k (0 = 정면 우측)
-const hexDir=k=>{ const a=(30+60*k)*Math.PI/180; return [Math.sin(a),-Math.cos(a)]; };   /* 말 기준 [x, z], 정면 = -z */
-function hexPos(s){ const k=Math.floor(s/4), j=s%4, d=hexDir(k), h=HEX.h; let x=d[0]*h, z=d[1]*h;
-  if(j>=1){ x=d[0]*2*h; z=d[1]*2*h; } if(j>=2){ const e=hexDir((k+(j===2?1:5))%6); x+=e[0]*h; z+=e[1]*h; } return [x,z]; }
+// 벌집 칸 s = 방향 k(0~7) × 4 + 깊이 j (0 안쪽 · 1 그다음 · 2,3 바깥 양옆). 방향 k 는 정면에서 시계 방향 45°k (0 = 정면)
+const hexAng=k=>k*Math.PI/4;   /* 8방향: 0 = 정면, 시계 방향 45°씩 */
+const hexDir=k=>{ const a=hexAng(k); return [Math.sin(a),-Math.cos(a)]; };   /* 말 기준 [x, z], 정면 = -z */
+// 칸 자리: 동그랗게 돌려 배치 (1칸째 r1, 2칸째 r2 같은 방향, 바깥 2칸은 r3 에서 양옆으로 벌어짐)
+function hexAt(s){ const k=Math.floor(s/4), j=s%4, R=[HEX.r1,HEX.r2,HEX.r3,HEX.r3][j], off=j===2?-HEX.sp:j===3?HEX.sp:0; return hexAng(k)+off/R; }
+function hexPos(s){ const j=s%4, R=[HEX.r1,HEX.r2,HEX.r3,HEX.r3][j], a=hexAt(s); return [Math.sin(a)*R,-Math.cos(a)*R]; }
 function hexOpen(s,sm){ const k=Math.floor(s/4), j=s%4; if(j===0) return true; if(j===1) return sm[k*4]!==undefined; return sm[k*4+1]!==undefined; }
 // 본체의 주입 순서 (섞기 계산용): 본 탄 주입 + 섞기
 const gameInj=()=>GAME.gains.filter(g=>g.mode==='merge'||(g.mode==='inject'&&g.id===sel)).map(g=>g.id);
@@ -1703,19 +1705,19 @@ function dropAct(t,s){ const sm=slotMap();
   return sm[s]===t?['inject',s]:null; }
 // 카드를 잡으면 말 둘레에 벌집 칸이 뜸: 놓을 수 있는 칸은 밝게, 붙어 있는 칸은 불 꺼짐, 아직 안 열린 칸은 어둡게. 말이 돌면 벌집도 같이 돎
 const hexEl=document.createElement('div'); hexEl.id='hex'; hexEl.hidden=true; document.body.appendChild(hexEl);
-const HEXSVG='<svg viewBox="-50 -50 100 100"><polygon points="0,-48 41.6,-24 41.6,24 0,48 -41.6,24 -41.6,-24"/></svg>';
+/* 칸 모양: 육각을 살짝 디폼 (바깥쪽 = 위가 넓고 안쪽이 좁은 납작 육각, 둥근 모서리) → 말 둘레에 동그랗게 둘렀을 때 부채꼴처럼 맞물림 */
+const HEXSVG='<svg viewBox="-50 -50 100 100"><polygon points="-27,-40 27,-40 46,-2 23,38 -23,38 -46,-2"/></svg>';
 /* 시인성: 정면(목표원 쪽)에 ▲ 화살표, 열린 칸엔 그 방향으로 쏘는 꺾쇠(›), 붙은 칸엔 붙은 탄 모양 */
-const chev=(k,cls)=>`<svg class="chev ${cls}" viewBox="-50 -50 100 100" style="transform:rotate(${30+60*k}deg)"><path d="M-16,8 L0,-12 L16,8"/></svg>`;
+const chev=(k,cls)=>`<svg class="chev ${cls}" viewBox="-50 -50 100 100" style="transform:rotate(0deg)"><path d="M-16,8 L0,-12 L16,8"/></svg>`;
 function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="-1">${HEXSVG}</div><div class="hfront"><svg viewBox="-50 -50 100 100"><path d="M-30,18 L0,-22 L30,18"/></svg></div>`;
-  for(let s=0;s<24;s++){ const k=Math.floor(s/4), full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s), st=a?'ok':full?'full':open?'no':'locked';
+  for(let s=0;s<32;s++){ const k=Math.floor(s/4), full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s), st=a?'ok':full?'full':open?'no':'locked';
     h+=`<div class="slot ${st}" data-s="${s}">${HEXSVG}${full?`<i class="ico">${gradShape(sm[s],14)}</i>`:''}${(st==='ok'||st==='no')&&!full?chev(k,st):''}</div>`; }
-  for(let k=0;k<6;k++) h+=`<div class="slot deco locked" data-c="${k}">${HEXSVG}</div>`;   /* 장식: 방향 사이 칸 (항상 잠김) */
   hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }
 function hexPlace(){ if(hexEl.hidden) return; const ry=player.rotation.y, c=Math.cos(ry), sn=Math.sin(ry), P=player.position, w=(x,z)=>toScreen(P.x+x*c+z*sn,P.z-x*sn+z*c), o=w(0,0), f=w(0,-1), px=Math.hypot(f.x-o.x,f.y-o.y), rot=Math.atan2(f.x-o.x,-(f.y-o.y));
   const sc=Math.max(1,HEX.px/(px*HEX.h)), size=px*HEX.h*sc*1.08;   /* 손가락으로 누르기 좋게 칸 크기는 최소 HEX.px (말 둘레를 확대한 그림처럼) */
-  { const fr=hexEl.querySelector('.hfront'); if(fr){ const q=w(0,-HEX.h*3.3), p={x:o.x+(q.x-o.x)*sc,y:o.y+(q.y-o.y)*sc}; fr.style.left=p.x+'px'; fr.style.top=p.y+'px'; fr.style.transform=`translate(-50%,-50%) rotate(${rot}rad)`; } }
+  { const fr=hexEl.querySelector('.hfront'); if(fr){ const q=w(0,-(HEX.r3+HEX.h*1.1)), p={x:o.x+(q.x-o.x)*sc,y:o.y+(q.y-o.y)*sc}; fr.style.left=p.x+'px'; fr.style.top=p.y+'px'; fr.style.transform=`translate(-50%,-50%) rotate(${rot}rad)`; } }
   hexEl.querySelectorAll('.slot').forEach(el=>{ let x=0,z=0; if(el.dataset.c!==undefined){ const k=+el.dataset.c, d=hexDir(k), e=hexDir((k+1)%6); x=(d[0]+e[0])*HEX.h; z=(d[1]+e[1])*HEX.h; } else { const s=+el.dataset.s; if(s>=0){ const q=hexPos(s); x=q[0]; z=q[1]; } }
-    const q=w(x,z), p={x:o.x+(q.x-o.x)*sc,y:o.y+(q.y-o.y)*sc}; el.style.left=p.x+'px'; el.style.top=p.y+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${rot}rad)`; }); }
+    const sd=+el.dataset.s, ca=sd>=0?hexAt(sd):0, q=w(x,z), p={x:o.x+(q.x-o.x)*sc,y:o.y+(q.y-o.y)*sc}; el.style.left=p.x+'px'; el.style.top=p.y+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${rot+ca}rad)`; }); }   /* 칸마다 바깥을 보게 돌림 → 꺾쇠가 쏘는 방향 */
 function popShow(t){ hexBuild(t); }
 function popHide(){ hexEl.hidden=true; hexEl.innerHTML=''; cardsEl.querySelectorAll('.dcard').forEach(c=>c.classList.remove('picked')); }
 function dotsShow(){} function dotsHide(){}

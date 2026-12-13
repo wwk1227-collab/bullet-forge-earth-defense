@@ -24,19 +24,19 @@ function dropAct(t,s){ const sm=slotMap();
   return sm[s]===t?['inject',s]:null; }
 // 카드를 잡으면 말 둘레에 벌집 칸이 뜸: 놓을 수 있는 칸은 밝게, 붙어 있는 칸은 불 꺼짐, 아직 안 열린 칸은 어둡게. 말이 돌면 벌집도 같이 돎
 const hexEl=document.createElement('div'); hexEl.id='hex'; hexEl.hidden=true; document.body.appendChild(hexEl);
-const HEXSVG='<svg viewBox="-50 -50 100 100"><polygon points="0,-48 41.6,-24 41.6,24 0,48 -41.6,24 -41.6,-24"/></svg>';
+/* 칸 모양: 육각을 살짝 디폼 (바깥쪽 = 위가 넓고 안쪽이 좁은 납작 육각, 둥근 모서리) → 말 둘레에 동그랗게 둘렀을 때 부채꼴처럼 맞물림 */
+const HEXSVG='<svg viewBox="-50 -50 100 100"><polygon points="-27,-40 27,-40 46,-2 23,38 -23,38 -46,-2"/></svg>';
 /* 시인성: 정면(목표원 쪽)에 ▲ 화살표, 열린 칸엔 그 방향으로 쏘는 꺾쇠(›), 붙은 칸엔 붙은 탄 모양 */
-const chev=(k,cls)=>`<svg class="chev ${cls}" viewBox="-50 -50 100 100" style="transform:rotate(${30+60*k}deg)"><path d="M-16,8 L0,-12 L16,8"/></svg>`;
+const chev=(k,cls)=>`<svg class="chev ${cls}" viewBox="-50 -50 100 100" style="transform:rotate(0deg)"><path d="M-16,8 L0,-12 L16,8"/></svg>`;
 function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="-1">${HEXSVG}</div><div class="hfront"><svg viewBox="-50 -50 100 100"><path d="M-30,18 L0,-22 L30,18"/></svg></div>`;
-  for(let s=0;s<24;s++){ const k=Math.floor(s/4), full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s), st=a?'ok':full?'full':open?'no':'locked';
+  for(let s=0;s<32;s++){ const k=Math.floor(s/4), full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s), st=a?'ok':full?'full':open?'no':'locked';
     h+=`<div class="slot ${st}" data-s="${s}">${HEXSVG}${full?`<i class="ico">${gradShape(sm[s],14)}</i>`:''}${(st==='ok'||st==='no')&&!full?chev(k,st):''}</div>`; }
-  for(let k=0;k<6;k++) h+=`<div class="slot deco locked" data-c="${k}">${HEXSVG}</div>`;   /* 장식: 방향 사이 칸 (항상 잠김) */
   hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }
 function hexPlace(){ if(hexEl.hidden) return; const ry=player.rotation.y, c=Math.cos(ry), sn=Math.sin(ry), P=player.position, w=(x,z)=>toScreen(P.x+x*c+z*sn,P.z-x*sn+z*c), o=w(0,0), f=w(0,-1), px=Math.hypot(f.x-o.x,f.y-o.y), rot=Math.atan2(f.x-o.x,-(f.y-o.y));
   const sc=Math.max(1,HEX.px/(px*HEX.h)), size=px*HEX.h*sc*1.08;   /* 손가락으로 누르기 좋게 칸 크기는 최소 HEX.px (말 둘레를 확대한 그림처럼) */
-  { const fr=hexEl.querySelector('.hfront'); if(fr){ const q=w(0,-HEX.h*3.3), p={x:o.x+(q.x-o.x)*sc,y:o.y+(q.y-o.y)*sc}; fr.style.left=p.x+'px'; fr.style.top=p.y+'px'; fr.style.transform=`translate(-50%,-50%) rotate(${rot}rad)`; } }
+  { const fr=hexEl.querySelector('.hfront'); if(fr){ const q=w(0,-(HEX.r3+HEX.h*1.1)), p={x:o.x+(q.x-o.x)*sc,y:o.y+(q.y-o.y)*sc}; fr.style.left=p.x+'px'; fr.style.top=p.y+'px'; fr.style.transform=`translate(-50%,-50%) rotate(${rot}rad)`; } }
   hexEl.querySelectorAll('.slot').forEach(el=>{ let x=0,z=0; if(el.dataset.c!==undefined){ const k=+el.dataset.c, d=hexDir(k), e=hexDir((k+1)%6); x=(d[0]+e[0])*HEX.h; z=(d[1]+e[1])*HEX.h; } else { const s=+el.dataset.s; if(s>=0){ const q=hexPos(s); x=q[0]; z=q[1]; } }
-    const q=w(x,z), p={x:o.x+(q.x-o.x)*sc,y:o.y+(q.y-o.y)*sc}; el.style.left=p.x+'px'; el.style.top=p.y+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${rot}rad)`; }); }
+    const sd=+el.dataset.s, ca=sd>=0?hexAt(sd):0, q=w(x,z), p={x:o.x+(q.x-o.x)*sc,y:o.y+(q.y-o.y)*sc}; el.style.left=p.x+'px'; el.style.top=p.y+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${rot+ca}rad)`; }); }   /* 칸마다 바깥을 보게 돌림 → 꺾쇠가 쏘는 방향 */
 function popShow(t){ hexBuild(t); }
 function popHide(){ hexEl.hidden=true; hexEl.innerHTML=''; cardsEl.querySelectorAll('.dcard').forEach(c=>c.classList.remove('picked')); }
 function dotsShow(){} function dotsHide(){}

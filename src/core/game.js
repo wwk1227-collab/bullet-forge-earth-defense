@@ -7,10 +7,12 @@ const xpNeed=l=>GAMECFG.xpBase+GAMECFG.xpGrow*l;
 const gameAtts=()=>GAME.gains.filter(g=>g.mode==='attach');
 const gameAtt=()=>gameAtts().map(g=>g.id);
 const gameSlots=()=>gameAtts().map(g=>g.slot);
-// 벌집 칸 s = 방향 k(0~5) × 4 + 깊이 j (0 안쪽 · 1 그다음 · 2,3 바깥 양옆). 방향 k 는 정면에서 시계 방향 30°+60°k (0 = 정면 우측)
-const hexDir=k=>{ const a=(30+60*k)*Math.PI/180; return [Math.sin(a),-Math.cos(a)]; };   /* 말 기준 [x, z], 정면 = -z */
-function hexPos(s){ const k=Math.floor(s/4), j=s%4, d=hexDir(k), h=HEX.h; let x=d[0]*h, z=d[1]*h;
-  if(j>=1){ x=d[0]*2*h; z=d[1]*2*h; } if(j>=2){ const e=hexDir((k+(j===2?1:5))%6); x+=e[0]*h; z+=e[1]*h; } return [x,z]; }
+// 벌집 칸 s = 방향 k(0~7) × 4 + 깊이 j (0 안쪽 · 1 그다음 · 2,3 바깥 양옆). 방향 k 는 정면에서 시계 방향 45°k (0 = 정면)
+const hexAng=k=>k*Math.PI/4;   /* 8방향: 0 = 정면, 시계 방향 45°씩 */
+const hexDir=k=>{ const a=hexAng(k); return [Math.sin(a),-Math.cos(a)]; };   /* 말 기준 [x, z], 정면 = -z */
+// 칸 자리: 동그랗게 돌려 배치 (1칸째 r1, 2칸째 r2 같은 방향, 바깥 2칸은 r3 에서 양옆으로 벌어짐)
+function hexAt(s){ const k=Math.floor(s/4), j=s%4, R=[HEX.r1,HEX.r2,HEX.r3,HEX.r3][j], off=j===2?-HEX.sp:j===3?HEX.sp:0; return hexAng(k)+off/R; }
+function hexPos(s){ const j=s%4, R=[HEX.r1,HEX.r2,HEX.r3,HEX.r3][j], a=hexAt(s); return [Math.sin(a)*R,-Math.cos(a)*R]; }
 function hexOpen(s,sm){ const k=Math.floor(s/4), j=s%4; if(j===0) return true; if(j===1) return sm[k*4]!==undefined; return sm[k*4+1]!==undefined; }
 // 본체의 주입 순서 (섞기 계산용): 본 탄 주입 + 섞기
 const gameInj=()=>GAME.gains.filter(g=>g.mode==='merge'||(g.mode==='inject'&&g.id===sel)).map(g=>g.id);
