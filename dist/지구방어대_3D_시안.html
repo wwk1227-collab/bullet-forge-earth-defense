@@ -327,6 +327,10 @@ let SG_SP=40, SG_DRAG=1.2, SG_LIFE=.8, SG_JIT=.15;
 // 집속 뿌리는 모양 CLSHAPE: 'side' 옆 55~110° 들쭉날쭉(지붕 모양) · 'line' 정확히 90° (두 줄 ㅣㅣ) · 'sweep' 앞쪽 V (원작처럼 앞으로 퍼짐)
 // 수리검+폭파 연계: 소용돌이는 한 점으로 모으지 않고 범위 안 운석을 VORT_SLOW 배속으로 느리게 + VORT_PULL 로 살살 끌어옴. 범위(R25_GRAV 9)는 폭파(R25_BOOM 7)보다 살짝 넓음
 let VORT_DUR=1.6, VORT_TICKS=4, VORT_SLOW=.35, VORT_PULL=1.6, CLSHAPE='side';
+// 단계 떨굼 (퍼퍼펑~ 콰아앙): 모탄이 사거리 at 지점마다 처음 자탄의 frac 만큼 떨굼 (10·20·30%, 간격 점점 넓게), 남은 40% 는 맞으면 그 자리, 안 맞으면 사거리 끝에서 한 번에 터짐
+// 사거리는 처음 정한 거리로 고정 (떨굴 때 가속이 붙어도 늘지 않고, 작아져도 줄지 않음). on=false 면 예전 방식 (집속 7번 고르게 · 나머지 절반 지점 30%)
+// types: 단계 떨굼을 쓰는 탄 (테스트에서 손해 없던 원·나선·별·집속). 세모(관통)·폭발은 미리 떨구면 관통력·폭발력이 빠져서 예전 방식 (절반 지점 30%)
+const STAGE={ on:true, at:[.15,.35,.6], frac:[.1,.2,.3], types:[1,3,4,6] };
 let SP_EXP=.5, MID_AT=.5, MID_SHED=.3, THRUST=1, THR_T=.7, FLY_R=.6, FLY_PULL=4, FLY_PUSH=1.2;
 const R25_BOOM=7, R25_GRAV=9, DUR25_GRAV=1.4, RANGE_EXP=.5;
 // 예전 v1 모델·'탄 1발씩' 장전에서만 쓰는 값: ammo(장탄 = 24 ÷ 부피) · rl(1발 장전)
@@ -912,6 +916,7 @@ function spit(b,k,back){ if(k<=0) return; const base=back?b.v.clone().negate():b
 function ending(b){
   if(b.kid && KID2 && !b.used){ if(b.t===7||b.boom) kidBoom(b.p,b.n0); if(b.t===3||b.suck) kidSuck(b.p,b.n0); }
   if(!b.kid && b.mix){ mixEnd(b); kill(b); return; }
+  if(STAGE.on && !b.kid && [1,4,6].includes(b.t) && STAGE.types.includes(b.t) && b.budget>0){ const k=b.budget; b.budget=0; spit(b,k,false); burst(b.p,TYPES[b.t].c,14,1.1); }   /* 콰아앙: 안 맞고 사거리 끝에 와도 남은 자탄 한 번에 */
   if(!b.kid){ if(b.t===3){ vortex(b.p,b.g,clf(3,b.vol),Math.max(0,b.budget),b.bs,b.owner); b.budget=0; } if(b.t===7){ explode(b.p,b.g,clf(7,b.vol)); arriveKids(b); } }
   kill(b);
 }
@@ -1027,7 +1032,7 @@ function onHit(b,m){
     if(n){ b.v.set(n.p.x-b.p.x,0,n.p.z-b.p.z).normalize().multiplyScalar(b.s); b.max+=ext; return true; }
     spit(b,b.budget,false); kill(b); return true; }
   if(b.t===4){ shards(b); kill(b); return true; }                          // 파편: 명중할 때 자탄
-  if(b.t===6) spit(b,b.budget,false);           // 집속: 부딪히면 남은 자탄 토해냄
+  if(b.t===6){ if(STAGE.on&&STAGE.types.includes(6)&&b.budget>0) burst(b.p,TYPES[6].c,14,1.1); spit(b,b.budget,false); }           // 집속: 부딪히면 남은 자탄 토해냄 (콰아앙)
   if(b.t===0) spit(b,b.budget,false);           // 유도: 부딪히면 남은 자탄 토해냄
   kill(b); return true;
 }
@@ -1046,7 +1051,18 @@ function thrustStep(b,dt){ if(!b.boost) return; const old=b.bmul||1; b.boost*=Ma
   const nw=1+b.boost; b.v.multiplyScalar(nw/old); b.bmul=nw; }
 
 // 중간 분리: 순수 도탄·관통·나선·파편·폭발 모탄이 비행 거리 MID_AT 지점에서 남은 자탄의 MID_SHED 를 앞쪽으로 내보내고 가속
+// 단계 떨굼 (STAGE): 사거리 고정 + 10·20·30% 를 점점 넓은 간격으로. 집속은 옆으로 지뢰, 나머지는 앞쪽 부채꼴
+function stageShed(b){
+  if(b.kid||b.mix||!STAGE.types.includes(b.t)) return;
+  if(!b.R0p){ b.R0p=b.max*b.s; b.kn0=b.budget; if(!b.toD) b.toD=b.R0p; }
+  const q=(b.trav||0)/b.toD;
+  while((b.st||0)<STAGE.at.length && q>=STAGE.at[b.st||0] && b.budget>0){ const i=b.st||0; b.st=i+1;
+    const before=b.budget, k=Math.min(before,Math.max(1,Math.round(STAGE.frac[i]*b.kn0))), bb=bundles(k,b.bs), c=bb.length, P0=b.p.clone(), V0=b.v.clone();
+    if(b.t===6){ const F=clf(6,b.vol); let side=Math.random()<.5?1:-1; bb.forEach(nn=>{ side=-side; const sd=side; soon(()=>spawnBullet(6,P0,clDir(V0,sd),{kid:true,noJit:true,n:nn,mine:true,sp:clSp(),life:.9,drag:3.2,mf:F})); }); }
+    else { const sp=b.s*.75; bb.forEach((n,j)=>{ const a=(c===1?0:-35+70*j/(c-1))+(Math.random()-.5)*8; soon(()=>spawnBullet(b.t,P0,rotY(V0,a),{kid:true,n,sp,life:.9})); }); }
+    shed(b,k); thrust(b,k/before); burst(b.p,TYPES[b.t].c,4+i*3,.5+i*.15); } }
 function midShed(b,dt){
+  if(STAGE.on && STAGE.types.includes(b.t)){ stageShed(b); return; }
   if(b.kid||b.mix||b.midDone||![1,2,3,4,7].includes(b.t)||b.budget<=0||MID_SHED<=0) return;
   if(!b.R0p) b.R0p=b.max*b.s;
   if((b.trav||0)<b.R0p*MID_AT) return;
@@ -1070,7 +1086,7 @@ function auraStep(b,dt){
 function parentStep(b,dt){ if(b.kid) return;
   b.trav=(b.trav||0)+b.v.length()*dt;
   midShed(b,dt); thrustStep(b,dt); auraStep(b,dt);
-  if(b.toD && !b.stuck){ const sp=b.v.length()||1; b.max=b.life+Math.max(0,b.toD-b.trav)/sp; } }
+  if(b.toD && !b.stuck){ const sp=b.v.length()||1; b.max=b.life+Math.max(0,b.toD-b.trav)/sp; } }   /* 사거리 = 거리로 고정 (빨라져도 안 늘어남) */
 </script>
 <script>
 // 조작: 목표원, 반쪽 손잡이, 레버, 말 이동, 조준 보정
@@ -1798,7 +1814,7 @@ function simStep(dt,t,now){ checks=0;
     if(b.home){ const m=nearest(b.p,30,b.hit); if(m) steer(b,m,4,dt); }
     if(b.curl) b.v.applyAxisAngle(UP,b.curl*dt);
     /* 집속: 비행 거리를 (묶음 수+1)로 나눈 지점마다 자탄의 CDROP만큼씩 자주 떨굼 (원작 간격, 살짝 흔들림). 옆으로 튀어나가 천천히 내려앉음 */
-    if(b.groups){ const q=b.life/b.max; if(b.nextQ===undefined) b.nextQ=(1+(Math.random()-.5)*.3)/(b.groups+1);
+    if(b.groups && !(STAGE.on && STAGE.types.includes(6))){ const q=b.life/b.max; if(b.nextQ===undefined) b.nextQ=(1+(Math.random()-.5)*.3)/(b.groups+1);
       while(b.drop<b.groups && b.budget>0 && q>=b.nextQ){ b.drop++; b.nextQ=(b.drop+1+(Math.random()-.5)*.3)/(b.groups+1);
         const k=b.drop>=b.groups?b.budget:Math.min(b.budget,Math.ceil(CDROP*b.kn)), bb=bundles(k,b.bs), P0=b.p.clone(), V0=b.v.clone(), F=clf(6,b.vol); let side=Math.random()<.5?1:-1;
         const bf=b.budget; shed(b,k); thrust(b,k/Math.max(1,bf)); bb.forEach(nn=>{ side=-side; const sd=side; soon(()=>spawnBullet(6,P0,clDir(V0,sd),{kid:true,noJit:true,n:nn,mine:true,sp:clSp(),life:.9,drag:3.2,mf:F})); }); } } // 집속: 비행 중 자탄

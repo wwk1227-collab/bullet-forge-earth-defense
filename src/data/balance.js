@@ -59,6 +59,10 @@ let SG_SP=40, SG_DRAG=1.2, SG_LIFE=.8, SG_JIT=.15;
 // 집속 뿌리는 모양 CLSHAPE: 'side' 옆 55~110° 들쭉날쭉(지붕 모양) · 'line' 정확히 90° (두 줄 ㅣㅣ) · 'sweep' 앞쪽 V (원작처럼 앞으로 퍼짐)
 // 수리검+폭파 연계: 소용돌이는 한 점으로 모으지 않고 범위 안 운석을 VORT_SLOW 배속으로 느리게 + VORT_PULL 로 살살 끌어옴. 범위(R25_GRAV 9)는 폭파(R25_BOOM 7)보다 살짝 넓음
 let VORT_DUR=1.6, VORT_TICKS=4, VORT_SLOW=.35, VORT_PULL=1.6, CLSHAPE='side';
+// 단계 떨굼 (퍼퍼펑~ 콰아앙): 모탄이 사거리 at 지점마다 처음 자탄의 frac 만큼 떨굼 (10·20·30%, 간격 점점 넓게), 남은 40% 는 맞으면 그 자리, 안 맞으면 사거리 끝에서 한 번에 터짐
+// 사거리는 처음 정한 거리로 고정 (떨굴 때 가속이 붙어도 늘지 않고, 작아져도 줄지 않음). on=false 면 예전 방식 (집속 7번 고르게 · 나머지 절반 지점 30%)
+// types: 단계 떨굼을 쓰는 탄 (테스트에서 손해 없던 원·나선·별·집속). 세모(관통)·폭발은 미리 떨구면 관통력·폭발력이 빠져서 예전 방식 (절반 지점 30%)
+const STAGE={ on:true, at:[.15,.35,.6], frac:[.1,.2,.3], types:[1,3,4,6] };
 let SP_EXP=.5, MID_AT=.5, MID_SHED=.3, THRUST=1, THR_T=.7, FLY_R=.6, FLY_PULL=4, FLY_PUSH=1.2;
 const R25_BOOM=7, R25_GRAV=9, DUR25_GRAV=1.4, RANGE_EXP=.5;
 // 예전 v1 모델·'탄 1발씩' 장전에서만 쓰는 값: ammo(장탄 = 24 ÷ 부피) · rl(1발 장전)

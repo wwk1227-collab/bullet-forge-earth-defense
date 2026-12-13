@@ -57,6 +57,7 @@ function spit(b,k,back){ if(k<=0) return; const base=back?b.v.clone().negate():b
 function ending(b){
   if(b.kid && KID2 && !b.used){ if(b.t===7||b.boom) kidBoom(b.p,b.n0); if(b.t===3||b.suck) kidSuck(b.p,b.n0); }
   if(!b.kid && b.mix){ mixEnd(b); kill(b); return; }
+  if(STAGE.on && !b.kid && [1,4,6].includes(b.t) && STAGE.types.includes(b.t) && b.budget>0){ const k=b.budget; b.budget=0; spit(b,k,false); burst(b.p,TYPES[b.t].c,14,1.1); }   /* 콰아앙: 안 맞고 사거리 끝에 와도 남은 자탄 한 번에 */
   if(!b.kid){ if(b.t===3){ vortex(b.p,b.g,clf(3,b.vol),Math.max(0,b.budget),b.bs,b.owner); b.budget=0; } if(b.t===7){ explode(b.p,b.g,clf(7,b.vol)); arriveKids(b); } }
   kill(b);
 }

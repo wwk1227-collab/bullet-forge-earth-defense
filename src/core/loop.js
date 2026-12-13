@@ -90,7 +90,7 @@ function simStep(dt,t,now){ checks=0;
     if(b.home){ const m=nearest(b.p,30,b.hit); if(m) steer(b,m,4,dt); }
     if(b.curl) b.v.applyAxisAngle(UP,b.curl*dt);
     /* 집속: 비행 거리를 (묶음 수+1)로 나눈 지점마다 자탄의 CDROP만큼씩 자주 떨굼 (원작 간격, 살짝 흔들림). 옆으로 튀어나가 천천히 내려앉음 */
-    if(b.groups){ const q=b.life/b.max; if(b.nextQ===undefined) b.nextQ=(1+(Math.random()-.5)*.3)/(b.groups+1);
+    if(b.groups && !(STAGE.on && STAGE.types.includes(6))){ const q=b.life/b.max; if(b.nextQ===undefined) b.nextQ=(1+(Math.random()-.5)*.3)/(b.groups+1);
       while(b.drop<b.groups && b.budget>0 && q>=b.nextQ){ b.drop++; b.nextQ=(b.drop+1+(Math.random()-.5)*.3)/(b.groups+1);
         const k=b.drop>=b.groups?b.budget:Math.min(b.budget,Math.ceil(CDROP*b.kn)), bb=bundles(k,b.bs), P0=b.p.clone(), V0=b.v.clone(), F=clf(6,b.vol); let side=Math.random()<.5?1:-1;
         const bf=b.budget; shed(b,k); thrust(b,k/Math.max(1,bf)); bb.forEach(nn=>{ side=-side; const sd=side; soon(()=>spawnBullet(6,P0,clDir(V0,sd),{kid:true,noJit:true,n:nn,mine:true,sp:clSp(),life:.9,drag:3.2,mf:F})); }); } } // 집속: 비행 중 자탄

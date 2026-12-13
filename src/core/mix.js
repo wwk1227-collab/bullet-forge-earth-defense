@@ -85,7 +85,7 @@ function onHit(b,m){
     if(n){ b.v.set(n.p.x-b.p.x,0,n.p.z-b.p.z).normalize().multiplyScalar(b.s); b.max+=ext; return true; }
     spit(b,b.budget,false); kill(b); return true; }
   if(b.t===4){ shards(b); kill(b); return true; }                          // 파편: 명중할 때 자탄
-  if(b.t===6) spit(b,b.budget,false);           // 집속: 부딪히면 남은 자탄 토해냄
+  if(b.t===6){ if(STAGE.on&&STAGE.types.includes(6)&&b.budget>0) burst(b.p,TYPES[6].c,14,1.1); spit(b,b.budget,false); }           // 집속: 부딪히면 남은 자탄 토해냄 (콰아앙)
   if(b.t===0) spit(b,b.budget,false);           // 유도: 부딪히면 남은 자탄 토해냄
   kill(b); return true;
 }
