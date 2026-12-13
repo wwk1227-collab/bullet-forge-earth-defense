@@ -15,7 +15,7 @@ function traitStep2(dt,n){
   shieldO.visible=sel===1&&shieldR>.3; if(shieldO.visible){ shieldO.position.set(PL.x,1.1,PL.z); const gap=T.shieldR/T.shieldLayers;   /* 겹 간격 고정: 원이 줄면 안쪽 겹부터 하나씩 사라짐 */
     shieldO.children.forEach((c,k)=>{ const r=shieldR-gap*k; c.visible=r>.3; c.scale.setScalar(Math.max(.01,r)); c.material.opacity=(.85-.15*k)*(.75+.25*Math.sin(SIMT*12-k)**2); }); }
   if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const ox=m.p.x-PL.x, oz=m.p.z-PL.z, ol=Math.hypot(ox,oz)||1;
-    if(ol<shieldR+m.r*.55){ const sp=T.batSp*(1+T.batSpPer*n)*(btUse(BTCFG.shove)?1:.4); m.kick.set(ox/ol*sp,0,oz/ol*sp); m.p.x=PL.x+ox/ol*(shieldR+m.r*.55); m.p.z=PL.z+oz/ol*(shieldR+m.r*.55);
+    if(ol<shieldR+m.r*.55){ const pw=btPow(), sp=T.batSp*(1+T.batSpPer*n)*(btUse(BTCFG.shove)?pw:.4); m.kick.set(ox/ol*sp,0,oz/ol*sp); m.p.x=PL.x+ox/ol*(shieldR+m.r*.55); m.p.z=PL.z+oz/ol*(shieldR+m.r*.55);
       m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[1].c,6,.6); } }
   for(const m of M){ if(m.dead||!((m.batT||0)>SIMT)||!(m.batN>0)) continue; const kl=m.kick.length(); if(kl<T.batMin) continue;
     for(const o of M){ if(o===m||o.dead) continue; if(Math.hypot(o.p.x-m.p.x,o.p.z-m.p.z)<(m.r+o.r)*T.batHitK){ const dx=o.p.x-m.p.x, dz=o.p.z-m.p.z, d=Math.hypot(dx,dz)||1, ow=CUR; CUR=player;
@@ -32,8 +32,8 @@ function traitStep2(dt,n){
     hamO.position.set(PL.x,1.2,PL.z); hamO.rotation.y=Math.atan2(-ax,-az); hamO.scale.set(T.hamWid*(.4+.6*btFill()),1,hamL);   /* 폭 = 부스터 탄통 찬 정도 */
     const tx=-az*dsw, tz=ax*dsw;   /* 휘두르는 방향 */
     for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const rx=m.p.x-PL.x, rz=m.p.z-PL.z, t=Math.max(0,Math.min(hamL,rx*ax+rz*az)), dx=rx-ax*t, dz=rz-az*t, d=Math.hypot(dx,dz), f=t/Math.max(.01,hamL), rad=T.hamWid*(.4+.6*btFill())/2;
-      if(d>rad+m.r*.55) continue; const head=f>=T.hamSweet && Math.abs(om)*t>=T.hamSwing && btUse(BTCFG.homerun), ow=CUR; CUR=player;   /* 굵은 끝 쪽(hamSweet 넘게)이 빠르게 휘둘릴 때(끝 속도 hamSwing 이상) 맞으면 홈런 */
-      if(head){ const sp=T.hrSp*(1+T.hrSpPer*n), ox=tx*.75+ax*.45, oz=tz*.75+az*.45, ol=Math.hypot(ox,oz)||1; m.kick.set(ox/ol*sp,0,oz/ol*sp); m.batT=SIMT+T.batFly*1.5; m.batN=T.batChain+1+Math.floor(T.batChainPer*n); hitMeteor(m); if(!m.dead) hitMeteor(m); burst(m.p,TYPES[7].c,12,1); }
+      if(d>rad+m.r*.55) continue; const hpw=btPow(), head=f>=T.hamSweet && Math.abs(om)*t>=T.hamSwing && btUse(BTCFG.homerun), ow=CUR; CUR=player;   /* 굵은 끝 쪽(hamSweet 넘게)이 빠르게 휘둘릴 때(끝 속도 hamSwing 이상) 맞으면 홈런 */
+      if(head){ const sp=T.hrSp*(1+T.hrSpPer*n)*hpw, ox=tx*.75+ax*.45, oz=tz*.75+az*.45, ol=Math.hypot(ox,oz)||1; m.kick.set(ox/ol*sp,0,oz/ol*sp); m.batT=SIMT+T.batFly*1.5; m.batN=T.batChain+1+Math.floor(T.batChainPer*n); hitMeteor(m); if(!m.dead) hitMeteor(m); burst(m.p,TYPES[7].c,12,1); }
       else { m.kick.set(tx*T.batSp,0,tz*T.batSp); m.batT=SIMT+.4; m.batN=0; hitMeteor(m); }
       CUR=ow; } }
   /* 팔각 터렛: 부스터로 달리면 지나간 자리에 모탄을 떨궈 터렛을 세움 (공짜). 근처(turR)에 운석이 오면 부스터 탄으로 자탄 묶음을 쏨
@@ -43,8 +43,8 @@ function traitStep2(dt,n){
   for(let i=MINES.length-1;i>=0;i--){ const q=MINES[i]; q.o.rotation.y+=dt*2; q.life-=dt; q.cd-=dt;
     for(const b of B){ if(b.dead||!b.kid||b.owner!==player||b.stuck) continue; if(Math.hypot(b.p.x-q.x,b.p.z-q.z)<T.turEat){ q.ammo+=b.n||1; q.life=Math.min(T.turLifeMax,q.life+T.turEatLife*(b.n||1)); burst(b.p,TYPES[6].c,2,.3); kill(b); } }   /* 자탄 먹기 */
     if(q.cd<=0){ const tg=nearest(q.o.position,T.turR); if(tg){ const k=T.mineK+Math.floor(T.mineKPer*n); let ok=false;
-        if(q.ammo>=1){ q.ammo=Math.max(0,q.ammo-k); ok=true; } else ok=btUse(BTCFG.turret);
-        if(ok){ const d=new THREE.Vector3(tg.p.x-q.x,0,tg.p.z-q.z).normalize(), ow=CUR; CUR=player; spawnBullet(6,new THREE.Vector3(q.x,1.2,q.z),d,{kid:true,noJit:true,n:k,sp:34,life:1}); CUR=ow; q.cd=T.turCd; } else q.cd=.3; } }
+        let kk=k; if(q.ammo>=1){ q.ammo=Math.max(0,q.ammo-k); ok=true; } else { kk=Math.max(1,Math.round(k*btPow())); ok=btUse(BTCFG.turret); }
+        if(ok){ const d=new THREE.Vector3(tg.p.x-q.x,0,tg.p.z-q.z).normalize(), ow=CUR; CUR=player; spawnBullet(6,new THREE.Vector3(q.x,1.2,q.z),d,{kid:true,noJit:true,n:kk,sp:34,life:1}); CUR=ow; q.cd=T.turCd; } else q.cd=.3; } }
     q.o.scale.setScalar(2.2*Math.min(1,Math.max(.05,q.life)));   /* 수명 끝나갈 때 작아짐 (재질은 공유라 투명도는 안 건드림) */ if(q.life<=0){ burst(q.o.position,TYPES[6].c,6,.5); scene.remove(q.o); MINES.splice(i,1); } }
   /* 오각 호위탄: 부스터 중 말 둘레를 공전하는 유도탄이 하나씩 생김 (공짜). 운석에 부딪힐 때마다 유도 자탄이 터져 나와 딜 (부스터 탄 사용)
      부스터 탄이 바닥나면 호위탄은 흩어져 사라짐 */
@@ -52,7 +52,7 @@ function traitStep2(dt,n){
   { const max=T.escMax+Math.floor(T.escPer*n), keep=Math.ceil(max*btFill()-1e-6); while(ESC.length>keep){ const e=ESC.pop(); burst(e.o.position,TYPES[0].c,5,.5); scene.remove(e.o); } }   /* 호위탄 개수 = 부스터 탄 게이지만큼 */
   ESC.forEach((e,i)=>{ e.a+=dt*T.escSpin; const r=T.escR, x=PL.x+Math.cos(e.a)*r, z=PL.z+Math.sin(e.a)*r; e.o.position.set(x,1.2,z); e.o.rotation.y+=dt*6;
     for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; if(Math.hypot(m.p.x-x,m.p.z-z)<m.r*.55+.6){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m);
-      if(btUse(BTCFG.escort)){ const k=T.escK+Math.floor(T.escKPer*n), bb=bundles(k,bsOf(k)), a0=Math.atan2(m.p.z-z,m.p.x-x); bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*.5; spawnBullet(0,new THREE.Vector3(x,1.2,z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:nn,sp:26,life:1.2}); }); }
+      const epw=btPow(); if(btUse(BTCFG.escort)){ const k=Math.max(1,Math.round((T.escK+Math.floor(T.escKPer*n))*epw)), bb=bundles(k,bsOf(k)), a0=Math.atan2(m.p.z-z,m.p.x-x); bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*.5; spawnBullet(0,new THREE.Vector3(x,1.2,z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:nn,sp:26,life:1.2}); }); }
       CUR=ow; burst(m.p,TYPES[0].c,4,.5); } } });
   if(ESC.length && (BT.p<=0 || sel!==0)){ for(const e of ESC){ burst(e.o.position,TYPES[0].c,5,.5); scene.remove(e.o); } ESC.length=0; }
 }
