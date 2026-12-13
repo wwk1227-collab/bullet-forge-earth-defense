@@ -75,7 +75,7 @@ body.game #pad{left:calc(max(16px,env(safe-area-inset-left)) + 75px);bottom:calc
 body.game.lh #pad{left:calc(100% - max(16px,env(safe-area-inset-right)) - 75px)}
 /* 벌집 부착 칸 (카드 잡을 때 말 둘레) */
 #hex{position:fixed;inset:0;z-index:5;pointer-events:none}#hex[hidden]{display:none}
-#hex .slot{position:absolute;pointer-events:auto;transition:transform .08s}#hex .slot svg{width:100%;height:100%;overflow:visible}
+#hex .slot{position:absolute;pointer-events:auto;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;transition:transform .08s}#hex .slot svg{width:100%;height:100%;overflow:visible}
 #hex .slot polygon{fill:rgba(10,20,30,.25);stroke:rgba(243,230,212,.3);stroke-width:7;stroke-linejoin:round}
 #hex .slot.ok polygon{fill:rgba(243,230,212,.12);stroke:#f3e6d4;stroke-width:9}
 #hex .slot.hover.ok polygon{fill:rgba(243,230,212,.3)}

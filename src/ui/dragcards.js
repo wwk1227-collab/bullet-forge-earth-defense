@@ -24,6 +24,10 @@ function dropAct(t,s){ const sm=slotMap();
   return sm[s]===t?['inject',s]:null; }
 // 카드를 잡으면 말 둘레에 벌집 칸이 뜸: 놓을 수 있는 칸은 밝게, 붙어 있는 칸은 불 꺼짐, 아직 안 열린 칸은 어둡게. 말이 돌면 벌집도 같이 돎
 const hexEl=document.createElement('div'); hexEl.id='hex'; hexEl.hidden=true; document.body.appendChild(hexEl);
+/* 칸 누르기: 칸에서 바로 받음 (아이폰 사파리는 document 로 click 이 안 올라오는 경우가 있어서). 게임 조작(목표원)으로 새지 않게 막음 */
+hexEl.addEventListener('pointerdown',e=>{ if(e.target.closest('.slot[data-s]')){ e.stopPropagation(); e.preventDefault(); } });
+hexEl.addEventListener('touchstart',e=>{ if(e.target.closest('.slot[data-s]')) e.stopPropagation(); },{passive:true});
+hexEl.addEventListener('pointerup',e=>{ const sl=e.target.closest('.slot[data-s]'); if(!sl||pickT===null||!GAME.offer) return; e.stopPropagation(); dropOn(pickT,sl); });
 /* 칸 모양: 육각을 살짝 디폼 (바깥쪽 = 위가 넓고 안쪽이 좁은 납작 육각, 둥근 모서리) → 말 둘레에 동그랗게 둘렀을 때 부채꼴처럼 맞물림 */
 const HEXSVG='<svg viewBox="-50 -50 100 100"><polygon points="-27,-40 27,-40 46,-2 23,38 -23,38 -46,-2"/></svg>';
 /* 시인성: 정면(목표원 쪽)에 ▲ 화살표, 열린 칸엔 그 방향으로 쏘는 꺾쇠(›), 붙은 칸엔 붙은 탄 모양 */
