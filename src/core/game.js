@@ -21,7 +21,7 @@ function gameStart(){
   for(const b of B) kill(b);
   B.length=0; LATER.length=0; PULLS.length=0;
   Object.assign(GAME,{on:true, over:false, lv:0, xp:0, gains:[], picks:0, inv:GAMECFG.startInvuln, offer:null});
-  SIMT=0; score=0; shield=100; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
+  SIMT=0; score=0; shield=100; if(typeof EHITS!=='undefined') EHITS.length=0; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
   player.userData.tank=null; player.userData.cd=0;
   AI.forEach(a=>a.o.visible=false); aiStart(GAME.players);
   applyGains(); cardsHide(); resultHide(); traitsReset();

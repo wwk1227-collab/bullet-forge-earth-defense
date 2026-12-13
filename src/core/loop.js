@@ -146,7 +146,7 @@ function drawHud(dt){ if(typeof hexPlace==='function') hexPlace(); const dpr=Mat
     hg.fillStyle='#ff5a6acc'; for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x,m.p.z); if(d>MR) continue; hg.beginPath(); hg.arc(c.x+m.p.x*q,c.y+m.p.z*q,Math.max(1.5,m.r*q*.6),0,6.29); hg.fill(); }
     hg.strokeStyle='rgba(94,200,255,.25)'; hg.lineWidth=2.5; hg.beginPath(); hg.arc(c.x,c.y,er+4,0,6.29); hg.stroke();
     hg.strokeStyle='#5ec8ff'; hg.beginPath(); hg.arc(c.x,c.y,er+4,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,shield)/100); hg.stroke();
-    for(let j=EHITS.length-1;j>=0;j--){ const h=EHITS[j], age=SIMT-h.t; if(age>RADAR.flare){ EHITS.splice(j,1); continue; } const a=1-age/RADAR.flare, x=c.x+Math.cos(h.a)*(er+4), y=c.y+Math.sin(h.a)*(er+4);
+    for(let j=EHITS.length-1;j>=0;j--){ const h=EHITS[j], age=SIMT-h.t; if(age>RADAR.flare||age<0){   /* 다시 시작하면 시간이 0으로 돌아가니 옛 기록은 버림 (선이 길게 뻗던 버그) */ EHITS.splice(j,1); continue; } const a=1-age/RADAR.flare, x=c.x+Math.cos(h.a)*(er+4), y=c.y+Math.sin(h.a)*(er+4);
       hg.strokeStyle=`rgba(255,70,80,${a})`; hg.lineWidth=3; hg.beginPath(); for(let s=-1;s<=1;s++){ const b=h.a+s*.35; hg.moveTo(x,y); hg.lineTo(x+Math.cos(b)*(8+6*a),y+Math.sin(b)*(8+6*a)); } hg.stroke(); }
     const px=PL.x*q, pz=PL.z*q; if(Math.hypot(px,pz)<R){ hg.fillStyle='#f3e6d4'; hg.beginPath(); hg.arc(c.x+px,c.y+pz,2.5,0,6.29); hg.fill(); } }
   // 조준원 (작은 원)
@@ -155,8 +155,8 @@ function drawHud(dt){ if(typeof hexPlace==='function') hexPlace(); const dpr=Mat
   // 줄: 한 가닥. 말 밑에서 시작해 조준원으로, 진행 방향으로 휨. 평소 하늘색 · 부스터 주황 · 사격 노랑 · 부딪힐 것 같으면 빨강 깜빡
   const reach=Math.min(Math.hypot(AP.x-PL.x,AP.z-PL.z)*.55,14)*Math.min(1,pSpd/3+.2), cw=toScreen(PL.x+Math.cos(pHead)*reach,PL.z+Math.sin(pHead)*reach,.05);
   const boosting=boostKey&&!exhausted&&fuel>0, shooting=performance.now()-lastShotT<160;
-  // 줄: 한 가닥. 평소엔 어둡게, 부딪힐 것 같으면 빨간불 깜빡
-  { const warn=danger>.35&&Math.sin(performance.now()/90)>0; hg.globalAlpha=fade*(warn?1:.6); hg.strokeStyle=warn?'#ff3842':'#0d1a2c'; hg.lineWidth=warn?2.5:2; hg.lineCap='round';
+  // 줄: 한 가닥. 평소엔 채도·밝기 살짝 낮은 빨강, 부딪힐 것 같으면 쨍한 빨강으로 깜빡
+  { const warn=danger>.35&&Math.sin(performance.now()/90)>0; hg.globalAlpha=fade*(warn?1:.75); hg.strokeStyle=warn?'#ff3842':'#a8585e'; hg.lineWidth=2.5;   /* 평소: 같은 빨강을 채도·밝기만 살짝 낮춰서 */ hg.lineCap='round';
     hg.beginPath(); hg.moveTo(ps.x,ps.y); hg.quadraticCurveTo(cw.x,cw.y,as.x,as.y); hg.stroke(); }
   // 큰 원 위쪽 호 (안→밖): 부스터 · 탄 · 부스터 탄통 · 레벨업 경험치. 경험치 호 끝에 레벨. 그 위에 말 속도, 그 위에 남은 시간
   { const k=tankOf(player), ammo=Math.max(0,Math.min(1,k.p/Math.max(1,tankMax(player)))), xp=GAME.on?(GAME.lv+GAME.picks>=gameMaxLv()?1:Math.min(1,GAME.xp/xpNeed(GAME.lv+GAME.picks))):0;
