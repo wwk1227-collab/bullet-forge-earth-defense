@@ -88,7 +88,7 @@ const CTRL={
   minR:9, maxR:78,              // 말이 다닐 수 있는 거리 (지구 중심에서)
   // 지구 돌아가기: 목표가 지구 뒤면 (minR + earthPad) 원에 접선으로 붙어 미끄러지듯 돌아감
   // 부스터 돌진: 부스터 중 목표원과 이 배수×멈춤거리 안이면 되돌아서지 않고 앞으로 계속 감
-  earthPad:1.5, boostThru:1.5,
+  earthPad:1.5, boostThru:1.5, turnSmooth:12,   // turnSmooth: 남은 각도 × 이 값 /초로 돎 (클수록 날카롭게, 선회력이 상한)
   // 사격 모드(▼) 거리 두기: 쏘는 운석이 사거리 × keep 보다 가까우면 물러남
   // 물러나는 속도 = 최고 속도 × keepSpd (주차하듯 천천히). 남은 거리가 keepEase 보다 적으면 더 느리게 (최소 30%)
   keep:.8, keepSpd:.25, keepEase:5,

@@ -108,7 +108,7 @@ function movePlayer(dt){
   if(TGT && !dragging){ let bd=aimR(); const rg=rangeOfMain(); for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-TGT.x,m.p.z-TGT.z)-m.r*.5; if(d<bd && Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<=rg+m.r){ bd=d; LOCK=m; } } }
   /* 이동 모드(기본): 조준원에 운석이 있어도 안 멈추고 목표원으로 가며 쏨. 사격 모드(▼)면 앞으로는 안 감 */
   if(backKey && !boosting) req=0;
-  let dA=Math.atan2(Math.sin(want-pHead),Math.cos(want-pHead)); const turn=(CTRL.turnBase+mo.t*CTRL.turnPer)*dt; /* 선회: 탄마다 다름 */ pHead+=Math.max(-turn,Math.min(turn,dA));
+  let dA=Math.atan2(Math.sin(want-pHead),Math.cos(want-pHead)); const turn=(CTRL.turnBase+mo.t*CTRL.turnPer)*dt; /* 선회: 탄마다 다름. 남은 각도에 비례해서 부드럽게 (최대 선회력까지) → 지구 둘레에서 좌우로 떨지 않음 */ pHead+=Math.max(-turn,Math.min(turn,dA*Math.min(1,dt*CTRL.turnSmooth)));
   const step=(req>pSpd?(CTRL.accelBase+mo.a*CTRL.accelPer)*CTRL.unit:CTRL.decel)*dt*(boosting?2:1); /* 가속: 탄마다 다름, 감속은 공통 */ pSpd+=Math.max(-step,Math.min(step,req-pSpd)); if(req===0&&TGT&&!boosting&&Math.hypot(TGT.x-PL.x,TGT.z-PL.z)<stop) pSpd=0;   // 원작 가속·감속, 작은 원 안이면 바로 멈춤
   PL.x+=Math.cos(pHead)*pSpd*dt; PL.z+=Math.sin(pHead)*pSpd*dt;
   /* ▼ 사격 모드: 큰 원 안에서 쏘는 운석이 사거리×keep 보다 가까우면 그 운석 반대쪽으로 물러나며 쏨 (거리 두기)
@@ -122,7 +122,9 @@ function movePlayer(dt){
   /* ◀▶ 옆걸음: 목표원 방향 기준 (없으면 진행 방향) */
   if(strafe){ let fx=Math.cos(pHead), fz=Math.sin(pHead); if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5){ fx=dx/d; fz=dz/d; } }
     let [sx,sz]=slideEarth(-fz*strafe,fx*strafe); PL.x+=sx*9*dt; PL.z+=sz*9*dt; }
-  const r=Math.hypot(PL.x,PL.z); if(r<CTRL.minR){ PL.x*=CTRL.minR/r; PL.z*=CTRL.minR/r; } if(r>CTRL.maxR){ PL.x*=CTRL.maxR/r; PL.z*=CTRL.maxR/r; }   // 원작 비율: 지구 반경의 약 12배까지
+  const r=Math.hypot(PL.x,PL.z); if(r<CTRL.minR){ PL.x*=CTRL.minR/r; PL.z*=CTRL.minR/r;
+    /* 지구에 닿으면 안쪽으로 파고드는 방향만 빼고 둘레로 미끄러짐 (속도 유지) */
+    const ux=PL.x/CTRL.minR, uz=PL.z/CTRL.minR, hx=Math.cos(pHead), hz=Math.sin(pHead), inw=hx*ux+hz*uz; if(inw<0){ let tx=hx-inw*ux, tz=hz-inw*uz; if(Math.hypot(tx,tz)<.05){ const sd=EAR_SIDE||1; tx=-uz*sd; tz=ux*sd; } pHead=Math.atan2(tz,tx); } } if(r>CTRL.maxR){ PL.x*=CTRL.maxR/r; PL.z*=CTRL.maxR/r; }   // 원작 비율: 지구 반경의 약 12배까지
   /* 몽환 화풍: 말 정면(말 칸 아래 = 앞)이 목표원 쪽을 봄 (부드럽게 돎). 예전 화풍에선 진행 방향을 봄 */
   if(FACE_FIX){ if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z; if(dx*dx+dz*dz>1){ const want=Math.atan2(-dx,-dz); let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*12); } } }
   else if(pSpd>1) player.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead));
@@ -139,13 +141,16 @@ function slideEarth(x,z){
   const m=Math.hypot(x,z); return [tx*m,tz*m];
 }
 // 가려는 길이 지구에 막히면 지구 둘레 접선 쪽으로 방향을 바꿈 (목표가 있는 쪽으로 돌아감)
+let EAR_SIDE=0;
 function aroundEarth(want,d){
   const Ra=CTRL.minR+CTRL.earthPad, r=Math.hypot(PL.x,PL.z), ux=Math.cos(want), uz=Math.sin(want);
   const ahead=-(PL.x*ux+PL.z*uz);
-  if(ahead<=0 || ahead>d) return want;
+  if(ahead<=0 || ahead>d){ EAR_SIDE=0; return want; }
   const miss=Math.abs(PL.x*uz-PL.z*ux);
-  if(miss>=Ra) return want;
-  const a=Math.atan2(PL.z,PL.x), side=(PL.x*TGT.z-PL.z*TGT.x)>=0?1:-1;
+  if(miss>=Ra){ EAR_SIDE=0; return want; }
+  /* 돌아갈 쪽은 한 번 정하면 다 돌 때까지 유지 (목표가 지구 정반대일 때 좌우로 바뀌며 비비적거리던 것) */
+  if(!EAR_SIDE) EAR_SIDE=(PL.x*TGT.z-PL.z*TGT.x)>=0?1:-1;
+  const a=Math.atan2(PL.z,PL.x), side=EAR_SIDE;
   if(r<=Ra+.05) return a+side*Math.PI/2;
   const q=a+side*Math.acos(Ra/r);
   return Math.atan2(Ra*Math.sin(q)-PL.z,Ra*Math.cos(q)-PL.x);

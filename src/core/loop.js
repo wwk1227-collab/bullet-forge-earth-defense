@@ -168,8 +168,6 @@ function drawHud(dt){ if(typeof hexPlace==='function') hexPlace(); const dpr=Mat
     if(GAME.on){ const bx=c.x+R+7+3*6+2, by=c.y+3; hg.fillStyle=GAME.picks>0?'#5eead4':'rgba(243,230,212,.85)'; hg.beginPath(); hg.roundRect?hg.roundRect(bx-1,by-8,15,14,4):hg.rect(bx-1,by-8,15,14); hg.fill(); hg.fillStyle='#0b1428'; hg.font='600 10px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(GAME.lv,bx+6.5,by+3); }
     hg.fillStyle='rgba(243,230,212,.9)'; hg.textAlign='center'; hg.font='300 13px Jost,sans-serif'; hg.fillText(pSpd.toFixed(1),c.x,top-10);
     if(GAME.on){ const left=Math.max(0,GAMECFG.round-SIMT); hg.font='300 18px Jost,sans-serif'; hg.fillText(Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' Sec',c.x,top-28); } }
-  // 말 둘레 고리: 주입한 순서대로 그 탄 색 고리가 하나씩 (안쪽이 먼저)
-  if(GAME.on){ const inj=GAME.gains.filter(g=>g.mode!=='attach'); hg.globalAlpha=fade; hg.lineWidth=1.5; inj.forEach((g,i)=>{ hg.strokeStyle=TYPES[g.id].c; hg.beginPath(); hg.arc(ps.x,ps.y,15+i*4,0,6.29); hg.stroke(); }); }
   hg.globalAlpha=fade; hg.fillStyle=boosting?'#ff9e42':shooting?'#ffdc57':'#b4d6d8'; hg.beginPath(); hg.arc(ps.x,ps.y,4.5,0,6.29); hg.fill();
   /* 지문: 손가락이 닿은 자리 (목표원은 여기서 대각선으로 떨어져 있음). 오른손 빨강 · 왼손 청록 */
   if(touching && lastF){ hg.save(); hg.globalAlpha=.8*fade; hg.strokeStyle=held===1?'#ff6b6b':'#5EEAD4'; hg.lineWidth=1.6; hg.translate(lastF.x,lastF.y); hg.rotate(held===1?-.35:.35);
