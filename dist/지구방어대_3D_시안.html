@@ -929,7 +929,7 @@ function fireAtt(u,x){ x.mesh.getWorldPosition(_wp); u.getWorldPosition(_up); co
   const ud=u.userData; ud.kv=(ud.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(14,REC*x.vol));
   if(x.t===5){ const N=Math.max(1,Math.floor(x.vol)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
   else spawnBullet(x.t,from,dir,{att:true,vol:x.vol}); }
-function unitHalos(){ for(const u of [player,...AI.map(a=>a.o)]){ if(u.userData.halo){ u.remove(u.userData.halo); u.userData.halo=null; } if(haloGeo){ const h=new THREE.Mesh(haloGeo,unitHaloMat); h.scale.setScalar(1.9); h.position.y=-.3; u.add(h); u.userData.halo=h; } } }
+function unitHalos(){ for(const u of [player,...AI.map(a=>a.o)]){ if(u.userData.halo){ u.remove(u.userData.halo); u.userData.halo=null; } if(haloGeo){ const h=new THREE.Mesh(haloGeo,unitHaloMat); h.scale.setScalar(1.9); h.position.y=-.06;   /* 말 바로 밑에 붙임 (낮으면 비스듬한 카메라에서 아래로 밀려 보임) */ u.add(h); u.userData.halo=h; } } }
 function spawnBullet(t,p,dir,o={}){
   if(o.kid && KJIT>0 && !o.noJit){ dir=rotY(dir,(Math.random()-.5)*12); if(o.sp) o.sp*=.8+Math.random()*.4; }
   const T=TYPES[t]; let obj=null, pos; const owner=o.owner||CUR;
@@ -1980,9 +1980,6 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   // 줄: 한 가닥. 말 밑에서 시작해 조준원으로, 진행 방향으로 휨. 평소 하늘색 · 부스터 주황 · 사격 노랑 · 부딪힐 것 같으면 빨강 깜빡
   const reach=Math.min(Math.hypot(AP.x-PL.x,AP.z-PL.z)*.55,14)*Math.min(1,pSpd/3+.2), cw=toScreen(PL.x+Math.cos(pHead)*reach,PL.z+Math.sin(pHead)*reach,.05);
   const boosting=boostKey&&!exhausted&&fuel>0, shooting=performance.now()-lastShotT<160;
-  // 줄: 한 가닥, 말 색. 부스터 버프 중일 때만 밝게
-  { const lit=BUFF>.05; hg.globalAlpha=fade*(lit?.6+.4*BUFF:.45); hg.strokeStyle=TYPES[sel].c; hg.lineWidth=lit?3:2.5;   /* 줄 = 말 색. 평소 은은하게, 부스터 버프 중이면 불 들어옴 */ hg.lineCap='round';
-    hg.beginPath(); hg.moveTo(ps.x,ps.y); hg.quadraticCurveTo(cw.x,cw.y,as.x,as.y); hg.stroke(); }
   // 큰 원 위쪽 호 (안→밖): 부스터 · 탄 · 부스터 탄통 · 레벨업 경험치. 경험치 호 끝에 레벨. 그 위에 말 속도, 그 위에 남은 시간
   { const k=tankOf(player), ammo=Math.max(0,Math.min(1,k.p/Math.max(1,tankMax(player)))), xp=GAME.on?(GAME.lv+GAME.picks>=gameMaxLv()?1:Math.min(1,GAME.xp/xpNeed(GAME.lv+GAME.picks))):0;
     const arcs=[[fuel,exhausted?'#a0603a':'#ff9e42',boosting],[ammo,'#ffdc57',shooting],[btFill(),'#c9a7ff',BT.p>0],[xp,'#5eead4',GAME.on&&GAME.picks>0]];
@@ -1992,13 +1989,16 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
     if(GAME.on){ const bx=c.x+R+7+3*6+2, by=c.y+3; hg.fillStyle=GAME.picks>0?'#5eead4':'rgba(243,230,212,.85)'; hg.beginPath(); hg.roundRect?hg.roundRect(bx-1,by-8,15,14,4):hg.rect(bx-1,by-8,15,14); hg.fill(); hg.fillStyle='#0b1428'; hg.font='600 10px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(GAME.lv,bx+6.5,by+3); }
     hg.fillStyle='rgba(243,230,212,.9)'; hg.textAlign='center'; hg.font='300 13px Jost,sans-serif'; hg.fillText(pSpd.toFixed(1),c.x,top-10);
     if(GAME.on){ const left=Math.max(0,GAMECFG.round-SIMT); hg.font='300 18px Jost,sans-serif'; hg.fillText(Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' Sec',c.x,top-28); } }
-  hg.globalAlpha=fade; hg.fillStyle=boosting?'#ff9e42':shooting?'#ffdc57':'#b4d6d8'; hg.beginPath(); hg.arc(ps.x,ps.y,4.5,0,6.29); hg.fill();
+   /* 줄 시작점 동그라미는 뺌 (콕핏과 겹쳐 보여서) */
   /* 지문: 손가락이 닿은 자리 (목표원은 여기서 대각선으로 떨어져 있음). 오른손 빨강 · 왼손 청록 */
   if(touching && lastF){ hg.save(); hg.globalAlpha=.8*fade; hg.strokeStyle=held===1?'#ff6b6b':'#5EEAD4'; hg.lineWidth=1.6; hg.translate(lastF.x,lastF.y); hg.rotate(held===1?-.35:.35);
     for(let i=0;i<7;i++){ const rx=5+i*3.6, ry=7+i*4.6, g=.5+((i*37)%5)*.12; hg.beginPath(); hg.ellipse(0,0,rx,ry,0,-Math.PI*.95+g*.3,Math.PI*.95-g*.2); hg.stroke(); }
     hg.restore(); }
   /* 줄이 말 밑으로 들어가게: 말 자리만 HUD를 지움 (시안처럼 말이 줄 위) */
-  { const uc=toScreen(PL.x,PL.z,1.1), ur=Math.abs(toScreen(PL.x+1.4,PL.z,1.1).x-uc.x)||14; hg.globalAlpha=1; hg.globalCompositeOperation='destination-out'; hg.beginPath(); hg.arc(uc.x,uc.y,ur,0,6.29); hg.fill(); hg.globalCompositeOperation='source-over'; }
+  { const P=player.position, uc=toScreen(P.x,P.z,P.y), ur=Math.abs(toScreen(P.x+1.6,P.z,P.y).x-uc.x)||14;   /* 말 자리(반동 포함)는 HUD 를 지워서 말이 위에 보이게 */ hg.globalAlpha=1; hg.globalCompositeOperation='destination-out'; hg.beginPath(); hg.arc(uc.x,uc.y,ur,0,6.29); hg.fill(); hg.globalCompositeOperation='source-over'; }
+  // 줄: 한 가닥, 말 색. 부스터 버프 중일 때만 밝게
+  { const lit=BUFF>.05; hg.globalAlpha=fade*(lit?.6+.4*BUFF:.45); hg.strokeStyle=TYPES[sel].c; hg.lineWidth=lit?3:2.5;   /* 줄 = 말 색. 평소 은은하게, 부스터 버프 중이면 불 들어옴 */ hg.lineCap='round';
+    hg.globalCompositeOperation='source-over'; const ex=cw.x-ps.x, ey=cw.y-ps.y, el=Math.hypot(ex,ey)||1, sr=Math.abs(toScreen(player.position.x+1.2,player.position.z,player.position.y).x-ps.x)||10; hg.beginPath(); hg.moveTo(ps.x+ex/el*sr,ps.y+ey/el*sr);   /* HUD 지운 뒤에 그려서 안 끊김. 말 몸통 가장자리에서 시작 */ hg.quadraticCurveTo(cw.x,cw.y,as.x,as.y); hg.stroke(); }
   hg.restore();
 }
 function post(t0,dt,kids){
