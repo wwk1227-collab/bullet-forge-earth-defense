@@ -143,12 +143,12 @@ const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
 const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, whipSeg:1.5, whipDamp:.94, whipCrack:45, whipTipK:3, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
-// 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반), 끝나면 shieldShrink 초에 걸쳐 줄어듦. 얇은 선 shieldLayers 겹. 원이 지구(반경 earthR)에 걸리면 말이 밀려남. 원 안 운석을 batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
-// 육각 박치기: 부스터 중 ramGap 거리마다 크기 ramG(×(1+ramGPer×n)) 폭발, 끝날 때 크기 bigG(×(1+bigGPer×n)) 큰 폭발
+// 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반), 끝나면 shieldShrink 초에 걸쳐 줄어듦. 얇은 선 shieldLayers 겹. 원이 지구(반경 earthR)에 걸리면 말이 밀려남. 원 안 운석을 밀치기 정도로 (batSp 14) batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
+// 육각 뿅망치: 부스터 중 hamGrow/초로 자라 길이 hamL, 끝나도 hamHold + hamHoldPer×n 초 더 듦 (무적). 좌우 ±hamA 라디안을 hamW 속도로 휘두름. 머리 반경 hamHead(×(1+hamHeadPer×n)) 에 맞으면 hrSp(×(1+hrSpPer×n)) 로 홈런 + 두 대, 연쇄 +1. 자루는 batSp 로 살짝 밀침
 // 팔각 지뢰: 부스터 중 mineGap 거리마다 지뢰 (최대 mineMax + minePer×n). 끝나면 각자 mineSeek 안 운석한테 자탄 mineK + mineKPer×n 개 묶음으로 달려듦
 // 오각 호위탄: 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n), 반경 escR 로 돎. 끝나면 각자 다른 운석(escSeek 안)으로 자탄 escK + escKPer×n 개 묶음 발사
-const TRAIT2={ shieldR:11, shieldShrink:3, shieldLayers:4, earthR:6.5, batSp:38, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
-  ramGap:5, ramG:2, ramGPer:.15, bigG:12, bigGPer:.15,
+const TRAIT2={ shieldR:11, shieldShrink:3, shieldLayers:4, earthR:6.5, batSp:14, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
+  hamL:10, hamGrow:30, hamHold:1.5, hamHoldPer:.1, hamA:1.5, hamW:7, hamHead:2, hamHeadPer:.06, hrSp:70, hrSpPer:.05,
   mineGap:3, mineMax:6, minePer:1, mineSeek:40, mineK:3, mineKPer:.5,
   escGap:.25, escMax:3, escPer:.5, escR:2.4, escSpin:6, escSeek:45, escK:3, escKPer:.5 };
 // ── 8인 모드 AI 동료 (core/ai.js) ── 구역 = 지구 둘레 ±sector (라디안), 쉴 때 거리 homeR, 걷는 속도 speed, 가속 accel

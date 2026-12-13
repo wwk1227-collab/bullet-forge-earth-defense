@@ -1,9 +1,9 @@
 // 본체 특성 2: 원(탱탱볼) · 육각(폭발) · 팔각(집속) · 오각(유도). 숫자는 balance.js 의 TRAIT2. 모두 부스터 중 무적 (traits.js traitInvuln)
-// 원 = 보호막: 부스터 중 말 둘레에 검 길이만큼 원이 퍼지고, 닿은 운석을 바깥으로 튕겨냄. 날아가는 운석은 탱탱볼처럼 다른 운석에 부딪혀 둘 다 한 대씩, 맞은 운석도 튕겨 날아감 (연쇄 횟수 제한)
-// 육각 = 박치기 폭발: 부스터로 달리는 길에 일정 거리마다 작은 폭발, 부스터 끝나는 순간 큰 폭발 한 방
+// 원 = 보호막: 부스터 중 말 둘레에 원이 퍼지고, 닿은 운석을 바깥으로 밀쳐냄 (홈런은 육각 망치 몫). 날아가는 운석은 탱탱볼처럼 다른 운석에 부딪혀 둘 다 한 대씩, 맞은 운석도 튕겨 날아감 (연쇄 횟수 제한)
+// 육각 = 뿅망치: 부스터 중 큰 망치를 꺼내 좌우로 휘두름. 머리에 맞으면 홈런 (멀리 날아가 연쇄), 자루는 살짝 밀침. 부스터 끝나도 잠깐 더 듦 (무적)
 // 팔각 = 지뢰: 부스터 중 지나간 자리에 자탄 지뢰를 깔아둠. 부스터 끝나면 깔린 지뢰가 전부 가까운 운석한테 달려듦
 // 오각 = 호위탄: 부스터 중 말 주위를 도는 유도탄이 하나씩 생김 (닿은 운석 한 대씩). 부스터 끝나면 각자 다른 운석을 골라 날아가 집중 공격
-let ramD=0, mineD=0, escT=0, wasBoost=false, shieldR=0, shieldO=null;
+let mineD=0, escT=0, wasBoost=false, shieldR=0, shieldO=null, hamL=0, hamT=0, hamO=null;
 const MINES=[], ESC=[];
 const smallMesh=t=>{ const o=mesh(KID[t],MAT[t],false); o.scale.setScalar(1.6); scene.add(o); return o; };
 function traitStep2(dt,n){
@@ -21,9 +21,20 @@ function traitStep2(dt,n){
     for(const o of M){ if(o===m||o.dead) continue; if(Math.hypot(o.p.x-m.p.x,o.p.z-m.p.z)<(m.r+o.r)*T.batHitK){ const dx=o.p.x-m.p.x, dz=o.p.z-m.p.z, d=Math.hypot(dx,dz)||1, ow=CUR; CUR=player;
       o.kick.set(dx/d*kl*.85,0,dz/d*kl*.85); o.batT=SIMT+T.batFly; o.batN=m.batN-1; m.batN--; m.kick.set(-dx/d*kl*.6,0,-dz/d*kl*.6);
       hitMeteor(o); if(!m.dead) hitMeteor(m); CUR=ow; burst(o.p,TYPES[1].c,5,.5); break; } } }
-  /* 육각 박치기 폭발 */
-  if(sel===7 && BOOSTVIS){ ramD+=pSpd*dt; if(ramD>=T.ramGap){ ramD=0; const ow=CUR; CUR=player; explode(new THREE.Vector3(PL.x,1.2,PL.z),T.ramG*(1+T.ramGPer*n),.6); CUR=ow; } }
-  if(sel===7 && ending){ ramD=0; const ow=CUR; CUR=player; explode(new THREE.Vector3(PL.x,1.2,PL.z),T.bigG*(1+T.bigGPer*n),1.4); CUR=ow; }
+  /* 육각 뿅망치: 부스터 중 큰 망치가 검처럼 자라 나옴 (부스터 끝나도 hamHold 초 더 듦, 그동안 무적). 앞쪽에서 좌우로 크게 휘두름
+     머리에 맞은 운석은 휘두르는 방향으로 홈런 (한 대 + 멀리 날아가며 다른 운석과 부딪혀 연쇄). 자루에 닿으면 살짝 밀침 */
+  if(sel===7 && BOOSTVIS){ hamL=Math.min(T.hamL,hamL+T.hamGrow*dt); hamT=T.hamHold+T.hamHoldPer*n; } else if(hamT>0) hamT-=dt; else hamL=Math.max(0,hamL-T.hamL*3*dt);
+  if(!hamO){ hamO=new THREE.Group(); const mt=new THREE.MeshStandardMaterial({color:TYPES[7].c,roughness:.7,flatShading:true}), sh=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,1),mt), hd=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,10),mt);
+    sh.position.z=-.5; hd.rotation.z=Math.PI/2; hd.name='hd'; hamO.add(sh,hd); scene.add(hamO); }
+  hamO.visible=sel===7&&hamL>.3;
+  if(hamO.visible){ const sw=Math.sin(SIMT*T.hamW), ang=pHead+Math.PI+sw*T.hamA, dsw=Math.cos(SIMT*T.hamW)>0?1:-1, ax=Math.cos(ang), az=Math.sin(ang), hr=T.hamHead*(1+T.hamHeadPer*n)*Math.min(1,hamL/T.hamL);
+    hamO.position.set(PL.x,1.2,PL.z); hamO.rotation.y=Math.atan2(-ax,-az); hamO.children[0].scale.z=hamL; hamO.children[0].position.z=-hamL/2; const hd=hamO.children[1]; hd.position.z=-hamL; hd.scale.set(hr*.8,hr*1.6,hr*.8);
+    const tx=-az*dsw, tz=ax*dsw;   /* 휘두르는 방향 */
+    for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const rx=m.p.x-PL.x, rz=m.p.z-PL.z, t=Math.max(0,Math.min(hamL,rx*ax+rz*az)), dx=rx-ax*t, dz=rz-az*t, d=Math.hypot(dx,dz), head=Math.hypot(rx-ax*hamL,rz-az*hamL)<hr+m.r*.55;
+      if(!head && !(d<m.r*.55+.3)) continue; const ow=CUR; CUR=player;
+      if(head){ const sp=T.hrSp*(1+T.hrSpPer*n), ox=tx*.75+ax*.45, oz=tz*.75+az*.45, ol=Math.hypot(ox,oz)||1; m.kick.set(ox/ol*sp,0,oz/ol*sp); m.batT=SIMT+T.batFly*1.5; m.batN=T.batChain+1+Math.floor(T.batChainPer*n); hitMeteor(m); if(!m.dead) hitMeteor(m); burst(m.p,TYPES[7].c,12,1); }
+      else { m.kick.set(tx*T.batSp,0,tz*T.batSp); m.batT=SIMT+.4; m.batN=0; hitMeteor(m); }
+      CUR=ow; } }
   /* 팔각 지뢰 */
   if(sel===6 && BOOSTVIS){ mineD+=pSpd*dt; const max=T.mineMax+Math.floor(T.minePer*n);
     if(mineD>=T.mineGap && MINES.length<max){ mineD=0; const o=smallMesh(6); o.position.set(PL.x,.6,PL.z); MINES.push({o,x:PL.x,z:PL.z}); } }
@@ -41,4 +52,4 @@ function traitStep2(dt,n){
       if(tg&&sel===0){ const d=new THREE.Vector3(tg.p.x-p.x,0,tg.p.z-p.z).normalize(); spawnBullet(0,p,d,{kid:true,noJit:true,n:T.escK+Math.floor(T.escKPer*n),sp:30,life:1.6}); }
       scene.remove(e.o); } ESC.length=0; CUR=ow; }
 }
-function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; ramD=mineD=escT=0; wasBoost=false; shieldR=0; if(shieldO) shieldO.visible=false; }
+function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; mineD=escT=0; hamL=hamT=0; if(hamO) hamO.visible=false; wasBoost=false; shieldR=0; if(shieldO) shieldO.visible=false; }

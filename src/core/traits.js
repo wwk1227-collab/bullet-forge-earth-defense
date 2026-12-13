@@ -78,5 +78,5 @@ function swordBurst(p,k,ang){ const bb=bundles(k,bsOf(k)), c=bb.length, ow=CUR; 
   burst(p,TYPES[4].c,5,.5); CUR=ow; }
 function traitOnFire(t,target){ if(sel===5) for(const c of CLONES.slice()) cloneShoot(c,target); }
 // 부스터 능력이 켜져 있으면 무적 (관통 꼬리 · 산탄 분신). 유성검은 부스터 끝나도 검을 들고 있는 동안 무적
-function traitInvuln(){ return BOOSTVIS || (sel===4 && drawn); }   /* 유성검은 검 들고 있는 동안 내내 무적 */
+function traitInvuln(){ return BOOSTVIS || (sel===7 && hamT>0) || (sel===4 && drawn); }   /* 유성검은 검 들고 있는 동안 내내 무적 */
 function traitsReset(){ traits2Reset(); for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; WH.length=0; whipOut=0; whipLine.visible=false; for(const m of DRAG) m.held=false; DRAG.length=0; SP.length=0; PTR.forEach(o=>o.visible=false); }
