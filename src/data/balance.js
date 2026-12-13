@@ -135,7 +135,12 @@ const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
 const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:25 };
 // 지구 자전 속도 (라디안/초, 0.35 ≈ 18초에 한 바퀴)
 const EARTH_SPIN=.35;
-const BOOSTBUF={ cap:1.6, pump:2.5, fire:1.6, up:4, down:1.1 };
+// 일반 탄통은 부스터로 차는 속도만 빨라짐 (장탄량·연사는 그대로). 부스터로 생기는 무기·자탄은 따로 부스터 탄통(BTCFG)에서 꺼냄
+const BOOSTBUF={ cap:1, pump:2.5, fire:1, up:4, down:1.1 };
+// 부스터 탄통: 부스터 쓰는 동안 fillT 초면 가득 참. 최대 = 본 탄 크기 × mul (최소 min). 쓸 때마다 최대치의 비율만큼 꺼냄
+// sword 검으로 맞혀 자탄 터트리기 · homerun 방망이 홈런 · shove 보호막 튕기기 · mine 지뢰 1개 · escort 호위탄 1개 · clone 분신 1개 · drag 수리검 낚아채기 1개
+// 검 두께·보호막·방망이는 이 탄통이 비면 약해짐 (검: 가는 검으로 한 대씩, 방망이: 홈런 없이 밀치기, 보호막: 약하게 밀침)
+const BTCFG={ fillT:1.2, mul:6, min:20, sword:.06, homerun:.12, shove:.05, mine:.12, escort:.14, clone:.15, drag:.08 };
 // 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
 const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
@@ -144,11 +149,11 @@ const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.1
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
 // 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반), 끝나면 shieldShrink 초에 걸쳐 줄어듦. 얇은 선 shieldLayers 겹. 원이 지구(반경 earthR)에 걸리면 말이 밀려남. 원 안 운석을 밀치기 정도로 (batSp 14) batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
-// 육각 방망이 (야구방망이, 육각 단면): 부스터 중 hamGrow/초로 자라 길이 hamL (유성검과 같은 22), 손잡이 굵기 = 끝의 hamGrip 배. 끝 쪽 hamSweet 넘는 부분이 홈런 구간. 끝나도 hamHold + hamHoldPer×n 초 더 듦 (무적). 유성검처럼 말 뒤에 딱 붙어 같이 돎. 끝이 초당 hamSwing 넘게 휘둘릴 때만 홈런. 머리 반경 hamHead(×(1+hamHeadPer×n)) 에 맞으면 hrSp(×(1+hrSpPer×n)) 로 홈런 + 두 대, 연쇄 +1. 자루는 batSp 로 살짝 밀침
+// 육각 방망이 (납작한 직사각형 자, 눕혀서): 부스터 중 hamGrow/초로 자라 길이 hamL (유성검과 같은 22), 폭 hamWid. 끝 쪽 hamSweet 넘는 부분이 홈런 구간. 끝나도 hamHold + hamHoldPer×n 초 더 듦 (무적). 유성검처럼 말 뒤에 딱 붙어 같이 돎. 끝이 초당 hamSwing 넘게 휘둘릴 때만 홈런. 머리 반경 hamHead(×(1+hamHeadPer×n)) 에 맞으면 hrSp(×(1+hrSpPer×n)) 로 홈런 + 두 대, 연쇄 +1. 자루는 batSp 로 살짝 밀침
 // 팔각 지뢰: 부스터 중 mineGap 거리마다 지뢰 (최대 mineMax + minePer×n). 끝나면 각자 mineSeek 안 운석한테 자탄 mineK + mineKPer×n 개 묶음으로 달려듦
 // 오각 호위탄: 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n), 반경 escR 로 돎. 끝나면 각자 다른 운석(escSeek 안)으로 자탄 escK + escKPer×n 개 묶음 발사
 const TRAIT2={ shieldR:11, shieldShrink:3, shieldLayers:4, earthR:6.5, batSp:14, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
-  hamL:22, hamGrow:30, hamGrip:.25, hamSweet:.66, hamHold:1.5, hamHoldPer:.1, hamSwing:12, hamHead:1.3, hamHeadPer:.06, hrSp:70, hrSpPer:.05,
+  hamL:22, hamGrow:30, hamWid:1.4, hamSweet:.66, hamHold:1.5, hamHoldPer:.1, hamSwing:12, hamHead:1.3, hamHeadPer:.06, hrSp:70, hrSpPer:.05,
   mineGap:3, mineMax:6, minePer:1, mineSeek:40, mineK:3, mineKPer:.5,
   escGap:.25, escMax:3, escPer:.5, escR:2.4, escSpin:6, escSeek:45, escK:3, escKPer:.5 };
 // ── 8인 모드 AI 동료 (core/ai.js) ── 구역 = 지구 둘레 ±sector (라디안), 쉴 때 거리 homeR, 걷는 속도 speed, 가속 accel

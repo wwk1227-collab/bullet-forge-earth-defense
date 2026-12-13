@@ -403,7 +403,12 @@ const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
 const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:25 };
 // 지구 자전 속도 (라디안/초, 0.35 ≈ 18초에 한 바퀴)
 const EARTH_SPIN=.35;
-const BOOSTBUF={ cap:1.6, pump:2.5, fire:1.6, up:4, down:1.1 };
+// 일반 탄통은 부스터로 차는 속도만 빨라짐 (장탄량·연사는 그대로). 부스터로 생기는 무기·자탄은 따로 부스터 탄통(BTCFG)에서 꺼냄
+const BOOSTBUF={ cap:1, pump:2.5, fire:1, up:4, down:1.1 };
+// 부스터 탄통: 부스터 쓰는 동안 fillT 초면 가득 참. 최대 = 본 탄 크기 × mul (최소 min). 쓸 때마다 최대치의 비율만큼 꺼냄
+// sword 검으로 맞혀 자탄 터트리기 · homerun 방망이 홈런 · shove 보호막 튕기기 · mine 지뢰 1개 · escort 호위탄 1개 · clone 분신 1개 · drag 수리검 낚아채기 1개
+// 검 두께·보호막·방망이는 이 탄통이 비면 약해짐 (검: 가는 검으로 한 대씩, 방망이: 홈런 없이 밀치기, 보호막: 약하게 밀침)
+const BTCFG={ fillT:1.2, mul:6, min:20, sword:.06, homerun:.12, shove:.05, mine:.12, escort:.14, clone:.15, drag:.08 };
 // 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
 const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
@@ -412,11 +417,11 @@ const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.1
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
 // 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반), 끝나면 shieldShrink 초에 걸쳐 줄어듦. 얇은 선 shieldLayers 겹. 원이 지구(반경 earthR)에 걸리면 말이 밀려남. 원 안 운석을 밀치기 정도로 (batSp 14) batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
-// 육각 방망이 (야구방망이, 육각 단면): 부스터 중 hamGrow/초로 자라 길이 hamL (유성검과 같은 22), 손잡이 굵기 = 끝의 hamGrip 배. 끝 쪽 hamSweet 넘는 부분이 홈런 구간. 끝나도 hamHold + hamHoldPer×n 초 더 듦 (무적). 유성검처럼 말 뒤에 딱 붙어 같이 돎. 끝이 초당 hamSwing 넘게 휘둘릴 때만 홈런. 머리 반경 hamHead(×(1+hamHeadPer×n)) 에 맞으면 hrSp(×(1+hrSpPer×n)) 로 홈런 + 두 대, 연쇄 +1. 자루는 batSp 로 살짝 밀침
+// 육각 방망이 (납작한 직사각형 자, 눕혀서): 부스터 중 hamGrow/초로 자라 길이 hamL (유성검과 같은 22), 폭 hamWid. 끝 쪽 hamSweet 넘는 부분이 홈런 구간. 끝나도 hamHold + hamHoldPer×n 초 더 듦 (무적). 유성검처럼 말 뒤에 딱 붙어 같이 돎. 끝이 초당 hamSwing 넘게 휘둘릴 때만 홈런. 머리 반경 hamHead(×(1+hamHeadPer×n)) 에 맞으면 hrSp(×(1+hrSpPer×n)) 로 홈런 + 두 대, 연쇄 +1. 자루는 batSp 로 살짝 밀침
 // 팔각 지뢰: 부스터 중 mineGap 거리마다 지뢰 (최대 mineMax + minePer×n). 끝나면 각자 mineSeek 안 운석한테 자탄 mineK + mineKPer×n 개 묶음으로 달려듦
 // 오각 호위탄: 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n), 반경 escR 로 돎. 끝나면 각자 다른 운석(escSeek 안)으로 자탄 escK + escKPer×n 개 묶음 발사
 const TRAIT2={ shieldR:11, shieldShrink:3, shieldLayers:4, earthR:6.5, batSp:14, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
-  hamL:22, hamGrow:30, hamGrip:.25, hamSweet:.66, hamHold:1.5, hamHoldPer:.1, hamSwing:12, hamHead:1.3, hamHeadPer:.06, hrSp:70, hrSpPer:.05,
+  hamL:22, hamGrow:30, hamWid:1.4, hamSweet:.66, hamHold:1.5, hamHoldPer:.1, hamSwing:12, hamHead:1.3, hamHeadPer:.06, hrSp:70, hrSpPer:.05,
   mineGap:3, mineMax:6, minePer:1, mineSeek:40, mineK:3, mineKPer:.5,
   escGap:.25, escMax:3, escPer:.5, escR:2.4, escSpin:6, escSeek:45, escK:3, escKPer:.5 };
 // ── 8인 모드 AI 동료 (core/ai.js) ── 구역 = 지구 둘레 ±sector (라디안), 쉴 때 거리 homeR, 걷는 속도 speed, 가속 accel
@@ -1293,7 +1298,7 @@ const ro=new ResizeObserver(resize); ro.observe(stage); resize();
 <script>
 // 본체 특성 2: 원(탱탱볼) · 육각(폭발) · 팔각(집속) · 오각(유도). 숫자는 balance.js 의 TRAIT2. 모두 부스터 중 무적 (traits.js traitInvuln)
 // 원 = 보호막: 부스터 중 말 둘레에 원이 퍼지고, 닿은 운석을 바깥으로 밀쳐냄 (홈런은 육각 망치 몫). 날아가는 운석은 탱탱볼처럼 다른 운석에 부딪혀 둘 다 한 대씩, 맞은 운석도 튕겨 날아감 (연쇄 횟수 제한)
-// 육각 = 방망이: 부스터 중 끝이 굵은 육각 방망이가 유성검처럼 말 뒤에 딱 붙어 같이 돎. 선회하면 꼬리치기처럼 후려침. 굵은 끝 1/3에 맞으면 홈런 (멀리 날아가 연쇄), 손잡이 쪽은 살짝 밀침. 부스터 끝나도 잠깐 더 듦 (무적)
+// 육각 = 방망이 (납작한 직사각형 자): 부스터 중 방망이가 유성검처럼 말 뒤에 딱 붙어 같이 돎. 선회하면 꼬리치기처럼 후려침. 굵은 끝 1/3에 맞으면 홈런 (멀리 날아가 연쇄), 손잡이 쪽은 살짝 밀침. 부스터 끝나도 잠깐 더 듦 (무적)
 // 팔각 = 지뢰: 부스터 중 지나간 자리에 자탄 지뢰를 깔아둠. 부스터 끝나면 깔린 지뢰가 전부 가까운 운석한테 달려듦
 // 오각 = 호위탄: 부스터 중 말 주위를 도는 유도탄이 하나씩 생김 (닿은 운석 한 대씩). 부스터 끝나면 각자 다른 운석을 골라 날아가 집중 공격
 let mineD=0, escT=0, wasBoost=false, shieldR=0, shieldO=null, hamL=0, hamT=0, hamO=null, hamA=null;
@@ -1308,37 +1313,37 @@ function traitStep2(dt,n){
   shieldO.visible=sel===1&&shieldR>.3; if(shieldO.visible){ shieldO.position.set(PL.x,1.1,PL.z); const gap=T.shieldR/T.shieldLayers;   /* 겹 간격 고정: 원이 줄면 안쪽 겹부터 하나씩 사라짐 */
     shieldO.children.forEach((c,k)=>{ const r=shieldR-gap*k; c.visible=r>.3; c.scale.setScalar(Math.max(.01,r)); c.material.opacity=(.85-.15*k)*(.75+.25*Math.sin(SIMT*12-k)**2); }); }
   if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const ox=m.p.x-PL.x, oz=m.p.z-PL.z, ol=Math.hypot(ox,oz)||1;
-    if(ol<shieldR+m.r*.55){ const sp=T.batSp*(1+T.batSpPer*n); m.kick.set(ox/ol*sp,0,oz/ol*sp); m.p.x=PL.x+ox/ol*(shieldR+m.r*.55); m.p.z=PL.z+oz/ol*(shieldR+m.r*.55);
+    if(ol<shieldR+m.r*.55){ const sp=T.batSp*(1+T.batSpPer*n)*(btUse(BTCFG.shove)?1:.4); m.kick.set(ox/ol*sp,0,oz/ol*sp); m.p.x=PL.x+ox/ol*(shieldR+m.r*.55); m.p.z=PL.z+oz/ol*(shieldR+m.r*.55);
       m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[1].c,6,.6); } }
   for(const m of M){ if(m.dead||!((m.batT||0)>SIMT)||!(m.batN>0)) continue; const kl=m.kick.length(); if(kl<T.batMin) continue;
     for(const o of M){ if(o===m||o.dead) continue; if(Math.hypot(o.p.x-m.p.x,o.p.z-m.p.z)<(m.r+o.r)*T.batHitK){ const dx=o.p.x-m.p.x, dz=o.p.z-m.p.z, d=Math.hypot(dx,dz)||1, ow=CUR; CUR=player;
       o.kick.set(dx/d*kl*.85,0,dz/d*kl*.85); o.batT=SIMT+T.batFly; o.batN=m.batN-1; m.batN--; m.kick.set(-dx/d*kl*.6,0,-dz/d*kl*.6);
       hitMeteor(o); if(!m.dead) hitMeteor(m); CUR=ow; burst(o.p,TYPES[1].c,5,.5); break; } } }
-  /* 육각 방망이: 부스터 중 큰 방망이가 검처럼 자라 나옴 (부스터 끝나도 hamHold 초 더 듦, 그동안 무적). 유성검처럼 뒤에 딱 붙어 같이 돌고, 선회하면 그대로 후려침
+  /* 육각 방망이 (직사각형 자): 부스터 중 큰 방망이가 검처럼 자라 나옴 (부스터 끝나도 hamHold 초 더 듦, 그동안 무적). 유성검처럼 뒤에 딱 붙어 같이 돌고, 선회하면 그대로 후려침
      머리에 맞은 운석은 휘두르는 방향으로 홈런 (한 대 + 멀리 날아가며 다른 운석과 부딪혀 연쇄). 자루에 닿으면 살짝 밀침 */
   if(sel===7 && BOOSTVIS){ hamL=Math.min(T.hamL,hamL+T.hamGrow*dt); hamT=T.hamHold+T.hamHoldPer*n; } else if(hamT>0) hamT-=dt; else hamL=Math.max(0,hamL-T.hamL*3*dt);
-  if(!hamO){ const g=new THREE.CylinderGeometry(1,T.hamGrip,1,6,1);   /* 육각 단면 방망이: 손잡이(아래) 가늘고 끝(위) 굵음 */
-    g.translate(0,.5,0); g.rotateX(-Math.PI/2); hamO=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:TYPES[7].c,roughness:.7,flatShading:true})); scene.add(hamO); }
+  if(!hamO){ const g=new THREE.BoxGeometry(1,.14,1); g.translate(0,0,-.5);   /* 납작한 직사각형 자 (눕힘) */
+    hamO=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:TYPES[7].c,roughness:.7,flatShading:true})); scene.add(hamO); }
   hamO.visible=sel===7&&hamL>.3; if(!hamO.visible) hamA=null;
   if(hamO.visible){ const want=pHead+Math.PI; if(hamA===null) hamA=want; const step=Math.atan2(Math.sin(want-hamA),Math.cos(want-hamA)); hamA=want;   /* 유성검처럼 말 뒤에 딱 붙어 같이 돎: 선회하면 그대로 후려침 */
     const om=step/Math.max(dt,1e-3), dsw=om>=0?1:-1, ang=hamA, ax=Math.cos(ang), az=Math.sin(ang), hr=T.hamHead*(1+T.hamHeadPer*n)*Math.min(1,hamL/T.hamL);
-    hamO.position.set(PL.x,1.2,PL.z); hamO.rotation.y=Math.atan2(-ax,-az); hamO.scale.set(hr,hr,hamL);
+    hamO.position.set(PL.x,1.2,PL.z); hamO.rotation.y=Math.atan2(-ax,-az); hamO.scale.set(T.hamWid*(.4+.6*btFill()),1,hamL);   /* 폭 = 부스터 탄통 찬 정도 */
     const tx=-az*dsw, tz=ax*dsw;   /* 휘두르는 방향 */
-    for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const rx=m.p.x-PL.x, rz=m.p.z-PL.z, t=Math.max(0,Math.min(hamL,rx*ax+rz*az)), dx=rx-ax*t, dz=rz-az*t, d=Math.hypot(dx,dz), f=t/Math.max(.01,hamL), rad=hr*(T.hamGrip+(1-T.hamGrip)*f);
-      if(d>rad+m.r*.55) continue; const head=f>=T.hamSweet && Math.abs(om)*t>=T.hamSwing, ow=CUR; CUR=player;   /* 굵은 끝 쪽(hamSweet 넘게)이 빠르게 휘둘릴 때(끝 속도 hamSwing 이상) 맞으면 홈런 */
+    for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const rx=m.p.x-PL.x, rz=m.p.z-PL.z, t=Math.max(0,Math.min(hamL,rx*ax+rz*az)), dx=rx-ax*t, dz=rz-az*t, d=Math.hypot(dx,dz), f=t/Math.max(.01,hamL), rad=T.hamWid*(.4+.6*btFill())/2;
+      if(d>rad+m.r*.55) continue; const head=f>=T.hamSweet && Math.abs(om)*t>=T.hamSwing && btUse(BTCFG.homerun), ow=CUR; CUR=player;   /* 굵은 끝 쪽(hamSweet 넘게)이 빠르게 휘둘릴 때(끝 속도 hamSwing 이상) 맞으면 홈런 */
       if(head){ const sp=T.hrSp*(1+T.hrSpPer*n), ox=tx*.75+ax*.45, oz=tz*.75+az*.45, ol=Math.hypot(ox,oz)||1; m.kick.set(ox/ol*sp,0,oz/ol*sp); m.batT=SIMT+T.batFly*1.5; m.batN=T.batChain+1+Math.floor(T.batChainPer*n); hitMeteor(m); if(!m.dead) hitMeteor(m); burst(m.p,TYPES[7].c,12,1); }
       else { m.kick.set(tx*T.batSp,0,tz*T.batSp); m.batT=SIMT+.4; m.batN=0; hitMeteor(m); }
       CUR=ow; } }
   /* 팔각 지뢰 */
   if(sel===6 && BOOSTVIS){ mineD+=pSpd*dt; const max=T.mineMax+Math.floor(T.minePer*n);
-    if(mineD>=T.mineGap && MINES.length<max){ mineD=0; const o=smallMesh(6); o.position.set(PL.x,.6,PL.z); MINES.push({o,x:PL.x,z:PL.z}); } }
+    if(mineD>=T.mineGap && MINES.length<max && btUse(BTCFG.mine)){ mineD=0; const o=smallMesh(6); o.position.set(PL.x,.6,PL.z); MINES.push({o,x:PL.x,z:PL.z}); } }
   for(const q of MINES) q.o.rotation.y+=dt*2;
   if(MINES.length && (ending || sel!==6)){ const used=new Set(), ow=CUR; CUR=player;
     for(const q of MINES){ let tg=nearest(q.o.position,T.mineSeek,used); if(!tg) tg=nearest(q.o.position,T.mineSeek); if(tg) used.add(tg);
       if(tg&&sel===6){ const d=new THREE.Vector3(tg.p.x-q.x,0,tg.p.z-q.z).normalize(); spawnBullet(6,q.o.position,d,{kid:true,noJit:true,n:T.mineK+Math.floor(T.mineKPer*n),sp:34,life:1.4}); }
       scene.remove(q.o); } MINES.length=0; CUR=ow; }
   /* 오각 호위탄 */
-  if(sel===0 && BOOSTVIS){ escT-=dt; const max=T.escMax+Math.floor(T.escPer*n); if(escT<=0 && ESC.length<max){ escT=T.escGap; ESC.push({o:smallMesh(0),a:ESC.length*2.4}); } }
+  if(sel===0 && BOOSTVIS){ escT-=dt; const max=T.escMax+Math.floor(T.escPer*n); if(escT<=0 && ESC.length<max && btUse(BTCFG.escort)){ escT=T.escGap; ESC.push({o:smallMesh(0),a:ESC.length*2.4}); } }
   ESC.forEach((e,i)=>{ e.a+=dt*T.escSpin; const r=T.escR, x=PL.x+Math.cos(e.a)*r, z=PL.z+Math.sin(e.a)*r; e.o.position.set(x,1.2,z); e.o.rotation.y+=dt*6;
     for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; if(Math.hypot(m.p.x-x,m.p.z-z)<m.r*.55+.6){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[0].c,3,.4); } } });
   if(ESC.length && (ending || sel!==0)){ const used=new Set(), ow=CUR; CUR=player;
@@ -1366,24 +1371,29 @@ const CLONES=[]; let cloneDist=0, SGAIM='near';
 const ghostMat=new THREE.MeshBasicMaterial({color:'#9fd3ff',transparent:true,opacity:.45,depthWrite:false});
 function bladeMesh(){ const g=new THREE.ConeGeometry(.22,1,3).rotateX(Math.PI/2).translate(0,0,.5);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[4].c,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false})); m.position.y=.1; player.add(m); return m; }
+/* 부스터 탄통 (BT): 부스터로 생기는 무기·자탄 전용. 부스터 쓰는 동안 참 */
+const BT={p:0};
+function btMax(){ return Math.max(BTCFG.min,(typeof MAINVOL!=='undefined'&&MAINVOL>0?MAINVOL:5)*BTCFG.mul); }
+function btFill(){ return Math.min(1,BT.p/btMax()); }
+function btUse(f){ const c=f*btMax(); if(BT.p>=c){ BT.p-=c; return true; } return false; }
 function traitStep(dt){
-  const n=mainInj();
+  const n=mainInj(); { const mx=btMax(); if(BOOSTVIS) BT.p=Math.min(mx,BT.p+mx/BTCFG.fillT*dt); if(BT.p>mx) BT.p=mx; }
   traitStep2(dt,n);
   /* 파편 유성검: 부스터를 쓰는 동안 검이 스르릉 자람 (뽑는 건 공짜). 부스터 끝나도 swordHold 초 동안 들고 휘두름, 마지막 0.6초에 흐려지며 접힘
-     운석에 닿을 때마다: 한 대 때리고, 탄통에 탄이 있으면 탄을 써서 닿은 자리에서 별 자탄이 부채꼴로 터짐 (탄 모자라면 부스터 → 탄 회복이 빨라짐) */
+     운석에 닿을 때마다: 한 대 때리고, 부스터 탄통(BT)에 탄이 있으면 꺼내서 닿은 자리에서 별 자탄이 부채꼴로 터짐. 두께 = 부스터 탄통 찬 정도 */
   if(sel===4){ const wid=TRAIT.bladeW0+TRAIT.bladeWPer*n, hold=TRAIT.swordHold+TRAIT.swordHoldPer*n;
     if(BOOSTVIS){ bladeLen=Math.min(TRAIT.bladeL,bladeLen+TRAIT.bladeGrow*dt); if(bladeLen>1){ drawn=true; swordT=hold; } }
     else if(drawn){ swordT-=dt; if(swordT<=0) drawn=false; }
     if(!drawn && !BOOSTVIS){ bladeLen=Math.max(0,bladeLen-dt*TRAIT.bladeL*3); }
-    if(bladeLen>.2){ if(!blade) blade=bladeMesh(); blade.visible=true; const tk=tankOf(player), fill=Math.min(1,tk.p/Math.max(1,tankMax(player))), want=(.3+.7*fill)*(drawn?Math.min(1,swordT/.5):.4);
+    if(bladeLen>.2){ if(!blade) blade=bladeMesh(); blade.visible=true; const fill=btFill(), want=(.3+.7*fill)*(drawn?Math.min(1,swordT/.5):.4);
       swordW+=(want-swordW)*Math.min(1,dt*(want>swordW?12:4));   /* 두께 = 탄통 찬 정도: 탄 쓰면 가늘어지고, 탄 들어오면 팍 넓어짐. 끝날 때 가늘어지며 접힘 */
       blade.material.opacity=.9; blade.scale.set(Math.max(.15,swordW)*wid/.22*1.6,1,bladeLen); blade.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead))-player.rotation.y;
       const bx=-Math.cos(pHead), bz=-Math.sin(pHead);
       if(drawn) for(const m of M){ if(m.dead) continue; const rx=m.p.x-PL.x, rz=m.p.z-PL.z, t=Math.max(0,Math.min(bladeLen+1,rx*bx+rz*bz)), dx=rx-bx*t, dz=rz-bz*t;
         if(Math.hypot(dx,dz)<m.r*.55+wid && (m.bladeT||0)<=SIMT){ m.bladeT=SIMT+TRAIT.bladeTick;
           const hp=new THREE.Vector3(PL.x+bx*t,1.2,PL.z+bz*t), ow=CUR; CUR=player; hitMeteor(m); CUR=ow;
-          const k=Math.max(1,Math.ceil(MAINVOL*TRAIT.swordK*TRAIT.swordHit)), tk=tankOf(player), c=cost(k,4);
-          if(tk.p>=c){ tk.p-=c; tk.last=SIMT; swordBurst(hp,k,Math.atan2(m.p.z-hp.z,m.p.x-hp.x)); } else burst(hp,TYPES[4].c,3,.4); } }
+          const k=Math.max(1,Math.ceil(MAINVOL*TRAIT.swordK*TRAIT.swordHit));
+          if(btUse(BTCFG.sword)){ swordBurst(hp,k,Math.atan2(m.p.z-hp.z,m.p.x-hp.x)); } else burst(hp,TYPES[4].c,3,.4); } }
     } else if(blade) blade.visible=false; }
   else if(blade) blade.visible=false;
   /* 세모 검 (시험): 유성검과 똑같이 부스터로 뽑고, 닿으면 한 대 + 탄통 탄으로 세모 자탄이 터짐. 다른 점은 색(세모 색)과 휘는 검:
@@ -1395,7 +1405,7 @@ function traitStep(dt){
     if(!bendO) bendO=bendMesh(N); const base=pHead+Math.PI; if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
     BA[0]=base; for(let k=1;k<=N;k++){ const d=Math.atan2(Math.sin(BA[k-1]-BA[k]),Math.cos(BA[k-1]-BA[k])); BA[k]+=d*(1-Math.exp(-dt*TRAIT.bendK)); }
     bendO.visible=bladeLen>.2;
-    if(bendO.visible){ const tk=tankOf(player), fill=Math.min(1,tk.p/Math.max(1,tankMax(player))), want=(.3+.7*fill)*(drawn?Math.min(1,swordT/.5):.4);
+    if(bendO.visible){ const fill=btFill(), want=(.3+.7*fill)*(drawn?Math.min(1,swordT/.5):.4);
       swordW+=(want-swordW)*Math.min(1,dt*(want>swordW?12:4));
       const seg=bladeLen/N, pa=bendO.geometry.attributes.position, W=Math.max(.15,swordW)*wid*1.6*2.2; let x=PL.x, z=PL.z; const P=[[x,z]];
       for(let k=1;k<=N;k++){ x+=Math.cos(BA[k])*seg; z+=Math.sin(BA[k])*seg; P.push([x,z]); }
@@ -1404,14 +1414,14 @@ function traitStep(dt){
       if(drawn) for(const m of M){ if(m.dead||(m.bladeT||0)>SIMT) continue;
         for(let k=1;k<=N;k++){ const ax=P[k-1][0], az=P[k-1][1], ux=P[k][0]-ax, uz=P[k][1]-az, L2=ux*ux+uz*uz||1, t=Math.max(0,Math.min(1,((m.p.x-ax)*ux+(m.p.z-az)*uz)/L2)), hx=ax+ux*t, hz=az+uz*t;
           if(Math.hypot(m.p.x-hx,m.p.z-hz)<m.r*.55+wid){ m.bladeT=SIMT+TRAIT.bladeTick; const hp=new THREE.Vector3(hx,1.2,hz), ow=CUR; CUR=player; hitMeteor(m); CUR=ow;
-            const kk=Math.max(1,Math.ceil(MAINVOL*TRAIT.swordK*TRAIT.swordHit)), c=cost(kk,2);
-            if(tk.p>=c){ tk.p-=c; tk.last=SIMT; swordBurst(hp,kk,Math.atan2(m.p.z-hz,m.p.x-hx),2); } else burst(hp,TYPES[2].c,3,.4); break; } } } } }
+            const kk=Math.max(1,Math.ceil(MAINVOL*TRAIT.swordK*TRAIT.swordHit));
+            if(btUse(BTCFG.sword)){ swordBurst(hp,kk,Math.atan2(m.p.z-hz,m.p.x-hx),2); } else burst(hp,TYPES[2].c,3,.4); break; } } } } }
   else if(bendO) bendO.visible=false;
   /* 수리검 끌고 오기: 부스터 중 말 가까이 온 운석을 낚아채서, 말이 지나온 길을 줄지어 따라오게 함 (운석 궤적 = 수리검이 지나간 길)
      끌려오는 동안 dragTick 초마다 한 대씩. 부스터 끝나면 그 길 방향으로 휙 놓아줌 */
   if(sel===3 && BOOSTVIS){ const L=SP[0]; if(!L||Math.hypot(PL.x-L.x,PL.z-L.z)>.6) SP.unshift({x:PL.x,z:PL.z}); if(SP.length>200) SP.length=200;
     const max=TRAIT.dragMax+Math.floor(TRAIT.dragPer*n), R=TRAIT.dragR+TRAIT.dragRPer*n;
-    if(DRAG.length<max) for(const m of M){ if(m.dead||m.held||DRAG.length>=max) continue; if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<R+m.r){ m.held=true; m.holdT=SIMT+TRAIT.dragTick; DRAG.push(m); burst(m.p,TYPES[3].c,4,.5); } }
+    if(DRAG.length<max) for(const m of M){ if(m.dead||m.held||DRAG.length>=max) continue; if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<R+m.r && btUse(BTCFG.drag)){ m.held=true; m.holdT=SIMT+TRAIT.dragTick; DRAG.push(m); burst(m.p,TYPES[3].c,4,.5); } }
     for(let k=DRAG.length-1;k>=0;k--){ const m=DRAG[k]; if(m.dead){ DRAG.splice(k,1); continue; } const q=SP[Math.min(SP.length-1,TRAIT.dragGap*(k+1))]||SP[SP.length-1];
       const f=Math.min(1,dt*10); m.p.x+=(q.x-m.p.x)*f; m.p.z+=(q.z-m.p.z)*f; m.stun=Math.max(m.stun,dt*1.5); m.kick.set(0,0,0);
       if(SIMT>=m.holdT){ m.holdT=SIMT+TRAIT.dragTick; const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; } } }
@@ -1419,7 +1429,7 @@ function traitStep(dt){
       if(a&&b){ const dx=a.x-b.x, dz=a.z-b.z, d=Math.hypot(dx,dz)||1; m.kick.set(dx/d*TRAIT.dragFling,0,dz/d*TRAIT.dragFling); } m.stun=0; } DRAG.length=0; SP.length=0; }
   /* 산탄 분신: 부스터 중 일정 거리마다 하나, 최대 개수는 주입 수에 따라 */
   if(sel===5 && BOOSTVIS){ cloneDist+=pSpd*dt; const max=Math.min(TRAIT.cloneMax,1+Math.floor(n/TRAIT.clonePerInj));
-    if(cloneDist>=TRAIT.cloneGap){ cloneDist=0; if(CLONES.length<max){ const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o); CLONES.push({o,t:TRAIT.cloneLife}); } } }
+    if(cloneDist>=TRAIT.cloneGap){ cloneDist=0; if(CLONES.length<max && btUse(BTCFG.clone)){ const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o); CLONES.push({o,t:TRAIT.cloneLife}); } } }
   for(let i=CLONES.length-1;i>=0;i--){ const c=CLONES[i]; c.t-=dt; c.o.rotation.y+=dt*3; if(c.t<=0){ cloneShoot(c,null); } }
 }
 // 분신 한 번 쏘고 사라짐. 겨눌 곳: 'mine' 내가 쏜 곳 · 'near' 분신에서 가장 가까운 운석
@@ -1435,7 +1445,7 @@ function swordBurst(p,k,ang,t=4){ const bb=bundles(k,bsOf(k)), c=bb.length, ow=C
 function traitOnFire(t,target){ if(sel===5) for(const c of CLONES.slice()) cloneShoot(c,target); }
 // 부스터 능력이 켜져 있으면 무적 (관통 꼬리 · 산탄 분신). 유성검은 부스터 끝나도 검을 들고 있는 동안 무적
 function traitInvuln(){ return BOOSTVIS || (sel===7 && hamT>0) || ((sel===4||sel===2) && drawn); }   /* 유성검은 검 들고 있는 동안 내내 무적 */
-function traitsReset(){ traits2Reset(); for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; BA.length=0; if(bendO) bendO.visible=false; for(const m of DRAG) m.held=false; DRAG.length=0; SP.length=0; PTR.forEach(o=>o.visible=false); }
+function traitsReset(){ BT.p=0; traits2Reset(); for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; BA.length=0; if(bendO) bendO.visible=false; for(const m of DRAG) m.held=false; DRAG.length=0; SP.length=0; PTR.forEach(o=>o.visible=false); }
 </script>
 <script>
 // 8인 모드 AI 동료: 각자 탄 하나, 지구 둘레 자기 구역(45°씩)을 지킴. 거리 두고 옆으로 움직이며 싸우고, 멀거나 탄 떨어지면 부스터. 자기가 부순 운석으로 레벨업 → 본 탄 주입 (크기·연사가 큼)
@@ -1891,15 +1901,16 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   // 줄: 한 가닥. 말 밑에서 시작해 조준원으로, 진행 방향으로 휨. 평소 하늘색 · 부스터 주황 · 사격 노랑 · 부딪힐 것 같으면 빨강 깜빡
   const reach=Math.min(Math.hypot(AP.x-PL.x,AP.z-PL.z)*.55,14)*Math.min(1,pSpd/3+.2), cw=toScreen(PL.x+Math.cos(pHead)*reach,PL.z+Math.sin(pHead)*reach,.05);
   const boosting=boostKey&&!exhausted&&fuel>0, shooting=performance.now()-lastShotT<160;
-  // 줄 세 가닥을 붙여서 한 줄처럼: 왼쪽 노랑 = 남은 탄(탄통) · 가운데 = 기본/경고 · 오른쪽 주황 = 남은 부스터. 쓸수록 짧아짐, 쓰는 중인 가닥은 밝게
+  // 줄 네 가닥을 붙여서 한 줄처럼: 노랑 = 남은 탄(탄통) · 가운데 = 기본/경고 · 주황 = 남은 부스터 · 연보라 = 부스터 탄통. 쓸수록 짧아짐, 쓰는 중인 가닥은 밝게
   let nx=as.y-ps.y, ny=ps.x-as.x; const nl=Math.hypot(nx,ny)||1; nx/=nl; ny/=nl;
   const k=tankOf(player), ammo=Math.max(0,Math.min(1,k.p/Math.max(1,tankMax(player)))), G=2.3;
   const seg=(off,f,col,a,wd)=>{ if(f<=0) return; const o={x:nx*off,y:ny*off}, qx=ps.x+(cw.x-ps.x)*f, qy=ps.y+(cw.y-ps.y)*f, ex=(1-f)*(1-f)*ps.x+2*(1-f)*f*cw.x+f*f*as.x, ey=(1-f)*(1-f)*ps.y+2*(1-f)*f*cw.y+f*f*as.y;
     hg.globalAlpha=fade*a; hg.strokeStyle=col; hg.lineWidth=wd; hg.lineCap='butt'; hg.beginPath(); hg.moveTo(ps.x+o.x,ps.y+o.y); hg.quadraticCurveTo(qx+o.x,qy+o.y,ex+o.x,ey+o.y); hg.stroke(); };
-  seg(-G,1,'#20304a',.55,G*3.4);                                      // 바탕 (세 가닥 뒤)
+  seg(G*.5,1,'#20304a',.55,G*4.6);                                    // 바탕 (네 가닥 뒤)
   seg(G,ammo,'#ffdc57',shooting?1:.5,G);                               // 남은 탄
   const warn=danger>.35&&Math.sin(performance.now()/90)>0; seg(0,1,warn?'#ff3842':'#b4d6d8',warn?1:.7,G);   // 기본 · 경고
   seg(-G,fuel,exhausted?'#a0603a':'#ff9e42',boosting?1:.5,G);          // 남은 부스터
+  seg(G*2,btFill(),'#c9a7ff',BT.p>0?.9:.3,G);                          // 부스터 탄통 (부스터로 생기는 무기·자탄용, 연보라)
   hg.globalAlpha=fade; hg.fillStyle=boosting?'#ff9e42':shooting?'#ffdc57':'#b4d6d8'; hg.beginPath(); hg.arc(ps.x,ps.y,4.5,0,6.29); hg.fill();
   /* 지문: 손가락이 닿은 자리 (목표원은 여기서 대각선으로 떨어져 있음). 오른손 빨강 · 왼손 청록 */
   if(touching && lastF){ hg.save(); hg.globalAlpha=.8*fade; hg.strokeStyle=held===1?'#ff6b6b':'#5EEAD4'; hg.lineWidth=1.6; hg.translate(lastF.x,lastF.y); hg.rotate(held===1?-.35:.35);

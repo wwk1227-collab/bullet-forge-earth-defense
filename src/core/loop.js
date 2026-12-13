@@ -150,15 +150,16 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   // 줄: 한 가닥. 말 밑에서 시작해 조준원으로, 진행 방향으로 휨. 평소 하늘색 · 부스터 주황 · 사격 노랑 · 부딪힐 것 같으면 빨강 깜빡
   const reach=Math.min(Math.hypot(AP.x-PL.x,AP.z-PL.z)*.55,14)*Math.min(1,pSpd/3+.2), cw=toScreen(PL.x+Math.cos(pHead)*reach,PL.z+Math.sin(pHead)*reach,.05);
   const boosting=boostKey&&!exhausted&&fuel>0, shooting=performance.now()-lastShotT<160;
-  // 줄 세 가닥을 붙여서 한 줄처럼: 왼쪽 노랑 = 남은 탄(탄통) · 가운데 = 기본/경고 · 오른쪽 주황 = 남은 부스터. 쓸수록 짧아짐, 쓰는 중인 가닥은 밝게
+  // 줄 네 가닥을 붙여서 한 줄처럼: 노랑 = 남은 탄(탄통) · 가운데 = 기본/경고 · 주황 = 남은 부스터 · 연보라 = 부스터 탄통. 쓸수록 짧아짐, 쓰는 중인 가닥은 밝게
   let nx=as.y-ps.y, ny=ps.x-as.x; const nl=Math.hypot(nx,ny)||1; nx/=nl; ny/=nl;
   const k=tankOf(player), ammo=Math.max(0,Math.min(1,k.p/Math.max(1,tankMax(player)))), G=2.3;
   const seg=(off,f,col,a,wd)=>{ if(f<=0) return; const o={x:nx*off,y:ny*off}, qx=ps.x+(cw.x-ps.x)*f, qy=ps.y+(cw.y-ps.y)*f, ex=(1-f)*(1-f)*ps.x+2*(1-f)*f*cw.x+f*f*as.x, ey=(1-f)*(1-f)*ps.y+2*(1-f)*f*cw.y+f*f*as.y;
     hg.globalAlpha=fade*a; hg.strokeStyle=col; hg.lineWidth=wd; hg.lineCap='butt'; hg.beginPath(); hg.moveTo(ps.x+o.x,ps.y+o.y); hg.quadraticCurveTo(qx+o.x,qy+o.y,ex+o.x,ey+o.y); hg.stroke(); };
-  seg(-G,1,'#20304a',.55,G*3.4);                                      // 바탕 (세 가닥 뒤)
+  seg(G*.5,1,'#20304a',.55,G*4.6);                                    // 바탕 (네 가닥 뒤)
   seg(G,ammo,'#ffdc57',shooting?1:.5,G);                               // 남은 탄
   const warn=danger>.35&&Math.sin(performance.now()/90)>0; seg(0,1,warn?'#ff3842':'#b4d6d8',warn?1:.7,G);   // 기본 · 경고
   seg(-G,fuel,exhausted?'#a0603a':'#ff9e42',boosting?1:.5,G);          // 남은 부스터
+  seg(G*2,btFill(),'#c9a7ff',BT.p>0?.9:.3,G);                          // 부스터 탄통 (부스터로 생기는 무기·자탄용, 연보라)
   hg.globalAlpha=fade; hg.fillStyle=boosting?'#ff9e42':shooting?'#ffdc57':'#b4d6d8'; hg.beginPath(); hg.arc(ps.x,ps.y,4.5,0,6.29); hg.fill();
   /* 지문: 손가락이 닿은 자리 (목표원은 여기서 대각선으로 떨어져 있음). 오른손 빨강 · 왼손 청록 */
   if(touching && lastF){ hg.save(); hg.globalAlpha=.8*fade; hg.strokeStyle=held===1?'#ff6b6b':'#5EEAD4'; hg.lineWidth=1.6; hg.translate(lastF.x,lastF.y); hg.rotate(held===1?-.35:.35);
