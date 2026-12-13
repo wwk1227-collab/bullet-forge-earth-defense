@@ -397,6 +397,15 @@ const BOOSTBUF={ cap:1.6, pump:2.5, fire:1.6, up:4, down:1.1 };
 // 유성검: 부스터로 공짜로 뽑음. 휘둘러 맞힐 때마다 탄통 탄을 써서 별 자탄이 터짐 (탄 없으면 맞힌 한 대만). 부스터 끝나고 swordHold(+주입당 swordHoldPer)초 뒤 접힘. 검 들고 있는 동안 내내 무적
 const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, whipSeg:1.5, whipDamp:.94, whipCrack:45, whipTipK:3, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
 
+// 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
+// 원 방망이: 부스터 중 반경 batR 안 운석을 batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
+// 육각 박치기: 부스터 중 ramGap 거리마다 크기 ramG(×(1+ramGPer×n)) 폭발, 끝날 때 크기 bigG(×(1+bigGPer×n)) 큰 폭발
+// 팔각 지뢰: 부스터 중 mineGap 거리마다 지뢰 (최대 mineMax + minePer×n). 끝나면 각자 mineSeek 안 운석한테 자탄 mineK + mineKPer×n 개 묶음으로 달려듦
+// 오각 호위탄: 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n), 반경 escR 로 돎. 끝나면 각자 다른 운석(escSeek 안)으로 자탄 escK + escKPer×n 개 묶음 발사
+const TRAIT2={ batR:1.8, batSp:38, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5,
+  ramGap:5, ramG:2, ramGPer:.15, bigG:12, bigGPer:.15,
+  mineGap:3, mineMax:6, minePer:1, mineSeek:40, mineK:3, mineKPer:.5,
+  escGap:.25, escMax:3, escPer:.5, escR:2.4, escSpin:6, escSeek:45, escK:3, escKPer:.5 };
 // ── 8인 모드 AI 동료 (core/ai.js) ── 구역 = 지구 둘레 ±sector (라디안), 쉴 때 거리 homeR, 걷는 속도 speed, 가속 accel
 // 싸우는 법: 운석과 사거리 × keep 거리를 두고 옆으로 왔다갔다 (strafe 초마다 방향 바꿈). 멀거나(boostFar 넘게) 탄이 바닥나면 부스터 (속도 × boostK, 연료는 내 말과 같은 규칙, 버프도 같음)
 // 탄: mag 발까지 들고, 초당 refill 발씩 참 (레벨 연사 배수^0.5). 발사 간격 = 탄 간격 × cdMul ÷ 레벨 연사 배수^0.5
@@ -1251,6 +1260,48 @@ const ro=new ResizeObserver(resize); ro.observe(stage); resize();
 
 </script>
 <script>
+// 본체 특성 2: 원(탱탱볼) · 육각(폭발) · 팔각(집속) · 오각(유도). 숫자는 balance.js 의 TRAIT2. 모두 부스터 중 무적 (traits.js traitInvuln)
+// 원 = 방망이: 부스터 중 닿은 운석을 진행 방향으로 쳐냄. 날아가는 운석은 탱탱볼처럼 다른 운석에 부딪혀 둘 다 한 대씩, 맞은 운석도 튕겨 날아감 (연쇄 횟수 제한)
+// 육각 = 박치기 폭발: 부스터로 달리는 길에 일정 거리마다 작은 폭발, 부스터 끝나는 순간 큰 폭발 한 방
+// 팔각 = 지뢰: 부스터 중 지나간 자리에 자탄 지뢰를 깔아둠. 부스터 끝나면 깔린 지뢰가 전부 가까운 운석한테 달려듦
+// 오각 = 호위탄: 부스터 중 말 주위를 도는 유도탄이 하나씩 생김 (닿은 운석 한 대씩). 부스터 끝나면 각자 다른 운석을 골라 날아가 집중 공격
+let ramD=0, mineD=0, escT=0, wasBoost=false;
+const MINES=[], ESC=[];
+const smallMesh=t=>{ const o=mesh(KID[t],MAT[t],false); o.scale.setScalar(1.6); scene.add(o); return o; };
+function traitStep2(dt,n){
+  const T=TRAIT2, ending=wasBoost&&!BOOSTVIS; wasBoost=BOOSTVIS;
+  /* 원 방망이 */
+  if(sel===1 && BOOSTVIS){ const hx=Math.cos(pHead), hz=Math.sin(pHead);
+    for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+T.batR){ const ox=m.p.x-PL.x, oz=m.p.z-PL.z, ol=Math.hypot(ox,oz)||1;
+      const dx=hx*.7+ox/ol*.5, dz=hz*.7+oz/ol*.5, dl=Math.hypot(dx,dz)||1, sp=T.batSp*(1+T.batSpPer*n);
+      m.kick.set(dx/dl*sp,0,dz/dl*sp); m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[1].c,6,.6); } } }
+  for(const m of M){ if(m.dead||!((m.batT||0)>SIMT)||!(m.batN>0)) continue; const kl=m.kick.length(); if(kl<T.batMin) continue;
+    for(const o of M){ if(o===m||o.dead) continue; if(Math.hypot(o.p.x-m.p.x,o.p.z-m.p.z)<(m.r+o.r)*.55){ const dx=o.p.x-m.p.x, dz=o.p.z-m.p.z, d=Math.hypot(dx,dz)||1, ow=CUR; CUR=player;
+      o.kick.set(dx/d*kl*.85,0,dz/d*kl*.85); o.batT=SIMT+T.batFly; o.batN=m.batN-1; m.batN--; m.kick.set(-dx/d*kl*.6,0,-dz/d*kl*.6);
+      hitMeteor(o); if(!m.dead) hitMeteor(m); CUR=ow; burst(o.p,TYPES[1].c,5,.5); break; } } }
+  /* 육각 박치기 폭발 */
+  if(sel===7 && BOOSTVIS){ ramD+=pSpd*dt; if(ramD>=T.ramGap){ ramD=0; const ow=CUR; CUR=player; explode(new THREE.Vector3(PL.x,1.2,PL.z),T.ramG*(1+T.ramGPer*n),.6); CUR=ow; } }
+  if(sel===7 && ending){ ramD=0; const ow=CUR; CUR=player; explode(new THREE.Vector3(PL.x,1.2,PL.z),T.bigG*(1+T.bigGPer*n),1.4); CUR=ow; }
+  /* 팔각 지뢰 */
+  if(sel===6 && BOOSTVIS){ mineD+=pSpd*dt; const max=T.mineMax+Math.floor(T.minePer*n);
+    if(mineD>=T.mineGap && MINES.length<max){ mineD=0; const o=smallMesh(6); o.position.set(PL.x,.6,PL.z); MINES.push({o,x:PL.x,z:PL.z}); } }
+  for(const q of MINES) q.o.rotation.y+=dt*2;
+  if(MINES.length && (ending || sel!==6)){ const used=new Set(), ow=CUR; CUR=player;
+    for(const q of MINES){ let tg=nearest(q.o.position,T.mineSeek,used); if(!tg) tg=nearest(q.o.position,T.mineSeek); if(tg) used.add(tg);
+      if(tg&&sel===6){ const d=new THREE.Vector3(tg.p.x-q.x,0,tg.p.z-q.z).normalize(); spawnBullet(6,q.o.position,d,{kid:true,noJit:true,n:T.mineK+Math.floor(T.mineKPer*n),sp:34,life:1.4}); }
+      scene.remove(q.o); } MINES.length=0; CUR=ow; }
+  /* 오각 호위탄 */
+  if(sel===0 && BOOSTVIS){ escT-=dt; const max=T.escMax+Math.floor(T.escPer*n); if(escT<=0 && ESC.length<max){ escT=T.escGap; ESC.push({o:smallMesh(0),a:ESC.length*2.4}); } }
+  ESC.forEach((e,i)=>{ e.a+=dt*T.escSpin; const r=T.escR, x=PL.x+Math.cos(e.a)*r, z=PL.z+Math.sin(e.a)*r; e.o.position.set(x,1.2,z); e.o.rotation.y+=dt*6;
+    for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; if(Math.hypot(m.p.x-x,m.p.z-z)<m.r*.55+.6){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[0].c,3,.4); } } });
+  if(ESC.length && (ending || sel!==0)){ const used=new Set(), ow=CUR; CUR=player;
+    for(const e of ESC){ const p=e.o.position; let tg=nearest(p,T.escSeek,used); if(!tg) tg=nearest(p,T.escSeek); if(tg) used.add(tg);
+      if(tg&&sel===0){ const d=new THREE.Vector3(tg.p.x-p.x,0,tg.p.z-p.z).normalize(); spawnBullet(0,p,d,{kid:true,noJit:true,n:T.escK+Math.floor(T.escKPer*n),sp:30,life:1.6}); }
+      scene.remove(e.o); } ESC.length=0; CUR=ow; }
+}
+function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; ramD=mineD=escT=0; wasBoost=false; }
+</script>
+<script>
 // 본체 특성: 본 탄을 주입한 만큼 세지는 고유 능력 (다른 탄을 섞어도 됨). 숫자는 balance.js 의 TRAIT
 // 1렙(주입 0)부터 쓸만하게. 부스터 능력이 켜져 있는 동안 말은 무적
 // 파편(별) = 유성검: 부스터로 공짜로 뽑음. 닿을 때마다 탄통 탄을 써서 별 자탄이 터짐. 부스터 끝나고 잠깐 더 들고 있다 접힘. 주입할수록 굵고 오래 듦
@@ -1268,6 +1319,7 @@ function bladeMesh(){ const g=new THREE.ConeGeometry(.22,1,3).rotateX(Math.PI/2)
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[4].c,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false})); m.position.y=.1; player.add(m); return m; }
 function traitStep(dt){
   const n=mainInj();
+  traitStep2(dt,n);
   /* 파편 유성검: 부스터를 쓰는 동안 검이 스르릉 자람 (뽑는 건 공짜). 부스터 끝나도 swordHold 초 동안 들고 휘두름, 마지막 0.6초에 흐려지며 접힘
      운석에 닿을 때마다: 한 대 때리고, 탄통에 탄이 있으면 탄을 써서 닿은 자리에서 별 자탄이 부채꼴로 터짐 (탄 모자라면 부스터 → 탄 회복이 빨라짐) */
   if(sel===4){ const wid=TRAIT.bladeW0+TRAIT.bladeWPer*n, hold=TRAIT.swordHold+TRAIT.swordHoldPer*n;
@@ -1330,8 +1382,8 @@ function swordBurst(p,k,ang){ const bb=bundles(k,bsOf(k)), c=bb.length, ow=CUR; 
   burst(p,TYPES[4].c,5,.5); CUR=ow; }
 function traitOnFire(t,target){ if(sel===5) for(const c of CLONES.slice()) cloneShoot(c,target); }
 // 부스터 능력이 켜져 있으면 무적 (관통 꼬리 · 산탄 분신). 유성검은 부스터 끝나도 검을 들고 있는 동안 무적
-function traitInvuln(){ return (BOOSTVIS && (sel===2||sel===3||sel===4||sel===5)) || (sel===4 && drawn); }   /* 유성검은 검 들고 있는 동안 내내 무적 */
-function traitsReset(){ for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; WH.length=0; whipOut=0; whipLine.visible=false; for(const m of DRAG) m.held=false; DRAG.length=0; SP.length=0; PTR.forEach(o=>o.visible=false); }
+function traitInvuln(){ return BOOSTVIS || (sel===4 && drawn); }   /* 유성검은 검 들고 있는 동안 내내 무적 */
+function traitsReset(){ traits2Reset(); for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; WH.length=0; whipOut=0; whipLine.visible=false; for(const m of DRAG) m.held=false; DRAG.length=0; SP.length=0; PTR.forEach(o=>o.visible=false); }
 </script>
 <script>
 // 8인 모드 AI 동료: 각자 탄 하나, 지구 둘레 자기 구역(45°씩)을 지킴. 거리 두고 옆으로 움직이며 싸우고, 멀거나 탄 떨어지면 부스터. 자기가 부순 운석으로 레벨업 → 본 탄 주입 (크기·연사가 큼)

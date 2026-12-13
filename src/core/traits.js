@@ -15,6 +15,7 @@ function bladeMesh(){ const g=new THREE.ConeGeometry(.22,1,3).rotateX(Math.PI/2)
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[4].c,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false})); m.position.y=.1; player.add(m); return m; }
 function traitStep(dt){
   const n=mainInj();
+  traitStep2(dt,n);
   /* 파편 유성검: 부스터를 쓰는 동안 검이 스르릉 자람 (뽑는 건 공짜). 부스터 끝나도 swordHold 초 동안 들고 휘두름, 마지막 0.6초에 흐려지며 접힘
      운석에 닿을 때마다: 한 대 때리고, 탄통에 탄이 있으면 탄을 써서 닿은 자리에서 별 자탄이 부채꼴로 터짐 (탄 모자라면 부스터 → 탄 회복이 빨라짐) */
   if(sel===4){ const wid=TRAIT.bladeW0+TRAIT.bladeWPer*n, hold=TRAIT.swordHold+TRAIT.swordHoldPer*n;
@@ -77,5 +78,5 @@ function swordBurst(p,k,ang){ const bb=bundles(k,bsOf(k)), c=bb.length, ow=CUR; 
   burst(p,TYPES[4].c,5,.5); CUR=ow; }
 function traitOnFire(t,target){ if(sel===5) for(const c of CLONES.slice()) cloneShoot(c,target); }
 // 부스터 능력이 켜져 있으면 무적 (관통 꼬리 · 산탄 분신). 유성검은 부스터 끝나도 검을 들고 있는 동안 무적
-function traitInvuln(){ return (BOOSTVIS && (sel===2||sel===3||sel===4||sel===5)) || (sel===4 && drawn); }   /* 유성검은 검 들고 있는 동안 내내 무적 */
-function traitsReset(){ for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; WH.length=0; whipOut=0; whipLine.visible=false; for(const m of DRAG) m.held=false; DRAG.length=0; SP.length=0; PTR.forEach(o=>o.visible=false); }
+function traitInvuln(){ return BOOSTVIS || (sel===4 && drawn); }   /* 유성검은 검 들고 있는 동안 내내 무적 */
+function traitsReset(){ traits2Reset(); for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; WH.length=0; whipOut=0; whipLine.visible=false; for(const m of DRAG) m.held=false; DRAG.length=0; SP.length=0; PTR.forEach(o=>o.visible=false); }
