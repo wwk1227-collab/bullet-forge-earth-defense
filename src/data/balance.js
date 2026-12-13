@@ -122,6 +122,8 @@ const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
 // 산탄: 부스터 중 cloneGap 거리마다 분신. 최대 1 + n÷clonePerInj 개 (cloneMax 까지). 쏠 때 같이 쏘고 사라짐, cloneLife 초 지나면 혼자 쏘고 사라짐
 // 부스터 = 모든 걸 잠깐 올려줌: 부스터 쓰는 동안 BUFF 가 up 속도로 1까지 차고, 떼면 down 속도로 빠짐 (잔향)
 // cap 탄통 최대치(장탄량) · pump 탄 회복(재장전) 속도 · fire 발사 속도. AI 동료도 같은 배수
+// 지구 자전 속도 (라디안/초, 0.35 ≈ 18초에 한 바퀴)
+const EARTH_SPIN=.35;
 const BOOSTBUF={ cap:1.6, pump:2.5, fire:1.6, up:4, down:1.1 };
 // 유성검: 부스터로 공짜로 뽑음. 휘둘러 맞힐 때마다 탄통 탄을 써서 별 자탄이 터짐 (탄 없으면 맞힌 한 대만). 부스터 끝나고 swordHold(+주입당 swordHoldPer)초 뒤 접힘. 검 들고 있는 동안 내내 무적
 const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, ptrGap:3, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };

@@ -11,7 +11,7 @@ function tick(){
   post(t0,rdt,LASTKIDS);
 }
 function simStep(dt,t,now){ checks=0;
-  ocean.rotation.y+=dt*.08; clouds.rotation.y+=dt*.17;
+  ocean.rotation.y+=dt*EARTH_SPIN; clouds.rotation.y+=dt*EARTH_SPIN*2;   /* 지구 자전 (EARTH_SPIN 라디안/초, balance.js) */
   rangeRing.material.opacity=.3+Math.sin(t*3)*.12;
 
   // 운석 수 유지
@@ -31,7 +31,7 @@ function simStep(dt,t,now){ checks=0;
     if(RLM==='tank'){ const k=tankOf(u), c=cost(MAINVOL,sel); d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && k.p>=c){ const tg=target(); if(tg){ fire(sel,tg,u); k.p-=c; k.last=t; d.cd=TYPES[sel].cd/FIRE/MAINFR*(d.slow||1)/(u===player?bufK('fire'):1); return true; } } return false; }
     if(!d.mag) d.mag={ammo:mainAmmo(),last:-9,rt:0}; reload(d.mag,mainAmmo(),START[sel].rl,dt,t);
     d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && d.mag.ammo>0){ const tg=target(); if(tg){ fire(sel,tg,u); d.mag.ammo--; d.mag.last=t; d.cd=TYPES[sel].cd/FIRE; return true; } } return false; };
-  for(const a of AI){ if(!a.o.visible||a.game) continue; a.a+=dt*(.25-a.r*.004); const off=recoil(a.o,dt); a.o.position.set(Math.cos(a.a)*a.r+off.x,1.2+Math.sin(t*2+a.r)*.12,Math.sin(a.a)*a.r+off.z); a.o.position.y+=wellY(a.o.position.x,a.o.position.z);
+  for(const a of AI){ if(!a.o.visible||a.game) continue; a.a+=dt*(.25-a.r*.004); const off=recoil(a.o,dt); a.o.position.set(Math.cos(a.a)*a.r+off.x,1.2+Math.sin(t*2+a.r)*.12,Math.sin(a.a)*a.r+off.z);
     if(STRESS && !BENCH) gun(a.o,()=>{ const m=nearest(a.o.position,70); return m&&m.p; }); else if(!a.o.userData.kv||a.o.userData.kv.lengthSq()<.01) a.o.rotation.y=-a.a; }
   if(GAME.on && !GAME.over) aiStep(dt);
   if(CAMMODE==='orig' && touching && lastF && !BENCH){ const w=screenToWorld(lastF.x+tOff.x,lastF.y+tOff.y,TGT||new THREE.Vector3()); if(w) TGT=w; }   // 원작: 잡고 있는 동안 매 프레임 손가락 위치로 목표원을 다시 놓음
@@ -48,12 +48,12 @@ function simStep(dt,t,now){ checks=0;
   else if(RLM!=='tank' && player.userData.mag) reload(player.userData.mag,mainAmmo(),START[sel].rl,dt,t);
   // 부착한 말: 각자 발사 간격·장탄·장전
   if(STRESS||GAME.on) for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) for(const x of (u.userData.att||[])){ x.cd-=dt; if(RLM==='tank'){ const k=tankOf(u), c=cost(x.vol,x.t); if(FIRE>0 && x.cd<=0 && k.p>=c){ fireAtt(u,x); k.p-=c; k.last=t; x.cd=TYPES[x.t].cd/FIRE/(x.fr||1)*(u.userData.slow||1)/(u===player?bufK('fire'):1); } continue; } reload(x.mag,x.max,START[x.t].rl,dt,t); if(FIRE>0 && x.cd<=0 && x.mag.ammo>0){ fireAtt(u,x); x.mag.ammo--; x.mag.last=t; x.cd=TYPES[x.t].cd/FIRE; } }
-  { const off=recoil(player,dt); player.position.set(PL.x+off.x,1.2+Math.sin(t*2)*.12+wellY(PL.x+off.x,PL.z+off.z),PL.z+off.z); rangeRing.position.set(PL.x+off.x,.04+wellY(PL.x+off.x,PL.z+off.z),PL.z+off.z); }
+  { const off=recoil(player,dt); player.position.set(PL.x+off.x,1.2+Math.sin(t*2)*.12,PL.z+off.z); rangeRing.position.set(PL.x+off.x,.04,PL.z+off.z); }
   if(FOLLOW && !BENCH) followCam(dt);
 
   for(const m of M){ if(m.dead) continue;
     if(m.stun>0){ m.stun-=dt; m.v.set(0,0,0); } else if(m.sp){ const d=Math.hypot(m.p.x,m.p.z)||1, nx=-m.p.x/d, nz=-m.p.z/d, side=Math.sin(SIMT*SPAWN.wobbleSpd+m.phase)*SPAWN.wobble; m.v.set((nx-side*nz)*m.sp,0,(nz+side*nx)*m.sp); }   // 원작: 지구 쪽으로 오며 좌우로 살짝(±20%) 흔들림
-    m.p.addScaledVector(m.v,dt*((m.slowT||0)>SIMT?VORT_SLOW:1)).addScaledVector(m.kick,dt); m.p.y=m.r+.8+wellY(m.p.x,m.p.z); m.kick.multiplyScalar(Math.exp(-3*dt));
+    m.p.addScaledVector(m.v,dt*((m.slowT||0)>SIMT?VORT_SLOW:1)).addScaledVector(m.kick,dt); m.kick.multiplyScalar(Math.exp(-3*dt));
     /* 파편화된 운석: FRAG_STEP 움직일 때마다 한 조각씩 떨어져 나감 (−10) */
     if(m.frag>0){ m.fragD=(m.fragD||0)+m.v.length()*dt;
       if(m.fragD>=FRAG_STEP){ m.fragD-=FRAG_STEP; m.frag--; const ow=CUR; CUR=m.fragOw||player; burst(m.p,'#d9b07a',5,.7); hitMeteor(m); CUR=ow; if(m.dead) continue; } }
@@ -97,10 +97,9 @@ function simStep(dt,t,now){ checks=0;
     if(b.drag) b.v.multiplyScalar(Math.exp(-b.drag*dt));
     if(b.stuck){ if(!b.stuck.dead) b.p.set(b.stuck.p.x,1.2,b.stuck.p.z); }
     else b.p.addScaledVector(b.v,dt);
-    b.p.y=1.2+wellY(b.p.x,b.p.z);
     b.rot+=dt*(b.t===3?14:2.2);
     if(b.o){ b.o.rotation.y=b.rot; if(b.t!==3) b.o.rotation.x=b.rot*.6; }
-    if(b.halo){ b.halo.position.set(b.p.x,.95+wellY(b.p.x,b.p.z),b.p.z); b.halo.rotation.y=b.rot*.3; }
+    if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
     if(!b.stuck) forNear(b.p,m=>{ checks++; if(b.hit.has(m)) return false;
       if(Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR){ b.hit.add(m); return onHit(b,m); } return false; });
     if(b.dead) continue;

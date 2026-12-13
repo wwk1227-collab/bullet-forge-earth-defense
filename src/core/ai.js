@@ -3,7 +3,7 @@
 const AITYPE=[2,4,5,1,0,7,6];   /* AI 7명 탄 (scene.js AIDEF 순서: 세모·별·네모·원·오각·육각·팔각) */
 function aiStart(n){ AI.forEach((a,i)=>{ const on=i<n-1; a.o.visible=on; a.game=on; if(!on) return;
   const ang=(i+1)*Math.PI*2/8+Math.atan2(PL.z,PL.x); Object.assign(a,{t:AITYPE[i],lv:0,xp:0,home:ang,inv:1,cd:Math.random()*.5,vx:undefined});
-  a.o.position.set(Math.cos(ang)*AICFG.homeR,1.2+wellY(Math.cos(ang)*AICFG.homeR,Math.sin(ang)*AICFG.homeR),Math.sin(ang)*AICFG.homeR); aiGrow(a); }); }
+  a.o.position.set(Math.cos(ang)*AICFG.homeR,1.2,Math.sin(ang)*AICFG.homeR); aiGrow(a); }); }
 function aiStop(){ AI.forEach(a=>{ a.game=false; a.o.userData.vol=0; }); }
 // 레벨 → 크기·연사 (본 탄만 주입하는 셈)
 function aiGrow(a){ const m=1+GAIN*a.lv, P=PER[a.t]; a.o.userData.vol=BASE_V[a.t]*Math.pow(m,P); a.fr=Math.pow(m,1-P); }
@@ -37,7 +37,7 @@ function aiStep(dt){
     if(al>st){ a.vx+=ax/al*st; a.vz+=az/al*st; } else { a.vx=tx; a.vz=tz; }
     p.x+=a.vx*dt; p.z+=a.vz*dt;
     const r=Math.hypot(p.x,p.z); if(r<CTRL.minR){ p.x*=CTRL.minR/r; p.z*=CTRL.minR/r; }
-    p.y=1.2+Math.sin(SIMT*2+a.home)*.12+wellY(p.x,p.z);
+    p.y=1.2+Math.sin(SIMT*2+a.home)*.12;
     /* 쏘기: 들고 있는 탄만큼, 적당한 간격으로. 부스터 버프 중엔 더 많이 들고 더 빨리 참·쏨 */
     const fq=Math.sqrt(a.fr||1), cap=capN;
     a.ammo=Math.min(cap,a.ammo+AICFG.refill*fq*bufK('pump',a.buf)*dt);
