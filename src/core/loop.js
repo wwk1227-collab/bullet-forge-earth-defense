@@ -142,15 +142,15 @@ function drawHud(dt){ if(typeof hexPlace==='function') hexPlace(); const dpr=Mat
   hg.restore();
   hg.save(); hg.globalAlpha=fade;
   // 레이더 (큰 원 안): 가운데 = 지구, 지구를 두른 파란 선 = 지구 보호막 게이지, 빨간 점 = 운석, 지구가 맞은 방향에 빨간 불꽃, 작은 크림 점 = 내 말
-  { const MR=RADAR.R, q=R*.9/MR, ar0=Math.abs(toScreen(AP.x+aimR(),AP.z,.05).x-as.x)||20, er=Math.max(9,ar0*.42-4);   /* 가운데 지구 = 조준원 안쪽 원 크기 */
+  { const MR=RADAR.R, q=R*.9/MR, er=Math.max(RADAR.e0,Math.min(RADAR.e1,R*RADAR.ek));   /* 가운데 지구 = 조준원 (한 고리): 큰 원 크기에 맞춰 키움 */
     hg.fillStyle='#ff5a6acc'; for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x,m.p.z); if(d>MR) continue; hg.beginPath(); hg.arc(c.x+m.p.x*q,c.y+m.p.z*q,Math.max(1.5,m.r*q*.6),0,6.29); hg.fill(); }
-    hg.strokeStyle='rgba(94,200,255,.25)'; hg.lineWidth=3.5; hg.beginPath(); hg.arc(c.x,c.y,er+4,0,6.29); hg.stroke(); hg.lineWidth=3.5;
+    hg.strokeStyle=LOCK?'#ffc18d':'#76ebd0'; hg.lineWidth=3.5; hg.beginPath(); hg.arc(c.x,c.y,er+4,0,6.29); hg.stroke();   /* 조준원 = 지구 고리 바탕 (청록, 잠금이면 주황) */
     hg.strokeStyle='#5ec8ff'; hg.beginPath(); hg.arc(c.x,c.y,er+4,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,shield)/100); hg.stroke();
     for(let j=EHITS.length-1;j>=0;j--){ const h=EHITS[j], age=SIMT-h.t; if(age>RADAR.flare||age<0){   /* 다시 시작하면 시간이 0으로 돌아가니 옛 기록은 버림 (선이 길게 뻗던 버그) */ EHITS.splice(j,1); continue; } const a=1-age/RADAR.flare, x=c.x+Math.cos(h.a)*(er+4), y=c.y+Math.sin(h.a)*(er+4);
       hg.strokeStyle=`rgba(255,70,80,${a})`; hg.lineWidth=3; hg.beginPath(); for(let s=-1;s<=1;s++){ const b=h.a+s*.35; hg.moveTo(x,y); hg.lineTo(x+Math.cos(b)*(8+6*a),y+Math.sin(b)*(8+6*a)); } hg.stroke(); }
     const px=PL.x*q, pz=PL.z*q; if(Math.hypot(px,pz)<R){ hg.fillStyle='#f3e6d4'; hg.beginPath(); hg.arc(c.x+px,c.y+pz,2.5,0,6.29); hg.fill(); } }
   // 조준원 (작은 원)
-  const ar=Math.abs(toScreen(AP.x+aimR(),AP.z,.05).x-as.x)||20; hg.strokeStyle=LOCK?'#ffc18d':'#76ebd0'; hg.lineWidth=2.5; hg.beginPath(); hg.arc(as.x,as.y,ar,0,6.29); hg.stroke();   /* 안쪽 원은 지구 보호막 링이 대신함 */
+  const ar=Math.abs(toScreen(AP.x+aimR(),AP.z,.05).x-as.x)||20; hg.strokeStyle=LOCK?'#ffc18d':'#76ebd0'; hg.lineWidth=2.5;    /* 조준원은 레이더 가운데 지구 고리가 대신함 (둘이 한 고리) */
   hg.beginPath(); hg.moveTo(as.x-8,as.y); hg.lineTo(as.x+8,as.y); hg.moveTo(as.x,as.y-8); hg.lineTo(as.x,as.y+8); hg.stroke();
   // 줄: 한 가닥. 말 밑에서 시작해 조준원으로, 진행 방향으로 휨. 평소 하늘색 · 부스터 주황 · 사격 노랑 · 부딪힐 것 같으면 빨강 깜빡
   const reach=Math.min(Math.hypot(AP.x-PL.x,AP.z-PL.z)*.55,14)*Math.min(1,pSpd/3+.2), cw=toScreen(PL.x+Math.cos(pHead)*reach,PL.z+Math.sin(pHead)*reach,.05);
