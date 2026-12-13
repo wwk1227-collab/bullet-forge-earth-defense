@@ -4,7 +4,7 @@
 // 관통(세모) = 마우스 포인터 꼬리: 부스터 중 지나온 길을 따라 세모 잔상이 줄지어 따라옴 (윈도우 포인터 자국처럼). 잔상에 닿은 운석은 꿰뚫림. 주입할수록 잔상이 많아지고 세짐
 // 산탄(네모) = 부스터 중 지나온 자리에 분신을 남김. 내가 쏠 때 분신도 한 번 같이 쏘고 사라짐
 const mainInj=()=>GAME.on?GAME.gains.filter(g=>g.mode==='inject'&&g.id===sel).length:INJ;
-let blade=null, bladeLen=0, swordT=0, drawn=false;
+let blade=null, bladeLen=0, swordT=0, drawn=false, swordW=1;
 const PTH=[], PTR=[];
 const ptrMesh=()=>{ const g=new THREE.ConeGeometry(.6,1.25,3).rotateX(-Math.PI/2), m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[2].c,transparent:true,opacity:.8,depthWrite:false})); m.visible=false; scene.add(m); return m; };
 const CLONES=[]; let cloneDist=0, SGAIM='near';
@@ -19,7 +19,9 @@ function traitStep(dt){
     if(BOOSTVIS){ bladeLen=Math.min(TRAIT.bladeL,bladeLen+TRAIT.bladeGrow*dt); if(bladeLen>1){ drawn=true; swordT=hold; } }
     else if(drawn){ swordT-=dt; if(swordT<=0) drawn=false; }
     if(!drawn && !BOOSTVIS){ bladeLen=Math.max(0,bladeLen-dt*TRAIT.bladeL*3); }
-    if(bladeLen>.2){ if(!blade) blade=bladeMesh(); blade.visible=true; blade.material.opacity=.9*(drawn?Math.min(1,.3+swordT/.6):.5); blade.scale.set(wid/.22,1,bladeLen); blade.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead))-player.rotation.y;
+    if(bladeLen>.2){ if(!blade) blade=bladeMesh(); blade.visible=true; const tk=tankOf(player), fill=Math.min(1,tk.p/Math.max(1,tankMax(player))), want=(.3+.7*fill)*(drawn?Math.min(1,swordT/.5):.4);
+      swordW+=(want-swordW)*Math.min(1,dt*(want>swordW?12:4));   /* 두께 = 탄통 찬 정도: 탄 쓰면 가늘어지고, 탄 들어오면 팍 넓어짐. 끝날 때 가늘어지며 접힘 */
+      blade.material.opacity=.9; blade.scale.set(Math.max(.15,swordW)*wid/.22*1.6,1,bladeLen); blade.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead))-player.rotation.y;
       const bx=-Math.cos(pHead), bz=-Math.sin(pHead);
       if(drawn) for(const m of M){ if(m.dead) continue; const rx=m.p.x-PL.x, rz=m.p.z-PL.z, t=Math.max(0,Math.min(bladeLen+1,rx*bx+rz*bz)), dx=rx-bx*t, dz=rz-bz*t;
         if(Math.hypot(dx,dz)<m.r*.55+wid && (m.bladeT||0)<=SIMT){ m.bladeT=SIMT+TRAIT.bladeTick;

@@ -52,10 +52,12 @@ function gameHit(m){
   GAME.inv=GAMECFG.invuln; hudGrid();
 }
 // 매 스텝: 시간, 무적, 말과 운석 충돌, 카드 자동 선택
+// 맞은 뒤 무적 깜빡임: 말 몸만 깜빡이고 검(blade)은 안 깜빡임 (검이 사라졌다 나타나던 원인)
+function playerBlink(on){ player.visible=true; for(const c of player.children) if(c!==blade) c.visible=on; }
 function gameStep(dt){
   if(!GAME.on||GAME.over) return;
   GAME.inv=Math.max(0,GAME.inv-dt);
-  player.visible=GAME.inv<=0||Math.sin(SIMT*30)>0;
+  playerBlink(GAME.inv<=0||Math.sin(SIMT*30)>0);
   if(GAME.inv<=0 && !traitInvuln() && DIFF!=='easy'){
     for(const m of M){
       if(m.dead) continue;
@@ -67,12 +69,12 @@ function gameStep(dt){
 }
 function gameEnd(win,why){
   if(GAME.over) return;
-  GAME.over=true; player.visible=true; cardsHide();
+  GAME.over=true; playerBlink(true); cardsHide();
   resultShow(win,why);
 }
 function gameQuit(){ hudHide(); menuShow('title');
   GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
-  INJ=0; ATT=0; buildHalo(); buildAtt(); player.visible=true;
+  INJ=0; ATT=0; buildHalo(); buildAtt(); playerBlink(true);
   aiStop(); AI.forEach(a=>a.o.visible=!a.extra);
   document.body.classList.remove('game');
   cardsHide(); resultHide();
