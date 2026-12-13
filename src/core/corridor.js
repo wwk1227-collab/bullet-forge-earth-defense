@@ -17,7 +17,12 @@ function corridorStep(dt){
       if(Math.abs(m.p.x-a.x)>C.w+8 && Math.abs(m.p.x-b.x)>C.w+8) continue;
       for(const sd of [1,-1]){ const ax=a.x+a.nx*C.w*sd, az=a.z+a.nz*C.w*sd, bx=b.x+b.nx*C.w*sd, bz=b.z+b.nz*C.w*sd, ux=bx-ax, uz=bz-az, l2=ux*ux+uz*uz||1;
         const t=Math.max(0,Math.min(1,((m.p.x-ax)*ux+(m.p.z-az)*uz)/l2)), qx=ax+ux*t, qz=az+uz*t, dx=m.p.x-qx, dz=m.p.z-qz, d=Math.hypot(dx,dz);
-        if(d<rr && d>1e-4){ m.p.x=qx+dx/d*rr; m.p.z=qz+dz/d*rr; } } } }
+        if(d<rr && d>1e-4){ m.p.x=qx+dx/d*rr; m.p.z=qz+dz/d*rr;
+          /* 선 따라가기: 부딪힌 속도 그대로 선 방향으로 미끄러짐 (벽에 막혀 느려지거나 끝에서 휙 빨려 돌지 않게) */
+          const ul=Math.sqrt(l2), tx=ux/ul, tz=uz/ul, vx=m.v.x, vz=m.v.z, sp=Math.hypot(vx,vz), vt=vx*tx+vz*tz;
+          if(!m.sg || SIMT-(m.sgT||0)>.3) m.sg=Math.abs(vt)>sp*.15?(vt>=0?1:-1):((-m.p.x*tx-m.p.z*tz)>=0?1:-1); m.sgT=SIMT; const sg=m.sg;   /* 미끄러질 쪽은 닿는 동안 고정 (정면으로 박으면 좌우로 떨던 것), 정면이면 지구 쪽으로 */
+          if(t>0&&t<1&&!m.slid){ const extra=(sp-Math.abs(vt))*dt; m.p.x+=tx*sg*extra; m.p.z+=tz*sg*extra; m.slid=true; } } } } }
+  for(const m of M) m.slid=false;
 }
 function corridorDraw(){ const C=CORR;
   for(const r of CRUNS){ if(r.length<2) continue; for(const sd of [1,-1]){ const pts=r.map(p=>({x:p.x+p.nx*C.w*sd,z:p.z+p.nz*C.w*sd,a:Math.max(0,1-(SIMT-p.t)/C.life)})); ribbonA(pts,.1,C.color,1.1); } } }
