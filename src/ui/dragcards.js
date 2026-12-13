@@ -25,12 +25,16 @@ function dropAct(t,s){ const sm=slotMap();
 // 카드를 잡으면 말 둘레에 벌집 칸이 뜸: 놓을 수 있는 칸은 밝게, 붙어 있는 칸은 불 꺼짐, 아직 안 열린 칸은 어둡게. 말이 돌면 벌집도 같이 돎
 const hexEl=document.createElement('div'); hexEl.id='hex'; hexEl.hidden=true; document.body.appendChild(hexEl);
 const HEXSVG='<svg viewBox="-50 -50 100 100"><polygon points="0,-48 41.6,-24 41.6,24 0,48 -41.6,24 -41.6,-24"/></svg>';
-function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="-1">${HEXSVG}</div>`;
-  for(let s=0;s<24;s++){ const full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s); h+=`<div class="slot ${a?'ok':full?'full':open?'no':'locked'}" data-s="${s}">${HEXSVG}</div>`; }
+/* 시인성: 정면(목표원 쪽)에 ▲ 화살표, 열린 칸엔 그 방향으로 쏘는 꺾쇠(›), 붙은 칸엔 붙은 탄 모양 */
+const chev=(k,cls)=>`<svg class="chev ${cls}" viewBox="-50 -50 100 100" style="transform:rotate(${30+60*k}deg)"><path d="M-16,8 L0,-12 L16,8"/></svg>`;
+function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="-1">${HEXSVG}</div><div class="hfront"><svg viewBox="-50 -50 100 100"><path d="M-30,18 L0,-22 L30,18"/></svg></div>`;
+  for(let s=0;s<24;s++){ const k=Math.floor(s/4), full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s), st=a?'ok':full?'full':open?'no':'locked';
+    h+=`<div class="slot ${st}" data-s="${s}">${HEXSVG}${full?`<i class="ico">${gradShape(sm[s],14)}</i>`:''}${(st==='ok'||st==='no')&&!full?chev(k,st):''}</div>`; }
   for(let k=0;k<6;k++) h+=`<div class="slot deco locked" data-c="${k}">${HEXSVG}</div>`;   /* 장식: 방향 사이 칸 (항상 잠김) */
   hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }
 function hexPlace(){ if(hexEl.hidden) return; const ry=player.rotation.y, c=Math.cos(ry), sn=Math.sin(ry), P=player.position, w=(x,z)=>toScreen(P.x+x*c+z*sn,P.z-x*sn+z*c), o=w(0,0), f=w(0,-1), px=Math.hypot(f.x-o.x,f.y-o.y), rot=Math.atan2(f.x-o.x,-(f.y-o.y));
   const sc=Math.max(1,HEX.px/(px*HEX.h)), size=px*HEX.h*sc*1.08;   /* 손가락으로 누르기 좋게 칸 크기는 최소 HEX.px (말 둘레를 확대한 그림처럼) */
+  { const fr=hexEl.querySelector('.hfront'); if(fr){ const q=w(0,-HEX.h*3.3), p={x:o.x+(q.x-o.x)*sc,y:o.y+(q.y-o.y)*sc}; fr.style.left=p.x+'px'; fr.style.top=p.y+'px'; fr.style.transform=`translate(-50%,-50%) rotate(${rot}rad)`; } }
   hexEl.querySelectorAll('.slot').forEach(el=>{ let x=0,z=0; if(el.dataset.c!==undefined){ const k=+el.dataset.c, d=hexDir(k), e=hexDir((k+1)%6); x=(d[0]+e[0])*HEX.h; z=(d[1]+e[1])*HEX.h; } else { const s=+el.dataset.s; if(s>=0){ const q=hexPos(s); x=q[0]; z=q[1]; } }
     const q=w(x,z), p={x:o.x+(q.x-o.x)*sc,y:o.y+(q.y-o.y)*sc}; el.style.left=p.x+'px'; el.style.top=p.y+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${rot}rad)`; }); }
 function popShow(t){ hexBuild(t); }

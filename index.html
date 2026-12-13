@@ -83,6 +83,13 @@ body.game.lh #pad{left:calc(100% - max(16px,env(safe-area-inset-right)) - 75px)}
 #hex .slot.no polygon{stroke:rgba(243,230,212,.45)}
 #hex .slot.locked{pointer-events:none}#hex .slot.locked polygon{fill:rgba(5,10,18,.3);stroke:rgba(30,40,50,.75);stroke-width:5}
 #hex .slot.main polygon{fill:none;stroke:none}#hex .slot.main{pointer-events:auto}
+#hex .slot .chev{position:absolute;inset:22%;width:56%;height:56%;fill:none;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+#hex .slot .chev.ok{stroke:#f3e6d4}#hex .slot .chev.no{stroke:rgba(243,230,212,.4)}
+#hex .slot .ico{position:absolute;inset:0;display:grid;place-items:center;opacity:.8}
+#hex .slot.locked polygon{fill:rgba(5,10,18,.2);stroke:rgba(30,40,50,.45)}
+#hex .hfront{position:absolute;width:34px;text-align:center;pointer-events:none;color:#5eead4;font:600 9px var(--en),sans-serif;letter-spacing:.1em}
+#hex .hfront svg{width:34px;height:26px;fill:none;stroke:#5eead4;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto}
+#hex .hfront b{display:block;font-weight:600}
 /* 고른 카드는 커짐 */
 body.game #cards .dcard{transition:transform .12s}body.game #cards .dcard.picked{transform:scale(1.25);z-index:1}
 body.game #hgrid{display:none!important}
