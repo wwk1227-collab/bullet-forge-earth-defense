@@ -129,7 +129,7 @@ const hud=$('#hud'), hg=hud.getContext('2d'), EHITS=[];
 function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight; if(hud.width!==W*dpr||hud.height!==H*dpr){ hud.width=W*dpr; hud.height=H*dpr; }
   hg.setTransform(dpr,0,0,dpr,0,0); hg.clearRect(0,0,W,H); if(!TGT||BENCH) return;
   tScr=toScreen(TGT.x,TGT.z); const c=toScreen(TGT.x,TGT.z,.05),   /* 그림은 조준원과 같은 높이로 (큰 원·레이더·조준원 가운데가 딱 맞게) */ R=gripPx(), AP=aimPoint(), ps=toScreen(player.position.x,player.position.z,player.position.y), as=toScreen(AP.x,AP.z,.05);
-  const fade=touching||!relT?1:Math.max(0,Math.min(1,LINGER-(performance.now()-relT)/1000));
+  const fade=(touching||!relT?1:Math.max(0,Math.min(1,LINGER-(performance.now()-relT)/1000)))*(typeof hexEl!=='undefined'&&!hexEl.hidden?HEX.dim:1);   /* 업글창이 떠 있으면 레이더·호·줄은 흐리게 (칸이 잘 보이게) */
   // 반쪽 돌리기: 잡은 반쪽은 손가락 쪽을 향하고, 끄는 방향으로 기울어짐 (빨강을 아래로 잡고 왼쪽으로 끌면 우회전)
   // 회전: 가만히 있으면 중립(잡은 반쪽이 아래). 원이 옆으로 움직이는 동안만 기울어짐: 빨강 잡고 왼쪽 = 우회전, 파랑 잡고 왼쪽 = 좌회전. 멈추면 다시 아래로
   { const vx=touching?fv.x:0, lean=Math.max(-1,Math.min(1,vx/450))*(Math.PI*70/180), want=Math.PI/2+(held===1?-1:1)*lean, d=Math.atan2(Math.sin(want-heldAng),Math.cos(want-heldAng)); heldAng+=d*(1-Math.exp(-9*dt)); fv.x*=Math.exp(-5*dt); fv.y*=Math.exp(-5*dt); }
