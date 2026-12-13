@@ -452,7 +452,8 @@ const BOOSTBUF={ cap:1, pump:2.5, fire:1, up:4, down:1.1 };
 // 부스터 탄통: 부스터 쓰는 동안 fillT 초면 가득 참. 최대 = 본 탄 크기 × mul (최소 min). 쓸 때마다 최대치의 비율만큼 꺼냄
 // sword 검으로 맞혀 자탄 터트리기 · homerun 방망이 홈런 · shove 보호막 튕기기 · mine 지뢰 1개 · escort 호위탄 1개 · clone 분신 1개 · drag 수리검 낚아채기 1개
 // 검 두께·보호막·방망이는 이 탄통이 비면 약해짐 (검: 가는 검으로 한 대씩, 방망이: 홈런 없이 밀치기, 보호막: 약하게 밀침)
-const BTCFG={ fillT:1.2, mul:6, min:20, sword:.06, homerun:.12, shove:.05, mine:.12, escort:.14, clone:.15, drag:.08 };
+// (바뀜) 분신·지뢰(터렛)·호위탄 만들기는 공짜. clone = 분신이 한 번 쏠 때 · turret = 터렛이 한 번 쏠 때 (먹은 자탄 있으면 그걸 먼저) · escort = 호위탄이 부딪혀 자탄 터질 때
+const BTCFG={ fillT:1.2, mul:6, min:20, sword:.06, homerun:.12, shove:.05, turret:.06, escort:.07, clone:.08, drag:.08 };
 // 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
 const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
@@ -462,11 +463,11 @@ const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.1
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
 // 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반), 끝나면 shieldShrink 초에 걸쳐 줄어듦. 얇은 선 shieldLayers 겹. 원이 지구(반경 earthR)에 걸리면 말이 밀려남. 원 안 운석을 밀치기 정도로 (batSp 14) batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
 // 육각 방망이 (납작한 직사각형 자, 눕혀서): 부스터 중 hamGrow/초로 자라 길이 hamL (유성검과 같은 22), 폭 hamWid. 끝 쪽 hamSweet 넘는 부분이 홈런 구간. 끝나도 hamHold + hamHoldPer×n 초 더 듦 (무적). 유성검처럼 말 뒤에 딱 붙어 같이 돎. 끝이 초당 hamSwing 넘게 휘둘릴 때만 홈런. 머리 반경 hamHead(×(1+hamHeadPer×n)) 에 맞으면 hrSp(×(1+hrSpPer×n)) 로 홈런 + 두 대, 연쇄 +1. 자루는 batSp 로 살짝 밀침
-// 팔각 지뢰: 부스터 중 mineGap 거리마다 지뢰 (최대 mineMax + minePer×n). 끝나면 각자 mineSeek 안 운석한테 자탄 mineK + mineKPer×n 개 묶음으로 달려듦
-// 오각 호위탄: 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n), 반경 escR 로 돎. 끝나면 각자 다른 운석(escSeek 안)으로 자탄 escK + escKPer×n 개 묶음 발사
+// 팔각 터렛: 부스터 중 mineGap 거리마다 터렛 (최대 mineMax + minePer×n, 공짜). 반경 turR 안 운석에 turCd 초마다 자탄 mineK + mineKPer×n 묶음 발사 (부스터 탄 turret 씀, 먹은 자탄 있으면 그걸로). 수명 turLife, 반경 turEat 안 내 자탄을 먹으면 하나당 +turEatLife 초 (최대 turLifeMax)
+// 오각 호위탄: 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n, 공짜), 반경 escR 로 공전. 부딪히면 한 대 + 유도 자탄 escK + escKPer×n 개 (부스터 탄 escort 씀). 부스터 탄이 바닥나면 사라짐
 const TRAIT2={ shieldR:11, shieldShrink:3, shieldLayers:4, earthR:6.5, batSp:14, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
   hamL:22, hamGrow:30, hamWid:1.4, hamSweet:.66, hamHold:1.5, hamHoldPer:.1, hamSwing:12, hamHead:1.3, hamHeadPer:.06, hrSp:70, hrSpPer:.05,
-  mineGap:3, mineMax:6, minePer:1, mineSeek:40, mineK:3, mineKPer:.5,
+  mineGap:4, mineMax:4, minePer:.5, mineSeek:40, mineK:3, mineKPer:.5, turR:16, turCd:.6, turLife:6, turLifeMax:14, turEat:3, turEatLife:.4,
   escGap:.25, escMax:3, escPer:.5, escR:2.4, escSpin:6, escSeek:45, escK:3, escKPer:.5 };
 // ── 8인 모드 AI 동료 (core/ai.js) ── 구역 = 지구 둘레 ±sector (라디안), 쉴 때 거리 homeR, 걷는 속도 speed, 가속 accel
 // 싸우는 법: 운석과 사거리 × keep 거리를 두고 옆으로 왔다갔다 (strafe 초마다 방향 바꿈). 멀거나(boostFar 넘게) 탄이 바닥나면 부스터 (속도 × boostK, 연료는 내 말과 같은 규칙, 버프도 같음)
@@ -1348,8 +1349,8 @@ const ro=new ResizeObserver(resize); ro.observe(stage); resize();
 // 본체 특성 2: 원(탱탱볼) · 육각(폭발) · 팔각(집속) · 오각(유도). 숫자는 balance.js 의 TRAIT2. 모두 부스터 중 무적 (traits.js traitInvuln)
 // 원 = 보호막: 부스터 중 말 둘레에 원이 퍼지고, 닿은 운석을 바깥으로 밀쳐냄 (홈런은 육각 망치 몫). 날아가는 운석은 탱탱볼처럼 다른 운석에 부딪혀 둘 다 한 대씩, 맞은 운석도 튕겨 날아감 (연쇄 횟수 제한)
 // 육각 = 방망이 (납작한 직사각형 자): 부스터 중 방망이가 유성검처럼 말 뒤에 딱 붙어 같이 돎. 선회하면 꼬리치기처럼 후려침. 굵은 끝 1/3에 맞으면 홈런 (멀리 날아가 연쇄), 손잡이 쪽은 살짝 밀침. 부스터 끝나도 잠깐 더 듦 (무적)
-// 팔각 = 지뢰: 부스터 중 지나간 자리에 자탄 지뢰를 깔아둠. 부스터 끝나면 깔린 지뢰가 전부 가까운 운석한테 달려듦
-// 오각 = 호위탄: 부스터 중 말 주위를 도는 유도탄이 하나씩 생김 (닿은 운석 한 대씩). 부스터 끝나면 각자 다른 운석을 골라 날아가 집중 공격
+// 팔각 = 터렛: 부스터 중 지나간 자리에 모탄 터렛을 떨굼 (공짜). 근처에 적이 오면 부스터 탄으로 쏘고, 근처 내 자탄을 먹어 쏘며 오래 버팀
+// 오각 = 호위탄: 부스터 중 말 둘레를 공전하는 유도탄이 생김 (공짜). 부딪힐 때마다 유도 자탄이 터져 나와 딜 (부스터 탄 사용), 부스터 탄 바닥나면 사라짐
 let mineD=0, escT=0, wasBoost=false, shieldR=0, shieldO=null, hamL=0, hamT=0, hamO=null, hamA=null;
 const MINES=[], ESC=[];
 const smallMesh=t=>{ const o=mesh(KID[t],MAT[t],false); o.scale.setScalar(1.6); scene.add(o); return o; };
@@ -1383,22 +1384,24 @@ function traitStep2(dt,n){
       if(head){ const sp=T.hrSp*(1+T.hrSpPer*n), ox=tx*.75+ax*.45, oz=tz*.75+az*.45, ol=Math.hypot(ox,oz)||1; m.kick.set(ox/ol*sp,0,oz/ol*sp); m.batT=SIMT+T.batFly*1.5; m.batN=T.batChain+1+Math.floor(T.batChainPer*n); hitMeteor(m); if(!m.dead) hitMeteor(m); burst(m.p,TYPES[7].c,12,1); }
       else { m.kick.set(tx*T.batSp,0,tz*T.batSp); m.batT=SIMT+.4; m.batN=0; hitMeteor(m); }
       CUR=ow; } }
-  /* 팔각 지뢰 */
+  /* 팔각 터렛: 부스터로 달리면 지나간 자리에 모탄을 떨궈 터렛을 세움 (공짜). 근처(turR)에 운석이 오면 부스터 탄으로 자탄 묶음을 쏨
+     근처에 떠 있는 내 자탄은 빨아들여 탄으로 씀 (부스터 탄 대신) + 하나 먹을 때마다 수명이 늘어남 */
   if(sel===6 && BOOSTVIS){ mineD+=pSpd*dt; const max=T.mineMax+Math.floor(T.minePer*n);
-    if(mineD>=T.mineGap && MINES.length<max && btUse(BTCFG.mine)){ mineD=0; const o=smallMesh(6); o.position.set(PL.x,.6,PL.z); MINES.push({o,x:PL.x,z:PL.z}); } }
-  for(const q of MINES) q.o.rotation.y+=dt*2;
-  if(MINES.length && (ending || sel!==6)){ const used=new Set(), ow=CUR; CUR=player;
-    for(const q of MINES){ let tg=nearest(q.o.position,T.mineSeek,used); if(!tg) tg=nearest(q.o.position,T.mineSeek); if(tg) used.add(tg);
-      if(tg&&sel===6){ const d=new THREE.Vector3(tg.p.x-q.x,0,tg.p.z-q.z).normalize(); spawnBullet(6,q.o.position,d,{kid:true,noJit:true,n:T.mineK+Math.floor(T.mineKPer*n),sp:34,life:1.4}); }
-      scene.remove(q.o); } MINES.length=0; CUR=ow; }
-  /* 오각 호위탄 */
-  if(sel===0 && BOOSTVIS){ escT-=dt; const max=T.escMax+Math.floor(T.escPer*n); if(escT<=0 && ESC.length<max && btUse(BTCFG.escort)){ escT=T.escGap; ESC.push({o:smallMesh(0),a:ESC.length*2.4}); } }
+    if(mineD>=T.mineGap && MINES.length<max){ mineD=0; const o=smallMesh(6); o.scale.setScalar(2.2); o.position.set(PL.x,.8,PL.z); MINES.push({o,x:PL.x,z:PL.z,life:T.turLife,cd:0,ammo:0}); } }
+  for(let i=MINES.length-1;i>=0;i--){ const q=MINES[i]; q.o.rotation.y+=dt*2; q.life-=dt; q.cd-=dt;
+    for(const b of B){ if(b.dead||!b.kid||b.owner!==player||b.stuck) continue; if(Math.hypot(b.p.x-q.x,b.p.z-q.z)<T.turEat){ q.ammo+=b.n||1; q.life=Math.min(T.turLifeMax,q.life+T.turEatLife*(b.n||1)); burst(b.p,TYPES[6].c,2,.3); kill(b); } }   /* 자탄 먹기 */
+    if(q.cd<=0){ const tg=nearest(q.o.position,T.turR); if(tg){ const k=T.mineK+Math.floor(T.mineKPer*n); let ok=false;
+        if(q.ammo>=1){ q.ammo=Math.max(0,q.ammo-k); ok=true; } else ok=btUse(BTCFG.turret);
+        if(ok){ const d=new THREE.Vector3(tg.p.x-q.x,0,tg.p.z-q.z).normalize(), ow=CUR; CUR=player; spawnBullet(6,new THREE.Vector3(q.x,1.2,q.z),d,{kid:true,noJit:true,n:k,sp:34,life:1}); CUR=ow; q.cd=T.turCd; } else q.cd=.3; } }
+    q.o.scale.setScalar(2.2*Math.min(1,Math.max(.05,q.life)));   /* 수명 끝나갈 때 작아짐 (재질은 공유라 투명도는 안 건드림) */ if(q.life<=0){ burst(q.o.position,TYPES[6].c,6,.5); scene.remove(q.o); MINES.splice(i,1); } }
+  /* 오각 호위탄: 부스터 중 말 둘레를 공전하는 유도탄이 하나씩 생김 (공짜). 운석에 부딪힐 때마다 유도 자탄이 터져 나와 딜 (부스터 탄 사용)
+     부스터 탄이 바닥나면 호위탄은 흩어져 사라짐 */
+  if(sel===0 && BOOSTVIS){ escT-=dt; const max=T.escMax+Math.floor(T.escPer*n); if(escT<=0 && ESC.length<max){ escT=T.escGap; ESC.push({o:smallMesh(0),a:ESC.length*2.4}); } }
   ESC.forEach((e,i)=>{ e.a+=dt*T.escSpin; const r=T.escR, x=PL.x+Math.cos(e.a)*r, z=PL.z+Math.sin(e.a)*r; e.o.position.set(x,1.2,z); e.o.rotation.y+=dt*6;
-    for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; if(Math.hypot(m.p.x-x,m.p.z-z)<m.r*.55+.6){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[0].c,3,.4); } } });
-  if(ESC.length && (ending || sel!==0)){ const used=new Set(), ow=CUR; CUR=player;
-    for(const e of ESC){ const p=e.o.position; let tg=nearest(p,T.escSeek,used); if(!tg) tg=nearest(p,T.escSeek); if(tg) used.add(tg);
-      if(tg&&sel===0){ const d=new THREE.Vector3(tg.p.x-p.x,0,tg.p.z-p.z).normalize(); spawnBullet(0,p,d,{kid:true,noJit:true,n:T.escK+Math.floor(T.escKPer*n),sp:30,life:1.6}); }
-      scene.remove(e.o); } ESC.length=0; CUR=ow; }
+    for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; if(Math.hypot(m.p.x-x,m.p.z-z)<m.r*.55+.6){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m);
+      if(btUse(BTCFG.escort)){ const k=T.escK+Math.floor(T.escKPer*n), bb=bundles(k,bsOf(k)), a0=Math.atan2(m.p.z-z,m.p.x-x); bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*.5; spawnBullet(0,new THREE.Vector3(x,1.2,z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:nn,sp:26,life:1.2}); }); }
+      CUR=ow; burst(m.p,TYPES[0].c,4,.5); } } });
+  if(ESC.length && (BT.p<=0 || sel!==0)){ for(const e of ESC){ burst(e.o.position,TYPES[0].c,5,.5); scene.remove(e.o); } ESC.length=0; }
 }
 function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; mineD=escT=0; hamL=hamT=0; hamA=null; if(hamO) hamO.visible=false; wasBoost=false; shieldR=0; if(shieldO) shieldO.visible=false; }
 </script>
@@ -1478,13 +1481,13 @@ function traitStep(dt){
       if(a&&b){ const dx=a.x-b.x, dz=a.z-b.z, d=Math.hypot(dx,dz)||1; m.kick.set(dx/d*TRAIT.dragFling,0,dz/d*TRAIT.dragFling); } m.stun=0; } DRAG.length=0; SP.length=0; }
   /* 산탄 분신: 부스터 중 일정 거리마다 하나, 최대 개수는 주입 수에 따라 */
   if(sel===5 && BOOSTVIS){ cloneDist+=pSpd*dt; const max=Math.min(TRAIT.cloneMax,1+Math.floor(n/TRAIT.clonePerInj));
-    if(cloneDist>=TRAIT.cloneGap){ cloneDist=0; if(CLONES.length<max && btUse(BTCFG.clone)){ const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o); CLONES.push({o,t:TRAIT.cloneLife}); } } }
+    if(cloneDist>=TRAIT.cloneGap){ cloneDist=0; if(CLONES.length<max){ const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o); CLONES.push({o,t:TRAIT.cloneLife}); } } }
   for(let i=CLONES.length-1;i>=0;i--){ const c=CLONES[i]; c.t-=dt; c.o.rotation.y+=dt*3; if(c.t<=0){ cloneShoot(c,null); } }
 }
 // 분신 한 번 쏘고 사라짐. 겨눌 곳: 'mine' 내가 쏜 곳 · 'near' 분신에서 가장 가까운 운석
 function cloneShoot(c,target){ const p=c.o.position; let tg=null;
   if(SGAIM==='near'){ const m=nearest(p,RG_CAP,null); if(m) tg=m.p; } if(!tg) tg=target;
-  if(tg){ const dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(), N=Math.max(1,Math.floor(MAINVOL)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
+  if(tg && btUse(BTCFG.clone)){ const dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(),   /* 분신 만들기는 공짜, 분신이 쏘는 탄은 부스터 탄에서 */ N=Math.max(1,Math.floor(MAINVOL)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
     bb.forEach((nn,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); CUR=ow; }
   burst(p,'#9fd3ff',8,.6); scene.remove(c.o); CLONES.splice(CLONES.indexOf(c),1); }
 // 닿은 자리에서 별 자탄 k개가 운석 쪽을 중심으로 부채꼴로 터짐

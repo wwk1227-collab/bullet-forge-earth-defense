@@ -74,14 +74,23 @@ if(ART==='dream'){
   function person(){ const g=new THREE.Group(), body=new THREE.Mesh(new THREE.ConeGeometry(.3,.75,6),cloakMat), head=new THREE.Mesh(new THREE.IcosahedronGeometry(.19,0),personMat), hair=new THREE.Mesh(new THREE.IcosahedronGeometry(.2,0),cloakMat);
     body.position.y=.25; head.position.y=.72; hair.position.set(0,.78,.05); hair.scale.set(1,.6,1); [body,head,hair].forEach(m=>{ m.castShadow=true; g.add(m); }); return g; }
   const SPIN=[];
-  function rig(u,geo,mt){ u.material=u.material.clone(); u.material.visible=false; const body=new THREE.Mesh(geo,mt); body.castShadow=true; u.add(body); const pp=person(); pp.position.y=-.2; u.add(pp); SPIN.push(body); u.userData.body=body; }
+  /* 콕핏: 말 가운데에 반구 유리 돔 (탄 색을 채도·밝기 올려서, 반투명이라 안에 사람이 비침). 몸통 윗면에 얹힘 */
+  const domeG=new THREE.SphereGeometry(.62,10,5,0,Math.PI*2,0,Math.PI/2);
+  const vivid=c=>{ const k=new THREE.Color(c), h={}; k.getHSL(h); k.setHSL(h.h,Math.min(1,h.s*1.15+.1),Math.min(.82,h.l*1.12+.06)); return k; };
+  const topOf=g=>{ if(!g.boundingBox) g.computeBoundingBox(); return g.boundingBox.max.y; };
+  function setDome(u,c){ const d=u.userData.dome, b=u.userData.body; if(!d||!b) return; const y=topOf(b.geometry); d.position.y=y-.04; d.material.color.copy(vivid(c)); d.material.emissive.copy(vivid(c)); if(u.userData.pp) u.userData.pp.position.y=y-.62; }
+  function rig(u,geo,mt,c){ u.material=u.material.clone(); u.material.visible=false; const body=new THREE.Mesh(geo,mt); body.castShadow=true; u.add(body); const pp=person(); pp.scale.setScalar(.8); u.add(pp); SPIN.push(body); u.userData.body=body; u.userData.pp=pp;
+    const dome=new THREE.Mesh(domeG,new THREE.MeshStandardMaterial({color:'#fff',roughness:.35,metalness:0,flatShading:true,transparent:true,opacity:.72,emissiveIntensity:.35})); u.add(dome); u.userData.dome=dome; setDome(u,c); }
+  /* 원 = UFO (눌린 구) · 네모 = 위아래로 누른 마름모 (팔면체). 둘 다 구멍 없이 위에 콕핏 */
+  const ufo=r=>{ const g=new THREE.SphereGeometry(r,14,7); g.scale(1,.3,1); return g; };
+  const flatDia=r=>{ const g=new THREE.OctahedronGeometry(r,0); g.scale(1,.32,1); return g; };
   /* 내 말 몸통 = 고른 탄 모양 (구멍 뚫림) · 탄 색. 고르면 바로 바뀜 */
   /* 모서리(꼭짓점)가 정면을 보게 (커브 돌 때 앞이 보이게). 네모만 면이 정면 (마름모랑 안 헷갈리게) */
-  const HOLED=[holed(5,1.3,.6,.5,.12,Math.PI),holed(28,1.3,.3,.5,.07),holed(3,1.45,.55,.5,.12,Math.PI),holed(4,1.45,.45,.45,0,0,.42,true),holed(5,1.45,.5,.48,0,Math.PI,.62,true),holed(4,1.2,.6,.5,.12,Math.PI/4),holed(8,1.25,.6,.5),holed(6,1.28,.6,.5)];
-  const pm=player.material.clone(); pm.visible=true; rig(player,HOLED[sel],pm);
-  artSel=t=>{ const b=player.userData.body; if(!b) return; b.geometry=HOLED[t]; b.material.color.copy(soft(TYPES[t].c)).multiplyScalar(.86); b.material.emissive.copy(soft(TYPES[t].c)); }; artSel(sel);
-  const AG=[holed(3,1.3,.55,.45,.12),holed(5,1.35,.5,.45,0,0,.62,true),holed(4,1.1,.6,.45,.12,Math.PI/4),holed(28,1.12,.3,.45,.07),holed(5,1.08,.6,.45),holed(6,1.12,.6,.45),holed(4,1.04,.6,.45,.12,Math.PI/4)];
-  AI.forEach((a,i)=>{ const m=a.o.material.clone(); m.visible=true; rig(a.o,AG[i],m); });
+  const HOLED=[holed(5,1.3,.6,.5,.12,Math.PI),ufo(1.4),holed(3,1.45,.55,.5,.12,Math.PI),holed(4,1.45,.45,.45,0,0,.42,true),holed(5,1.45,.5,.48,0,Math.PI,.62,true),flatDia(1.55),holed(8,1.25,.6,.5),holed(6,1.28,.6,.5)];
+  const pm=player.material.clone(); pm.visible=true; rig(player,HOLED[sel],pm,TYPES[sel].c);
+  artSel=t=>{ const b=player.userData.body; if(!b) return; b.geometry=HOLED[t]; b.material.color.copy(soft(TYPES[t].c)).multiplyScalar(.86); b.material.emissive.copy(soft(TYPES[t].c)); setDome(player,TYPES[t].c); }; artSel(sel);
+  const AG=[holed(3,1.3,.55,.45,.12),holed(5,1.35,.5,.45,0,0,.62,true),flatDia(1.35),ufo(1.2),holed(5,1.08,.6,.45),holed(6,1.12,.6,.45),holed(8,1.08,.6,.45)];
+  AI.forEach((a,i)=>{ const m=a.o.material.clone(); m.visible=true; rig(a.o,AG[i],m,AIDEF[i][1]); });
   /* 컵 놀이기구 회전은 끝: 몸통은 안 돎 (말 전체가 목표원 쪽을 봄) */
   artStep=null;
   const shurG=gem(4,1.05,.3,.3);
