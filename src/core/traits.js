@@ -73,13 +73,13 @@ function traitStep(dt){
       if(a&&b){ const dx=a.x-b.x, dz=a.z-b.z, d=Math.hypot(dx,dz)||1; m.kick.set(dx/d*TRAIT.dragFling,0,dz/d*TRAIT.dragFling); } m.stun=0; } DRAG.length=0; SP.length=0; }
   /* 산탄 분신: 부스터 중 일정 거리마다 하나, 최대 개수는 주입 수에 따라 */
   if(sel===5 && BOOSTVIS){ cloneDist+=pSpd*dt; const max=Math.min(TRAIT.cloneMax,1+Math.floor(n/TRAIT.clonePerInj));
-    if(cloneDist>=TRAIT.cloneGap){ cloneDist=0; if(CLONES.length<max && btUse(BTCFG.clone)){ const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o); CLONES.push({o,t:TRAIT.cloneLife}); } } }
+    if(cloneDist>=TRAIT.cloneGap){ cloneDist=0; if(CLONES.length<max){ const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o); CLONES.push({o,t:TRAIT.cloneLife}); } } }
   for(let i=CLONES.length-1;i>=0;i--){ const c=CLONES[i]; c.t-=dt; c.o.rotation.y+=dt*3; if(c.t<=0){ cloneShoot(c,null); } }
 }
 // 분신 한 번 쏘고 사라짐. 겨눌 곳: 'mine' 내가 쏜 곳 · 'near' 분신에서 가장 가까운 운석
 function cloneShoot(c,target){ const p=c.o.position; let tg=null;
   if(SGAIM==='near'){ const m=nearest(p,RG_CAP,null); if(m) tg=m.p; } if(!tg) tg=target;
-  if(tg){ const dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(), N=Math.max(1,Math.floor(MAINVOL)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
+  if(tg && btUse(BTCFG.clone)){ const dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(),   /* 분신 만들기는 공짜, 분신이 쏘는 탄은 부스터 탄에서 */ N=Math.max(1,Math.floor(MAINVOL)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
     bb.forEach((nn,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); CUR=ow; }
   burst(p,'#9fd3ff',8,.6); scene.remove(c.o); CLONES.splice(CLONES.indexOf(c),1); }
 // 닿은 자리에서 별 자탄 k개가 운석 쪽을 중심으로 부채꼴로 터짐
