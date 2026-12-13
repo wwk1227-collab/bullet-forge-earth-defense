@@ -3,13 +3,13 @@
 // 육각 = 방망이 (납작한 직사각형 자): 부스터 중 방망이가 유성검처럼 말 뒤에 딱 붙어 같이 돎. 선회하면 꼬리치기처럼 후려침. 굵은 끝 1/3에 맞으면 홈런 (멀리 날아가 연쇄), 손잡이 쪽은 살짝 밀침. 부스터 끝나도 잠깐 더 듦 (무적)
 // 팔각 = 터렛: 부스터 중 지나간 자리에 모탄 터렛을 떨굼 (공짜). 근처에 적이 오면 부스터 탄으로 쏘고, 근처 내 자탄을 먹어 쏘며 오래 버팀
 // 오각 = 호위탄: 부스터 중 말 둘레를 공전하는 유도탄이 생김 (공짜). 부딪힐 때마다 유도 자탄이 터져 나와 딜 (부스터 탄 사용), 부스터 탄 바닥나면 사라짐
-let mineD=0, escT=0, wasBoost=false, shieldR=0, shieldO=null, hamL=0, hamT=0, hamO=null, hamA=null;
+let mineD=0, escT=0, wasBoost=false, shieldOn=false, shieldR=0, shieldO=null, hamL=0, hamT=0, hamO=null, hamA=null, hamOn=false;
 const MINES=[], ESC=[];
 const smallMesh=t=>{ const o=mesh(KID[t],MAT[t],false); o.scale.setScalar(1.6); scene.add(o); return o; };
 function traitStep2(dt,n){
   const T=TRAIT2, ending=wasBoost&&!BOOSTVIS; wasBoost=BOOSTVIS;
   /* 원 보호막: 부스터 쓰는 동안 말 둘레에 원이 검처럼 자라 퍼짐 (최대 반경 = 검 길이). 원 안으로 들어온 운석은 한 대 맞고 바깥으로 튕겨 나감 (탱탱볼) */
-  if(sel===1 && BOOSTVIS) shieldR=Math.min(T.shieldR,shieldR+TRAIT.bladeGrow*dt); else shieldR=Math.max(0,shieldR-T.shieldR/T.shieldShrink*dt);   /* 검 뽑듯 점점 커지고, 끝나면 shieldShrink 초에 걸쳐 점점 줄어듦 */
+  if(sel===1 && BOOSTVIS){ shieldOn=true; shieldR=Math.min(T.shieldR,shieldR+TRAIT.bladeGrow*dt); } else { if(BT.p<=0) shieldOn=false; const want=shieldOn?T.shieldR*(.35+.65*btFill()):0; shieldR+=(want-shieldR)*Math.min(1,dt*3); if(shieldR<.05) shieldR=0; }   /* 한 번 펼치면 부스터 탄 있는 동안 유지, 크기 = 게이지 */
   if(sel===1 && shieldR>.3){ const r=Math.hypot(PL.x,PL.z)||1, need=shieldR+T.earthR; if(r<need){ PL.x*=need/r; PL.z*=need/r; } }   /* 원이 지구에 걸림 → 말이 지구에서 밀려남 */
   if(!shieldO){ const pts=[]; for(let i=0;i<128;i++){ const t=i/128*Math.PI*2; pts.push(new THREE.Vector3(Math.cos(t),0,Math.sin(t))); } const g=new THREE.BufferGeometry().setFromPoints(pts); shieldO=new THREE.Group(); for(let k=0;k<T.shieldLayers;k++) shieldO.add(new THREE.LineLoop(g,new THREE.LineBasicMaterial({color:TYPES[1].c,transparent:true,opacity:.8,depthWrite:false})));   /* 업글 원처럼 얇은 선 여러 겹 */ scene.add(shieldO); }
   shieldO.visible=sel===1&&shieldR>.3; if(shieldO.visible){ shieldO.position.set(PL.x,1.1,PL.z); const gap=T.shieldR/T.shieldLayers;   /* 겹 간격 고정: 원이 줄면 안쪽 겹부터 하나씩 사라짐 */
@@ -23,7 +23,7 @@ function traitStep2(dt,n){
       hitMeteor(o); if(!m.dead) hitMeteor(m); CUR=ow; burst(o.p,TYPES[1].c,5,.5); break; } } }
   /* 육각 방망이 (직사각형 자): 부스터 중 큰 방망이가 검처럼 자라 나옴 (부스터 끝나도 hamHold 초 더 듦, 그동안 무적). 유성검처럼 뒤에 딱 붙어 같이 돌고, 선회하면 그대로 후려침
      머리에 맞은 운석은 휘두르는 방향으로 홈런 (한 대 + 멀리 날아가며 다른 운석과 부딪혀 연쇄). 자루에 닿으면 살짝 밀침 */
-  if(sel===7 && BOOSTVIS){ hamL=Math.min(T.hamL,hamL+T.hamGrow*dt); hamT=T.hamHold+T.hamHoldPer*n; } else if(hamT>0) hamT-=dt; else hamL=Math.max(0,hamL-T.hamL*3*dt);
+  if(sel===7 && BOOSTVIS){ hamL=Math.min(T.hamL,hamL+T.hamGrow*dt); hamT=T.hamHold+T.hamHoldPer*n; hamOn=true; } else { hamT=Math.max(0,hamT-dt); if(BT.p<=0) hamOn=false; if(!hamOn) hamL=Math.max(0,hamL-T.hamL*3*dt); }   /* 한 번 꺼내면 부스터 탄 있는 동안 계속 듦 (폭 = 게이지), hamT 는 무적 시간만 */
   if(!hamO){ const g=new THREE.BoxGeometry(1,.14,1); g.translate(0,0,-.5);   /* 납작한 직사각형 자 (눕힘) */
     hamO=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:TYPES[7].c,roughness:.7,flatShading:true})); scene.add(hamO); }
   hamO.visible=sel===7&&hamL>.3; if(!hamO.visible) hamA=null;
@@ -49,10 +49,11 @@ function traitStep2(dt,n){
   /* 오각 호위탄: 부스터 중 말 둘레를 공전하는 유도탄이 하나씩 생김 (공짜). 운석에 부딪힐 때마다 유도 자탄이 터져 나와 딜 (부스터 탄 사용)
      부스터 탄이 바닥나면 호위탄은 흩어져 사라짐 */
   if(sel===0 && BOOSTVIS){ escT-=dt; const max=T.escMax+Math.floor(T.escPer*n); if(escT<=0 && ESC.length<max){ escT=T.escGap; ESC.push({o:smallMesh(0),a:ESC.length*2.4}); } }
+  { const max=T.escMax+Math.floor(T.escPer*n), keep=Math.ceil(max*btFill()-1e-6); while(ESC.length>keep){ const e=ESC.pop(); burst(e.o.position,TYPES[0].c,5,.5); scene.remove(e.o); } }   /* 호위탄 개수 = 부스터 탄 게이지만큼 */
   ESC.forEach((e,i)=>{ e.a+=dt*T.escSpin; const r=T.escR, x=PL.x+Math.cos(e.a)*r, z=PL.z+Math.sin(e.a)*r; e.o.position.set(x,1.2,z); e.o.rotation.y+=dt*6;
     for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; if(Math.hypot(m.p.x-x,m.p.z-z)<m.r*.55+.6){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m);
       if(btUse(BTCFG.escort)){ const k=T.escK+Math.floor(T.escKPer*n), bb=bundles(k,bsOf(k)), a0=Math.atan2(m.p.z-z,m.p.x-x); bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*.5; spawnBullet(0,new THREE.Vector3(x,1.2,z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:nn,sp:26,life:1.2}); }); }
       CUR=ow; burst(m.p,TYPES[0].c,4,.5); } } });
   if(ESC.length && (BT.p<=0 || sel!==0)){ for(const e of ESC){ burst(e.o.position,TYPES[0].c,5,.5); scene.remove(e.o); } ESC.length=0; }
 }
-function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; mineD=escT=0; hamL=hamT=0; hamA=null; if(hamO) hamO.visible=false; wasBoost=false; shieldR=0; if(shieldO) shieldO.visible=false; }
+function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; mineD=escT=0; hamL=hamT=0; hamA=null; hamOn=false; shieldOn=false; if(hamO) hamO.visible=false; wasBoost=false; shieldR=0; if(shieldO) shieldO.visible=false; }
