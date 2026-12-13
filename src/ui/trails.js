@@ -6,6 +6,11 @@ const trMesh=new THREE.Mesh(trGeo,new THREE.MeshBasicMaterial({vertexColors:true
 trMesh.frustumCulled=false; scene.add(trMesh);
 const TR_N=32, BOOST_N=45, boostPts=[]; let BOOSTVIS=false, trQ=0;
 const _tc=new THREE.Color();
+// 점마다 밝기(a)가 있는 띠 (통로 벽: 오래될수록 흐려짐)
+function ribbonA(pts,w0,c,k,y=.3){ const n=pts.length; if(n<2) return; _tc.set(c);
+  for(let i=0;i<n-1&&trQ<TRQ;i++){ const a=pts[i], b=pts[i+1], dx=b.x-a.x, dz=b.z-a.z, l=Math.hypot(dx,dz)||1, nx=-dz/l, nz=dx/l;
+    const v=[[a.x+nx*w0,a.z+nz*w0],[a.x-nx*w0,a.z-nz*w0],[b.x+nx*w0,b.z+nz*w0],[b.x-nx*w0,b.z-nz*w0]], fs=[a.a,a.a,b.a,b.a], ord=[0,1,2,1,3,2], q=trQ*18;
+    ord.forEach((vi,j)=>{ trPos[q+j*3]=v[vi][0]; trPos[q+j*3+1]=y; trPos[q+j*3+2]=v[vi][1]; const s=k*fs[vi]; trCol[q+j*3]=_tc.r*s; trCol[q+j*3+1]=_tc.g*s; trCol[q+j*3+2]=_tc.b*s; }); trQ++; } }
 // 점 목록 → 띠 (w0 앞 굵기, off 옆으로 밀기, k 밝기)
 function ribbon(pts,w0,c,k,off=0,y=.5){ const n=pts.length; if(n<2) return;
   _tc.set(c);
@@ -22,6 +27,7 @@ function trailsStep(dt){
     ribbon(b.tr,.06,TYPES[b.t].c,1.1); }
   if(BOOSTVIS) boostPts.unshift({x:player.position.x,z:player.position.z});   /* 말이 실제로 그려진 자리 (반동 포함) */ else if(boostPts.length) boostPts.pop();
   if(boostPts.length>BOOST_N) boostPts.pop();
-  if(boostPts.length>1){ ribbon(boostPts,.08,'#5EEAD4',1.1,0,.3); ribbon(boostPts,.06,'#F7A56A',1,.45,.3); ribbon(boostPts,.06,'#F3A6CB',1,-.45,.3); }
+  if(boostPts.length>1) ribbon(boostPts,.08,'#5EEAD4',1.1,0,.3);   /* 가운데 청록 = 부스터 중에만. 좌우 분홍은 통로 벽 (core/corridor.js) */
+  if(typeof corridorDraw==='function') corridorDraw();
   trGeo.setDrawRange(0,trQ*6); trGeo.attributes.position.needsUpdate=true; trGeo.attributes.color.needsUpdate=true;
 }
