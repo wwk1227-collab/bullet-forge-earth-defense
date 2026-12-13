@@ -13,7 +13,9 @@ const hexDir=k=>{ const a=hexAng(k); return [Math.sin(a),-Math.cos(a)]; };   /* 
 // 칸 자리: 동그랗게 돌려 배치 (1칸째 r1, 2칸째 r2 같은 방향, 바깥 2칸은 r3 에서 양옆으로 벌어짐)
 function hexAt(s){ const k=Math.floor(s/4), j=s%4, R=[HEX.r1,HEX.r2,HEX.r3,HEX.r3][j], off=j===2?-HEX.sp:j===3?HEX.sp:0; return hexAng(k)+off/R; }
 function hexPosU(s){ const j=s%4, R=[HEX.r1,HEX.r2,HEX.r3,HEX.r3][j], a=hexAt(s); return [Math.sin(a)*R,-Math.cos(a)*R]; }   /* 칸 크기 1 기준 */
-function hexPos(s){ const q=hexPosU(s); return [q[0]*HEX.w,q[1]*HEX.w]; }   /* 월드 (말에 붙는 자리) */
+/* 말에 실제로 붙는 자리 (월드): 한 방향 4개를 촘촘한 마름모로 (안쪽 꼭짓점 · 바깥 꼭짓점 · 양옆). 업글창 칸 배치와는 따로 */
+function hexPos(s){ const k=Math.floor(s/4), j=s%4, a=hexAng(k), dx=Math.sin(a), dz=-Math.cos(a), px=Math.cos(a), pz=Math.sin(a), A=HEX.dia, R=HEX.att;
+  const f=[R,R+2*A.a,R+A.a,R+A.a][j], sd=[0,0,1,-1][j]*A.b; return [dx*f+px*sd, dz*f+pz*sd]; }
 function hexOpen(s,sm){ const k=Math.floor(s/4), j=s%4; if(j===0) return true; if(j===1) return sm[k*4]!==undefined; return sm[k*4+1]!==undefined; }
 // 본체의 주입 순서 (섞기 계산용): 본 탄 주입 + 섞기
 const gameInj=()=>GAME.gains.filter(g=>g.mode==='merge'||(g.mode==='inject'&&g.id===sel)).map(g=>g.id);
