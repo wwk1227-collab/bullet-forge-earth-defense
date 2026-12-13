@@ -1148,8 +1148,10 @@ pad.addEventListener('touchstart',e=>{ e.preventDefault(); e.stopPropagation(); 
 pad.addEventListener('touchmove',e=>{ e.preventDefault(); for(const t of e.changedTouches) lvMoveF(T2P(t)); },{passive:false});
 ['touchend','touchcancel'].forEach(n=>pad.addEventListener(n,e=>{ e.preventDefault(); for(const t of e.changedTouches) lvUpF(T2P(t)); },{passive:false}));
 let lightShot=false;
-addEventListener('keydown',e=>{ if(e.repeat) return; if(e.key==='ArrowUp') boostKey=true; if(e.key==='ArrowLeft') strafe=-1; if(e.key==='ArrowRight') strafe=1; if(e.key==='ArrowDown') backKey=true; });
-addEventListener('keyup',e=>{ if(e.key==='ArrowUp') boostKey=false; if(e.key==='ArrowLeft'&&strafe<0) strafe=0; if(e.key==='ArrowRight'&&strafe>0) strafe=0; if(e.key==='ArrowDown') backKey=false; });
+// 키보드: 방향키 또는 WASD (e.code 로 봐서 한글 입력 상태여도 됨). ↑/W 부스터 · ←→/AD 옆걸음 · ↓/S 뒤로
+const KEYMAP={ArrowUp:'u',KeyW:'u',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowDown:'d',KeyS:'d'};
+addEventListener('keydown',e=>{ if(e.repeat) return; const k=KEYMAP[e.code]||KEYMAP[e.key]; if(k==='u') boostKey=true; if(k==='l') strafe=-1; if(k==='r') strafe=1; if(k==='d') backKey=true; });
+addEventListener('keyup',e=>{ const k=KEYMAP[e.code]||KEYMAP[e.key]; if(k==='u') boostKey=false; if(k==='l'&&strafe<0) strafe=0; if(k==='r'&&strafe>0) strafe=0; if(k==='d') backKey=false; });
 const rangeOfMain=()=>Math.min(RG_CAP,TYPES[sel].rg*Math.pow(MAINVOL/BASE_V[sel],RG_EXP));
 function aimPoint(){ if(!TGT) return null; const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz), mx=rangeOfMain(); return d<=mx?{x:TGT.x,z:TGT.z}:{x:PL.x+dx*mx/d,z:PL.z+dz*mx/d}; }
 const scrS=()=>Math.min(innerWidth,innerHeight)/370*.84;   // 원작 화면 배율
