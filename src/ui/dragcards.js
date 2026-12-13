@@ -31,7 +31,7 @@ const chev=(k,cls)=>`<svg class="chev ${cls}" viewBox="-50 -50 100 100" style="t
 function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="-1">${HEXSVG}</div><div class="hfront"><svg viewBox="-50 -50 100 100"><path d="M-30,18 L0,-22 L30,18"/></svg></div>`;
   for(let s=0;s<32;s++){ const k=Math.floor(s/4), full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s), st=a?'ok':full?'full':open?'no':'locked';
     h+=`<div class="slot ${st}" data-s="${s}">${HEXSVG}${full?`<i class="ico">${gradShape(sm[s],14)}</i>`:''}${(st==='ok'||st==='no')&&!full?chev(k,st):''}</div>`; }
-  hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }
+  hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }   /* 띄운 순간 자리·방향으로 고정: 말이 움직여도 칸은 화면에 그대로 (움직이는 칸은 누르기 어려워서) */
 function hexPlace(){ if(hexEl.hidden) return; const ry=player.rotation.y, c=Math.cos(ry), sn=Math.sin(ry), P=player.position, w=(x,z)=>toScreen(P.x+x*c+z*sn,P.z-x*sn+z*c), o=w(0,0), f=w(0,-1), px=Math.hypot(f.x-o.x,f.y-o.y), rot=Math.atan2(f.x-o.x,-(f.y-o.y));
   const sc=Math.max(1,HEX.px/(px*HEX.h)), size=px*HEX.h*sc*1.08;   /* 손가락으로 누르기 좋게 칸 크기는 최소 HEX.px (말 둘레를 확대한 그림처럼) */
   { const fr=hexEl.querySelector('.hfront'); if(fr){ const q=w(0,-(HEX.r3+HEX.h*1.1)), p={x:o.x+(q.x-o.x)*sc,y:o.y+(q.y-o.y)*sc}; fr.style.left=p.x+'px'; fr.style.top=p.y+'px'; fr.style.transform=`translate(-50%,-50%) rotate(${rot}rad)`; } }

@@ -126,7 +126,7 @@ function simStep(dt,t,now){ checks=0;
 
 }
 const hud=$('#hud'), hg=hud.getContext('2d'), EHITS=[];
-function drawHud(dt){ if(typeof hexPlace==='function') hexPlace(); const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight; if(hud.width!==W*dpr||hud.height!==H*dpr){ hud.width=W*dpr; hud.height=H*dpr; }
+function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight; if(hud.width!==W*dpr||hud.height!==H*dpr){ hud.width=W*dpr; hud.height=H*dpr; }
   hg.setTransform(dpr,0,0,dpr,0,0); hg.clearRect(0,0,W,H); if(!TGT||BENCH) return;
   tScr=toScreen(TGT.x,TGT.z); const c=toScreen(TGT.x,TGT.z,.05),   /* 그림은 조준원과 같은 높이로 (큰 원·레이더·조준원 가운데가 딱 맞게) */ R=gripPx(), AP=aimPoint(), ps=toScreen(player.position.x,player.position.z,player.position.y), as=toScreen(AP.x,AP.z,.05);
   const fade=touching||!relT?1:Math.max(0,Math.min(1,LINGER-(performance.now()-relT)/1000));
