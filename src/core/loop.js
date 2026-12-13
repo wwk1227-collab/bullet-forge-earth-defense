@@ -98,9 +98,9 @@ function simStep(dt,t,now){ checks=0;
     if(b.stuck){ if(!b.stuck.dead) b.p.set(b.stuck.p.x,1.2,b.stuck.p.z); }
     else { const gr=Math.hypot(b.p.x,b.p.z);   /* 지구 중력: 탄이 지구를 뚫지 않고 둘레를 돌며 휘어 나감 */
       if(gr<GRAV.R){ const ux=b.p.x/(gr||1), uz=b.p.z/(gr||1), rr=Math.max(gr,GRAV.r0), sp=b.v.length(), a=GRAV.K/(rr*rr)*dt*Math.min(1.5,(sp/GRAV.vRef)**2); b.vs0=b.vs0||sp; b.v.x-=ux*a; b.v.z-=uz*a;
-        const vl=b.v.length(), cap=b.vs0*GRAV.maxK; if(vl>cap) b.v.multiplyScalar(cap/vl); }
+        const vl=b.v.length(), cap=Math.max(sp,b.vs0*GRAV.maxK), lo=Math.min(sp,cap), nl=Math.max(lo,Math.min(cap,vl)); if(vl>0) b.v.multiplyScalar(nl/vl); }   /* 속도는 안 줄어듦 (붙잡지 않고 보냄) */
       b.p.addScaledVector(b.v,dt);
-      const g2=Math.hypot(b.p.x,b.p.z); if(g2<GRAV.r0){ const ux=b.p.x/(g2||1), uz=b.p.z/(g2||1), vr=b.v.x*ux+b.v.z*uz; b.p.x=ux*GRAV.r0; b.p.z=uz*GRAV.r0; if(vr<0){ b.v.x-=ux*vr; b.v.z-=uz*vr; } } }
+      const g2=Math.hypot(b.p.x,b.p.z); if(g2<GRAV.r0){ const ux=b.p.x/(g2||1), uz=b.p.z/(g2||1), vr=b.v.x*ux+b.v.z*uz; b.p.x=ux*GRAV.r0; b.p.z=uz*GRAV.r0; if(vr<0){ const s0=b.v.length(); b.v.x-=ux*vr; b.v.z-=uz*vr; const s1=b.v.length(); if(s1>0) b.v.multiplyScalar(s0/s1); } } }   /* 표면에 닿으면 속도 그대로 미끄러져 돎 */
     b.rot+=dt*(b.t===3?14:2.2);
     if(b.o){ b.o.rotation.y=b.rot; if(b.t!==3) b.o.rotation.x=b.rot*.6; }
     if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
