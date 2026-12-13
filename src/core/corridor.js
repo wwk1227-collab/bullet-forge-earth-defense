@@ -1,8 +1,12 @@
 // 부스터 통로: 부스터 쓰면 말 좌우 날개 끝에서 분홍 벽 두 줄이 그려짐. 부스터 끝나도 부스터 탄이 남아 있으면 움직이는 동안 계속 그려짐 (거리만큼 부스터 탄을 씀)
 // 그려진 벽은 CORR.life 초 동안 남았다가 흐려지며 사라짐. 운석은 벽을 못 뚫고 벽을 따라 미끄러짐 → 지구까지 가는 길이 길어짐
 const CRUNS=[]; let crRun=null, crOn=false;
+let crWas=false;
 function corridorStep(dt){
   const C=CORR, P=player.position;
+  if(sel!==3){ if(CRUNS.length) corridorReset(); crWas=false; return; }   /* 통로 벽은 수리검만 */
+  if(BOOSTVIS && !crWas){ CRUNS.length=0; crRun=null; }   /* 다음 부스터를 쓰면 예전 통로는 지우고 새로 */
+  crWas=BOOSTVIS;
   if(BOOSTVIS) crOn=true; else if(BT.p<=0 || pSpd<2) crOn=false;
   const drawing=BOOSTVIS || crOn;
   if(drawing){ if(!crRun){ crRun=[]; CRUNS.push(crRun); }
@@ -10,7 +14,7 @@ function corridorStep(dt){
     if(!L || Math.hypot(P.x-L.x,P.z-L.z)>C.step){ if(L && !BOOSTVIS){ const c=Math.hypot(P.x-L.x,P.z-L.z)*C.cost*btMax(); if(BT.p<c){ crOn=false; crRun=null; } else BT.p-=c; }
       if(crRun) crRun.push({x:P.x,z:P.z,nx:-hz,nz:hx,t:SIMT}); } }
   else crRun=null;
-  for(let i=CRUNS.length-1;i>=0;i--){ const r=CRUNS[i]; while(r.length && SIMT-r[0].t>C.life) r.shift(); if(!r.length && r!==crRun) CRUNS.splice(i,1); }
+   /* 벽은 다음 부스터 쓸 때까지 남음 (시간으로 안 사라짐) */
   /* 운석: 벽(좌·우 선분)에 닿으면 바깥으로 밀어내 벽을 따라 미끄러지게 */
   for(const m of M){ if(m.dead) continue; const rr=m.r*.55+C.thick;
     for(const r of CRUNS) for(let k=0;k<r.length-1;k++){ const a=r[k], b=r[k+1];
@@ -25,5 +29,5 @@ function corridorStep(dt){
   for(const m of M) m.slid=false;
 }
 function corridorDraw(){ const C=CORR;
-  for(const r of CRUNS){ if(r.length<2) continue; for(const sd of [1,-1]){ const pts=r.map(p=>({x:p.x+p.nx*C.w*sd,z:p.z+p.nz*C.w*sd,a:Math.max(0,1-(SIMT-p.t)/C.life)})); ribbonA(pts,.1,C.color,1.1); } } }
+  for(const r of CRUNS){ if(r.length<2) continue; for(const sd of [1,-1]){ const pts=r.map(p=>({x:p.x+p.nx*C.w*sd,z:p.z+p.nz*C.w*sd,a:.95})); ribbonA(pts,.1,C.color,1.1); } } }
 function corridorReset(){ CRUNS.length=0; crRun=null; crOn=false; }
