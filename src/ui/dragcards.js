@@ -32,17 +32,17 @@ hexEl.addEventListener('pointerup',e=>{ const sl=e.target.closest('.slot[data-s]
 const HEXSVG='<svg viewBox="-50 -50 100 100"><polygon points="-27,-40 27,-40 46,-2 23,38 -23,38 -46,-2"/></svg>';
 /* 시인성: 정면(목표원 쪽)에 ▲ 화살표, 열린 칸엔 그 방향으로 쏘는 꺾쇠(›), 붙은 칸엔 붙은 탄 모양 */
 const chev=(k,cls)=>`<svg class="chev ${cls}" viewBox="-50 -50 100 100" style="transform:rotate(0deg)"><path d="M-16,8 L0,-12 L16,8"/></svg>`;
-function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="-1">${HEXSVG}<i class="ico">${gradShape(sel,26)}</i></div><div class="hfront"><svg viewBox="-50 -50 100 100"><path d="M-30,18 L0,-22 L30,18"/></svg></div>`;
+function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="-1">${HEXSVG}<i class="ico main">${gradShape(sel,26)}</i></div><div class="hfront"><svg viewBox="-50 -50 100 100"><path d="M-30,18 L0,-22 L30,18"/></svg></div>`;
   for(let s=0;s<32;s++){ const k=Math.floor(s/4), full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s), st=a?'ok':full?'full':open?'no':'locked';
     h+=`<div class="slot ${st}" data-s="${s}">${HEXSVG}${full?`<i class="ico">${gradShape(sm[s],14)}</i>`:''}${(st==='ok'||st==='no')&&!full?chev(k,st):''}</div>`; }
   hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }   /* 카드 옆에 고정 */
 /* 업글창 자리: 카드 줄 옆 빈 공간에 고정, 말 정면이 위 (돌지 않음). 오른손 모드면 카드 오른쪽, 왼손 모드면 카드 왼쪽 */
-function hexPlace(){ if(hexEl.hidden) return; const k=HEX.px/HEX.h, cr=cardsEl.getBoundingClientRect(), half=(HEX.r3+HEX.h)*k, lh=document.body.classList.contains('lh');
-  const cx=lh?cr.left-12-half:cr.right+12+half, cy=Math.max(cr.top+half,cr.top+cr.height/2), size=HEX.px*1.08;
-  hexEl.querySelectorAll('.slot').forEach(el=>{ const sd=+el.dataset.s; let x=0,z=0,ca=0; if(sd>=0){ const q=hexPos(sd); x=q[0]; z=q[1]; ca=hexAt(sd); }
-    el.style.left=(cx+x*k)+'px'; el.style.top=(cy+z*k)+'px'; el.style.width=el.style.height=(sd<0?size*1.2:size)+'px'; el.style.transform=`translate(-50%,-50%) rotate(${ca}rad)`; });
+function hexPlace(){ if(hexEl.hidden) return; const k=HEX.px, cr=cardsEl.getBoundingClientRect(), half=(HEX.r3+.55)*k, lh=document.body.classList.contains('lh');
+  let cx=lh?cr.left-8-half:cr.right+8+half; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(cr.top+half,cr.top+cr.height/2), size=HEX.px;   /* 화면 밖으로 안 나가게 */
+  hexEl.querySelectorAll('.slot').forEach(el=>{ const sd=+el.dataset.s; let x=0,z=0,ca=0; if(sd>=0){ const q=hexPosU(sd); x=q[0]; z=q[1]; ca=hexAt(sd); }
+    el.style.left=(cx+x*k)+'px'; el.style.top=(cy+z*k)+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${ca}rad)`; });
   let vr=HEX.r1; hexEl.querySelectorAll('.slot[data-s]:not(.locked)').forEach(el=>{ const sd=+el.dataset.s; if(sd>=0) vr=Math.max(vr,[HEX.r1,HEX.r2,HEX.r3,HEX.r3][sd%4]); });   /* ▲ 는 보이는 칸 바로 위 */
-  const fr=hexEl.querySelector('.hfront'); if(fr){ fr.style.left=cx+'px'; fr.style.top=(cy-(vr+HEX.h*.95)*k)+'px'; fr.style.transform='translate(-50%,-50%)'; } }
+  const fr=hexEl.querySelector('.hfront'); if(fr){ fr.style.left=cx+'px'; fr.style.top=(cy-(vr+.85)*k)+'px'; fr.style.transform='translate(-50%,-50%)'; } }
 function popShow(t){ hexBuild(t); }
 function popHide(){ hexEl.hidden=true; hexEl.innerHTML=''; cardsEl.querySelectorAll('.dcard').forEach(c=>c.classList.remove('picked')); }
 function dotsShow(){} function dotsHide(){}

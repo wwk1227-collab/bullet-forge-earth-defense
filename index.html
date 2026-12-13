@@ -76,16 +76,16 @@ body.game.lh #pad{left:calc(100% - max(16px,env(safe-area-inset-right)) - 75px)}
 /* 벌집 부착 칸 (카드 잡을 때 말 둘레) */
 #hex{position:fixed;inset:0;z-index:5;pointer-events:none}#hex[hidden]{display:none}
 #hex .slot{position:absolute;pointer-events:auto;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;transition:transform .08s}#hex .slot svg{width:100%;height:100%;overflow:visible}
-#hex .slot polygon{fill:rgba(10,20,30,.25);stroke:rgba(243,230,212,.3);stroke-width:7;stroke-linejoin:round}
-#hex .slot.ok polygon{fill:rgba(243,230,212,.12);stroke:#f3e6d4;stroke-width:9}
+#hex .slot polygon{fill:rgba(10,20,30,.3);stroke:rgba(243,230,212,.3);stroke-width:4;stroke-linejoin:round}
+#hex .slot.ok polygon{fill:rgba(243,230,212,.1);stroke:rgba(243,230,212,.85);stroke-width:4}   /* 두께 = 카드 테두리와 비슷 (1.5px) */
 #hex .slot.hover.ok polygon{fill:rgba(243,230,212,.3)}
 #hex .slot.full polygon{fill:rgba(243,230,212,.06);stroke:rgba(243,230,212,.55)}
 #hex .slot.no polygon{stroke:rgba(243,230,212,.45)}
 #hex .slot.locked{pointer-events:none}#hex .slot.locked polygon{fill:rgba(5,10,18,.3);stroke:rgba(30,40,50,.75);stroke-width:5}
-#hex .slot.main polygon{fill:rgba(10,20,30,.35);stroke:rgba(243,230,212,.6);stroke-width:5}#hex .slot.main{pointer-events:auto}
-#hex .slot .chev{position:absolute;inset:22%;width:56%;height:56%;fill:none;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+#hex .slot.main polygon{fill:rgba(10,20,30,.35);stroke:rgba(243,230,212,.6);stroke-width:4}#hex .slot.main{pointer-events:auto}
+#hex .slot .chev{position:absolute;inset:30%;width:40%;height:40%;fill:none;stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
 #hex .slot .chev.ok{stroke:#f3e6d4}#hex .slot .chev.no{stroke:rgba(243,230,212,.4)}
-#hex .slot .ico{position:absolute;inset:0;display:grid;place-items:center;opacity:.8}
+#hex .slot .ico{position:absolute;inset:0;display:grid;place-items:center;opacity:.85}#hex .slot .ico svg{width:46%;height:46%}#hex .slot .ico.main svg{width:58%;height:58%}   /* 아이콘은 칸 안에 쏙 */
 #hex .slot.locked{display:none}   /* 아직 안 열린 칸은 안 보임 */
 #hex .hfront{position:absolute;width:34px;text-align:center;pointer-events:none;color:#5eead4;font:600 9px var(--en),sans-serif;letter-spacing:.1em}
 #hex .hfront svg{width:34px;height:26px;fill:none;stroke:#5eead4;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto}
