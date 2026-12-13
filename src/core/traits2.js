@@ -1,9 +1,9 @@
 // 본체 특성 2: 원(탱탱볼) · 육각(폭발) · 팔각(집속) · 오각(유도). 숫자는 balance.js 의 TRAIT2. 모두 부스터 중 무적 (traits.js traitInvuln)
 // 원 = 보호막: 부스터 중 말 둘레에 원이 퍼지고, 닿은 운석을 바깥으로 밀쳐냄 (홈런은 육각 망치 몫). 날아가는 운석은 탱탱볼처럼 다른 운석에 부딪혀 둘 다 한 대씩, 맞은 운석도 튕겨 날아감 (연쇄 횟수 제한)
-// 육각 = 방망이: 부스터 중 끝이 굵은 육각 방망이를 꺼내 좌우로 휘두름. 굵은 끝 1/3에 맞으면 홈런 (멀리 날아가 연쇄), 손잡이 쪽은 살짝 밀침. 부스터 끝나도 잠깐 더 듦 (무적)
+// 육각 = 방망이: 부스터 중 끝이 굵은 육각 방망이가 유성검처럼 말 뒤에 딱 붙어 같이 돎. 선회하면 꼬리치기처럼 후려침. 굵은 끝 1/3에 맞으면 홈런 (멀리 날아가 연쇄), 손잡이 쪽은 살짝 밀침. 부스터 끝나도 잠깐 더 듦 (무적)
 // 팔각 = 지뢰: 부스터 중 지나간 자리에 자탄 지뢰를 깔아둠. 부스터 끝나면 깔린 지뢰가 전부 가까운 운석한테 달려듦
 // 오각 = 호위탄: 부스터 중 말 주위를 도는 유도탄이 하나씩 생김 (닿은 운석 한 대씩). 부스터 끝나면 각자 다른 운석을 골라 날아가 집중 공격
-let mineD=0, escT=0, wasBoost=false, shieldR=0, shieldO=null, hamL=0, hamT=0, hamO=null;
+let mineD=0, escT=0, wasBoost=false, shieldR=0, shieldO=null, hamL=0, hamT=0, hamO=null, hamA=null;
 const MINES=[], ESC=[];
 const smallMesh=t=>{ const o=mesh(KID[t],MAT[t],false); o.scale.setScalar(1.6); scene.add(o); return o; };
 function traitStep2(dt,n){
@@ -21,17 +21,18 @@ function traitStep2(dt,n){
     for(const o of M){ if(o===m||o.dead) continue; if(Math.hypot(o.p.x-m.p.x,o.p.z-m.p.z)<(m.r+o.r)*T.batHitK){ const dx=o.p.x-m.p.x, dz=o.p.z-m.p.z, d=Math.hypot(dx,dz)||1, ow=CUR; CUR=player;
       o.kick.set(dx/d*kl*.85,0,dz/d*kl*.85); o.batT=SIMT+T.batFly; o.batN=m.batN-1; m.batN--; m.kick.set(-dx/d*kl*.6,0,-dz/d*kl*.6);
       hitMeteor(o); if(!m.dead) hitMeteor(m); CUR=ow; burst(o.p,TYPES[1].c,5,.5); break; } } }
-  /* 육각 방망이: 부스터 중 큰 방망이가 검처럼 자라 나옴 (부스터 끝나도 hamHold 초 더 듦, 그동안 무적). 앞쪽에서 좌우로 크게 휘두름
+  /* 육각 방망이: 부스터 중 큰 방망이가 검처럼 자라 나옴 (부스터 끝나도 hamHold 초 더 듦, 그동안 무적). 유성검처럼 뒤에 딱 붙어 같이 돌고, 선회하면 그대로 후려침
      머리에 맞은 운석은 휘두르는 방향으로 홈런 (한 대 + 멀리 날아가며 다른 운석과 부딪혀 연쇄). 자루에 닿으면 살짝 밀침 */
   if(sel===7 && BOOSTVIS){ hamL=Math.min(T.hamL,hamL+T.hamGrow*dt); hamT=T.hamHold+T.hamHoldPer*n; } else if(hamT>0) hamT-=dt; else hamL=Math.max(0,hamL-T.hamL*3*dt);
   if(!hamO){ const g=new THREE.CylinderGeometry(1,T.hamGrip,1,6,1);   /* 육각 단면 방망이: 손잡이(아래) 가늘고 끝(위) 굵음 */
     g.translate(0,.5,0); g.rotateX(-Math.PI/2); hamO=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:TYPES[7].c,roughness:.7,flatShading:true})); scene.add(hamO); }
-  hamO.visible=sel===7&&hamL>.3;
-  if(hamO.visible){ const sw=Math.sin(SIMT*T.hamW), ang=pHead+Math.PI+sw*T.hamA, dsw=Math.cos(SIMT*T.hamW)>0?1:-1, ax=Math.cos(ang), az=Math.sin(ang), hr=T.hamHead*(1+T.hamHeadPer*n)*Math.min(1,hamL/T.hamL);
+  hamO.visible=sel===7&&hamL>.3; if(!hamO.visible) hamA=null;
+  if(hamO.visible){ const want=pHead+Math.PI; if(hamA===null) hamA=want; const step=Math.atan2(Math.sin(want-hamA),Math.cos(want-hamA)); hamA=want;   /* 유성검처럼 말 뒤에 딱 붙어 같이 돎: 선회하면 그대로 후려침 */
+    const om=step/Math.max(dt,1e-3), dsw=om>=0?1:-1, ang=hamA, ax=Math.cos(ang), az=Math.sin(ang), hr=T.hamHead*(1+T.hamHeadPer*n)*Math.min(1,hamL/T.hamL);
     hamO.position.set(PL.x,1.2,PL.z); hamO.rotation.y=Math.atan2(-ax,-az); hamO.scale.set(hr,hr,hamL);
     const tx=-az*dsw, tz=ax*dsw;   /* 휘두르는 방향 */
     for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const rx=m.p.x-PL.x, rz=m.p.z-PL.z, t=Math.max(0,Math.min(hamL,rx*ax+rz*az)), dx=rx-ax*t, dz=rz-az*t, d=Math.hypot(dx,dz), f=t/Math.max(.01,hamL), rad=hr*(T.hamGrip+(1-T.hamGrip)*f);
-      if(d>rad+m.r*.55) continue; const head=f>=T.hamSweet, ow=CUR; CUR=player;   /* 굵은 끝 쪽(hamSweet 넘게)에 맞으면 홈런 */
+      if(d>rad+m.r*.55) continue; const head=f>=T.hamSweet && Math.abs(om)*t>=T.hamSwing, ow=CUR; CUR=player;   /* 굵은 끝 쪽(hamSweet 넘게)이 빠르게 휘둘릴 때(끝 속도 hamSwing 이상) 맞으면 홈런 */
       if(head){ const sp=T.hrSp*(1+T.hrSpPer*n), ox=tx*.75+ax*.45, oz=tz*.75+az*.45, ol=Math.hypot(ox,oz)||1; m.kick.set(ox/ol*sp,0,oz/ol*sp); m.batT=SIMT+T.batFly*1.5; m.batN=T.batChain+1+Math.floor(T.batChainPer*n); hitMeteor(m); if(!m.dead) hitMeteor(m); burst(m.p,TYPES[7].c,12,1); }
       else { m.kick.set(tx*T.batSp,0,tz*T.batSp); m.batT=SIMT+.4; m.batN=0; hitMeteor(m); }
       CUR=ow; } }
@@ -52,4 +53,4 @@ function traitStep2(dt,n){
       if(tg&&sel===0){ const d=new THREE.Vector3(tg.p.x-p.x,0,tg.p.z-p.z).normalize(); spawnBullet(0,p,d,{kid:true,noJit:true,n:T.escK+Math.floor(T.escKPer*n),sp:30,life:1.6}); }
       scene.remove(e.o); } ESC.length=0; CUR=ow; }
 }
-function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; mineD=escT=0; hamL=hamT=0; if(hamO) hamO.visible=false; wasBoost=false; shieldR=0; if(shieldO) shieldO.visible=false; }
+function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; mineD=escT=0; hamL=hamT=0; hamA=null; if(hamO) hamO.visible=false; wasBoost=false; shieldR=0; if(shieldO) shieldO.visible=false; }
