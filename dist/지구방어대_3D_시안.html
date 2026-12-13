@@ -360,7 +360,8 @@ let VORT_DUR=1.6, VORT_TICKS=4, VORT_SLOW=.35, VORT_PULL=1.6, CLSHAPE='side';
 // 단계 떨굼 (퍼퍼펑~ 콰아앙): 모탄이 사거리 at 지점마다 처음 자탄의 frac 만큼 떨굼 (10·20·30%, 간격 점점 넓게), 남은 40% 는 맞으면 그 자리, 안 맞으면 사거리 끝에서 한 번에 터짐
 // 사거리는 처음 정한 거리로 고정 (떨굴 때 가속이 붙어도 늘지 않고, 작아져도 줄지 않음). on=false 면 예전 방식 (집속 7번 고르게 · 나머지 절반 지점 30%)
 // types: 단계 떨굼을 쓰는 탄 (테스트에서 손해 없던 원·나선·별·집속). 세모(관통)·폭발은 미리 떨구면 관통력·폭발력이 빠져서 예전 방식 (절반 지점 30%)
-const STAGE={ on:true, at:[.15,.35,.6], frac:[.1,.2,.3], types:[1,3,4,6] };
+// 집속(6)은 뺌: 단계 떨굼이면 가속이 붙어 자탄이 너무 넓게 흩어지고 타격감·터렛 먹이가 줄어서, 예전처럼 고르게 떨굼
+const STAGE={ on:true, at:[.15,.35,.6], frac:[.1,.2,.3], types:[1,3,4] };
 let SP_EXP=.5, MID_AT=.5, MID_SHED=.3, THRUST=1, THR_T=.7, FLY_R=.6, FLY_PULL=4, FLY_PUSH=1.2;
 const R25_BOOM=7, R25_GRAV=9, DUR25_GRAV=1.4, RANGE_EXP=.5;
 // 예전 v1 모델·'탄 1발씩' 장전에서만 쓰는 값: ammo(장탄 = 24 ÷ 부피) · rl(1발 장전)
@@ -1446,7 +1447,7 @@ function traitStep2(dt,n){
       if(bd<T.turPull && bd>=T.turEat){ const f=Math.min(1,dt*T.turPullK/bd); b.p.x+=(q.x-b.p.x)*f; b.p.z+=(q.z-b.p.z)*f; if(b.stuck) b.stuck=false; }   /* 근처 자탄(바닥에 깔린 것 포함)을 빨아들임 */
       if(bd<T.turEat){ q.ammo+=b.n||1; q.life=Math.min(T.turLifeMax,q.life+T.turEatLife*(b.n||1)); burst(b.p,TYPES[6].c,2,.3); kill(b); } }   /* 자탄 먹기 */
     if(q.cd<=0){ const tg=nearest(q.o.position,T.turR); if(tg){ const k=T.mineK+Math.floor(T.mineKPer*n); let ok=false;
-        const kk=Math.min(k,Math.floor(q.ammo)); if(kk>=1){ q.ammo-=kk; ok=true; }   /* 터렛 탄 = 빨아들인 자탄만 (부스터 탄 안 씀) */
+        let kk=Math.min(k,Math.floor(q.ammo)); if(kk>=1){ q.ammo-=kk; ok=true; } else { kk=Math.max(1,Math.round(k*btPow())); ok=btUse(BTCFG.turret); }   /* 빨아들인 자탄 먼저, 없으면 부스터 탄 */
         if(ok){ const d=new THREE.Vector3(tg.p.x-q.x,0,tg.p.z-q.z).normalize(), ow=CUR; CUR=player; const tb=spawnBullet(6,new THREE.Vector3(q.x,1.2,q.z),d,{kid:true,noJit:true,n:kk,sp:34,life:1}); if(tb) tb.tur=true; CUR=ow;   /* 터렛이 쏜 탄은 다시 안 빨아들임 */ q.cd=T.turCd; } else q.cd=.3; } }
     q.o.scale.setScalar(2.2*Math.min(1,Math.max(.05,q.life)));   /* 수명 끝나갈 때 작아짐 (재질은 공유라 투명도는 안 건드림) */ if(q.life<=0){ burst(q.o.position,TYPES[6].c,6,.5); scene.remove(q.o); MINES.splice(i,1); } }
   /* 오각 호위탄: 부스터 중 말 둘레를 공전하는 유도탄이 하나씩 생김 (공짜). 운석에 부딪힐 때마다 유도 자탄이 터져 나와 딜 (부스터 탄 사용)
