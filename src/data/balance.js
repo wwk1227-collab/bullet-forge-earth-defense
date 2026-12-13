@@ -124,6 +124,8 @@ const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
 // 산탄: 부스터 중 cloneGap 거리마다 분신. 최대 1 + n÷clonePerInj 개 (cloneMax 까지). 쏠 때 같이 쏘고 사라짐, cloneLife 초 지나면 혼자 쏘고 사라짐
 // 부스터 = 모든 걸 잠깐 올려줌: 부스터 쓰는 동안 BUFF 가 up 속도로 1까지 차고, 떼면 down 속도로 빠짐 (잔향)
 // cap 탄통 최대치(장탄량) · pump 탄 회복(재장전) 속도 · fire 발사 속도. AI 동료도 같은 배수
+// 지구 중력 (탄): 지구에서 GRAV.R 안이면 지구 쪽으로 K/거리² 만큼 끌림 → 지구를 뚫지 않고 위성처럼 돌며 휘어 나감 (스윙바이로 빨라짐, 처음 속도의 maxK 배까지). 지구 표면 r0 안으론 못 들어감
+const GRAV={ R:20, K:3200, r0:7.2, maxK:1.7 };
 // 지구 자전 속도 (라디안/초, 0.35 ≈ 18초에 한 바퀴)
 const EARTH_SPIN=.35;
 const BOOSTBUF={ cap:1.6, pump:2.5, fire:1.6, up:4, down:1.1 };
@@ -134,11 +136,11 @@ const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
 const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, whipSeg:1.5, whipDamp:.94, whipCrack:45, whipTipK:3, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
-// 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반). 원 안 운석을 batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
+// 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반), 끝나면 shieldShrink 초에 걸쳐 줄어듦. 얇은 선 shieldLayers 겹. 원이 지구(반경 earthR)에 걸리면 말이 밀려남. 원 안 운석을 batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
 // 육각 박치기: 부스터 중 ramGap 거리마다 크기 ramG(×(1+ramGPer×n)) 폭발, 끝날 때 크기 bigG(×(1+bigGPer×n)) 큰 폭발
 // 팔각 지뢰: 부스터 중 mineGap 거리마다 지뢰 (최대 mineMax + minePer×n). 끝나면 각자 mineSeek 안 운석한테 자탄 mineK + mineKPer×n 개 묶음으로 달려듦
 // 오각 호위탄: 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n), 반경 escR 로 돎. 끝나면 각자 다른 운석(escSeek 안)으로 자탄 escK + escKPer×n 개 묶음 발사
-const TRAIT2={ shieldR:11, batSp:38, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
+const TRAIT2={ shieldR:11, shieldShrink:3, shieldLayers:4, earthR:6.5, batSp:38, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
   ramGap:5, ramG:2, ramGPer:.15, bigG:12, bigGPer:.15,
   mineGap:3, mineMax:6, minePer:1, mineSeek:40, mineK:3, mineKPer:.5,
   escGap:.25, escMax:3, escPer:.5, escR:2.4, escSpin:6, escSeek:45, escK:3, escKPer:.5 };

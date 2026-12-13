@@ -9,9 +9,11 @@ const smallMesh=t=>{ const o=mesh(KID[t],MAT[t],false); o.scale.setScalar(1.6); 
 function traitStep2(dt,n){
   const T=TRAIT2, ending=wasBoost&&!BOOSTVIS; wasBoost=BOOSTVIS;
   /* 원 보호막: 부스터 쓰는 동안 말 둘레에 원이 검처럼 자라 퍼짐 (최대 반경 = 검 길이). 원 안으로 들어온 운석은 한 대 맞고 바깥으로 튕겨 나감 (탱탱볼) */
-  if(sel===1 && BOOSTVIS) shieldR=Math.min(T.shieldR||TRAIT.bladeL,shieldR+TRAIT.bladeGrow*dt); else shieldR=Math.max(0,shieldR-TRAIT.bladeL*3*dt);
-  if(!shieldO){ const pts=[]; for(let i=0;i<128;i++){ const t=i/128*Math.PI*2; pts.push(new THREE.Vector3(Math.cos(t),0,Math.sin(t))); } shieldO=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:TYPES[1].c,transparent:true,opacity:.8,depthWrite:false}));   /* 목표원처럼 얇은 선 */ scene.add(shieldO); }
-  shieldO.visible=sel===1&&shieldR>.3; if(shieldO.visible){ shieldO.position.set(PL.x,1.1,PL.z); shieldO.scale.setScalar(shieldR); shieldO.material.opacity=.6+.3*Math.sin(SIMT*12)**2; }
+  if(sel===1 && BOOSTVIS) shieldR=Math.min(T.shieldR,shieldR+TRAIT.bladeGrow*dt); else shieldR=Math.max(0,shieldR-T.shieldR/T.shieldShrink*dt);   /* 검 뽑듯 점점 커지고, 끝나면 shieldShrink 초에 걸쳐 점점 줄어듦 */
+  if(sel===1 && shieldR>.3){ const r=Math.hypot(PL.x,PL.z)||1, need=shieldR+T.earthR; if(r<need){ PL.x*=need/r; PL.z*=need/r; } }   /* 원이 지구에 걸림 → 말이 지구에서 밀려남 */
+  if(!shieldO){ const pts=[]; for(let i=0;i<128;i++){ const t=i/128*Math.PI*2; pts.push(new THREE.Vector3(Math.cos(t),0,Math.sin(t))); } const g=new THREE.BufferGeometry().setFromPoints(pts); shieldO=new THREE.Group(); for(let k=0;k<T.shieldLayers;k++) shieldO.add(new THREE.LineLoop(g,new THREE.LineBasicMaterial({color:TYPES[1].c,transparent:true,opacity:.8,depthWrite:false})));   /* 업글 원처럼 얇은 선 여러 겹 */ scene.add(shieldO); }
+  shieldO.visible=sel===1&&shieldR>.3; if(shieldO.visible){ shieldO.position.set(PL.x,1.1,PL.z); const gap=T.shieldR/T.shieldLayers;   /* 겹 간격 고정: 원이 줄면 안쪽 겹부터 하나씩 사라짐 */
+    shieldO.children.forEach((c,k)=>{ const r=shieldR-gap*k; c.visible=r>.3; c.scale.setScalar(Math.max(.01,r)); c.material.opacity=(.85-.15*k)*(.75+.25*Math.sin(SIMT*12-k)**2); }); }
   if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const ox=m.p.x-PL.x, oz=m.p.z-PL.z, ol=Math.hypot(ox,oz)||1;
     if(ol<shieldR+m.r*.55){ const sp=T.batSp*(1+T.batSpPer*n); m.kick.set(ox/ol*sp,0,oz/ol*sp); m.p.x=PL.x+ox/ol*(shieldR+m.r*.55); m.p.z=PL.z+oz/ol*(shieldR+m.r*.55);
       m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[1].c,6,.6); } }

@@ -96,7 +96,11 @@ function simStep(dt,t,now){ checks=0;
         const bf=b.budget; shed(b,k); thrust(b,k/Math.max(1,bf)); bb.forEach(nn=>{ side=-side; const sd=side; soon(()=>spawnBullet(6,P0,clDir(V0,sd),{kid:true,noJit:true,n:nn,mine:true,sp:clSp(),life:.9,drag:3.2,mf:F})); }); } } // 집속: 비행 중 자탄
     if(b.drag) b.v.multiplyScalar(Math.exp(-b.drag*dt));
     if(b.stuck){ if(!b.stuck.dead) b.p.set(b.stuck.p.x,1.2,b.stuck.p.z); }
-    else b.p.addScaledVector(b.v,dt);
+    else { const gr=Math.hypot(b.p.x,b.p.z);   /* 지구 중력: 탄이 지구를 뚫지 않고 둘레를 돌며 휘어 나감 */
+      if(gr<GRAV.R){ const ux=b.p.x/(gr||1), uz=b.p.z/(gr||1), rr=Math.max(gr,GRAV.r0), a=GRAV.K/(rr*rr)*dt; b.vs0=b.vs0||b.v.length(); b.v.x-=ux*a; b.v.z-=uz*a;
+        const vl=b.v.length(), cap=b.vs0*GRAV.maxK; if(vl>cap) b.v.multiplyScalar(cap/vl); }
+      b.p.addScaledVector(b.v,dt);
+      const g2=Math.hypot(b.p.x,b.p.z); if(g2<GRAV.r0){ const ux=b.p.x/(g2||1), uz=b.p.z/(g2||1), vr=b.v.x*ux+b.v.z*uz; b.p.x=ux*GRAV.r0; b.p.z=uz*GRAV.r0; if(vr<0){ b.v.x-=ux*vr; b.v.z-=uz*vr; } } }
     b.rot+=dt*(b.t===3?14:2.2);
     if(b.o){ b.o.rotation.y=b.rot; if(b.t!==3) b.o.rotation.x=b.rot*.6; }
     if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
