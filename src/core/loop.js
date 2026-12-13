@@ -143,12 +143,13 @@ function drawHud(dt){ if(typeof hexPlace==='function') hexPlace(); const dpr=Mat
   hg.save(); hg.globalAlpha=fade;
   // 레이더 (큰 원 안): 가운데 = 지구, 지구를 두른 파란 선 = 지구 보호막 게이지, 빨간 점 = 운석, 지구가 맞은 방향에 빨간 불꽃, 작은 크림 점 = 내 말
   { const MR=RADAR.R, q=R*.9/MR, er=Math.max(RADAR.e0,Math.min(RADAR.e1,R*RADAR.ek));   /* 가운데 지구 = 조준원 (한 고리): 큰 원 크기에 맞춰 키움 */
-    hg.fillStyle='#ff5a6acc'; for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x,m.p.z); if(d>MR) continue; hg.beginPath(); hg.arc(c.x+m.p.x*q,c.y+m.p.z*q,Math.max(1.5,m.r*q*.6),0,6.29); hg.fill(); }
+    const ring=er+4, rm=d=>d<=RADAR.hitR?ring*d/RADAR.hitR:ring+(R*.92-ring)*Math.min(1,(d-RADAR.hitR)/(MR-RADAR.hitR));   /* 거리 → 레이더 반지름: 운석이 지구에 부딪히는 거리 = 딱 지구 고리 (안쪽은 실제 비율, 바깥은 압축) */
+    hg.fillStyle='#ff5a6acc'; for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x,m.p.z); if(d>MR) continue; const d2=Math.max(0,d-m.r*.5), k=rm(d2)/(d||1); hg.beginPath(); hg.arc(c.x+m.p.x*k,c.y+m.p.z*k,Math.max(1.8,Math.min(5,m.r*1.2)),0,6.29); hg.fill(); }   /* 운석 가장자리가 고리에 닿는 순간 = 실제로 지구에 부딪히는 순간 */
     hg.strokeStyle=LOCK?'#ffc18d':'#76ebd0'; hg.lineWidth=3.5; hg.beginPath(); hg.arc(c.x,c.y,er+4,0,6.29); hg.stroke();   /* 조준원 = 지구 고리 바탕 (청록, 잠금이면 주황) */
     hg.strokeStyle='#5ec8ff'; hg.beginPath(); hg.arc(c.x,c.y,er+4,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,shield)/100); hg.stroke();
     for(let j=EHITS.length-1;j>=0;j--){ const h=EHITS[j], age=SIMT-h.t; if(age>RADAR.flare||age<0){   /* 다시 시작하면 시간이 0으로 돌아가니 옛 기록은 버림 (선이 길게 뻗던 버그) */ EHITS.splice(j,1); continue; } const a=1-age/RADAR.flare, x=c.x+Math.cos(h.a)*(er+4), y=c.y+Math.sin(h.a)*(er+4);
       hg.strokeStyle=`rgba(255,70,80,${a})`; hg.lineWidth=3; hg.beginPath(); for(let s=-1;s<=1;s++){ const b=h.a+s*.35; hg.moveTo(x,y); hg.lineTo(x+Math.cos(b)*(8+6*a),y+Math.sin(b)*(8+6*a)); } hg.stroke(); }
-    const px=PL.x*q, pz=PL.z*q; if(Math.hypot(px,pz)<R){ hg.fillStyle='#f3e6d4'; hg.beginPath(); hg.arc(c.x+px,c.y+pz,2.5,0,6.29); hg.fill(); } }
+    const pd=Math.hypot(PL.x,PL.z)||1, pk=rm(pd)/pd, px=PL.x*pk, pz=PL.z*pk; if(Math.hypot(px,pz)<R){ hg.fillStyle='#f3e6d4'; hg.beginPath(); hg.arc(c.x+px,c.y+pz,2.5,0,6.29); hg.fill(); } }
   // 조준원 (작은 원)
   const ar=Math.abs(toScreen(AP.x+aimR(),AP.z,.05).x-as.x)||20; hg.strokeStyle=LOCK?'#ffc18d':'#76ebd0'; hg.lineWidth=2.5;    /* 조준원은 레이더 가운데 지구 고리가 대신함 (둘이 한 고리) */
   hg.beginPath(); hg.moveTo(as.x-8,as.y); hg.lineTo(as.x+8,as.y); hg.moveTo(as.x,as.y-8); hg.lineTo(as.x,as.y+8); hg.stroke();
