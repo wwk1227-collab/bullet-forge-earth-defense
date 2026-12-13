@@ -10,7 +10,11 @@ function setAim(e){ const r=cv.getBoundingClientRect(); ndc.set((e.clientX-r.lef
 // 큰 원 안의 조준원에 운석이 들어오면 자동 사격. 십자키: 레버: ▲부스터 ◀▶옆걸음 ▼뒤로 가며 사격 · 조준원에 운석이 들어오면 멈춰서 쏨
 const PL=new THREE.Vector3(0,0,15); let pHead=-Math.PI/2, pSpd=0;   // 말 위치(x,z)·진행 방향·속도
 let TGT=null, tPid=null, tOff={x:0,y:0}, tScr=null, touching=false;  // 목표원(월드), 잡은 손가락, 손가락→원 거리
-let BUFF=0; const bufK=(k,b=BUFF)=>1+(BOOSTBUF[k]-1)*b;
+let BUFF=0; const bufK=(k,b=BUFF)=>1+(BOOSTBUF[k]-1)*b, BPOST={arm:false,t:0};
+// 버프 한 걸음 (내 말·AI 공통). st = {arm, t} 상태
+function buffStep(b,boost,st,t,dt){ if(!BOOSTPOST.types.includes(t)) return boost?Math.min(1,b+dt*BOOSTBUF.up):Math.max(0,b-dt*BOOSTBUF.down);
+  if(boost){ st.arm=true; st.t=0; return Math.max(0,b-dt*BOOSTBUF.down); } if(st.arm){ st.arm=false; st.t=BOOSTPOST.hold; }
+  if(st.t>0){ st.t-=dt; return Math.min(1,b+dt*BOOSTBUF.up); } return Math.max(0,b-dt*BOOSTBUF.down); }
 let backKey=false, LOCK=null, SHOTM=null, fuel=1, exhausted=false, boostKey=false, strafe=0, fireHeld=false, fireT=0, danger=0, FOLLOW=true;
 // 잡은 반쪽: 0=파랑, 1=빨강. heldAng=잡은 반쪽 가운데 방향(화면 각도). 손을 떼도 목표원은 LINGER초 남아 있다가 사라짐
 let restAng=null, held=null, heldAng=Math.PI/2, fv={x:0,y:0}, lastF=null, relT=0, lastShotT=-9; const LINGER=CTRL.linger;
@@ -88,7 +92,7 @@ function lead(m){ const sp=TYPES[sel].sp*(sel===2?clf(2,MAINVOL):1), vx=m.v.x+m.
 function movePlayer(dt){
   if(TGT && !touching && relT && performance.now()-relT>LINGER*1000){ TGT=null; tScr=null; relT=0; }   // 손 뗀 뒤 잠시 남았다가 사라짐
   const boosting=boostKey && !exhausted && fuel>0 && !!TGT; BOOSTVIS=boosting&&pSpd>2;
-  BUFF=boosting?Math.min(1,BUFF+dt*BOOSTBUF.up):Math.max(0,BUFF-dt*BOOSTBUF.down);   /* 부스터 버프 (탄통·회복·연사) */
+  BUFF=buffStep(BUFF,boosting,BPOST,sel,dt);   /* 부스터 버프 (탄통·회복·연사): 이동형은 부스터 중, 도착형은 부스터 끝난 뒤 */
   if(boosting){ fuel=Math.max(0,fuel-dt*CTRL.boostDrain); if(fuel===0) exhausted=true; } else if(!boostKey){ fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; }   // 원작: 초당 0.42 닳고 0.36 참. 바닥나면 손을 떼야 다시 씀
   const mo=MOT[sel], BM=CTRL.boostMax-(mo.s-1)/9*CTRL.boostSpan, TOP=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, stop=STOP_PX*pxWorld();   // 원작: 목표원 중심에서 화면 약 64px(원작 월드 72) 떨어진 곳에서 멈춤. 바짝 붙지 않고 조준원 바깥쯤에 섬
   let req=0, want=pHead;

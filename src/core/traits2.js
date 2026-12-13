@@ -1,20 +1,22 @@
 // 본체 특성 2: 원(탱탱볼) · 육각(폭발) · 팔각(집속) · 오각(유도). 숫자는 balance.js 의 TRAIT2. 모두 부스터 중 무적 (traits.js traitInvuln)
-// 원 = 방망이: 부스터 중 닿은 운석을 진행 방향으로 쳐냄. 날아가는 운석은 탱탱볼처럼 다른 운석에 부딪혀 둘 다 한 대씩, 맞은 운석도 튕겨 날아감 (연쇄 횟수 제한)
+// 원 = 보호막: 부스터 중 말 둘레에 검 길이만큼 원이 퍼지고, 닿은 운석을 바깥으로 튕겨냄. 날아가는 운석은 탱탱볼처럼 다른 운석에 부딪혀 둘 다 한 대씩, 맞은 운석도 튕겨 날아감 (연쇄 횟수 제한)
 // 육각 = 박치기 폭발: 부스터로 달리는 길에 일정 거리마다 작은 폭발, 부스터 끝나는 순간 큰 폭발 한 방
 // 팔각 = 지뢰: 부스터 중 지나간 자리에 자탄 지뢰를 깔아둠. 부스터 끝나면 깔린 지뢰가 전부 가까운 운석한테 달려듦
 // 오각 = 호위탄: 부스터 중 말 주위를 도는 유도탄이 하나씩 생김 (닿은 운석 한 대씩). 부스터 끝나면 각자 다른 운석을 골라 날아가 집중 공격
-let ramD=0, mineD=0, escT=0, wasBoost=false;
+let ramD=0, mineD=0, escT=0, wasBoost=false, shieldR=0, shieldO=null;
 const MINES=[], ESC=[];
 const smallMesh=t=>{ const o=mesh(KID[t],MAT[t],false); o.scale.setScalar(1.6); scene.add(o); return o; };
 function traitStep2(dt,n){
   const T=TRAIT2, ending=wasBoost&&!BOOSTVIS; wasBoost=BOOSTVIS;
-  /* 원 방망이 */
-  if(sel===1 && BOOSTVIS){ const hx=Math.cos(pHead), hz=Math.sin(pHead);
-    for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+T.batR){ const ox=m.p.x-PL.x, oz=m.p.z-PL.z, ol=Math.hypot(ox,oz)||1;
-      const dx=hx*.7+ox/ol*.5, dz=hz*.7+oz/ol*.5, dl=Math.hypot(dx,dz)||1, sp=T.batSp*(1+T.batSpPer*n);
-      m.kick.set(dx/dl*sp,0,dz/dl*sp); m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[1].c,6,.6); } } }
+  /* 원 보호막: 부스터 쓰는 동안 말 둘레에 원이 검처럼 자라 퍼짐 (최대 반경 = 검 길이). 원 안으로 들어온 운석은 한 대 맞고 바깥으로 튕겨 나감 (탱탱볼) */
+  if(sel===1 && BOOSTVIS) shieldR=Math.min(T.shieldR||TRAIT.bladeL,shieldR+TRAIT.bladeGrow*dt); else shieldR=Math.max(0,shieldR-TRAIT.bladeL*3*dt);
+  if(!shieldO){ shieldO=new THREE.Mesh(new THREE.RingGeometry(.94,1,96).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:TYPES[1].c,transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false})); scene.add(shieldO); }
+  shieldO.visible=sel===1&&shieldR>.3; if(shieldO.visible){ shieldO.position.set(PL.x,1.1,PL.z); shieldO.scale.setScalar(shieldR); shieldO.material.opacity=.35+.3*Math.sin(SIMT*12)**2; }
+  if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const ox=m.p.x-PL.x, oz=m.p.z-PL.z, ol=Math.hypot(ox,oz)||1;
+    if(ol<shieldR+m.r*.55){ const sp=T.batSp*(1+T.batSpPer*n); m.kick.set(ox/ol*sp,0,oz/ol*sp); m.p.x=PL.x+ox/ol*(shieldR+m.r*.55); m.p.z=PL.z+oz/ol*(shieldR+m.r*.55);
+      m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[1].c,6,.6); } }
   for(const m of M){ if(m.dead||!((m.batT||0)>SIMT)||!(m.batN>0)) continue; const kl=m.kick.length(); if(kl<T.batMin) continue;
-    for(const o of M){ if(o===m||o.dead) continue; if(Math.hypot(o.p.x-m.p.x,o.p.z-m.p.z)<(m.r+o.r)*.55){ const dx=o.p.x-m.p.x, dz=o.p.z-m.p.z, d=Math.hypot(dx,dz)||1, ow=CUR; CUR=player;
+    for(const o of M){ if(o===m||o.dead) continue; if(Math.hypot(o.p.x-m.p.x,o.p.z-m.p.z)<(m.r+o.r)*T.batHitK){ const dx=o.p.x-m.p.x, dz=o.p.z-m.p.z, d=Math.hypot(dx,dz)||1, ow=CUR; CUR=player;
       o.kick.set(dx/d*kl*.85,0,dz/d*kl*.85); o.batT=SIMT+T.batFly; o.batN=m.batN-1; m.batN--; m.kick.set(-dx/d*kl*.6,0,-dz/d*kl*.6);
       hitMeteor(o); if(!m.dead) hitMeteor(m); CUR=ow; burst(o.p,TYPES[1].c,5,.5); break; } } }
   /* 육각 박치기 폭발 */
@@ -37,4 +39,4 @@ function traitStep2(dt,n){
       if(tg&&sel===0){ const d=new THREE.Vector3(tg.p.x-p.x,0,tg.p.z-p.z).normalize(); spawnBullet(0,p,d,{kid:true,noJit:true,n:T.escK+Math.floor(T.escKPer*n),sp:30,life:1.6}); }
       scene.remove(e.o); } ESC.length=0; CUR=ow; }
 }
-function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; ramD=mineD=escT=0; wasBoost=false; }
+function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; ramD=mineD=escT=0; wasBoost=false; shieldR=0; if(shieldO) shieldO.visible=false; }

@@ -15,7 +15,7 @@ const TYPES = [
   {n:'육각 폭발', c:'#F28B82', sp:10, rg:24, cd:0.6}
 ];
 // 시작 크기(구슬): 자동 밸런스(크기 먼저) 결과
-const BASE_V=[10,3,3,15,12,18,12,3];
+const BASE_V=[10,12,3,15,12,18,12,3];   /* 원(탱탱볼)은 별처럼 자탄 많이 시작: 빗나가도 튕겨서 한 대 더 맞힐 수 있으니 */
 // 효율: 높을수록 한 발에 구슬이 덜 듦 (자동 밸런스 결과, 펌프 3 · 펌프 바닥 5 기준)
 const EFF=[1.38,.87,.67,1.53,1.32,1.68,1.71,.68];
 // 성향: 0 = 작고 빠르게, 1 = 크고 느리게
@@ -26,7 +26,8 @@ const CL_E=[.3,.3,.3,.3,.3,.3,.3,.3];
 // 조준원(정지 사격) 반경 (원작 월드 단위). 원작은 탄마다 달랐는데 (42,36,22,80,45,75,50,78) 사거리 짧은 탄이 너무 넓어서 모두 45로 통일
 const AIM_O=[45,45,45,45,45,45,45,45];
 // 이동 속도 · 가속 · 선회 (원작 1~10)
-const MOT=[{s:4,a:7,t:6},{s:5,a:5,t:5},{s:10,a:1,t:1},{s:8,a:3,t:3},{s:9,a:2,t:2},{s:1,a:10,t:10},{s:4,a:9,t:9},{s:3,a:8,t:8}];
+// 원(탱탱볼)은 선회력이 제일 좋음 (t 11)
+const MOT=[{s:4,a:7,t:6},{s:5,a:5,t:11},{s:10,a:1,t:1},{s:8,a:3,t:3},{s:9,a:2,t:2},{s:1,a:10,t:10},{s:4,a:9,t:9},{s:3,a:8,t:8}];
 
 // ── 시트 「공통규칙」 ──
 // 주입 1회 증가량 GAIN · 기본 펌프 TK_R · 사거리 증가 지수 RG_EXP
@@ -126,15 +127,18 @@ const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
 // 지구 자전 속도 (라디안/초, 0.35 ≈ 18초에 한 바퀴)
 const EARTH_SPIN=.35;
 const BOOSTBUF={ cap:1.6, pump:2.5, fire:1.6, up:4, down:1.1 };
+// 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
+// 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
+const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
 // 유성검: 부스터로 공짜로 뽑음. 휘둘러 맞힐 때마다 탄통 탄을 써서 별 자탄이 터짐 (탄 없으면 맞힌 한 대만). 부스터 끝나고 swordHold(+주입당 swordHoldPer)초 뒤 접힘. 검 들고 있는 동안 내내 무적
 const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, whipSeg:1.5, whipDamp:.94, whipCrack:45, whipTipK:3, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
-// 원 방망이: 부스터 중 반경 batR 안 운석을 batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
+// 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR (검 길이 22). 원 안 운석을 batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
 // 육각 박치기: 부스터 중 ramGap 거리마다 크기 ramG(×(1+ramGPer×n)) 폭발, 끝날 때 크기 bigG(×(1+bigGPer×n)) 큰 폭발
 // 팔각 지뢰: 부스터 중 mineGap 거리마다 지뢰 (최대 mineMax + minePer×n). 끝나면 각자 mineSeek 안 운석한테 자탄 mineK + mineKPer×n 개 묶음으로 달려듦
 // 오각 호위탄: 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n), 반경 escR 로 돎. 끝나면 각자 다른 운석(escSeek 안)으로 자탄 escK + escKPer×n 개 묶음 발사
-const TRAIT2={ batR:1.8, batSp:38, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5,
+const TRAIT2={ shieldR:22, batSp:38, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
   ramGap:5, ramG:2, ramGPer:.15, bigG:12, bigGPer:.15,
   mineGap:3, mineMax:6, minePer:1, mineSeek:40, mineK:3, mineKPer:.5,
   escGap:.25, escMax:3, escPer:.5, escR:2.4, escSpin:6, escSeek:45, escK:3, escKPer:.5 };

@@ -86,7 +86,7 @@ const AIDEF=[[new THREE.ConeGeometry(1.1,.9,3),'#B9A4F7',19,0],[starGeo(1.25,.55
 const AI=AIDEF.map(([g,c,r,a],i)=>{ const o=piece(g,c); o.position.y=1.2; scene.add(o); return {o,r,a,cd:Math.random(),extra:i>=3}; });
 
 // 탄
-const GEO=[new THREE.CylinderGeometry(.55,.55,.38,5), new THREE.SphereGeometry(.55,20,14), new THREE.TetrahedronGeometry(.78), null, starGeo(), new THREE.BoxGeometry(.82,.82,.82), new THREE.CylinderGeometry(.72,.72,.4,8), new THREE.CylinderGeometry(.85,.85,.45,6)];
+const GEO=[new THREE.CylinderGeometry(.55,.55,.38,5), new THREE.CylinderGeometry(.62,.62,.2,24), new THREE.TetrahedronGeometry(.78), null, starGeo(), new THREE.BoxGeometry(.82,.82,.82), new THREE.CylinderGeometry(.72,.72,.4,8), new THREE.CylinderGeometry(.85,.85,.45,6)];
 GEO.forEach((g,i)=>g&&grad(g,lighten(TYPES[i].c,.45),darken(TYPES[i].c,.18)));
 const MAT=TYPES.map(()=>mat({roughness:.72}));
 const kidGeo=new THREE.TetrahedronGeometry(.34), KID=TYPES.map(t=>grad(kidGeo.clone(),lighten(t.c,.4),darken(t.c,.15)));

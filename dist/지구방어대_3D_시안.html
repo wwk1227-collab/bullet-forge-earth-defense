@@ -283,7 +283,7 @@ const TYPES = [
   {n:'육각 폭발', c:'#F28B82', sp:10, rg:24, cd:0.6}
 ];
 // 시작 크기(구슬): 자동 밸런스(크기 먼저) 결과
-const BASE_V=[10,3,3,15,12,18,12,3];
+const BASE_V=[10,12,3,15,12,18,12,3];   /* 원(탱탱볼)은 별처럼 자탄 많이 시작: 빗나가도 튕겨서 한 대 더 맞힐 수 있으니 */
 // 효율: 높을수록 한 발에 구슬이 덜 듦 (자동 밸런스 결과, 펌프 3 · 펌프 바닥 5 기준)
 const EFF=[1.38,.87,.67,1.53,1.32,1.68,1.71,.68];
 // 성향: 0 = 작고 빠르게, 1 = 크고 느리게
@@ -294,7 +294,8 @@ const CL_E=[.3,.3,.3,.3,.3,.3,.3,.3];
 // 조준원(정지 사격) 반경 (원작 월드 단위). 원작은 탄마다 달랐는데 (42,36,22,80,45,75,50,78) 사거리 짧은 탄이 너무 넓어서 모두 45로 통일
 const AIM_O=[45,45,45,45,45,45,45,45];
 // 이동 속도 · 가속 · 선회 (원작 1~10)
-const MOT=[{s:4,a:7,t:6},{s:5,a:5,t:5},{s:10,a:1,t:1},{s:8,a:3,t:3},{s:9,a:2,t:2},{s:1,a:10,t:10},{s:4,a:9,t:9},{s:3,a:8,t:8}];
+// 원(탱탱볼)은 선회력이 제일 좋음 (t 11)
+const MOT=[{s:4,a:7,t:6},{s:5,a:5,t:11},{s:10,a:1,t:1},{s:8,a:3,t:3},{s:9,a:2,t:2},{s:1,a:10,t:10},{s:4,a:9,t:9},{s:3,a:8,t:8}];
 
 // ── 시트 「공통규칙」 ──
 // 주입 1회 증가량 GAIN · 기본 펌프 TK_R · 사거리 증가 지수 RG_EXP
@@ -394,15 +395,18 @@ const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
 // 지구 자전 속도 (라디안/초, 0.35 ≈ 18초에 한 바퀴)
 const EARTH_SPIN=.35;
 const BOOSTBUF={ cap:1.6, pump:2.5, fire:1.6, up:4, down:1.1 };
+// 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
+// 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
+const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
 // 유성검: 부스터로 공짜로 뽑음. 휘둘러 맞힐 때마다 탄통 탄을 써서 별 자탄이 터짐 (탄 없으면 맞힌 한 대만). 부스터 끝나고 swordHold(+주입당 swordHoldPer)초 뒤 접힘. 검 들고 있는 동안 내내 무적
 const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, whipSeg:1.5, whipDamp:.94, whipCrack:45, whipTipK:3, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
-// 원 방망이: 부스터 중 반경 batR 안 운석을 batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
+// 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR (검 길이 22). 원 안 운석을 batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
 // 육각 박치기: 부스터 중 ramGap 거리마다 크기 ramG(×(1+ramGPer×n)) 폭발, 끝날 때 크기 bigG(×(1+bigGPer×n)) 큰 폭발
 // 팔각 지뢰: 부스터 중 mineGap 거리마다 지뢰 (최대 mineMax + minePer×n). 끝나면 각자 mineSeek 안 운석한테 자탄 mineK + mineKPer×n 개 묶음으로 달려듦
 // 오각 호위탄: 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n), 반경 escR 로 돎. 끝나면 각자 다른 운석(escSeek 안)으로 자탄 escK + escKPer×n 개 묶음 발사
-const TRAIT2={ batR:1.8, batSp:38, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5,
+const TRAIT2={ shieldR:22, batSp:38, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
   ramGap:5, ramG:2, ramGPer:.15, bigG:12, bigGPer:.15,
   mineGap:3, mineMax:6, minePer:1, mineSeek:40, mineK:3, mineKPer:.5,
   escGap:.25, escMax:3, escPer:.5, escR:2.4, escSpin:6, escSeek:45, escK:3, escKPer:.5 };
@@ -522,7 +526,7 @@ const AIDEF=[[new THREE.ConeGeometry(1.1,.9,3),'#B9A4F7',19,0],[starGeo(1.25,.55
 const AI=AIDEF.map(([g,c,r,a],i)=>{ const o=piece(g,c); o.position.y=1.2; scene.add(o); return {o,r,a,cd:Math.random(),extra:i>=3}; });
 
 // 탄
-const GEO=[new THREE.CylinderGeometry(.55,.55,.38,5), new THREE.SphereGeometry(.55,20,14), new THREE.TetrahedronGeometry(.78), null, starGeo(), new THREE.BoxGeometry(.82,.82,.82), new THREE.CylinderGeometry(.72,.72,.4,8), new THREE.CylinderGeometry(.85,.85,.45,6)];
+const GEO=[new THREE.CylinderGeometry(.55,.55,.38,5), new THREE.CylinderGeometry(.62,.62,.2,24), new THREE.TetrahedronGeometry(.78), null, starGeo(), new THREE.BoxGeometry(.82,.82,.82), new THREE.CylinderGeometry(.72,.72,.4,8), new THREE.CylinderGeometry(.85,.85,.45,6)];
 GEO.forEach((g,i)=>g&&grad(g,lighten(TYPES[i].c,.45),darken(TYPES[i].c,.18)));
 const MAT=TYPES.map(()=>mat({roughness:.72}));
 const kidGeo=new THREE.TetrahedronGeometry(.34), KID=TYPES.map(t=>grad(kidGeo.clone(),lighten(t.c,.4),darken(t.c,.15)));
@@ -653,7 +657,7 @@ if(ART==='dream'){
   const solid=(sh,h,bv,bt=bv)=>{ const g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(.02,h-2*bt),bevelEnabled:true,bevelThickness:bt,bevelSize:bv,bevelSegments:1,curveSegments:1}); g.center(); g.rotateX(-Math.PI/2); return g; };
   const prism=(n,r,h,bv=Math.min(.09,r*.14),rot=0)=>solid(outline(n,r-bv,0,rot),h,bv);
   const gem=(n,r1,r2,h)=>solid(outline(n,r1*.62,r2*.62),h,r2*.55,h*.42);
-  GEO[0]=prism(5,.55,.38); GEO[4]=gem(5,.72,.3,.42); GEO[5]=prism(4,.58,.82,.08,Math.PI/4); GEO[6]=prism(8,.72,.4); GEO[7]=prism(6,.85,.45);
+  GEO[0]=prism(5,.55,.38); GEO[1]=prism(24,.66,.22,.06);   /* 원 = 납작한 원반 */ GEO[4]=gem(5,.72,.3,.42); GEO[5]=prism(4,.58,.82,.08,Math.PI/4); GEO[6]=prism(8,.72,.4); GEO[7]=prism(6,.85,.45);
   /* 말 = 가운데 구멍 뚫린 도형 + 구멍 안에 선 사람. 말 전체가 목표원 쪽을 봄 */
   const holed=(n,r,h,hole,bv=.12,rot=0,r2=0,big=false)=>{ const sh=outline(n,big?r*.62:r-bv,big?r2*.62:0,rot), hp=new THREE.Path(); for(let i=0;i<=24;i++){ const a=-i/24*Math.PI*2; i?hp.lineTo(Math.cos(a)*hole,Math.sin(a)*hole):hp.moveTo(Math.cos(a)*hole,Math.sin(a)*hole); } sh.holes.push(hp);
     return big?solid(sh,h,r2*.4,h*.4):solid(sh,h,bv); };
@@ -664,10 +668,10 @@ if(ART==='dream'){
   function rig(u,geo,mt){ u.material=u.material.clone(); u.material.visible=false; const body=new THREE.Mesh(geo,mt); body.castShadow=true; u.add(body); const pp=person(); pp.position.y=-.2; u.add(pp); SPIN.push(body); u.userData.body=body; }
   /* 내 말 몸통 = 고른 탄 모양 (구멍 뚫림) · 탄 색. 고르면 바로 바뀜 */
   /* 모서리(꼭짓점)가 정면을 보게 (커브 돌 때 앞이 보이게). 네모만 면이 정면 (마름모랑 안 헷갈리게) */
-  const HOLED=[holed(5,1.3,.6,.5,.12,Math.PI),holed(14,1.2,.6,.5,.1),holed(3,1.45,.55,.5,.12,Math.PI),holed(4,1.45,.45,.45,0,0,.42,true),holed(5,1.45,.5,.48,0,Math.PI,.62,true),holed(4,1.2,.6,.5,.12,Math.PI/4),holed(8,1.25,.6,.5),holed(6,1.28,.6,.5)];
+  const HOLED=[holed(5,1.3,.6,.5,.12,Math.PI),holed(28,1.3,.3,.5,.07),holed(3,1.45,.55,.5,.12,Math.PI),holed(4,1.45,.45,.45,0,0,.42,true),holed(5,1.45,.5,.48,0,Math.PI,.62,true),holed(4,1.2,.6,.5,.12,Math.PI/4),holed(8,1.25,.6,.5),holed(6,1.28,.6,.5)];
   const pm=player.material.clone(); pm.visible=true; rig(player,HOLED[sel],pm);
   artSel=t=>{ const b=player.userData.body; if(!b) return; b.geometry=HOLED[t]; b.material.color.copy(soft(TYPES[t].c)).multiplyScalar(.86); b.material.emissive.copy(soft(TYPES[t].c)); }; artSel(sel);
-  const AG=[holed(3,1.3,.55,.45,.12),holed(5,1.35,.5,.45,0,0,.62,true),holed(4,1.1,.6,.45,.12,Math.PI/4),holed(12,1.05,.6,.45,.1),holed(5,1.08,.6,.45),holed(6,1.12,.6,.45),holed(4,1.04,.6,.45,.12,Math.PI/4)];
+  const AG=[holed(3,1.3,.55,.45,.12),holed(5,1.35,.5,.45,0,0,.62,true),holed(4,1.1,.6,.45,.12,Math.PI/4),holed(28,1.12,.3,.45,.07),holed(5,1.08,.6,.45),holed(6,1.12,.6,.45),holed(4,1.04,.6,.45,.12,Math.PI/4)];
   AI.forEach((a,i)=>{ const m=a.o.material.clone(); m.visible=true; rig(a.o,AG[i],m); });
   /* 컵 놀이기구 회전은 끝: 몸통은 안 돎 (말 전체가 목표원 쪽을 봄) */
   artStep=null;
@@ -1076,7 +1080,11 @@ function setAim(e){ const r=cv.getBoundingClientRect(); ndc.set((e.clientX-r.lef
 // 큰 원 안의 조준원에 운석이 들어오면 자동 사격. 십자키: 레버: ▲부스터 ◀▶옆걸음 ▼뒤로 가며 사격 · 조준원에 운석이 들어오면 멈춰서 쏨
 const PL=new THREE.Vector3(0,0,15); let pHead=-Math.PI/2, pSpd=0;   // 말 위치(x,z)·진행 방향·속도
 let TGT=null, tPid=null, tOff={x:0,y:0}, tScr=null, touching=false;  // 목표원(월드), 잡은 손가락, 손가락→원 거리
-let BUFF=0; const bufK=(k,b=BUFF)=>1+(BOOSTBUF[k]-1)*b;
+let BUFF=0; const bufK=(k,b=BUFF)=>1+(BOOSTBUF[k]-1)*b, BPOST={arm:false,t:0};
+// 버프 한 걸음 (내 말·AI 공통). st = {arm, t} 상태
+function buffStep(b,boost,st,t,dt){ if(!BOOSTPOST.types.includes(t)) return boost?Math.min(1,b+dt*BOOSTBUF.up):Math.max(0,b-dt*BOOSTBUF.down);
+  if(boost){ st.arm=true; st.t=0; return Math.max(0,b-dt*BOOSTBUF.down); } if(st.arm){ st.arm=false; st.t=BOOSTPOST.hold; }
+  if(st.t>0){ st.t-=dt; return Math.min(1,b+dt*BOOSTBUF.up); } return Math.max(0,b-dt*BOOSTBUF.down); }
 let backKey=false, LOCK=null, SHOTM=null, fuel=1, exhausted=false, boostKey=false, strafe=0, fireHeld=false, fireT=0, danger=0, FOLLOW=true;
 // 잡은 반쪽: 0=파랑, 1=빨강. heldAng=잡은 반쪽 가운데 방향(화면 각도). 손을 떼도 목표원은 LINGER초 남아 있다가 사라짐
 let restAng=null, held=null, heldAng=Math.PI/2, fv={x:0,y:0}, lastF=null, relT=0, lastShotT=-9; const LINGER=CTRL.linger;
@@ -1154,7 +1162,7 @@ function lead(m){ const sp=TYPES[sel].sp*(sel===2?clf(2,MAINVOL):1), vx=m.v.x+m.
 function movePlayer(dt){
   if(TGT && !touching && relT && performance.now()-relT>LINGER*1000){ TGT=null; tScr=null; relT=0; }   // 손 뗀 뒤 잠시 남았다가 사라짐
   const boosting=boostKey && !exhausted && fuel>0 && !!TGT; BOOSTVIS=boosting&&pSpd>2;
-  BUFF=boosting?Math.min(1,BUFF+dt*BOOSTBUF.up):Math.max(0,BUFF-dt*BOOSTBUF.down);   /* 부스터 버프 (탄통·회복·연사) */
+  BUFF=buffStep(BUFF,boosting,BPOST,sel,dt);   /* 부스터 버프 (탄통·회복·연사): 이동형은 부스터 중, 도착형은 부스터 끝난 뒤 */
   if(boosting){ fuel=Math.max(0,fuel-dt*CTRL.boostDrain); if(fuel===0) exhausted=true; } else if(!boostKey){ fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; }   // 원작: 초당 0.42 닳고 0.36 참. 바닥나면 손을 떼야 다시 씀
   const mo=MOT[sel], BM=CTRL.boostMax-(mo.s-1)/9*CTRL.boostSpan, TOP=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, stop=STOP_PX*pxWorld();   // 원작: 목표원 중심에서 화면 약 64px(원작 월드 72) 떨어진 곳에서 멈춤. 바짝 붙지 않고 조준원 바깥쯤에 섬
   let req=0, want=pHead;
@@ -1261,22 +1269,24 @@ const ro=new ResizeObserver(resize); ro.observe(stage); resize();
 </script>
 <script>
 // 본체 특성 2: 원(탱탱볼) · 육각(폭발) · 팔각(집속) · 오각(유도). 숫자는 balance.js 의 TRAIT2. 모두 부스터 중 무적 (traits.js traitInvuln)
-// 원 = 방망이: 부스터 중 닿은 운석을 진행 방향으로 쳐냄. 날아가는 운석은 탱탱볼처럼 다른 운석에 부딪혀 둘 다 한 대씩, 맞은 운석도 튕겨 날아감 (연쇄 횟수 제한)
+// 원 = 보호막: 부스터 중 말 둘레에 검 길이만큼 원이 퍼지고, 닿은 운석을 바깥으로 튕겨냄. 날아가는 운석은 탱탱볼처럼 다른 운석에 부딪혀 둘 다 한 대씩, 맞은 운석도 튕겨 날아감 (연쇄 횟수 제한)
 // 육각 = 박치기 폭발: 부스터로 달리는 길에 일정 거리마다 작은 폭발, 부스터 끝나는 순간 큰 폭발 한 방
 // 팔각 = 지뢰: 부스터 중 지나간 자리에 자탄 지뢰를 깔아둠. 부스터 끝나면 깔린 지뢰가 전부 가까운 운석한테 달려듦
 // 오각 = 호위탄: 부스터 중 말 주위를 도는 유도탄이 하나씩 생김 (닿은 운석 한 대씩). 부스터 끝나면 각자 다른 운석을 골라 날아가 집중 공격
-let ramD=0, mineD=0, escT=0, wasBoost=false;
+let ramD=0, mineD=0, escT=0, wasBoost=false, shieldR=0, shieldO=null;
 const MINES=[], ESC=[];
 const smallMesh=t=>{ const o=mesh(KID[t],MAT[t],false); o.scale.setScalar(1.6); scene.add(o); return o; };
 function traitStep2(dt,n){
   const T=TRAIT2, ending=wasBoost&&!BOOSTVIS; wasBoost=BOOSTVIS;
-  /* 원 방망이 */
-  if(sel===1 && BOOSTVIS){ const hx=Math.cos(pHead), hz=Math.sin(pHead);
-    for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+T.batR){ const ox=m.p.x-PL.x, oz=m.p.z-PL.z, ol=Math.hypot(ox,oz)||1;
-      const dx=hx*.7+ox/ol*.5, dz=hz*.7+oz/ol*.5, dl=Math.hypot(dx,dz)||1, sp=T.batSp*(1+T.batSpPer*n);
-      m.kick.set(dx/dl*sp,0,dz/dl*sp); m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[1].c,6,.6); } } }
+  /* 원 보호막: 부스터 쓰는 동안 말 둘레에 원이 검처럼 자라 퍼짐 (최대 반경 = 검 길이). 원 안으로 들어온 운석은 한 대 맞고 바깥으로 튕겨 나감 (탱탱볼) */
+  if(sel===1 && BOOSTVIS) shieldR=Math.min(T.shieldR||TRAIT.bladeL,shieldR+TRAIT.bladeGrow*dt); else shieldR=Math.max(0,shieldR-TRAIT.bladeL*3*dt);
+  if(!shieldO){ shieldO=new THREE.Mesh(new THREE.RingGeometry(.94,1,96).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:TYPES[1].c,transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false})); scene.add(shieldO); }
+  shieldO.visible=sel===1&&shieldR>.3; if(shieldO.visible){ shieldO.position.set(PL.x,1.1,PL.z); shieldO.scale.setScalar(shieldR); shieldO.material.opacity=.35+.3*Math.sin(SIMT*12)**2; }
+  if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const ox=m.p.x-PL.x, oz=m.p.z-PL.z, ol=Math.hypot(ox,oz)||1;
+    if(ol<shieldR+m.r*.55){ const sp=T.batSp*(1+T.batSpPer*n); m.kick.set(ox/ol*sp,0,oz/ol*sp); m.p.x=PL.x+ox/ol*(shieldR+m.r*.55); m.p.z=PL.z+oz/ol*(shieldR+m.r*.55);
+      m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[1].c,6,.6); } }
   for(const m of M){ if(m.dead||!((m.batT||0)>SIMT)||!(m.batN>0)) continue; const kl=m.kick.length(); if(kl<T.batMin) continue;
-    for(const o of M){ if(o===m||o.dead) continue; if(Math.hypot(o.p.x-m.p.x,o.p.z-m.p.z)<(m.r+o.r)*.55){ const dx=o.p.x-m.p.x, dz=o.p.z-m.p.z, d=Math.hypot(dx,dz)||1, ow=CUR; CUR=player;
+    for(const o of M){ if(o===m||o.dead) continue; if(Math.hypot(o.p.x-m.p.x,o.p.z-m.p.z)<(m.r+o.r)*T.batHitK){ const dx=o.p.x-m.p.x, dz=o.p.z-m.p.z, d=Math.hypot(dx,dz)||1, ow=CUR; CUR=player;
       o.kick.set(dx/d*kl*.85,0,dz/d*kl*.85); o.batT=SIMT+T.batFly; o.batN=m.batN-1; m.batN--; m.kick.set(-dx/d*kl*.6,0,-dz/d*kl*.6);
       hitMeteor(o); if(!m.dead) hitMeteor(m); CUR=ow; burst(o.p,TYPES[1].c,5,.5); break; } } }
   /* 육각 박치기 폭발 */
@@ -1299,7 +1309,7 @@ function traitStep2(dt,n){
       if(tg&&sel===0){ const d=new THREE.Vector3(tg.p.x-p.x,0,tg.p.z-p.z).normalize(); spawnBullet(0,p,d,{kid:true,noJit:true,n:T.escK+Math.floor(T.escKPer*n),sp:30,life:1.6}); }
       scene.remove(e.o); } ESC.length=0; CUR=ow; }
 }
-function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; ramD=mineD=escT=0; wasBoost=false; }
+function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; ramD=mineD=escT=0; wasBoost=false; shieldR=0; if(shieldO) shieldO.visible=false; }
 </script>
 <script>
 // 본체 특성: 본 탄을 주입한 만큼 세지는 고유 능력 (다른 탄을 섞어도 됨). 숫자는 balance.js 의 TRAIT
@@ -1420,7 +1430,7 @@ function aiStep(dt){
     if(a.boost && ((d<AICFG.boostFar*.6 && (!best||a.ammo>=2)) || a.fuel<=0)) a.boost=false;
     const boost=a.boost;
     if(boost) a.fuel=Math.max(0,a.fuel-dt*CTRL.boostDrain); else a.fuel=Math.min(1,a.fuel+dt*CTRL.boostRegen);
-    a.buf=boost?Math.min(1,a.buf+dt*BOOSTBUF.up):Math.max(0,a.buf-dt*BOOSTBUF.down);
+    a.bst=a.bst||{arm:false,t:0}; a.buf=buffStep(a.buf,boost,a.bst,a.t,dt);
     const top=AICFG.speed*(boost?AICFG.boostK:1), sp=Math.min(top,d*2), tx=d>.01?dx/d*sp:0, tz=d>.01?dz/d*sp:0, ax=tx-a.vx, az=tz-a.vz, al=Math.hypot(ax,az), st=AICFG.accel*(boost?2:1)*dt;
     if(al>st){ a.vx+=ax/al*st; a.vz+=az/al*st; } else { a.vx=tx; a.vz=tz; }
     p.x+=a.vx*dt; p.z+=a.vz*dt;

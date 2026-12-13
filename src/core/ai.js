@@ -32,7 +32,7 @@ function aiStep(dt){
     if(a.boost && ((d<AICFG.boostFar*.6 && (!best||a.ammo>=2)) || a.fuel<=0)) a.boost=false;
     const boost=a.boost;
     if(boost) a.fuel=Math.max(0,a.fuel-dt*CTRL.boostDrain); else a.fuel=Math.min(1,a.fuel+dt*CTRL.boostRegen);
-    a.buf=boost?Math.min(1,a.buf+dt*BOOSTBUF.up):Math.max(0,a.buf-dt*BOOSTBUF.down);
+    a.bst=a.bst||{arm:false,t:0}; a.buf=buffStep(a.buf,boost,a.bst,a.t,dt);
     const top=AICFG.speed*(boost?AICFG.boostK:1), sp=Math.min(top,d*2), tx=d>.01?dx/d*sp:0, tz=d>.01?dz/d*sp:0, ax=tx-a.vx, az=tz-a.vz, al=Math.hypot(ax,az), st=AICFG.accel*(boost?2:1)*dt;
     if(al>st){ a.vx+=ax/al*st; a.vz+=az/al*st; } else { a.vx=tx; a.vz=tz; }
     p.x+=a.vx*dt; p.z+=a.vz*dt;
