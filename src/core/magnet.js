@@ -27,9 +27,14 @@ function magStep(dt,n){
     b.hover=false; b.dashed=true; b.drag=0; b.life=0; b.max=9; b.v.set(dx/d*C.pullSp,0,dz/d*C.pullSp); }
   /* 도는 개수 = 게이지만큼 */
   const keep=BT.p<=0?0:Math.ceil(btFill()/C.gain-1e-6); if(MAG.length>keep) magRelease(MAG.length-keep);
-  /* 띠: 말 둘레를 돎 (많을수록 띠가 넓어짐) */
-  magA+=dt*C.spin; const N=MAG.length, R=C.r0+C.rPer*N;
-  MAG.forEach((b,i)=>{ const a=magA+i*2*Math.PI/Math.max(1,N); b.p.set(UPP.x+Math.cos(a)*R,1.2,UPP.z+Math.sin(a)*R);
-    b.v.set(0,0,0); b.life=0; b.max=9; b.hit.clear(); });
+  /* 띠: 토성 고리처럼 세 겹 (안쪽 1 + 바깥 2). 안쪽부터 share 비율로 나눠 담음.
+     겹마다 살짝 찌그러진 타원(ecc)·기울기(tilt)·도는 방향과 속도(spin)가 달라 서로 어긋나게 돎. 타원 방향도 천천히 돎(prec) */
+  magA+=dt; const N=MAG.length, L=C.rings, grow=C.rPer*N; let i0=0;
+  L.forEach((g,k)=>{ const cnt=k===L.length-1?N-i0:Math.min(N-i0,Math.round(N*g.share)); const R=g.r+grow, o=g.rot+magA*C.prec*(k%2?-1:1);
+    const co=Math.cos(o), so=Math.sin(o);
+    for(let j=0;j<cnt;j++){ const b=MAG[i0+j], a=magA*g.spin+j*2*Math.PI/Math.max(1,cnt)+k;
+      const lx=Math.cos(a)*R, lz=Math.sin(a)*R*g.ecc;
+      b.p.set(UPP.x+lx*co-lz*so, 1.2+Math.sin(a)*g.tilt, UPP.z+lx*so+lz*co); b.v.set(0,0,0); b.life=0; b.max=9; b.hit.clear(); }
+    i0+=cnt; });
 }
 function magReset(){ for(const b of B) b.pulling=false; for(const b of MAG){ b.mag=false; if(!b.dead) kill(b); } MAG.length=0; magA=0; }
