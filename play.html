@@ -45,9 +45,10 @@ body.menu .top,body.menu #pad,body.menu #bClean,body.menu #cards,body.menu .stre
 #scrSel .opt{display:grid;grid-template-columns:auto;justify-items:center;gap:2px;font-size:16px}#scrSel .opt span{font-size:14px;opacity:.75;margin-top:6px}
 #scrSel .opt div{display:flex;align-items:center;gap:18px;font-size:20px}#scrSel .opt b{font-weight:300;min-width:64px;text-align:center}#scrSel .opt button{font-size:14px;width:36px;height:36px}
 #scrSel .start{font-size:48px;letter-spacing:.06em;padding:0 20px;border-bottom:1px solid rgba(243,230,212,.7)}
-#hudG{position:fixed;top:calc(max(10px,env(safe-area-inset-top)));left:max(12px,env(safe-area-inset-left));z-index:6;width:150px}
-body.lh #hudG{left:auto;right:max(12px,env(safe-area-inset-right))}
+#hudG{position:fixed;top:calc(max(10px,env(safe-area-inset-top)));right:max(12px,env(safe-area-inset-right));z-index:6;width:150px}
+body.lh #hudG{right:auto;left:max(12px,env(safe-area-inset-left))}   /* 레벨 배지도 카드 쪽 (조이스틱 반대쪽 위) */
 #hudG[hidden],#hTime[hidden]{display:none}
+body.lh #hudG .xp{margin:6px 0 0 28px}body.lh #hLv{right:auto;left:-26px}   /* 왼손: 배지를 왼쪽 끝 (카드 위) */
 #hudG .xp{position:relative;height:11px;border-radius:6px;box-shadow:0 0 0 1.5px rgba(243,230,212,.85) inset;margin:6px 28px 0 0}
 #hudG .xp i{display:block;height:100%;border-radius:6px;background:rgba(243,230,212,.85);width:0}
 #hLv{position:absolute;right:-26px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:6px;border:0;padding:0;background:rgba(243,230,212,.85);color:#1d2a2c;font:500 11px var(--en);display:grid;place-items:center}
