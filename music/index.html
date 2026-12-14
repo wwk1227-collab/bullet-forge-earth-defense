@@ -153,7 +153,7 @@ let supG=null,supF=null,ctx=null,master,bus,duck,lay=[],noise,tremLFO,playing=fa
 const BPM=88,S16=60/BPM/4,SWING=.56,LOOK=.14;
 const CH=[{r:38,t:[62,65,69,72,76]},{r:43,t:[59,65,69,71,76]},{r:34,t:[58,62,65,69,72]},{r:33,t:[57,62,64,67,71]}];
 const HOOK=[[0,0,74],[0,3,77],[0,6,76],[0,10,72],[0,13,74],[2,0,81],[2,3,79],[2,6,77],[2,8,76],[2,11,74],[3,0,72],[3,6,74]];
-const CUT=[9000,2200,1900,1400,3800,4200,2600,8000,1100,7000];
+const CUT=[9000,2200,1900,1400,3800,4200,2600,8000,700,3500];
 const hz=m=>440*Math.pow(2,(m-69)/12);
 function init(){
   ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -205,12 +205,12 @@ function sched(s,t){
 }
 /* 8 지구: 근음·5도 드론 (마디마다 화음 따라 바뀜) + 2마디마다 낮은 파도 숨 */
 function bed(s,t){const bar=Math.floor(s/16)%4,st=s%16,ch=CH[bar],B=S16*16;
-  if(st===0){/* 바탕은 뒤에 은은하게 (크면 조합 소리를 다 덮고 같은 음만 들려 지겨움) */ for(const [m,pk] of [[ch.r+12,.045],[ch.r+19,.025],[ch.r+24,.025],[ch.r+31,.012]]){const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.5);g.gain.setValueAtTime(pk,t+B-.25);g.gain.linearRampToValueAtTime(0,t+B+.45);o.connect(g).connect(out(8));o.start(t);o.stop(t+B+.5);}
+  if(st===0){/* 바탕은 뒤에 은은하게 */ /* 귀에 편하게: 맨 위 높은 사인 뺌, 부드러운 세모파를 필터로 둥글게 */ for(const [m,pk] of [[ch.r+12,.05],[ch.r+19,.028],[ch.r+24,.016]]){const o=ctx.createOscillator();o.type='triangle';o.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.5);g.gain.setValueAtTime(pk,t+B-.25);g.gain.linearRampToValueAtTime(0,t+B+.45);o.connect(g).connect(out(8));o.start(t);o.stop(t+B+.5);}
     if(bar%2===0){const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=380;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.03,t+B*.9);g.gain.linearRampToValueAtTime(0,t+B*2);sN.connect(f).connect(g).connect(out(8));sN.start(t);sN.stop(t+B*2+.1);}
     mark(8,t);
   /* 9 달: 화음 맨 위 음(9·13음)을 높게, 천천히 차올랐다 사라짐 + 바람 숨 */
-    const m=ch.t[4]+12,o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=4.5;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
-    const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.02,t+B*.55);g.gain.linearRampToValueAtTime(0,t+B*1.05);o.connect(g).connect(out(9));o.start(t);vib.start(t);o.stop(t+B*1.1);vib.stop(t+B*1.1);
+    const m=ch.t[4],o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=4.5;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
+    const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.012,t+B*.55);g.gain.linearRampToValueAtTime(0,t+B*1.05);o.connect(g).connect(out(9));o.start(t);vib.start(t);o.stop(t+B*1.1);vib.stop(t+B*1.1);
     const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;f.Q.value=.8;const g2=ctx.createGain();g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(.022,t+B*.6);g2.gain.linearRampToValueAtTime(0,t+B);sN.connect(f).connect(g2).connect(out(9));sN.start(t);sN.stop(t+B+.1);
     mark(9,t+B*.5);}
 }
@@ -251,9 +251,11 @@ const SUP=[
   (m,t,o,k)=>{for(let j=0;j<k;j++){const f=hz(m+24+j*5);osc('sine',f,t+j*.03,.6,o,.09,.002);osc('sine',f*2.76,t+j*.03,.15,o,.02,.002);}},
   (m,t,o,k)=>{for(let j=0;j<k;j++)nz(t+j*.006,.05,o,.16,'bandpass',2100+j*300,2.2);},
   (m,t,o,k)=>{for(let j=0;j<Math.min(5,k+1);j++)osc('sine',hz(CH[0].t[j]?m+[0,3,7,10,14][j]:m),t,.35,o,.04,.004);},
-  (m,t,o,k)=>{const o2=ctx.createOscillator();o2.frequency.value=hz(m-12+0);const g=env(t,.002,.3,.35+.08*k);o2.connect(g).connect(o);o2.start(t);o2.stop(t+.4);nz(t,.03,o,.05*k,'lowpass',900);}
+  (m,t,o,k)=>{const o2=ctx.createOscillator();o2.frequency.value=hz(m);const g=env(t,.002,.3,.35+.08*k);o2.connect(g).connect(o);o2.start(t);o2.stop(t+.4);nz(t,.03,o,.05*k,'lowpass',900);}
 ];
 const SUPN=['라이드 핑','마림바','유리 벨','휘익 스웰','글로켄','스냅','클러스터 벨','로우 톰'];
+/* 보조 악기 크기 맞춤 (따로 녹음해 잰 크기가 30배까지 달라 몇 개만 들렸음 → 비슷한 크기로) */
+const SUPG=[3.4,.8,2.8,6,1.2,7,2.3,.4];
 const CARDS=24;   /* 만렙 25 = 카드 24장 (주입 + 부착 합쳐서) */
 let ME=6,CARD=1,INJ=0;const ATT=[[],[],[],[],[],[],[],[]];
 function mixW(){const a=ATT.reduce((s,x)=>s+x.length,0),T=INJ+a;return {a,T,mw:T?INJ/T:.5,sw:T?a/T:0,dirs:ATT.filter(x=>x.length).length};}
@@ -266,9 +268,9 @@ function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=Math.min(1,INJ/GROW
   lay[ME].f.frequency.setTargetAtTime(CUT[ME]*(.6+.9*Math.min(1,INJ/6)),ctx.currentTime,.1);
   supG.gain.setTargetAtTime(sw?SUPBOOST*(.5+.5*sw):0,ctx.currentTime,.08);}
 function supSched(s,t){if(s%2)return;const k8=(s%16)/2,bar=Math.floor(s/16)%4,ch=CH[bar],st=ATT[k8];if(!st.length)return;
-  const p=ctx.createStereoPanner();p.pan.value=Math.sin(k8*Math.PI/4)*.7;p.connect(supG);
+  const p=ctx.createStereoPanner();p.pan.value=Math.sin(k8*Math.PI/4)*.2;   /* 좌우는 살짝만 (한쪽만 나오는 헤드셋·폰 스피커에서도 다 들리게) */p.connect(supG);
   /* 층마다 자기 음: 1층 = 그 방향 기본 음, 2·3·4층 = 화음에서 한 칸씩 위 음 → 한 방향을 다 채우면 4음 화음 */
-  st.forEach((u,f)=>{const ix=k8+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12;SUP[u](m,t+f*.012,p,1);});   /* 카드 1장 = 음 1개 (2개는 정신없어서 되돌림) */
+  st.forEach((u,f)=>{const ix=k8+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();gg.gain.value=SUPG[u];gg.connect(p);SUP[u](m,t+f*.012,gg,1);});   /* 카드 1장 = 음 1개 (2개는 정신없어서 되돌림) */
   setTimeout(()=>{try{p.disconnect();}catch(e){}},(t-ctx.currentTime+1.5)*1000);markS(k8,t);}
 const sq=[];const markS=(k,t)=>sq.push([k,t]);
 /* 주입 1번 = 내 말 주 악기 음 2개: 4마디 64칸을 정해진 순서로 2칸씩 채움 (강박부터, 점점 사이사이) */
