@@ -16,7 +16,7 @@ function tick(){
   if(BOTTEST.active && GAME.over) gameStart();
 }
 function simStep(dt,t,now){ checks=0;
-  ocean.rotation.y+=dt*EARTH_SPIN; clouds.rotation.y+=dt*EARTH_SPIN*2; kuiperStep(dt);   /* 지구 자전 (EARTH_SPIN 라디안/초, balance.js) */
+  ocean.rotation.y+=dt*EARTH_SPIN; clouds.rotation.y+=dt*EARTH_SPIN*2; kuiperStep(dt); moonStep(dt);   /* 지구 자전 (EARTH_SPIN 라디안/초, balance.js) */
   rangeRing.material.opacity=.3+Math.sin(t*3)*.12;
 
   // 운석 수 유지

@@ -412,6 +412,8 @@ const CTRL={
 
 // ── 운석 ──
 const KINDS={comet:{size:10,th:1,sp:9.5}, normal:{size:30,th:1,sp:3.1}, large:{size:50,th:2,sp:1.9}};
+// 달 (ui/moon.js, 장식): 지구 중심에서 orbit 거리를 period 초에 한 바퀴, 높이 y (말 1.2 보다 살짝 위), 반지름 r, 궤도 기울기 tilt
+const MOON={ orbit:10.5, y:3.2, r:.95, period:40, tilt:.06, color:'#e6e0d2', glow:.05 };
 // 운석 밝기: 스스로 빛나는 정도 glow (색 glowC). 카이퍼 벨트 조각보다 운석이 밝아 눈에 띄게
 const METLOOK={ glow:.06, glowC:'#d9cfe6' };
 // 카이퍼 벨트 (ui/kuiper.js, 장식): 말 활동 반경(maxR 78) 바깥 r0~r1 에 조각 count 개 (groups 무리로 나눠 각자 돎).
@@ -686,6 +688,14 @@ const KB=[];
   dust.position.y=.05; scene.add(dust);
 })();
 function kuiperStep(dt){ for(const k of KB) k.grp.rotation.y+=k.sp*dt; }
+</script>
+<script>
+// 달 (장식, 판정 없음): 지구 옆을 작게 공전. 말들보다 살짝 높이 떠서 (말 높이 1.2). 늘 같은 면이 지구를 봄. 숫자는 balance.js 의 MOON
+const moonG=new THREE.Group(); scene.add(moonG);
+const moonTex=noiseTex(256,128,7,(n,v)=>{ const k=.78+.22*sm(.35,.7,n)-.18*sm(.62,.7,n); const g=Math.round(255*k); return [g,g-4,g-10,255]; });
+const moon=mesh(new THREE.SphereGeometry(MOON.r,40,28), new THREE.MeshStandardMaterial({map:moonTex,color:MOON.color,roughness:1,metalness:0,emissive:MOON.color,emissiveIntensity:MOON.glow}));
+moon.castShadow=true; moon.position.set(MOON.orbit,MOON.y,0); moonG.add(moon); moonG.rotation.z=MOON.tilt;
+function moonStep(dt){ moonG.rotation.y+=dt*2*Math.PI/MOON.period; moon.rotation.y=-moonG.rotation.y; }
 </script>
 <script>
 // 운석: 모양, 종류, 출현(8방향 근·중·원거리), 제거, 맞기
@@ -2348,7 +2358,7 @@ function tick(){
   if(BOTTEST.active && GAME.over) gameStart();
 }
 function simStep(dt,t,now){ checks=0;
-  ocean.rotation.y+=dt*EARTH_SPIN; clouds.rotation.y+=dt*EARTH_SPIN*2; kuiperStep(dt);   /* 지구 자전 (EARTH_SPIN 라디안/초, balance.js) */
+  ocean.rotation.y+=dt*EARTH_SPIN; clouds.rotation.y+=dt*EARTH_SPIN*2; kuiperStep(dt); moonStep(dt);   /* 지구 자전 (EARTH_SPIN 라디안/초, balance.js) */
   rangeRing.material.opacity=.3+Math.sin(t*3)*.12;
 
   // 운석 수 유지

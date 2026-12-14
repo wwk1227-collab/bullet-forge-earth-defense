@@ -103,6 +103,8 @@ const CTRL={
 
 // ── 운석 ──
 const KINDS={comet:{size:10,th:1,sp:9.5}, normal:{size:30,th:1,sp:3.1}, large:{size:50,th:2,sp:1.9}};
+// 달 (ui/moon.js, 장식): 지구 중심에서 orbit 거리를 period 초에 한 바퀴, 높이 y (말 1.2 보다 살짝 위), 반지름 r, 궤도 기울기 tilt
+const MOON={ orbit:10.5, y:3.2, r:.95, period:40, tilt:.06, color:'#e6e0d2', glow:.05 };
 // 운석 밝기: 스스로 빛나는 정도 glow (색 glowC). 카이퍼 벨트 조각보다 운석이 밝아 눈에 띄게
 const METLOOK={ glow:.06, glowC:'#d9cfe6' };
 // 카이퍼 벨트 (ui/kuiper.js, 장식): 말 활동 반경(maxR 78) 바깥 r0~r1 에 조각 count 개 (groups 무리로 나눠 각자 돎).
