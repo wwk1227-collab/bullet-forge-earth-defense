@@ -254,7 +254,7 @@ h1{font-size:16px;margin:0;font-weight:700}
   <label>산탄 기본 퍼짐<input id="sSgW" type="range" min="40" max="170" step="10" value="150"><output id="oSgW">150°</output></label>
   <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">실제 퍼짐 = 기본 퍼짐 ÷ 뭉침 배수. 많이 주입해도 넓게 남기려면 산탄 뭉침 지수를 낮추면 됨</div>
   <label>집속 한 번에 떨굼<input id="sCDrop" type="range" min="5" max="50" step="5" value="15"><output id="oCDrop">15%</output></label>
-  <label>집속 지뢰<select id="sMine"><option value="0" selected>제자리에서 버팀 (유도 없음, 기본)</option><option value="1">가까이 오면 달려듦 (예전)</option></select><span></span></label>
+  <label>집속 지뢰<select id="sMine"><option value="0">제자리에서 버팀 (유도 없음)</option><option value="1" selected>가까이 오면 한 번 직선으로 달려듦 (기본)</option></select><span></span></label>
   <label>떨구는 비율<input id="sShed" type="range" min="10" max="100" step="10" value="50"><output id="oShed">50%</output></label>
   <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">관통·도탄: 확률 = 남은 구슬 × 구슬당 확률. 발동하면 남은 자탄 중 떨구는 비율만큼 떨구고 자탄 사거리만큼 더 감. 유도: 비행 거리를 구간 수로 나눈 지점마다 남은 자탄의 유도 떨구는 비율만큼 뿜고, 반대쪽으로 꺾는 각도만큼 꺾어서 S자로 날아감. 남은 자탄은 부딪힐 때 뿜음</div>
   <label>최대 사거리<input id="sRgCap" type="range" min="20" max="120" step="5" value="55"><output id="oRgCap">55</output></label>
@@ -347,8 +347,10 @@ let PUMP0=5;
 // 집속 지뢰 달려듦 · 자탄 능력 한 번 · 구슬당 발동 확률 · 발동 방식 · 관통·도탄 떨굼 · 유도 떨굼 · 유도 구간 · 유도 꺾는 각
 // 집속: 날아가며 뿌리는 자탄 비율 (나머지는 맞힌 곳에 직사). 1 = 예전처럼 거의 다 뿌림
 // direct: 맞으면 남은 자탄을 그 운석에 바로 박음 · endSpit: 안 맞고 사거리 끝이면 남은 자탄을 흩뿌림
+// 집속 지뢰 달려듦 (MINESEEK): 반경 R×뭉침배수 안에 운석이 오면 앞질러 겨눠 sp 속도로 한 번만 직선 (life 초 뒤 끝)
+const MINEDASH={ R:8, sp:18, life:1 };
 const CLUSTER={ drop:.5, direct:true, endSpit:true };
-let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=0, MINESEEK=false, KID2=true;
+let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=0, MINESEEK=true, KID2=true;
 let PROB=.1, TRIG='gauge', SHED=.5, HSHED=.3, HSEG=3, HVEER=40;
 // 복합탄 자탄 형질 물려받기: 'all' = 섞인 종류 형질을 전부 · 'share' = 그 종류 주입 비율만큼의 확률로 · 'off'
 let INHERIT='share';
@@ -2303,7 +2305,9 @@ function simStep(dt,t,now){ checks=0;
   let kids=0;
   for(const b of B){ if(b.dead) continue; CUR=b.owner;
     if(b.kid) kids++;
-    if(b.hover && (MINESEEK||b.mseek)){ const m=nearest(b.p,8*b.mf); if(m){ b.hover=false; b.v.set(m.p.x-b.p.x,0,m.p.z-b.p.z).normalize().multiplyScalar(14); b.life=0; b.max=1; } }
+    /* 집속 지뢰 달려듦: 가까이 온 운석이 갈 자리를 앞질러 겨눠 딱 한 번 직선으로 (휘지 않음, 오각 유도와 구분). 빗나가면 끝 */
+    if(b.hover && !b.dashed && (MINESEEK||b.mseek)){ const m=nearest(b.p,MINEDASH.R*b.mf); if(m){ const sp=MINEDASH.sp, t=Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)/sp;
+      const tx=m.p.x+(m.v.x+m.kick.x)*t, tz=m.p.z+(m.v.z+m.kick.z)*t; b.hover=false; b.dashed=true; b.v.set(tx-b.p.x,0,tz-b.p.z).normalize().multiplyScalar(sp); b.life=0; b.max=MINEDASH.life; } }
     if(b.mix && !b.kid) mixFly(b,dt);
     parentStep(b,dt);
     if(b.t===0 && !b.kid){ const m=nearest(b.p,40,b.hit); if(m) b.tAcc=(b.tAcc||0)+steer(b,m,b.turn,dt);
@@ -2337,7 +2341,7 @@ function simStep(dt,t,now){ checks=0;
     if(b.dead) continue;
     if(b.p.x*b.p.x+b.p.z*b.p.z>OFF_R*OFF_R){ kill(b); continue; } // 화면 밖으로 나간 탄은 버림
     b.life+=dt;
-    if(b.life>=b.max){ if(b.mine&&!b.hover){ b.hover=true; b.drag=0; b.v.set(0,0,0); b.life=0; b.max=1.6*b.mf; } else ending(b); }
+    if(b.life>=b.max){ if(b.mine&&!b.hover&&!b.dashed){ b.hover=true; b.drag=0; b.v.set(0,0,0); b.life=0; b.max=1.6*b.mf; } else ending(b); }
   }
   for(let i=B.length-1;i>=0;i--) if(B[i].dead) B.splice(i,1);
   peakKids=Math.max(peakKids,kids); LASTKIDS=kids;

@@ -489,6 +489,8 @@ const TRAIT2={ shieldR:11, shieldShrink:3, shieldLayers:4, earthR:6.5, earthPush
 // 탄: mag 발까지 들고, 초당 refill 발씩 참 (레벨 연사 배수^0.5). 발사 간격 = 탄 간격 × cdMul ÷ 레벨 연사 배수^0.5
 // ammoBoost: 탄통이 lowAmmo 밑이면 연료 ammoFuel 넘을 때 부스터, okAmmo 까지 차면 끔
 // 경로 조준 (core/aim.js): 탄 길을 dt 간격으로 따라가 봄, iter 번 고침. 맞음 = 빗나감 ≤ (탄 판정 + 운석 반경) × slack. 지구에 가까운 운석 cands 개까지 보고, 다 안 맞으면 wait 초 뒤 다시
+// 내 말 자동조종 (core/autopilot.js, 혼자 막기 '특성 포함'): 부스터 켜기 = 연료 fuel 넘고 (운석이 far 보다 멀거나 · 탄통 lowAmmo 밑 · 부스터 탄 lowBT 밑), 켜면 hold 초 유지
+const AUTOCFG={ fuel:.35, far:26, lowAmmo:.3, lowBT:.4, hold:.8 };
 const AIM={ on:true, dt:.05, iter:3, slack:1.3, cands:4, wait:.12 };
 const AICFG={ ammoBoost:true, lowAmmo:.3, okAmmo:.85, ammoFuel:.25, sector:.5, homeR:26, speed:11, accel:30, keep:.65, strafe:[1.5,3.5], boostFar:16, boostK:2.2, mag:6, refill:1.8, cdMul:1.3 };
 </script>
@@ -1847,35 +1849,64 @@ function aiStep(dt){
 // 혼자 막기 테스트: AI 말 하나가 혼자 지구 전체(구역 제한 없음)를 지킴. 내 말은 숨기고 안 쏨
 // 말 8종 × 전략(BOT_MODES) 전부 × reps 판. 한 판 = 5분 버티거나 지구 보호막 0 까지
 // 결과: 말·전략마다 평균 남은 보호막 · 클리어 수 · 평균 레벨 · 부착 수. 못 깨는 조합(클리어 못 한 판이 있는 것)은 빨갛게
-const SWEEP={active:false,list:[],res:[],reps:3,show:false};
-function sweepStart(reps,types){
-  SWEEP.reps=reps||3; SWEEP.list=[]; SWEEP.res=[]; SWEEP.active=true; SWEEP.show=false;
+const SWEEP={active:false,list:[],res:[],reps:3,show:false,self:false};
+/* self = 특성 포함: AI 대신 내 말을 자동조종 (core/autopilot.js) → 부스터 특성(검·보호막·터렛…)까지 다 씀 */
+function sweepStart(reps,types,self){
+  SWEEP.self=!!self; SWEEP.reps=reps||3; SWEEP.list=[]; SWEEP.res=[]; SWEEP.active=true; SWEEP.show=false;
   for(let r=0;r<SWEEP.reps;r++) for(const t of (types||[0,1,2,3,4,5,6,7])) for(let m=0;m<BOT_MODES.length;m++) SWEEP.list.push({t,mode:m});
   Object.assign(BOTTEST,{active:true,total:SWEEP.list.length,done:0}); botHistory.length=0;
-  GAME.players=2; menuHide(); hudShow(); gameStart();
+  GAME.players=SWEEP.self?1:2; menuHide(); hudShow(); gameStart();
 }
 /* aiStart 뒤에 부름: 이번 판의 말·전략을 첫 AI에 넣고, 내 말은 숨김 */
 function sweepSetup(){
-  if(!SWEEP.active) return; const job=SWEEP.list[BOTTEST.done], a=AI[0]; if(!job||!a) return;
+  if(!SWEEP.active) return; const job=SWEEP.list[BOTTEST.done]; if(!job) return;
+  if(SWEEP.self){ setSel(job.t); Object.assign(AUTO,{on:true,mode:job.mode,hold:0}); boostKey=false; fuel=1; exhausted=false;
+    player.userData.tank=null; applyGains(); traitsReset(); return; }
+  const a=AI[0]; if(!a) return;
   Object.assign(a,{t:job.t,mode:job.mode,solo:true,gains:[],lv:0,xp:0,kills:0}); a.o.userData.tank=null; aiGrow(a);
   player.visible=false; rangeRing.visible=false;
 }
 function sweepRecord(){
-  if(!SWEEP.active) return; const a=AI[0], job=SWEEP.list[BOTTEST.done]; if(!a||!job) return;
+  if(!SWEEP.active) return; const job=SWEEP.list[BOTTEST.done]; if(!job) return;
+  if(SWEEP.self){ SWEEP.res.push({type:job.t,strategy:job.mode,shield:Math.round(shield),seconds:Math.round(SIMT),clear:SIMT>=GAMECFG.round-.5&&shield>0,
+    level:GAME.lv,kills:score,attached:gameAtts().length,mixed:GAME.gains.filter(g=>g.mode==='merge').length}); return; }
+  const a=AI[0]; if(!a) return;
   SWEEP.res.push({type:job.t,strategy:job.mode,shield:Math.round(shield),seconds:Math.round(SIMT),clear:SIMT>=GAMECFG.round-.5&&shield>0,
     level:a.lv,kills:a.kills,attached:a.gains.filter(g=>g.mode==='attach').length,mixed:a.gains.filter(g=>g.mode==='merge').length});
 }
-function sweepEnd(){ SWEEP.active=false; SWEEP.show=true; player.visible=true; rangeRing.visible=true; AI.forEach(a=>a.solo=false); }
+function sweepEnd(){ AUTO.on=false; boostKey=false; touching=false; SWEEP.active=false; SWEEP.show=true; player.visible=true; rangeRing.visible=true; AI.forEach(a=>a.solo=false); }
 function sweepResultHtml(){
   if(!SWEEP.show) return ''; SWEEP.show=false; const R=SWEEP.res; if(!R.length) return '';
   const cell=(t,m)=>{ const l=R.filter(r=>r.type===t&&r.strategy===m); if(!l.length) return '<td>–</td>';
     const sh=l.reduce((s,r)=>s+r.shield,0)/l.length, cl=l.filter(r=>r.clear).length, bad=cl<l.length;
     return `<td style="color:${bad?'#ff7a8a':sh>=70?'#5eead4':'#fff'}">${sh.toFixed(0)}% · ${cl}/${l.length}</td>`; };
   const rows=TYPES.map((T,t)=>`<tr><td>${T.n}</td>${BOT_MODES.map((_,m)=>cell(t,m)).join('')}</tr>`).join('');
-  return `<h3>혼자 막기 · 말 ${TYPES.length}종 × 전략 ${BOT_MODES.length}개 × ${SWEEP.reps}판</h3>`+
+  return `<h3>혼자 막기${SWEEP.self?' (특성 포함, 내 말 자동조종)':' (AI)'} · 말 ${TYPES.length}종 × 전략 ${BOT_MODES.length}개 × ${SWEEP.reps}판</h3>`+
     `<p>칸 = 평균 남은 지구 보호막 · 클리어 판/전체. 빨강 = 못 깬 판 있음</p>`+
     `<table class="bench"><tr><th>말</th>${BOT_MODES.map(n=>`<th>${n}</th>`).join('')}</tr>${rows}</table>`+
     `<button id="botExport">결과 JSON 저장</button>`;
+}
+</script>
+<script>
+// 내 말 자동조종 (혼자 막기 '특성 포함'): 사람 대신 목표원·부스터를 움직이고, 레벨업 카드도 전략(BOT_MODES)대로 고름
+// 특성(검·방망이·보호막·터렛·분신·호위탄·끌고 오기)은 내 말 기준 코드라 그대로 다 돎. 숫자는 balance.js 의 AUTOCFG
+const AUTO={on:false,mode:0,hold:0};
+function autoStep(dt){
+  if(!AUTO.on||!GAME.on||GAME.over) return;
+  /* 카드: 나온 3장 중 전략대로 */
+  if(GAME.offer && GAME.picks>0){ const g=botChoose(sel,GAME.gains,AUTO.mode,GAME.offer,GAMECFG.attMax); gameTake(g.id,g.mode,g.slot); }
+  /* 목표: 지구에 가장 가까운 운석 (조준원을 그 운석이 갈 자리에) */
+  let best=null, bd=1e9;
+  for(const m of M){ if(m.dead) continue; const r=Math.hypot(m.p.x,m.p.z)-m.r*.5; if(r<bd){ bd=r; best=m; } }
+  touching=true; relT=0;
+  if(best){ const L=lead(best); TGT=TGT||new THREE.Vector3(); TGT.set(L.x,1.2,L.z); }
+  else { TGT=TGT||new THREE.Vector3(); TGT.set(PL.x,1.2,PL.z); }
+  /* 부스터: 멀거나, 탄통이 바닥이거나 (부스터 = 탄 빨리 참), 부스터 탄 게이지가 낮을 때 (특성 다시 채움). 한 번 켜면 hold 초는 유지 */
+  const tk=tankOf(player), fill=tk.p/Math.max(1e-6,tankMax(player)), far=best?Math.hypot(best.p.x-PL.x,best.p.z-PL.z):0;
+  const want=fuel>AUTOCFG.fuel && !exhausted && (far>AUTOCFG.far || fill<AUTOCFG.lowAmmo || btFill()<AUTOCFG.lowBT);
+  AUTO.hold=Math.max(0,AUTO.hold-dt);
+  if(want && !boostKey){ boostKey=true; AUTO.hold=AUTOCFG.hold; }
+  else if(boostKey && AUTO.hold<=0 && (!want || fuel<=0 || exhausted)) boostKey=false;
 }
 </script>
 <script>
@@ -1986,6 +2017,8 @@ const cardsEl=document.createElement('div'); cardsEl.id='cards'; cardsEl.hidden=
 const resEl=document.createElement('div'); resEl.id='result'; resEl.hidden=true; document.body.appendChild(resEl);
 const ghud=document.createElement('div'); ghud.id='ghud'; $('.stats').appendChild(ghud);
 { const b=document.createElement('button'); b.id='bGame'; b.textContent='▶ 혼자 시작'; $('.tg').prepend(b); b.addEventListener('click',()=>{ if(STRESS) $('#bStress').click(); gameStart(); }); }
+{ const b=document.createElement('button'); b.id='bSweep2'; b.textContent='말별 혼자 막기 (특성 포함)';
+  $('.tg').prepend(b); b.addEventListener('click',()=>{ if(STRESS) $('#bStress').click(); sweepStart(3,null,true); }); }
 { const b=document.createElement('button'); b.id='bSweep'; b.textContent='말별 혼자 막기 테스트';
   $('.tg').prepend(b); b.addEventListener('click',()=>{ if(STRESS) $('#bStress').click(); sweepStart(3); }); }
 { const b=document.createElement('button'); b.id='bBotTest'; b.textContent='AI 전략 비교 (같이)';
@@ -2223,10 +2256,10 @@ function simStep(dt,t,now){ checks=0;
     if(STRESS && !BENCH) gun(a.o,()=>{ const m=nearest(a.o.position,70); return m&&m.p; }); else if(!a.o.userData.kv||a.o.userData.kv.lengthSq()<.01) a.o.rotation.y=-a.a; }
   if(GAME.on && !GAME.over) aiStep(dt);
   if(CAMMODE==='orig' && touching && lastF && !BENCH){ const w=screenToWorld(lastF.x+tOff.x,lastF.y+tOff.y,TGT||new THREE.Vector3()); if(w) TGT=w; }   // 원작: 잡고 있는 동안 매 프레임 손가락 위치로 목표원을 다시 놓음
-  if(!BENCH){ movePlayer(dt); traitStep(dt); }
+  if(!BENCH){ autoStep(dt); movePlayer(dt); traitStep(dt); }
   const AP=aimPoint();
   /* 혼자 막기 테스트 중엔 내 말은 안 쏨 (AI 하나만 지구를 지킴) */
-  if(SWEEP.active){}
+  if(SWEEP.active && !SWEEP.self){}
   else if(AP && !BENCH){
     if(lightShot){ lightShot=false; const k=tankOf(player), c=cost(MAINVOL*.35,sel); if(RLM!=='tank'||k.p>=c){ fire(sel,AP,player,.35); if(RLM==='tank') k.p-=c; player.userData.cd=Math.max(player.userData.cd||0,.08); } } // ▼ 톡: 자탄 적은 가벼운 모탄
     /* 조준원 안 운석을 먼저 쏨 (멈추지는 않음). SHOTM = 지금 쏘는 운석, 사격 모드에서 거리 벌릴 기준 */

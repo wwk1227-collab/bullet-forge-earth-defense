@@ -87,7 +87,9 @@ function simStep(dt,t,now){ checks=0;
   let kids=0;
   for(const b of B){ if(b.dead) continue; CUR=b.owner;
     if(b.kid) kids++;
-    if(b.hover && (MINESEEK||b.mseek)){ const m=nearest(b.p,8*b.mf); if(m){ b.hover=false; b.v.set(m.p.x-b.p.x,0,m.p.z-b.p.z).normalize().multiplyScalar(14); b.life=0; b.max=1; } }
+    /* 집속 지뢰 달려듦: 가까이 온 운석이 갈 자리를 앞질러 겨눠 딱 한 번 직선으로 (휘지 않음, 오각 유도와 구분). 빗나가면 끝 */
+    if(b.hover && !b.dashed && (MINESEEK||b.mseek)){ const m=nearest(b.p,MINEDASH.R*b.mf); if(m){ const sp=MINEDASH.sp, t=Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)/sp;
+      const tx=m.p.x+(m.v.x+m.kick.x)*t, tz=m.p.z+(m.v.z+m.kick.z)*t; b.hover=false; b.dashed=true; b.v.set(tx-b.p.x,0,tz-b.p.z).normalize().multiplyScalar(sp); b.life=0; b.max=MINEDASH.life; } }
     if(b.mix && !b.kid) mixFly(b,dt);
     parentStep(b,dt);
     if(b.t===0 && !b.kid){ const m=nearest(b.p,40,b.hit); if(m) b.tAcc=(b.tAcc||0)+steer(b,m,b.turn,dt);
@@ -121,7 +123,7 @@ function simStep(dt,t,now){ checks=0;
     if(b.dead) continue;
     if(b.p.x*b.p.x+b.p.z*b.p.z>OFF_R*OFF_R){ kill(b); continue; } // 화면 밖으로 나간 탄은 버림
     b.life+=dt;
-    if(b.life>=b.max){ if(b.mine&&!b.hover){ b.hover=true; b.drag=0; b.v.set(0,0,0); b.life=0; b.max=1.6*b.mf; } else ending(b); }
+    if(b.life>=b.max){ if(b.mine&&!b.hover&&!b.dashed){ b.hover=true; b.drag=0; b.v.set(0,0,0); b.life=0; b.max=1.6*b.mf; } else ending(b); }
   }
   for(let i=B.length-1;i>=0;i--) if(B[i].dead) B.splice(i,1);
   peakKids=Math.max(peakKids,kids); LASTKIDS=kids;
