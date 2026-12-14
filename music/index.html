@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리의 우리 우주 음악 레이어</title>
+<meta name="claude:search" content="게임 '우리의 우리 우주'의 칠 그루브 배경음악 시안. 말 8종마다 악기 레이어 하나씩, 켜고 끄며 섞어 듣는 브라우저 신스 데모. 남색 우주 배경에 지구를 도는 8개 점이 소리에 맞춰 반짝임. 부스터 버튼을 누르는 동안 필터가 열려 밝아짐.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1640;--deep:#081030;--ink:#f3e6d4;--mute:rgba(243,230,212,.62);--line:rgba(243,230,212,.22);--acc:#5eead4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#16246a 0%,var(--bg) 45%,var(--deep) 100%) fixed;color:var(--ink);font:16px/1.55 Jost,'Noto Sans KR',system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{max-width:1240px;margin:0 auto;padding:28px 18px 8px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;justify-content:space-between}
+h1{font:300 clamp(30px,6vw,46px)/1.05 Jost,'Noto Sans KR',sans-serif;margin:0;letter-spacing:.01em}
+header p{margin:0;color:var(--mute);font-size:15px}
+</style>
+<header>
+  <h1>음악 레이어 시안</h1>
+  <p>우리의 우리 우주 · 88 BPM · D 도리안 · Dm9 – G13 – B♭maj7 – A7sus</p>
+</header>
+
+<style>
+.stage{max-width:1240px;margin:0 auto;padding:8px 18px 18px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:900px){.stage{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center}}
+.orbit{position:relative;aspect-ratio:1;width:min(100%,460px);margin:0 auto}
+.orbit canvas{width:100%;height:100%;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:6px}
+.bar button{min-height:44px;padding:0 18px;border-radius:22px;border:0;background:rgba(243,230,212,.1);box-shadow:0 0 0 1.5px var(--line) inset}
+.bar .play{background:var(--ink);color:#12204f;font-weight:500;padding:0 24px}
+.bar .boost{box-shadow:0 0 0 1.5px rgba(94,234,212,.6) inset;color:var(--acc);user-select:none;-webkit-user-select:none;touch-action:none}
+.bar .boost.on{background:rgba(94,234,212,.18)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:600px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative;text-align:left;border:0;border-radius:16px;padding:12px 12px 12px;background:rgba(10,20,50,.45);box-shadow:0 0 0 1.5px var(--line) inset;display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 10px;align-items:center;min-height:92px;transition:background .15s,box-shadow .15s,opacity .15s;opacity:.55}
+.tile.on{opacity:1;background:rgba(243,230,212,.08);box-shadow:0 0 0 2px var(--c) inset}
+.tile svg{width:40px;height:40px;grid-row:span 2}
+.tile b{font-weight:500;font-size:16px;line-height:1.2}
+.tile span{color:var(--mute);font-size:13px;line-height:1.35}
+.tile i{position:absolute;right:10px;top:10px;width:8px;height:8px;border-radius:50%;background:var(--c);opacity:var(--p,0)}
+.bv{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--mute)}.bv button{min-height:44px;padding:0 14px;border-radius:22px;border:0;background:rgba(10,20,50,.45);box-shadow:0 0 0 1.5px var(--line) inset;color:var(--ink)}.bv button.on{box-shadow:0 0 0 2px #8FD3F5 inset;background:rgba(143,211,245,.14)}
+.note{color:var(--mute);font-size:13px;text-align:center;margin:4px 0 0}
+</style>
+<section class="stage">
+  <div>
+    <div class="orbit"><canvas id="cv" width="920" height="920" aria-label="지구를 도는 8개 말 점이 소리에 맞춰 반짝이는 그림"></canvas></div>
+    <div class="bar">
+      <button class="play" id="play">▶ 재생</button>
+      <button id="all">모두 켜기</button>
+      <button id="none">모두 끄기</button>
+      <button class="boost" id="boost" aria-label="누르는 동안 부스터: 필터가 열림">부스터 (누르고 있기)</button>
+    </div>
+    <p class="note">말을 눌러 레이어를 켜고 끔 · 소리는 이 페이지에서 바로 합성 (샘플 없음) · 아이폰에서 안 들리면 무음 스위치를 확인</p>
+  </div>
+  <div><div class="tiles" id="tiles"></div><div class="bv" id="bv" role="group" aria-label="원 도탄 소리 고르기"><span>원 도탄 소리</span></div></div>
+</section>
+
+<style>
+.why{max-width:1240px;margin:0 auto;padding:6px 18px 40px}
+.why h2{font:400 22px/1.2 Jost,'Noto Sans KR',sans-serif;margin:18px 0 10px}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 14px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.row em{font-style:normal;color:var(--c);font-weight:500}
+.row .d{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
+.row .d u{display:block;height:4px;border-radius:2px;background:var(--c);text-decoration:none}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+.up{max-width:1240px;margin:0 auto;padding:10px 18px 8px}
+.up h2{font:400 22px/1.2 Jost,'Noto Sans KR',sans-serif;margin:10px 0 4px}
+.up>p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.ugrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:900px){.ugrid{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 10px}
+.chips button{min-height:44px;min-width:40px;padding:0 8px;border-radius:12px;border:0;background:rgba(10,20,50,.45);box-shadow:0 0 0 1.5px var(--line) inset;display:flex;align-items:center;gap:6px;font-size:14px}
+.chips button.on{box-shadow:0 0 0 2px var(--c) inset;background:rgba(243,230,212,.08)}
+.chips svg{width:22px;height:22px}
+.lbl{font-size:13px;color:var(--mute)}
+.ring{position:relative;width:min(100%,340px);aspect-ratio:1;margin:6px auto}
+.ring button{position:absolute;width:23%;aspect-ratio:1;transform:translate(-50%,-50%);border:0;border-radius:18px;background:rgba(10,20,50,.5);box-shadow:0 0 0 1.5px var(--line) inset;display:grid;place-items:center;padding:4px}
+.ring .core{width:30%;border-radius:50%;box-shadow:0 0 0 2px var(--c) inset;font-size:13px;line-height:1.2}
+.ring .core svg{width:34px;height:34px}
+.stk{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;max-width:100%}
+.stk i{width:12px;height:12px;border-radius:3px;background:var(--c)}
+.ring small{position:absolute;bottom:3px;font-size:11px;color:var(--mute)}
+.meter{display:grid;gap:8px;margin-top:6px}
+.mrow{display:grid;grid-template-columns:7em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
+.mrow div{height:10px;border-radius:5px;background:rgba(243,230,212,.12);overflow:hidden}
+.mrow b{display:block;height:100%;border-radius:5px;background:var(--c);transition:width .25s}
+.mrow span{text-align:right;color:var(--mute)}
+.pres{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pres button{min-height:44px;padding:0 14px;border-radius:22px;border:0;background:rgba(243,230,212,.1);box-shadow:0 0 0 1.5px var(--line) inset}
+.sum{margin-top:10px;font-size:15px}
+</style>
+<section class="up">
+  <h2>내 말 강화가 곡을 바꿈</h2>
+  <p>본체 주입은 내 말 주 악기를 키우고, 둘레 부착은 붙인 말의 보조 악기를 그 방향 박자에 넣음. 칸마다 층이 있어 1층은 그 방향 기본 음, 2·3·4층은 화음에서 한 칸씩 위 음. 흩어 붙이면 멜로디, 한 방향을 채우면 화음.</p>
+  <div class="ugrid">
+    <div>
+      <div class="lbl">내 말</div><div class="chips" id="me"></div>
+      <div class="lbl">붙일 카드</div><div class="chips" id="card"></div>
+      <div class="ring" id="ring"></div>
+    </div>
+    <div>
+      <div class="meter" id="meter"></div>
+      <div class="sum" id="sum"></div>
+      <div class="pres" id="pres"></div>
+      <p class="note" style="text-align:left">가운데 = 주입 (+1) · 둘레 칸 = 고른 카드를 다음 층에 부착 (4층까지, 꽉 찬 칸을 누르면 비움, 막대가 높을수록 위층) · 맨 위 칸 = 정면 = 한 마디 첫 박</p>
+    </div>
+  </div>
+</section>
+
+<section class="why">
+  <h2>발사가 빠른 말일수록 잘게, 느린 말일수록 묵직하게</h2>
+  <div class="rows" id="rows"></div>
+</section>
+
+<script>
+{
+const L=[
+ {n:'오각 유도',c:'#B9A4F7',cd:.16,ins:'하이햇 + 셰이커',why:'제일 빠른 연사 → 16분 햇. 스윙으로 박자를 살짝 따라가며 휘어짐 (유도)',shape:'pent'},
+ {n:'원 도탄',c:'#8FD3F5',cd:.20,ins:'튕기는 베이스',why:'도탄 = 튕김 → 줄을 튕기는 핑거 베이스 (마림바·뮤트 플럭으로 바꿔 들어보기), 옥타브를 오르내림. 선회력 최고 = 제일 그루비',shape:'circ'},
+ {n:'세모 관통',c:'#E6EAF5',cd:.26,ins:'세모파 플럭 리드',why:'이름 그대로 세모파(triangle wave). 맑지만 작고 부드럽게 다른 소리 사이로 스며드는 훅, 끝음은 휘는 검처럼 반음 벤드',shape:'tri'},
+ {n:'수리검 나선',c:'#F3A6CB',cd:.34,ins:'소용돌이 패드',why:'나선·소용돌이 → 천천히 열렸다 닫히는 필터. 끌어오기 = 킥에 빨려 들어가는 숨',shape:'shur'},
+ {n:'별 파편',c:'#F7D774',cd:.38,ins:'칼림바 (드문드문)',why:'별 = 은은한 반짝임, 파편 = 화음이 잘게 부서져 흩어지는 아르페지오. 튀지 않게 낮고 작게, 여운 길게',shape:'star'},
+ {n:'네모 산탄',c:'#F7A56A',cd:.42,ins:'겹친 클랩 + 림',why:'산탄 = 여러 발이 한꺼번에 팍 → 클랩 세 겹이 동시에 터지고 짧게 끊김',shape:'sq'},
+ {n:'팔각 집속',c:'#7FDCCB',cd:.50,ins:'로즈 코드 + 로터리',why:'집속(cluster) = 9·11음을 쌓은 클러스터 화음. 자성체 고리처럼 도는 로터리 떨림',shape:'oct'},
+ {n:'육각 폭발',c:'#F28B82',cd:.60,ins:'킥 + 808 붐',why:'제일 느리고 묵직. 킥마다 전체가 숨 죽는 사이드체인 펌핑, 4마디 끝 홈런 붐',shape:'hex'},
+ {n:'지구',c:'#7fb3e0',cd:null,ins:'바닥음 드론 + 파도 숨',why:'늘 가운데 있는 지구 = 늘 깔리는 바닥. 화음 근음·5도를 낮게 계속 울리고, 2마디마다 낮은 파도 숨이 밀려옴',shape:'earth'},
+ {n:'달',c:'#e6e0d2',cd:null,ins:'높은 숨결 + 떠 있는 한 음',why:'지구 옆을 조용히 도는 달 = 위에서 은은하게 떠 있는 높은 음과 바람 같은 숨. 마디마다 천천히 차올랐다 사라짐',shape:'moon'}
+];
+const poly=(n,r,rot=-Math.PI/2)=>Array.from({length:n},(_,i)=>{const a=rot+i*2*Math.PI/n;return (20+Math.cos(a)*r).toFixed(1)+','+(20+Math.sin(a)*r).toFixed(1)}).join(' ');
+const starP=(k,r1,r2)=>Array.from({length:k*2},(_,i)=>{const a=-Math.PI/2+i*Math.PI/k,r=i%2?r2:r1;return (20+Math.cos(a)*r).toFixed(1)+','+(20+Math.sin(a)*r).toFixed(1)}).join(' ');
+const SH={pent:`<polygon points="${poly(5,16)}"/>`,circ:`<circle cx="20" cy="20" r="15"/>`,tri:`<polygon points="${poly(3,17)}"/>`,shur:`<polygon points="${starP(4,17,6)}"/>`,
+ star:`<polygon points="${starP(5,17,7.5)}"/>`,sq:`<rect x="7" y="7" width="26" height="26" rx="2"/>`,oct:`<polygon points="${poly(8,16,-Math.PI/8)}"/>`,hex:`<polygon points="${poly(6,16)}"/>`,
+ earth:`<circle cx="20" cy="20" r="15"/><path d="M10 16c4-3 8 1 11-2s6 1 8 4c-3 2-6 0-9 3s-7 2-10-5z" fill="#cfe39a"/>`,moon:`<path d="M26 6a15 15 0 1 0 0 28a12 12 0 1 1 0-28z"/>`};
+const icon=l=>`<svg viewBox="0 0 40 40" aria-hidden="true" fill="${l.c}">${SH[l.shape]}</svg>`;
+const on=L.map((_,i)=>[0,1,7,8,9].includes(i));
+const tiles=document.getElementById('tiles');
+tiles.innerHTML=L.map((l,i)=>`<button class="tile${on[i]?' on':''}" data-i="${i}" style="--c:${l.c}" aria-pressed="${on[i]}">${icon(l)}<b>${l.n}</b><span>${l.ins}</span><i></i></button>`).join('');
+const maxCd=.6;
+document.getElementById('rows').innerHTML=L.map(l=>`<div class="row" style="--c:${l.c}"><div><em>${l.n}</em><div class="d">${l.cd?`<u style="width:${Math.round((1-l.cd/maxCd*.85)*70)}px"></u>발사 간격 ${l.cd}초`:'바탕 · 늘 깔림'}</div></div><div><b>${l.ins}</b> — ${l.why}</div></div>`).join('');
+
+/* ── 소리 ── */
+let supG=null,supF=null,ctx=null,master,bus,duck,lay=[],noise,tremLFO,playing=false,timer=null,step=0,nextT=0,boosting=false;
+const BPM=88,S16=60/BPM/4,SWING=.56,LOOK=.14;
+const CH=[{r:38,t:[62,65,69,72,76]},{r:43,t:[59,65,69,71,76]},{r:34,t:[58,62,65,69,72]},{r:33,t:[57,62,64,67,71]}];
+const HOOK=[[0,0,74],[0,3,77],[0,6,76],[0,10,72],[0,13,74],[2,0,81],[2,3,79],[2,6,77],[2,8,76],[2,11,74],[3,0,72],[3,6,74]];
+const CUT=[9000,2200,1900,1400,1600,4200,2600,8000,1100,7000];
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function init(){
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  master=ctx.createGain();master.gain.value=.75;
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;
+  master.connect(comp).connect(ctx.destination);
+  duck=ctx.createGain();duck.connect(master);bus=duck;
+  const len=ctx.sampleRate;noise=ctx.createBuffer(1,len,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  tremLFO=ctx.createOscillator();tremLFO.frequency.value=5.2;tremLFO.start();
+  lay=L.map((l,i)=>{const g=ctx.createGain();g.gain.value=on[i]?1:0;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=CUT[i];f.Q.value=.7;
+    g.connect(f);f.connect(i===7?master:bus);return {g,f};});
+  supG=ctx.createGain();supG.gain.value=0;supF=ctx.createBiquadFilter();supF.type='lowpass';supF.frequency.value=5200;supG.connect(supF).connect(bus);applyMix();
+  /* 로즈 로터리 떨림 */
+  const tr=ctx.createGain();tr.gain.value=.35;tremLFO.connect(tr);const rh=ctx.createGain();rh.gain.value=.75;tr.connect(rh.gain);rh.connect(lay[6].g);lay[6].in=rh;
+}
+const out=i=>lay[i].in||lay[i].g;
+const env=(t,a,dcy,peak)=>{const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dcy);return g;};
+function osc(type,f,t,dur,dest,peak,a=.005){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);const g=env(t,a,dur,peak);o.connect(g).connect(dest);o.start(t);o.stop(t+a+dur+.05);return o;}
+function nz(t,dur,dest,peak,type,fr,q=1){const s=ctx.createBufferSource();s.buffer=noise;const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=fr;f.Q.value=q;const g=env(t,.001,dur,peak);s.connect(f).connect(g).connect(dest);s.start(t,Math.random()*.5);s.stop(t+dur+.05);}
+const vq=[];const mark=(i,t)=>{if(on[i])vq.push([i,t]);};
+function sched(s,t){
+  const bar=Math.floor(s/16)%4,st=s%16,ch=CH[bar];
+  /* 0 하이햇 */
+  {const v=[1,.3,.55,.3][st%4]*(Math.random()<.15?.5:1);nz(t,st===14&&bar===3?.28:.035,out(0),.22*v,'highpass',7500);if(st%2===0)mark(0,t);}
+  /* 1 베이스 */
+  {const P=[0,null,null,12,null,0,null,null,12,null,null,0,null,7,12,null],p=P[st];if(p!==null){/* 고무공처럼: 동그란 사인 + 살짝 세모, 칠 때 음이 위에서 툭 떨어지며 통 튐 (톱니파는 나팔처럼 거칠어서 뺌) */
+    BASS[bassV](ch.r+p,t);mark(1,t);}}
+  /* 2 세모파 리드 */
+  for(const h of HOOK)if(h[0]===bar&&h[1]===st){const o=osc('triangle',hz(h[2]),t,.45,out(2),.11,.012);if(bar===3&&st===6)o.frequency.exponentialRampToValueAtTime(hz(h[2]-1),t+.4);mark(2,t);}   /* 작고 부드럽게, 벤드는 반음만 */
+  /* 3 소용돌이 패드 */
+  if(st===0){for(const m of ch.t.slice(0,4))for(const dt of [-7,7]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=hz(m-12);o.detune.value=dt;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.7);g.gain.setValueAtTime(.035,t+S16*16-.2);g.gain.linearRampToValueAtTime(0,t+S16*16+.4);o.connect(g).connect(out(3));o.start(t);o.stop(t+S16*16+.5);}
+    const f=lay[3].f.frequency,base=boosting?CUT[3]*3:CUT[3];if(bar%2===0){f.setValueAtTime(base*.4,t);f.linearRampToValueAtTime(base*1.5,t+S16*16);}else{f.setValueAtTime(base*1.5,t);f.linearRampToValueAtTime(base*.4,t+S16*16);}mark(3,t);}
+  /* 4 칼림바 아르페지오 */
+  /* 차분하게: 다른 레이어와 같은 높이, 작게, 여운 길게, 반짝 튀는 고음은 드물게 */
+  if(st%4===0){const m=ch.t[[0,2,1,3][st/4]%ch.t.length]+(Math.random()<.03?12:0);osc('sine',hz(m),t,.8,out(4),.05,.01);osc('sine',hz(m)*3,t,.06,out(4),.006,.01);mark(4,t);}   /* 더 작게 */
+  /* 5 클랩 */
+  if(st===4||st===12){for(const dt of [0,.011,.023])nz(t+dt,.13,out(5),.34,'bandpass',1250,1.4);mark(5,t);}
+  if(st===15&&Math.random()<.35){nz(t,.02,out(5),.18,'bandpass',3200,3);}
+  /* 6 로즈 */
+  if(st===0||st===10){for(const m of ch.t){osc('sine',hz(m),t,st?0.7:1.3,out(6),.07,.01);osc('sine',hz(m)*2,t,.25,out(6),.012,.005);}mark(6,t);}
+  /* 7 킥 + 808 */
+  if(st===0||st===8||(st===10&&bar===1)){const o=ctx.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);const g=env(t,.002,.38,.95);o.connect(g).connect(out(7));o.start(t);o.stop(t+.5);
+    if(on[7]){duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.45,t);duck.gain.linearRampToValueAtTime(1,t+.26);}mark(7,t);}
+  if(bar===3&&st===12){const o=ctx.createOscillator();o.frequency.setValueAtTime(hz(38),t);o.frequency.exponentialRampToValueAtTime(hz(31),t+.9);const g=env(t,.004,1.3,.7);o.connect(g).connect(out(7));o.start(t);o.stop(t+1.5);mark(7,t);}
+}
+/* 8 지구: 근음·5도 드론 (마디마다 화음 따라 바뀜) + 2마디마다 낮은 파도 숨 */
+function bed(s,t){const bar=Math.floor(s/16)%4,st=s%16,ch=CH[bar],B=S16*16;
+  if(st===0){for(const [m,pk] of [[ch.r+12,.13],[ch.r+19,.06],[ch.r+24,.035]]){const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.5);g.gain.setValueAtTime(pk,t+B-.25);g.gain.linearRampToValueAtTime(0,t+B+.45);o.connect(g).connect(out(8));o.start(t);o.stop(t+B+.5);}
+    if(bar%2===0){const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=380;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.06,t+B*.9);g.gain.linearRampToValueAtTime(0,t+B*2);sN.connect(f).connect(g).connect(out(8));sN.start(t);sN.stop(t+B*2+.1);}
+    mark(8,t);
+  /* 9 달: 화음 맨 위 음(9·13음)을 높게, 천천히 차올랐다 사라짐 + 바람 숨 */
+    const m=ch.t[4]+12,o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=4.5;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
+    const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.03,t+B*.55);g.gain.linearRampToValueAtTime(0,t+B*1.05);o.connect(g).connect(out(9));o.start(t);vib.start(t);o.stop(t+B*1.1);vib.stop(t+B*1.1);
+    const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;f.Q.value=.8;const g2=ctx.createGain();g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(.022,t+B*.6);g2.gain.linearRampToValueAtTime(0,t+B);sN.connect(f).connect(g2).connect(out(9));sN.start(t);sN.stop(t+B+.1);
+    mark(9,t+B*.5);}
+}
+/* 원 도탄 소리 세 가지 (미끄러짐 없음) */
+let bassV=0;
+function pluckString(m,t){ /* 핑거 베이스: 줄 튕김 (Karplus-Strong) */
+  const f=hz(m),d=ctx.createDelay(1);d.delayTime.value=1/f;const fb=ctx.createGain();fb.gain.value=.97;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;lp.Q.value=-6;   /* 공진 끔: 안 끄면 고리에서 소리가 불어남 */
+  const src=ctx.createBufferSource();src.buffer=noise;const sg=ctx.createGain();sg.gain.setValueAtTime(.55,t);sg.gain.setValueAtTime(0,t+1.2/f);
+  const og=ctx.createGain();og.gain.setValueAtTime(.0001,t);og.gain.linearRampToValueAtTime(.9,t+.006);og.gain.exponentialRampToValueAtTime(.0001,t+.55);
+  src.connect(sg).connect(d);d.connect(lp).connect(fb).connect(d);d.connect(og).connect(out(1));src.start(t);src.stop(t+.02);
+  setTimeout(()=>{try{fb.disconnect();d.disconnect();og.disconnect();}catch(e){}},(t-ctx.currentTime+.8)*1000);}
+const BASS=[
+  (m,t)=>pluckString(m,t),
+  (m,t)=>{const f=hz(m+12);osc('sine',f,t,.32,out(1),.34,.002);osc('sine',f*3.93,t,.06,out(1),.07,.002);nz(t,.012,out(1),.05,'bandpass',f*6,2);},
+  (m,t)=>{const o=ctx.createOscillator();o.type='square';o.frequency.value=hz(m+12);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(900,t);lp.frequency.exponentialRampToValueAtTime(220,t+.12);const g=env(t,.004,.16,.22);o.connect(lp).connect(g).connect(out(1));o.start(t);o.stop(t+.25);}
+];
+const BASSN=['핑거 베이스','마림바','뮤트 플럭'];
+/* ── 보조 악기 (말마다 하나): 부착하면 그 방향 박자에서 울림. k = 한 칸에 겹친 수 → 화음 음 수 ── */
+const SUP=[
+  (m,t,o,k)=>{for(let j=0;j<k;j++)nz(t+j*.008,.09,o,.09,'highpass',9000+j*800);osc('sine',hz(m+24),t,.06,o,.02);},
+  (m,t,o,k)=>{for(let j=0;j<k;j++){const f=hz(m+12+j*7);osc('sine',f,t,.32,o,.2/Math.sqrt(k),.002);osc('sine',f*3.93,t,.05,o,.04/k,.002);}},
+  (m,t,o,k)=>{for(let j=0;j<k;j++)osc('triangle',hz(m+12+j*4),t,.22,o,.07,.002);},
+  (m,t,o,k)=>{const sN=ctx.createBufferSource();sN.buffer=noise;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.setValueAtTime(700,t-.22);f.frequency.linearRampToValueAtTime(2600,t);f.Q.value=1.2;const g=ctx.createGain();g.gain.setValueAtTime(0,t-.22);g.gain.linearRampToValueAtTime(.06*k,t);g.gain.linearRampToValueAtTime(0,t+.05);sN.connect(f).connect(g).connect(o);sN.start(Math.max(ctx.currentTime,t-.22));sN.stop(t+.1);},
+  (m,t,o,k)=>{for(let j=0;j<k;j++){const f=hz(m+24+j*5);osc('sine',f,t+j*.03,.6,o,.05,.002);osc('sine',f*2.76,t+j*.03,.15,o,.012,.002);}},
+  (m,t,o,k)=>{for(let j=0;j<k;j++)nz(t+j*.006,.05,o,.16,'bandpass',2100+j*300,2.2);},
+  (m,t,o,k)=>{for(let j=0;j<Math.min(5,k+1);j++)osc('sine',hz(CH[0].t[j]?m+[0,3,7,10,14][j]:m),t,.35,o,.04,.004);},
+  (m,t,o,k)=>{const o2=ctx.createOscillator();o2.frequency.value=hz(m-12+0);const g=env(t,.002,.3,.35+.08*k);o2.connect(g).connect(o);o2.start(t);o2.stop(t+.4);nz(t,.03,o,.05*k,'lowpass',900);}
+];
+const SUPN=['라이드 핑','마림바','유리 벨','휘익 스웰','글로켄','스냅','클러스터 벨','로우 톰'];
+let ME=6,CARD=1,INJ=0;const ATT=[[],[],[],[],[],[],[],[]];
+function mixW(){const a=ATT.reduce((s,x)=>s+x.length,0),T=INJ+a;return {a,T,mw:T?INJ/T:.5,sw:T?a/T:0,dirs:ATT.filter(x=>x.length).length};}
+function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=.55+.45*Math.min(1,INJ/6);
+  lay.forEach((x,i)=>{const w=i===ME?(.3+.7*mw)*grow:1;x.g.gain.setTargetAtTime(on[i]?w:0,ctx.currentTime,.08);});
+  lay[ME].f.frequency.setTargetAtTime(CUT[ME]*(.6+.9*Math.min(1,INJ/6)),ctx.currentTime,.1);
+  supG.gain.setTargetAtTime(sw?(.35+.65*sw):0,ctx.currentTime,.08);}
+function supSched(s,t){if(s%2)return;const k8=(s%16)/2,bar=Math.floor(s/16)%4,ch=CH[bar],st=ATT[k8];if(!st.length)return;
+  const p=ctx.createStereoPanner();p.pan.value=Math.sin(k8*Math.PI/4)*.7;p.connect(supG);
+  /* 층마다 자기 음: 1층 = 그 방향 기본 음, 2·3·4층 = 화음에서 한 칸씩 위 음 → 한 방향을 다 채우면 4음 화음 */
+  st.forEach((u,f)=>{const ix=k8+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12;SUP[u](m,t+f*.012,p,1);});
+  setTimeout(()=>{try{p.disconnect();}catch(e){}},(t-ctx.currentTime+1.5)*1000);markS(k8,t);}
+const sq=[];const markS=(k,t)=>sq.push([k,t]);
+function tick(){while(nextT<ctx.currentTime+LOOK){const sw=step%2?(SWING-.5)*2*S16:0;sched(step,nextT+sw);bed(step,nextT);supSched(step,nextT+sw);nextT+=S16;step++;}}
+const playB=document.getElementById('play');
+/* 아이폰 무음 스위치: Web Audio 는 무음 모드에서 막힘 → 재생할 때 '미디어 재생'으로 알림 (audioSession) + 무음 audio 를 같이 틀어 재생 세션으로 바꿈 */
+let unlockEl=null;
+function iosUnlock(){
+  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+  if(unlockEl) return;
+  const sr=8000,n=sr/2,buf=new ArrayBuffer(44+n*2),v=new DataView(buf),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  unlockEl=document.createElement('audio');unlockEl.src=URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));unlockEl.loop=true;unlockEl.setAttribute('playsinline','');
+  unlockEl.play().catch(()=>{});
+}
+async function play(){iosUnlock();try{if(!ctx)init();await ctx.resume();}catch(e){return;}
+  if(playing){playing=false;clearInterval(timer);playB.textContent='▶ 재생';return;}
+  applyMix();playing=true;step=0;nextT=ctx.currentTime+.08;timer=setInterval(tick,25);playB.textContent='■ 정지';}
+playB.addEventListener('click',play);
+function setOn(i,v){on[i]=v;const b=tiles.children[i];b.classList.toggle('on',v);b.setAttribute('aria-pressed',v);applyMix();}
+tiles.addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;const i=+b.dataset.i;setOn(i,!on[i]);if(!playing)play();});
+document.getElementById('all').addEventListener('click',()=>L.forEach((_,i)=>setOn(i,true)));
+document.getElementById('none').addEventListener('click',()=>L.forEach((_,i)=>setOn(i,false)));
+const bv=document.getElementById('bv');bv.insertAdjacentHTML('beforeend',BASSN.map((n,i)=>`<button data-v="${i}" class="${i===bassV?'on':''}">${n}</button>`).join(''));
+bv.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;bassV=+b.dataset.v;bv.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));setOn(1,true);if(!playing)play();});
+/* ── 내 말 강화 UI ── */
+const $=id=>document.getElementById(id);
+const chip=(i,cls)=>`<button data-u="${i}" class="${cls?'on':''}" style="--c:${L[i].c}" aria-label="${L[i].n}">${icon(L[i])}</button>`;
+function drawUp(){
+  $('me').innerHTML=L.slice(0,8).map((_,i)=>chip(i,i===ME)).join('');
+  $('card').innerHTML=L.slice(0,8).map((_,i)=>chip(i,i===CARD)).join('')+`<span class="lbl" style="align-self:center">${SUPN[CARD]}</span>`;
+  const R=38;$('ring').innerHTML=`<button class="core" id="inj" style="left:50%;top:50%;--c:${L[ME].c}">${icon(L[ME])}<span>주입 ${INJ}</span></button>`+
+    ATT.map((st,k)=>{const a=-Math.PI/2+k*Math.PI/4;return `<button data-k="${k}" style="left:${50+Math.cos(a)*R}%;top:${50+Math.sin(a)*R}%"><div class="stk" title="아래부터 1층">${st.map((u,f)=>`<i style="--c:${L[u].c};height:${8+f*2}px"></i>`).join('')}</div><small>${k+1}박</small></button>`;}).join('');
+  const {a,T,mw,sw,dirs}=mixW();
+  $('meter').innerHTML=[[`주 악기 · ${L[ME].ins}`,L[ME].c,T?mw:0],['보조 악기 (부착)','#f3e6d4',sw],['흩어짐 (방향 수)','#5eead4',a?dirs/Math.min(8,a):0]].map(([n,c,v])=>`<div class="mrow" style="--c:${c}"><span style="text-align:left;color:var(--ink)">${n}</span><div><b style="width:${Math.round(v*100)}%"></b></div><span>${Math.round(v*100)}%</span></div>`).join('');
+  const kind=!a?'주입만: 내 말 악기가 혼자 자람':dirs===1&&a>1?'한 방향 집중: 그 박에서 화음이 쾅':dirs>=5?'두루두루: 보조 악기가 마디 전체에 멜로디처럼 퍼짐':'섞임: 주 악기 위에 보조 악기가 몇 박 얹힘';
+  $('sum').innerHTML=`주입 <b>${INJ}</b> · 부착 <b>${a}</b> (${dirs}방향) → ${kind}`;
+  applyMix();}
+$('me').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ME=+b.dataset.u;L.forEach((_,i)=>{if(i<8)setOn(i,i===ME);});drawUp();if(!playing)play();});
+$('card').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CARD=+b.dataset.u;drawUp();});
+$('ring').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='inj'){INJ=Math.min(20,INJ+1);}else{const st=ATT[+b.dataset.k];if(st.length>=4)st.length=0;else st.push(CARD);}drawUp();if(!playing)play();});
+const PRE=[['한 탄 주입',()=>{INJ=8;ATT.forEach(x=>x.length=0);}],['팔방 배치',()=>{INJ=2;ATT.forEach((x,k)=>{x.length=0;x.push([1,4,2,5,7,0,3,6][k]);});}],
+ ['정면 집중',()=>{INJ=3;ATT.forEach(x=>x.length=0);ATT[0].push(7,7,7,7);}],['섞어서',()=>{INJ=4;ATT.forEach(x=>x.length=0);ATT[0].push(1);ATT[2].push(4,4);ATT[4].push(1);ATT[6].push(5);}],['비우기',()=>{INJ=0;ATT.forEach(x=>x.length=0);}]];
+$('pres').innerHTML=PRE.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
+$('pres').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PRE[+b.dataset.p][1]();drawUp();if(!playing)play();});
+drawUp();
+const bb=document.getElementById('boost');
+function boost(v){boosting=v;bb.classList.toggle('on',v);if(!ctx)return;lay.forEach((x,i)=>{if(i!==3)x.f.frequency.setTargetAtTime(v?Math.min(18000,CUT[i]*3.5):CUT[i],ctx.currentTime,v?.08:.35);});}
+bb.addEventListener('pointerdown',e=>{e.preventDefault();boost(true);});
+['pointerup','pointercancel','pointerleave'].forEach(k=>bb.addEventListener(k,()=>boost(false)));
+bb.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();boost(true);}});
+bb.addEventListener('keyup',()=>boost(false));
+
+/* ── 그림: 지구 + 8개 고리 위 말 점 ── */
+const cv=document.getElementById('cv'),g=cv.getContext('2d'),W=cv.width,C=W/2,pulse=L.map(()=>0);
+let ang=0,last=performance.now();
+function draw(now){const dt=Math.min(.05,(now-last)/1000);last=now;ang+=dt*(playing?.25:.05);
+  if(ctx)while(vq.length&&vq[0][1]<=ctx.currentTime){pulse[vq.shift()[0]]=1;}
+  g.clearRect(0,0,W,W);
+  const eg=g.createRadialGradient(C-30,C-30,10,C,C,92);eg.addColorStop(0,'#cfe39a');eg.addColorStop(.55,'#4f86b8');eg.addColorStop(1,'#1d3a78');
+  g.fillStyle=on[8]?'rgba(127,179,224,'+(.12+.22*pulse[8])+')':'rgba(94,140,230,.08)';g.beginPath();g.arc(C,C,124+(boosting?10:0)+18*pulse[8],0,7);g.fill();
+  g.fillStyle=eg;g.beginPath();g.arc(C,C,86,0,7);g.fill();
+  {const a=ang*1.6+2,mx=C+Math.cos(a)*128,my=C+Math.sin(a)*128,p=pulse[9];if(p>.02&&on[9]){g.fillStyle=L[9].c;g.globalAlpha=p*.3;g.beginPath();g.arc(mx,my,12+18*p,0,7);g.fill();g.globalAlpha=1;}
+    g.fillStyle=on[9]?L[9].c:'rgba(243,230,212,.3)';g.beginPath();g.arc(mx,my,on[9]?13:9,0,7);g.fill();}
+  L.forEach((l,i)=>{if(i>7){tiles.children[i].style.setProperty('--p',pulse[i].toFixed(2));pulse[i]=Math.max(0,pulse[i]-dt*1.2);return;}const R=170+i*33;g.strokeStyle=on[i]?l.c+'66':'rgba(243,230,212,.1)';g.lineWidth=on[i]?2:1.2;g.beginPath();g.arc(C,C,R,0,7);g.stroke();
+    const a=ang*(1-i*.07)+i*.8,x=C+Math.cos(a)*R,y=C+Math.sin(a)*R,p=pulse[i];
+    if(p>.02){g.fillStyle=l.c;g.globalAlpha=p*.35;g.beginPath();g.arc(x,y,14+26*p,0,7);g.fill();g.globalAlpha=1;}
+    g.fillStyle=on[i]?l.c:'rgba(243,230,212,.25)';g.beginPath();g.arc(x,y,on[i]?11:7,0,7);g.fill();
+    tiles.children[i].style.setProperty('--p',p.toFixed(2));pulse[i]=Math.max(0,p-dt*3.2);});
+  requestAnimationFrame(draw);}
+requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>
