@@ -7,8 +7,13 @@ let SIMT=0, LASTKIDS=0;
 function tick(){
   const t0=performance.now(), rdt=Math.min(clock.getDelta(),.05);
   if(BENCH){ BENCH.fr=(BENCH.fr||0)+1; do { SIMT+=1/30; simStep(1/30,SIMT,t0); benchStep(1/30); } while(BENCH && performance.now()-t0<45); } // 측정 중: 한 프레임에 45ms 동안 최대한 빨리 돌림
+  else if(BOTTEST.active){
+    do { SIMT+=1/30; simStep(1/30,SIMT,t0); }
+    while(BOTTEST.active && !GAME.over && performance.now()-t0<35);
+  }
   else { SIMT+=rdt; simStep(rdt,SIMT,t0); }
   post(t0,rdt,LASTKIDS);
+  if(BOTTEST.active && GAME.over) gameStart();
 }
 function simStep(dt,t,now){ checks=0;
   ocean.rotation.y+=dt*EARTH_SPIN; clouds.rotation.y+=dt*EARTH_SPIN*2;   /* 지구 자전 (EARTH_SPIN 라디안/초, balance.js) */
