@@ -12,7 +12,7 @@ const CUT=[9000,2200,1900,1400,3800,4200,2600,8000,1100,7000];
 const hz=m=>440*Math.pow(2,(m-69)/12);
 function init(){
   ctx=new (window.AudioContext||window.webkitAudioContext)();
-  master=ctx.createGain();master.gain.value=.75;
+  master=ctx.createGain();master.gain.value=1;
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;
   master.connect(comp).connect(ctx.destination);
   duck=ctx.createGain();duck.connect(master);bus=duck;
@@ -61,12 +61,12 @@ function sched(s,t){
 }
 /* 8 지구: 근음·5도 드론 (마디마다 화음 따라 바뀜) + 2마디마다 낮은 파도 숨 */
 function bed(s,t){const bar=Math.floor(s/16)%4,st=s%16,ch=CH[bar],B=S16*16;
-  if(st===0){for(const [m,pk] of [[ch.r+12,.13],[ch.r+19,.06],[ch.r+24,.035]]){const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.5);g.gain.setValueAtTime(pk,t+B-.25);g.gain.linearRampToValueAtTime(0,t+B+.45);o.connect(g).connect(out(8));o.start(t);o.stop(t+B+.5);}
+  if(st===0){/* 폰 스피커는 저음을 못 내서 한 옥타브 위 음을 더 섞음 */ for(const [m,pk] of [[ch.r+12,.11],[ch.r+19,.07],[ch.r+24,.07],[ch.r+31,.04]]){const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.5);g.gain.setValueAtTime(pk,t+B-.25);g.gain.linearRampToValueAtTime(0,t+B+.45);o.connect(g).connect(out(8));o.start(t);o.stop(t+B+.5);}
     if(bar%2===0){const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=380;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.06,t+B*.9);g.gain.linearRampToValueAtTime(0,t+B*2);sN.connect(f).connect(g).connect(out(8));sN.start(t);sN.stop(t+B*2+.1);}
     mark(8,t);
   /* 9 달: 화음 맨 위 음(9·13음)을 높게, 천천히 차올랐다 사라짐 + 바람 숨 */
     const m=ch.t[4]+12,o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=4.5;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
-    const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.03,t+B*.55);g.gain.linearRampToValueAtTime(0,t+B*1.05);o.connect(g).connect(out(9));o.start(t);vib.start(t);o.stop(t+B*1.1);vib.stop(t+B*1.1);
+    const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+B*.55);g.gain.linearRampToValueAtTime(0,t+B*1.05);o.connect(g).connect(out(9));o.start(t);vib.start(t);o.stop(t+B*1.1);vib.stop(t+B*1.1);
     const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;f.Q.value=.8;const g2=ctx.createGain();g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(.022,t+B*.6);g2.gain.linearRampToValueAtTime(0,t+B);sN.connect(f).connect(g2).connect(out(9));sN.start(t);sN.stop(t+B+.1);
     mark(9,t+B*.5);}
 }
@@ -114,7 +114,8 @@ let ME=0,INJ=0;const ATT=[[],[],[],[],[],[],[],[]];
 function mixW(){const a=ATT.reduce((s,x)=>s+x.length,0),T=INJ+a;return {a,T,mw:T?INJ/T:.5,sw:T?a/T:0,dirs:ATT.filter(x=>x.length).length};}
 /* 내 말 주 악기: 주입 0이면 안 들리고, 주입할수록 점점 커짐 (GROWN 번이면 다 큼) */
 const GROWN=8;
-function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=Math.min(1,INJ/GROWN);
+/* 게임은 레벨 1(내 말 1장)부터 시작하니까 처음부터 작게 들리고 주입할수록 커짐 */
+function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=Math.min(1,(INJ+1)/GROWN);
   lay.forEach((x,i)=>{const w=i===ME?(.45+.55*mw)*grow:1;x.g.gain.setTargetAtTime(on[i]?w:0,ctx.currentTime,.08);});
   lay[ME].f.frequency.setTargetAtTime(CUT[ME]*(.6+.9*Math.min(1,INJ/6)),ctx.currentTime,.1);
   supG.gain.setTargetAtTime(sw?(.35+.65*sw):0,ctx.currentTime,.08);}
