@@ -407,7 +407,9 @@ const KINDS={comet:{size:10,th:1,sp:9.5}, normal:{size:30,th:1,sp:3.1}, large:{s
 // 카이퍼 벨트 (ui/kuiper.js, 장식): 말 활동 반경(maxR 78) 바깥 r0~r1 에 조각 count 개 (groups 무리로 나눠 각자 돎).
 // 크기 sMin~sMax (sPow 클수록 작은 게 많음), 높이 y0 + 0~yJit. 초당 spin 라디안 (무리마다 spinVar 씩 다름). 옅은 먼지 띠 dust·dustOp
 const KUIPER={ r0:84, r1:122, count:1500, groups:3, sMin:.12, sMax:1.0, sPow:2.6, y0:.2, yJit:2.2,
-  spin:.012, spinVar:.25, colors:['#55617a','#4a5468','#62596a','#4f4a5c','#6a7590'], dust:'#7f95bf', dustOp:.08 };
+  spin:.012, spinVar:.25, colors:['#55617a','#4a5468','#62596a','#4f4a5c','#6a7590'], dust:'#7f95bf', dustOp:.08,
+  // 안쪽 흩뿌림: r0~r1 에 count 개, 작고(sMin~sMax) 흐리게(op), 바깥으로 갈수록 촘촘 (pow 작을수록 바깥에 몰림)
+  inner:{ r0:50, r1:86, count:700, sMin:.08, sMax:.55, op:.75, pow:.45 } };
 const SPAWN={
   dirs:8, jitter:20,                       // 8방향 ± 20°
   nearR:[30,45], midR:[55,75], farR:[90,105],
@@ -653,6 +655,15 @@ const KB=[];
     /* 무리마다 도는 속도 조금씩 다르게 */
     KB.push({grp,sp:K.spin*(1+gI*K.spinVar)*(gI%2?.85:1)});
   }
+  /* 안쪽 흩뿌림: 활동 구역 바깥쪽(inner.r0~r1)에 작고 흐린 조각을 성기게, 바깥으로 갈수록 촘촘 → 벨트로 이어짐 */
+  { const I=K.inner, n=I.count, mt=new THREE.MeshStandardMaterial({roughness:1,metalness:0,flatShading:true,transparent:true,opacity:I.op});
+    const im=new THREE.InstancedMesh(geos[0],mt,n); im.frustumCulled=false;
+    for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, r=I.r0+(I.r1-I.r0)*Math.pow(Math.random(),I.pow), s=I.sMin+(I.sMax-I.sMin)*Math.pow(Math.random(),2);
+      d.position.set(Math.cos(a)*r, K.y0+Math.random()*K.yJit*.6, Math.sin(a)*r); d.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);
+      d.scale.set(s,s*(.6+Math.random()*.5),s); d.updateMatrix(); im.setMatrixAt(i,d.matrix);
+      im.setColorAt(i,cols[Math.random()*cols.length|0].clone().multiplyScalar(.7+Math.random()*.3)); }
+    im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true;
+    const grp=new THREE.Group(); grp.add(im); scene.add(grp); KB.push({grp,sp:K.spin*1.6}); }
   /* 먼지 띠: 아주 옅은 빛 고리 (더하기 섞기) */
   const cv=document.createElement('canvas'); cv.width=256; cv.height=4; const cx=cv.getContext('2d'), gr=cx.createLinearGradient(0,0,256,0);
   gr.addColorStop(0,'rgba(255,255,255,0)'); gr.addColorStop(.5,'rgba(255,255,255,1)'); gr.addColorStop(1,'rgba(255,255,255,0)');
