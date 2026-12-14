@@ -41,7 +41,7 @@ let PUMP0=5;
 // 집속: 날아가며 뿌리는 자탄 비율 (나머지는 맞힌 곳에 직사). 1 = 예전처럼 거의 다 뿌림
 // direct: 맞으면 남은 자탄을 그 운석에 바로 박음 · endSpit: 안 맞고 사거리 끝이면 남은 자탄을 흩뿌림
 const CLUSTER={ drop:.5, direct:true, endSpit:true };
-let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=0, MINESEEK=true, KID2=true;
+let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=0, MINESEEK=false, KID2=true;
 let PROB=.1, TRIG='gauge', SHED=.5, HSHED=.3, HSEG=3, HVEER=40;
 // 복합탄 자탄 형질 물려받기: 'all' = 섞인 종류 형질을 전부 · 'share' = 그 종류 주입 비율만큼의 확률로 · 'off'
 let INHERIT='share';
@@ -161,7 +161,7 @@ const BOOSTBUF={ cap:1, pump:2.5, fire:1, up:4, down:1.1 };
 // 검 두께·보호막·방망이는 이 탄통이 비면 약해짐 (검: 가는 검으로 한 대씩, 방망이: 홈런 없이 밀치기, 보호막: 약하게 밀침)
 // (바뀜) 분신·지뢰(터렛)·호위탄 만들기는 공짜. clone = 분신이 한 번 쏠 때 · turret = 터렛이 한 번 쏠 때 (먹은 자탄 있으면 그걸 먼저) · escort = 호위탄이 부딪혀 자탄 터질 때
 // low = 게이지가 바닥일 때 위력 배수 (자탄 수·홈런·밀치기가 게이지 따라 1 → low 로 줄어듦)
-const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.09, turret:.04, suck:.05, eat:.006, escort:.12, clone:.14, drag:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
+const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.09, turret:.04, suck:.01, eat:.006, escort:.12, clone:.14, drag:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
 // 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
 const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };

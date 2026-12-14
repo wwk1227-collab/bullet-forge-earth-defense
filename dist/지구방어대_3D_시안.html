@@ -254,7 +254,7 @@ h1{font-size:16px;margin:0;font-weight:700}
   <label>산탄 기본 퍼짐<input id="sSgW" type="range" min="40" max="170" step="10" value="150"><output id="oSgW">150°</output></label>
   <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">실제 퍼짐 = 기본 퍼짐 ÷ 뭉침 배수. 많이 주입해도 넓게 남기려면 산탄 뭉침 지수를 낮추면 됨</div>
   <label>집속 한 번에 떨굼<input id="sCDrop" type="range" min="5" max="50" step="5" value="15"><output id="oCDrop">15%</output></label>
-  <label>집속 지뢰<select id="sMine"><option value="0">제자리에서 버팀 (유도 없음)</option><option value="1" selected>가까이 오면 달려듦 (기본)</option></select><span></span></label>
+  <label>집속 지뢰<select id="sMine"><option value="0" selected>제자리에서 버팀 (유도 없음, 기본)</option><option value="1">가까이 오면 달려듦 (예전)</option></select><span></span></label>
   <label>떨구는 비율<input id="sShed" type="range" min="10" max="100" step="10" value="50"><output id="oShed">50%</output></label>
   <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">관통·도탄: 확률 = 남은 구슬 × 구슬당 확률. 발동하면 남은 자탄 중 떨구는 비율만큼 떨구고 자탄 사거리만큼 더 감. 유도: 비행 거리를 구간 수로 나눈 지점마다 남은 자탄의 유도 떨구는 비율만큼 뿜고, 반대쪽으로 꺾는 각도만큼 꺾어서 S자로 날아감. 남은 자탄은 부딪힐 때 뿜음</div>
   <label>최대 사거리<input id="sRgCap" type="range" min="20" max="120" step="5" value="55"><output id="oRgCap">55</output></label>
@@ -342,7 +342,7 @@ let PUMP0=5;
 // 집속: 날아가며 뿌리는 자탄 비율 (나머지는 맞힌 곳에 직사). 1 = 예전처럼 거의 다 뿌림
 // direct: 맞으면 남은 자탄을 그 운석에 바로 박음 · endSpit: 안 맞고 사거리 끝이면 남은 자탄을 흩뿌림
 const CLUSTER={ drop:.5, direct:true, endSpit:true };
-let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=0, MINESEEK=true, KID2=true;
+let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=0, MINESEEK=false, KID2=true;
 let PROB=.1, TRIG='gauge', SHED=.5, HSHED=.3, HSEG=3, HVEER=40;
 // 복합탄 자탄 형질 물려받기: 'all' = 섞인 종류 형질을 전부 · 'share' = 그 종류 주입 비율만큼의 확률로 · 'off'
 let INHERIT='share';
@@ -462,7 +462,7 @@ const BOOSTBUF={ cap:1, pump:2.5, fire:1, up:4, down:1.1 };
 // 검 두께·보호막·방망이는 이 탄통이 비면 약해짐 (검: 가는 검으로 한 대씩, 방망이: 홈런 없이 밀치기, 보호막: 약하게 밀침)
 // (바뀜) 분신·지뢰(터렛)·호위탄 만들기는 공짜. clone = 분신이 한 번 쏠 때 · turret = 터렛이 한 번 쏠 때 (먹은 자탄 있으면 그걸 먼저) · escort = 호위탄이 부딪혀 자탄 터질 때
 // low = 게이지가 바닥일 때 위력 배수 (자탄 수·홈런·밀치기가 게이지 따라 1 → low 로 줄어듦)
-const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.09, turret:.04, suck:.05, eat:.006, escort:.12, clone:.14, drag:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
+const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.09, turret:.04, suck:.01, eat:.006, escort:.12, clone:.14, drag:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
 // 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
 const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
@@ -1434,6 +1434,9 @@ let mineD=0, escT=0, wasBoost=false, shieldOn=false, shieldR=0, shieldO=null, ha
 const MINES=[], ESC=[];
 const smallMesh=t=>{ const o=mesh(KID[t],MAT[t],false); o.scale.setScalar(1.6); scene.add(o); return o; };
 const TPATH=[];   /* 팔각 꼬리 길 */
+/* 터렛 한 발: 먹은 자탄 kk 개 묶음을 운석 tg 쪽으로 (터렛이 쏜 탄은 다시 안 빨아들임) */
+function turShot(q,tg,kk){ const d=new THREE.Vector3(tg.p.x-q.x,0,tg.p.z-q.z).normalize(), ow=CUR; CUR=player;
+  const tb=spawnBullet(6,new THREE.Vector3(q.x,1.2,q.z),d,{kid:true,noJit:true,n:kk,sp:34,life:1}); if(tb) tb.tur=true; CUR=ow; q.ammo-=kk; }
 function traitStep2(dt,n){
   const T=TRAIT2, ending=wasBoost&&!BOOSTVIS; wasBoost=BOOSTVIS;
   /* 원 보호막: 부스터 쓰는 동안 말 둘레에 원이 검처럼 자라 퍼짐 (최대 반경 = 검 길이). 원 안으로 들어온 운석은 한 대 맞고 바깥으로 튕겨 나감 (탱탱볼) */
@@ -1469,7 +1472,7 @@ function traitStep2(dt,n){
   if(sel===6){ const l=TPATH[0]; if(!l||Math.hypot(l.x-UPP.x,l.z-UPP.z)>.3){ TPATH.unshift({x:UPP.x,z:UPP.z}); if(TPATH.length>T.tailPts) TPATH.pop(); } }   /* 말이 지나온 길 (꼬리) */
   if(sel===6 && BOOSTVIS){ mineD+=pSpd*dt; const max=T.mineMax+Math.floor(T.minePer*n);
     if(mineD>=T.mineGap && MINES.length<max){ mineD=0; const o=smallMesh(6); o.scale.setScalar(2.2); o.position.set(UPP.x,.8,UPP.z); MINES.push({o,x:UPP.x,z:UPP.z,life:T.turLife,cd:0,ammo:0,fed:false}); } }
-  { const keep=Math.ceil((T.mineMax+Math.floor(T.minePer*n))*btFill()-1e-6); while(MINES.length>keep){ const q=MINES.pop(); burst(q.o.position,TYPES[6].c,6,.5); scene.remove(q.o); } }   /* 꼬리 길이 = 부스터 탄 게이지: 줄면 꼬리 끝 터렛부터 떨어짐 */
+  { const keep=Math.ceil((T.mineMax+Math.floor(T.minePer*n))*btFill()-1e-6); while(MINES.length>keep){ const q=MINES.pop(); const tg=q.ammo>=1&&nearest(q.o.position,T.turR*1.5); if(tg) turShot(q,tg,Math.floor(q.ammo)); burst(q.o.position,TYPES[6].c,6,.5); scene.remove(q.o); } }   /* 게이지 줄어 떨어지는 터렛도 들고 있던 탄은 쏘고 떨어짐 */   /* 꼬리 길이 = 부스터 탄 게이지: 줄면 꼬리 끝 터렛부터 떨어짐 */
   { let k=0, acc=0; for(let j=1;j<TPATH.length && k<MINES.length;j++){ acc+=Math.hypot(TPATH[j].x-TPATH[j-1].x,TPATH[j].z-TPATH[j-1].z);   /* 터렛은 꼬리 따라 줄줄이 (빗자루처럼 휘둘러 자탄을 쓸어 먹음) */
       while(k<MINES.length && acc>=T.tailGap*(k+1)){ const q=MINES[k++], f=Math.min(1,dt*T.tailK); q.x+=(TPATH[j].x-q.x)*f; q.z+=(TPATH[j].z-q.z)*f; q.o.position.set(q.x,.8,q.z); } } }
   for(let i=MINES.length-1;i>=0;i--){ const q=MINES[i]; q.o.rotation.y+=dt*2; if(!q.fed) q.life-=dt; q.cd-=dt;
@@ -1477,11 +1480,12 @@ function traitStep2(dt,n){
     if(q.ammo<cap) for(const b of B){ if(b.dead||!b.kid||b.owner!==player||b.tur||b.stuck) continue;   /* 운석에 붙어 터질 준비 중인 자탄은 안 뺏음 */ const bd=Math.hypot(b.p.x-q.x,b.p.z-q.z);
       if(bd<T.turPull && bd>=T.turEat && BT.p>0){ BT.p=Math.max(0,BT.p-BTCFG.suck*btMax()*dt); const f=Math.min(1,dt*T.turPullK/bd); b.p.x+=(q.x-b.p.x)*f; b.p.z+=(q.z-b.p.z)*f; }   /* 근처 자탄(바닥에 깔린 것 포함)을 빨아들임 */
       if(bd<T.turEat && q.ammo<cap && btUse(BTCFG.eat*(b.n||1))){ q.ammo+=b.n||1; q.fed=true; burst(b.p,TYPES[6].c,2,.3); kill(b); } }   /* 자탄 먹기 */
-    if(q.cd<=0){ const tg=nearest(q.o.position,T.turR); if(tg){ const k=T.mineK+Math.floor(T.mineKPer*n); let ok=false;
+    if(q.ammo>=cap) q.full=true;   /* 가득 찰 때까지 모았다가 (full) 근처 적에게 다 쏨 */
+    if(q.full && q.cd<=0){ const tg=nearest(q.o.position,T.turR); if(tg){ const k=T.mineK+Math.floor(T.mineKPer*n); let ok=false;
         let kk=Math.min(k,Math.floor(q.ammo)); if(kk>=1 && btUse(BTCFG.turret)){ q.ammo-=kk; ok=true; }   /* 먹은 자탄으로 쏨 + 쏠 때 부스터 탄 turret 씀 */
-        if(ok){ const d=new THREE.Vector3(tg.p.x-q.x,0,tg.p.z-q.z).normalize(), ow=CUR; CUR=player; const tb=spawnBullet(6,new THREE.Vector3(q.x,1.2,q.z),d,{kid:true,noJit:true,n:kk,sp:34,life:1}); if(tb) tb.tur=true; CUR=ow;   /* 터렛이 쏜 탄은 다시 안 빨아들임 */ q.cd=T.turCd; } else q.cd=.3; } }
-    if(q.fed && q.ammo<1) q.life=0;   /* 먹은 자탄 다 쏘면 사라짐 */
-    q.o.scale.setScalar(2.2*Math.min(1,Math.max(.05,q.fed?1:q.life)));   /* 아무것도 못 먹으면 turLife 초 뒤 작아지며 사라짐 */ if(q.life<=0){ burst(q.o.position,TYPES[6].c,6,.5); scene.remove(q.o); MINES.splice(i,1); } }
+        if(ok){ q.ammo+=kk; turShot(q,tg,kk); q.cd=T.turCd; } else q.cd=.3; } }
+    if(q.full && q.ammo<1) q.life=0;   /* 가득 채운 걸 다 쏘면 사라짐 */
+    q.o.scale.setScalar(2.2*(.7+.5*Math.min(1,q.ammo/cap))*Math.min(1,Math.max(.05,q.fed?1:q.life)));   /* 찰수록 커짐 */   /* 아무것도 못 먹으면 turLife 초 뒤 작아지며 사라짐 */ if(q.life<=0){ burst(q.o.position,TYPES[6].c,6,.5); scene.remove(q.o); MINES.splice(i,1); } }
   /* 오각 호위탄: 부스터 중 말 둘레를 공전하는 유도탄이 하나씩 생김 (공짜). 운석에 부딪힐 때마다 유도 자탄이 터져 나와 딜 (부스터 탄 사용)
      부스터 탄이 바닥나면 호위탄은 흩어져 사라짐 */
   if(sel===0 && BOOSTVIS){ escT-=dt; const max=T.escMax+Math.floor(T.escPer*n); if(escT<=0 && ESC.length<max){ escT=T.escGap; ESC.push({o:smallMesh(0),a:ESC.length*2.4}); } }
