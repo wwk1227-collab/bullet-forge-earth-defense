@@ -3,6 +3,8 @@
 // 도는 자탄이 운석에 닿으면 박혀서 한 대씩 + 부스터 탄 boom 을 써서 펑 터짐 (들이박기)
 // 도는 개수 = 게이지 ÷ gain: 게이지가 줄면 바깥 자탄부터 풀려 날아감, 바닥나면 다 풀림. 숫자는 balance.js 의 MAGCFG
 const MAG=[]; let magA=0;
+/* 띠 자리 수 (= 게이지 칸 수): max + per×주입, 최대 cap */
+const magCap=()=>Math.min(MAGCFG.cap,MAGCFG.max+Math.floor(MAGCFG.per*mainInj()));
 function magRelease(k){ const C=MAGCFG;
   for(let i=0;i<k && MAG.length;i++){ const b=MAG.pop(); b.mag=false; if(b.dead) continue;
     const dx=b.p.x-UPP.x, dz=b.p.z-UPP.z, d=Math.hypot(dx,dz)||1;
@@ -11,7 +13,7 @@ function magStep(dt,n){
   const C=MAGCFG;
   for(let i=MAG.length-1;i>=0;i--) if(MAG[i].dead) MAG.splice(i,1);
   if(sel!==6){ if(MAG.length) magRelease(MAG.length); return; }
-  const cap=Math.min(C.cap,C.max+Math.floor(C.per*n));
+  const cap=magCap();
   /* 부스터 쓰면: 어디 있든 놀고 있는 내 자탄을 전부 끌어옴 (한 번 끌리기 시작하면 부스터 끝나도 계속 옴).
      끌려오는 자탄은 탄처럼 날아오므로 오는 길에 운석에 부딪히면 그대로 맞고 끝남. grab 안에 오면 띠에 붙음 (+게이지) */
   for(const b of B){
@@ -22,11 +24,13 @@ function magStep(dt,n){
     if(!b.pulling){ if(!BOOSTVIS) continue; if(C.R>0 && d>C.R) continue;
       if(C.idleOnly && !((b.hover&&!b.dashed)||b.v.length()<C.idleV)) continue; b.pulling=true; }
     if(d<C.grab && MAG.length<cap){ b.pulling=false; b.mag=true; b.hover=false; b.dashed=true; b.drag=0; b.v.set(0,0,0); MAG.push(b);
-      BT.p=Math.min(btMax(),BT.p+C.gain*btMax()); continue; }
-    if(MAG.length>=cap){ b.pulling=false; continue; }
+      continue; }
+    /* 띠가 꽉 차면 끌려오던 자탄은 그 자리에 멈춰 다시 놂 (말을 지나 날아가 버리지 않게) */
+    if(MAG.length>=cap){ if(b.pulling){ b.pulling=false; b.v.set(0,0,0); b.hover=true; b.dashed=false; b.life=0; b.max=1.6*(b.mf||1); } continue; }
     b.hover=false; b.dashed=true; b.drag=0; b.life=0; b.max=9; b.v.set(dx/d*C.pullSp,0,dz/d*C.pullSp); }
   /* 도는 개수 = 게이지만큼 */
-  const keep=BT.p<=0?0:Math.ceil(btFill()/C.gain-1e-6); if(MAG.length>keep) magRelease(MAG.length-keep);
+  /* 팔각 게이지 = 띠에 붙은 자탄 수 ÷ 자리 수 (띠가 곧 게이지). 들이박아 자탄이 없어지면 게이지도 줄어듦 → 꽉 찼다고 튕겨 나가는 일 없음 */
+  BT.p=btMax()*Math.min(1,MAG.length/cap);
   /* 띠: 토성 고리처럼 세 겹 (안쪽 1 + 바깥 2). 안쪽부터 share 비율로 나눠 담음.
      겹마다 살짝 찌그러진 타원(ecc)·기울기(tilt)·도는 방향과 속도(spin)가 달라 서로 어긋나게 돎. 타원 방향도 천천히 돎(prec) */
   magA+=dt; const N=MAG.length, L=C.rings, grow=C.rPer*N; let i0=0;

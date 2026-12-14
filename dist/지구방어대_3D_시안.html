@@ -465,10 +465,10 @@ const BOOSTBUF={ cap:1, pump:2.5, fire:1, up:4, down:1.1 };
 // (바뀜) 분신·지뢰(터렛)·호위탄 만들기는 공짜. clone = 분신이 한 번 쏠 때 · turret = 터렛이 한 번 쏠 때 (먹은 자탄 있으면 그걸 먼저) · escort = 호위탄이 부딪혀 자탄 터질 때
 // low = 게이지가 바닥일 때 위력 배수 (자탄 수·홈런·밀치기가 게이지 따라 1 → low 로 줄어듦)
 // 팔각 자성체 (core/magnet.js): 부스터 쓰면 어디 있든 놀고 있는 내 자탄(떠 있는 지뢰·속도 idleV 밑)을 pullSp 속도로 끌어옴 (오는 길에 운석 맞으면 끝), grab 안이면 띠에 붙임 (개수 max + per×주입, 최대 cap).
-// 하나 붙을 때마다 부스터 탄 gain 참. 띠 = 토성 고리 세 겹 rings (반경 r, 담는 비율 share, 초당 spin 라디안·방향, 타원 ecc, 기울기 tilt, 타원 방향 rot), 개수당 rPer 만큼 넓어짐, 타원 방향은 초당 prec 라디안 돎. 띠 자탄이 운석에 닿으면 박혀 한 대씩 + boom 써서 펑.
+// 팔각 게이지 = 띠 자탄 수 ÷ 자리 수 (띠가 곧 게이지). 들이박으면 펑 (자탄이 다 쓰이면 띠에서 빠지고 게이지도 줄어듦). 띠 = 토성 고리 세 겹 rings (반경 r, 담는 비율 share, 초당 spin 라디안·방향, 타원 ecc, 기울기 tilt, 타원 방향 rot), 개수당 rPer 만큼 넓어짐, 타원 방향은 초당 prec 라디안 돎. 띠 자탄이 운석에 닿으면 박혀 한 대씩 + boom 써서 펑.
 // 게이지가 줄면 바깥 자탄부터 fling 속도로 풀려 flingT 초 날아감
 // idleOnly: 놀고 있는 자탄만 · R: 0 이면 어디 있든, 0보다 크면 말 반경 R 안만
-const MAGCFG={ on:true, pullSp:34, idleOnly:true, idleV:2, R:20, grab:2.2, max:16, per:2, cap:40, gain:.05, boom:.05, rPer:.04, prec:.35, rings:[{r:4.5,share:.4,spin:5,ecc:.85,tilt:.3,rot:.3},{r:6.4,share:.3,spin:-3.2,ecc:.92,tilt:.45,rot:1.4},{r:7.8,share:.3,spin:2.4,ecc:.8,tilt:-.4,rot:2.6}], fling:20, flingT:.8 };
+const MAGCFG={ on:true, pullSp:34, idleOnly:true, idleV:2, R:20, grab:2.2, max:16, per:2, cap:40,  rPer:.04, prec:.35, rings:[{r:4.4,share:.3,spin:5,ecc:.85,tilt:.3,rot:.3},{r:5.4,share:.25,spin:-3.6,ecc:.92,tilt:.45,rot:1.4},{r:6.4,share:.25,spin:2.8,ecc:.8,tilt:-.4,rot:2.6},{r:7.4,share:.2,spin:-2.2,ecc:.88,tilt:.35,rot:3.7}], fling:20, flingT:.8 };
 const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.09, turret:.04, suck:.01, eat:.006, escort:.12, clone:.14, drag:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
 // 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
@@ -1108,7 +1108,7 @@ function mixFly(b,dt){ const B=b.mix.bud, X=b.mix;
 }
 function onHit(b,m){
   /* 팔각 자성체 띠 자탄: 들이박으면 부스터 탄을 써서 펑 터짐 */
-  if(b.mag && btUse(MAGCFG.boom)) kidBoom(b.p,b.n0);
+  if(b.mag) kidBoom(b.p,b.n0);
   hitMeteor(m);
   if(b.kid){ let n=(b.n||1)-1; while(n>0 && !m.dead){ hitMeteor(m); n--; }   // 묶음: 처음 맞은 운석에 몰아서 때림
     if(n>0){ b.n=n; b.ks=Math.cbrt(n); b.hitR=.45*b.ks; if(b.o) b.o.scale.setScalar(b.ks); return false; }  // 운석이 먼저 부서지면 남은 묶음은 계속 날아감
@@ -1516,6 +1516,8 @@ function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; TP
 // 도는 자탄이 운석에 닿으면 박혀서 한 대씩 + 부스터 탄 boom 을 써서 펑 터짐 (들이박기)
 // 도는 개수 = 게이지 ÷ gain: 게이지가 줄면 바깥 자탄부터 풀려 날아감, 바닥나면 다 풀림. 숫자는 balance.js 의 MAGCFG
 const MAG=[]; let magA=0;
+/* 띠 자리 수 (= 게이지 칸 수): max + per×주입, 최대 cap */
+const magCap=()=>Math.min(MAGCFG.cap,MAGCFG.max+Math.floor(MAGCFG.per*mainInj()));
 function magRelease(k){ const C=MAGCFG;
   for(let i=0;i<k && MAG.length;i++){ const b=MAG.pop(); b.mag=false; if(b.dead) continue;
     const dx=b.p.x-UPP.x, dz=b.p.z-UPP.z, d=Math.hypot(dx,dz)||1;
@@ -1524,7 +1526,7 @@ function magStep(dt,n){
   const C=MAGCFG;
   for(let i=MAG.length-1;i>=0;i--) if(MAG[i].dead) MAG.splice(i,1);
   if(sel!==6){ if(MAG.length) magRelease(MAG.length); return; }
-  const cap=Math.min(C.cap,C.max+Math.floor(C.per*n));
+  const cap=magCap();
   /* 부스터 쓰면: 어디 있든 놀고 있는 내 자탄을 전부 끌어옴 (한 번 끌리기 시작하면 부스터 끝나도 계속 옴).
      끌려오는 자탄은 탄처럼 날아오므로 오는 길에 운석에 부딪히면 그대로 맞고 끝남. grab 안에 오면 띠에 붙음 (+게이지) */
   for(const b of B){
@@ -1535,11 +1537,13 @@ function magStep(dt,n){
     if(!b.pulling){ if(!BOOSTVIS) continue; if(C.R>0 && d>C.R) continue;
       if(C.idleOnly && !((b.hover&&!b.dashed)||b.v.length()<C.idleV)) continue; b.pulling=true; }
     if(d<C.grab && MAG.length<cap){ b.pulling=false; b.mag=true; b.hover=false; b.dashed=true; b.drag=0; b.v.set(0,0,0); MAG.push(b);
-      BT.p=Math.min(btMax(),BT.p+C.gain*btMax()); continue; }
-    if(MAG.length>=cap){ b.pulling=false; continue; }
+      continue; }
+    /* 띠가 꽉 차면 끌려오던 자탄은 그 자리에 멈춰 다시 놂 (말을 지나 날아가 버리지 않게) */
+    if(MAG.length>=cap){ if(b.pulling){ b.pulling=false; b.v.set(0,0,0); b.hover=true; b.dashed=false; b.life=0; b.max=1.6*(b.mf||1); } continue; }
     b.hover=false; b.dashed=true; b.drag=0; b.life=0; b.max=9; b.v.set(dx/d*C.pullSp,0,dz/d*C.pullSp); }
   /* 도는 개수 = 게이지만큼 */
-  const keep=BT.p<=0?0:Math.ceil(btFill()/C.gain-1e-6); if(MAG.length>keep) magRelease(MAG.length-keep);
+  /* 팔각 게이지 = 띠에 붙은 자탄 수 ÷ 자리 수 (띠가 곧 게이지). 들이박아 자탄이 없어지면 게이지도 줄어듦 → 꽉 찼다고 튕겨 나가는 일 없음 */
+  BT.p=btMax()*Math.min(1,MAG.length/cap);
   /* 띠: 토성 고리처럼 세 겹 (안쪽 1 + 바깥 2). 안쪽부터 share 비율로 나눠 담음.
      겹마다 살짝 찌그러진 타원(ecc)·기울기(tilt)·도는 방향과 속도(spin)가 달라 서로 어긋나게 돎. 타원 방향도 천천히 돎(prec) */
   magA+=dt; const N=MAG.length, L=C.rings, grow=C.rPer*N; let i0=0;

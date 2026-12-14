@@ -471,10 +471,10 @@ const BOOSTBUF={ cap:1, pump:2.5, fire:1, up:4, down:1.1 };
 // (바뀜) 분신·지뢰(터렛)·호위탄 만들기는 공짜. clone = 분신이 한 번 쏠 때 · turret = 터렛이 한 번 쏠 때 (먹은 자탄 있으면 그걸 먼저) · escort = 호위탄이 부딪혀 자탄 터질 때
 // low = 게이지가 바닥일 때 위력 배수 (자탄 수·홈런·밀치기가 게이지 따라 1 → low 로 줄어듦)
 // 팔각 자성체 (core/magnet.js): 부스터 쓰면 어디 있든 놀고 있는 내 자탄(떠 있는 지뢰·속도 idleV 밑)을 pullSp 속도로 끌어옴 (오는 길에 운석 맞으면 끝), grab 안이면 띠에 붙임 (개수 max + per×주입, 최대 cap).
-// 하나 붙을 때마다 부스터 탄 gain 참. 띠 반경 r0 + rPer×개수, 초당 spin 라디안 돎. 띠 자탄이 운석에 닿으면 박혀 한 대씩 + boom 써서 펑.
+// 하나 붙을 때마다 부스터 탄 gain 참. 띠 = 토성 고리 세 겹 rings (반경 r, 담는 비율 share, 초당 spin 라디안·방향, 타원 ecc, 기울기 tilt, 타원 방향 rot), 개수당 rPer 만큼 넓어짐, 타원 방향은 초당 prec 라디안 돎. 띠 자탄이 운석에 닿으면 박혀 한 대씩 + boom 써서 펑.
 // 게이지가 줄면 바깥 자탄부터 fling 속도로 풀려 flingT 초 날아감
 // idleOnly: 놀고 있는 자탄만 · R: 0 이면 어디 있든, 0보다 크면 말 반경 R 안만
-const MAGCFG={ on:true, pullSp:34, idleOnly:true, idleV:2, R:20, grab:2.2, max:16, per:2, cap:40, gain:.05, boom:.05, r0:4.5, rPer:.1, spin:5, fling:20, flingT:.8 };
+const MAGCFG={ on:true, pullSp:34, idleOnly:true, idleV:2, R:20, grab:2.2, max:16, per:2, cap:40, gain:.05, boom:.05, rPer:.04, prec:.35, rings:[{r:4.5,share:.4,spin:5,ecc:.85,tilt:.3,rot:.3},{r:6.4,share:.3,spin:-3.2,ecc:.92,tilt:.45,rot:1.4},{r:7.8,share:.3,spin:2.4,ecc:.8,tilt:-.4,rot:2.6}], fling:20, flingT:.8 };
 const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.09, turret:.04, suck:.01, eat:.006, escort:.12, clone:.14, drag:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
 // 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
@@ -1546,10 +1546,15 @@ function magStep(dt,n){
     b.hover=false; b.dashed=true; b.drag=0; b.life=0; b.max=9; b.v.set(dx/d*C.pullSp,0,dz/d*C.pullSp); }
   /* 도는 개수 = 게이지만큼 */
   const keep=BT.p<=0?0:Math.ceil(btFill()/C.gain-1e-6); if(MAG.length>keep) magRelease(MAG.length-keep);
-  /* 띠: 말 둘레를 돎 (많을수록 띠가 넓어짐) */
-  magA+=dt*C.spin; const N=MAG.length, R=C.r0+C.rPer*N;
-  MAG.forEach((b,i)=>{ const a=magA+i*2*Math.PI/Math.max(1,N); b.p.set(UPP.x+Math.cos(a)*R,1.2,UPP.z+Math.sin(a)*R);
-    b.v.set(0,0,0); b.life=0; b.max=9; b.hit.clear(); });
+  /* 띠: 토성 고리처럼 세 겹 (안쪽 1 + 바깥 2). 안쪽부터 share 비율로 나눠 담음.
+     겹마다 살짝 찌그러진 타원(ecc)·기울기(tilt)·도는 방향과 속도(spin)가 달라 서로 어긋나게 돎. 타원 방향도 천천히 돎(prec) */
+  magA+=dt; const N=MAG.length, L=C.rings, grow=C.rPer*N; let i0=0;
+  L.forEach((g,k)=>{ const cnt=k===L.length-1?N-i0:Math.min(N-i0,Math.round(N*g.share)); const R=g.r+grow, o=g.rot+magA*C.prec*(k%2?-1:1);
+    const co=Math.cos(o), so=Math.sin(o);
+    for(let j=0;j<cnt;j++){ const b=MAG[i0+j], a=magA*g.spin+j*2*Math.PI/Math.max(1,cnt)+k;
+      const lx=Math.cos(a)*R, lz=Math.sin(a)*R*g.ecc;
+      b.p.set(UPP.x+lx*co-lz*so, 1.2+Math.sin(a)*g.tilt, UPP.z+lx*so+lz*co); b.v.set(0,0,0); b.life=0; b.max=9; b.hit.clear(); }
+    i0+=cnt; });
 }
 function magReset(){ for(const b of B) b.pulling=false; for(const b of MAG){ b.mag=false; if(!b.dead) kill(b); } MAG.length=0; magA=0; }
 </script>
