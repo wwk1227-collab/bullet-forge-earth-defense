@@ -48,7 +48,7 @@ function simStep(dt,t,now){ checks=0;
   else if(RLM!=='tank' && player.userData.mag) reload(player.userData.mag,mainAmmo(),START[sel].rl,dt,t);
   // 부착한 말: 각자 발사 간격·장탄·장전
   if(STRESS||GAME.on) for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) for(const x of (u.userData.att||[])){ x.cd-=dt; if(RLM==='tank'){ const k=tankOf(u), c=cost(x.vol,x.t); if(FIRE>0 && x.cd<=0 && k.p>=c){ fireAtt(u,x); k.p-=c; k.last=t; x.cd=TYPES[x.t].cd/FIRE/(x.fr||1)*(u.userData.slow||1)/(u===player?bufK('fire'):1); } continue; } reload(x.mag,x.max,START[x.t].rl,dt,t); if(FIRE>0 && x.cd<=0 && x.mag.ammo>0){ fireAtt(u,x); x.mag.ammo--; x.mag.last=t; x.cd=TYPES[x.t].cd/FIRE; } }
-  { const off=recoil(player,dt); player.position.set(PL.x+off.x,1.2+Math.sin(t*2)*.12,PL.z+off.z); rangeRing.position.set(PL.x+off.x,.04,PL.z+off.z); }
+  { const off=recoil(player,dt); let vx=PL.x+off.x, vz=PL.z+off.z; const vr=Math.hypot(vx,vz); if(vr<CTRL.minR){ vx*=CTRL.minR/vr; vz*=CTRL.minR/vr; off.set(vx-PL.x,0,vz-PL.z); }   /* 반동으로 지구 안에 밀려 들어가 보이지 않게 */ player.position.set(vx,1.2+Math.sin(t*2)*.12,vz); rangeRing.position.set(PL.x+off.x,.04,PL.z+off.z); }
   if(FOLLOW && !BENCH) followCam(dt);
 
   for(const m of M){ if(m.dead) continue;
