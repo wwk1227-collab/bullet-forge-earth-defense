@@ -255,5 +255,7 @@ function toggle(){ enabled=!enabled; try{ localStorage.setItem('uju_music',enabl
 /* 아이폰은 손 뗄 때(touchend)·클릭 때만 소리를 열어줌 → 여러 신호에서, 게임 터치 처리보다 먼저(capture) 받고, 멈춰 있으면 다시 깨움 */
 ['touchend','click','pointerup','keydown','touchstart','pointerdown'].forEach(k=>addEventListener(k,()=>{ if(enabled&&(!playing||(ctx&&ctx.state!=='running'))) start(); },{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&enabled&&playing&&ctx&&ctx.state!=='running') ctx.resume(); });
-return {start,stop,toggle,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
+/* 효과음(sfx.js)이 같은 소리판·화음을 쓰게 */
+function sfxIO(){ if(!ctx||!playing||ctx.state!=='running') return null; return {ctx,master,ch:at(Math.max(0,step-1)).ch,S16,hz,noise,ME}; }
+return {start,stop,toggle,sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();
