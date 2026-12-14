@@ -2,7 +2,7 @@
 // 한 곡 구성(인트로→A→B→A→브리지→A)으로 흐르고 파트마다 악기가 들고 남. 지구·달 바탕이 늘 깔리고, 내 말은 주입할수록 주 악기가 0에서 커짐 (4번 넘으면 겹침 소리), 둘레 부착은 그 방향 박에 붙인 말의 보조 악기 (층 = 화음 음)
 // 부스터 중엔 필터가 열려 밝아지고, 켤 때·끌 때 즈이이잉 하고 서서히 올라갔다 사라지는 소리. 첫 터치 때 켜짐 (아이폰 정책). 설정 줄 '음악' 버튼으로 끄고 켬
 const MUSIC=(function(){
-let meter=null,supMeter=null;
+let meter=null,supMeter=null,bedMeter=null;
 const rms=a=>{if(!a)return 0;const d=new Float32Array(a.fftSize);a.getFloatTimeDomainData(d);let s=0;for(const v of d)s+=v*v;return Math.sqrt(s/d.length);};
 const L=new Array(10).fill(0), on=L.map((_,i)=>i>=8);
 /* ── 소리 ── */
@@ -44,7 +44,7 @@ function init(){
   tremLFO=ctx.createOscillator();tremLFO.frequency.value=5.2;tremLFO.start();
   lay=L.map((l,i)=>{const g=ctx.createGain();g.gain.value=on[i]?1:0;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=CUT[i];f.Q.value=.7;
     g.connect(f);f.connect(i===7?master:bus);return {g,f};});
-  supG=ctx.createGain();supG.gain.value=0;supF=ctx.createBiquadFilter();supF.type='lowpass';supF.frequency.value=5200;supG.connect(supF).connect(bus);supF.connect(supMeter);applyMix();
+  supG=ctx.createGain();supG.gain.value=0;supF=ctx.createBiquadFilter();supF.type='lowpass';supF.frequency.value=5200;supG.connect(supF).connect(bus);supF.connect(supMeter);bedMeter=ctx.createAnalyser();bedMeter.fftSize=2048;lay[8].f.connect(bedMeter);applyMix();
   /* 비브라폰 떨림 */
   {const lf=ctx.createOscillator();lf.frequency.value=4.2;lf.start();const d=ctx.createGain();d.gain.value=.28;lf.connect(d);const vg=ctx.createGain();vg.gain.value=.72;d.connect(vg.gain);vg.connect(lay[4].g);lay[4].in=vg;}
   /* 로즈 로터리 떨림 */
@@ -84,17 +84,45 @@ function sched(s,t){
     if(on[7]){duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.45,t);duck.gain.linearRampToValueAtTime(1,t+.26);}mark(7,t);}
   if(lb%8===7&&st===12&&P_.sec.lay.includes(7)){const o=ctx.createOscillator();o.frequency.setValueAtTime(hz(38),t);o.frequency.exponentialRampToValueAtTime(hz(31),t+.9);const g=env(t,.004,1.3,.7);o.connect(g).connect(out(7));o.start(t);o.stop(t+1.5);mark(7,t);}
 }
-/* 8 지구: 근음·5도 드론 (마디마다 화음 따라 바뀜) + 2마디마다 낮은 파도 숨 */
-function bed(s,t){const P_=at(s),bar=P_.lb,st=s%16,ch=P_.ch,B=S16*16;
-  if(st===0){/* 바탕은 뒤에 은은하게 */ /* 귀에 편하게: 맨 위 높은 사인 뺌, 부드러운 세모파를 필터로 둥글게 */ for(const [m,pk] of [[ch.r+12,.032],[ch.r+19,.018],[ch.r+24,.01]]){const o=ctx.createOscillator();o.type='triangle';o.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.5);g.gain.setValueAtTime(pk,t+B-.25);g.gain.linearRampToValueAtTime(0,t+B+.45);o.connect(g).connect(out(8));o.start(t);o.stop(t+B+.5);}
-    if(bar%2===0){const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=380;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.015,t+B*.9);g.gain.linearRampToValueAtTime(0,t+B*2);sN.connect(f).connect(g).connect(out(8));sN.start(t);sN.stop(t+B*2+.1);}
-    mark(8,t);
-  /* 9 달: 화음 맨 위 음(9·13음)을 높게, 천천히 차올랐다 사라짐 + 바람 숨 */
-    const m=ch.t[4],o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=4.5;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
-    const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.012,t+B*.55);g.gain.linearRampToValueAtTime(0,t+B*1.05);o.connect(g).connect(out(9));o.start(t);vib.start(t);o.stop(t+B*1.1);vib.stop(t+B*1.1);
-    const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;f.Q.value=.8;const g2=ctx.createGain();g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(.022,t+B*.6);g2.gain.linearRampToValueAtTime(0,t+B);sN.connect(f).connect(g2).connect(out(9));sN.start(t);sN.stop(t+B+.1);
-    mark(9,t+B*.5);}
-}
+/* 8 바탕음: 지구·달을 하나로 합친 바탕을 기본으로, 고른 말의 행성마다 바탕이 바뀜 (모두 화음 따라 마디마다 바뀌고, 귀에 편하게 작게)
+   말 → 행성: 오각 해왕성 · 원 지구 · 세모 천왕성 · 수리검 수성 · 별 금성 · 네모 목성 · 팔각 토성 · 육각 화성 */
+const PLANET=['해왕성','지구','천왕성','수성','금성','목성','토성','화성'];
+const BEDG=[1.25,1,1.28,1.75,.87,.7,.95,1.17];   /* 행성별 크기 맞춤 (지구 0.023 기준으로 재서 맞춤, 목성은 낮은 소리라 폰에서 작게 들려 조금 덜 줄임) */
+function bTone(type,m,t,len,pk,att,dest,det=0){const o=ctx.createOscillator();o.type=type;o.frequency.value=hz(m);o.detune.value=det;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+att);g.gain.setValueAtTime(pk,t+len-.25);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);o.stop(t+len+.05);return o;}
+function bWind(t,len,pk,type,f0,f1,q,dest){const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+len);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.5);g.gain.linearRampToValueAtTime(0,t+len);sN.connect(f).connect(g).connect(dest);sN.start(t,Math.random()*.5);sN.stop(t+len+.05);}
+function bMoon(m,t,len,pk,dest,vr=4.5){const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=vr;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
+  const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.55);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);vib.start(t);o.stop(t+len+.05);vib.stop(t+len+.05);}
+const BEDS=[
+  /* 해왕성: 깊고 차가운 바다. 근음·5도 사인이 천천히 일렁이고, 어두운 바람, 4마디마다 높은 위성(트리톤) 한 음 */
+  (ch,t,B,bar,o)=>{for(const [m,pk] of [[ch.r+12,.04],[ch.r+19,.022]]){const x=bTone('sine',m,t,B+.3,pk,.5,o);}
+    if(bar%2===0)bWind(t,B*2,.018,'lowpass',180,320,.7,o); if(bar%4===1)bMoon(ch.t[3]+12,t,B*1.6,.008,o,3);},
+  /* 지구 (지구+달 합침): 부드러운 세모파 근음·5도·옥타브 + 2마디마다 파도 숨 + 달: 화음 맨 위 음이 차올랐다 사라짐 + 바람 숨 */
+  (ch,t,B,bar,o)=>{for(const [m,pk] of [[ch.r+12,.032],[ch.r+19,.018],[ch.r+24,.01]])bTone('triangle',m,t,B+.3,pk,.4,o);
+    if(bar%2===0)bWind(t,B*2,.015,'lowpass',380,380,.7,o); bMoon(ch.t[4],t,B*1.05,.012,o); bWind(t,B,.022,'bandpass',2600,2600,.8,o);},
+  /* 천왕성: 옆으로 누운 차가운 유리. 살짝 어긋난(디튠) 세모파 두 겹 + 엇박(6번째 16분)에 유리 핑 */
+  (ch,t,B,bar,o)=>{for(const [m,pk] of [[ch.r+12,.024],[ch.r+19,.014]]){bTone('triangle',m,t,B+.3,pk,.6,o,-9);bTone('triangle',m,t,B+.3,pk,.6,o,9);}
+    osc('sine',hz(ch.t[4]+12),t+S16*6,1.2,o,.012,.003); bWind(t,B,.01,'highpass',5000,7000,.7,o);},
+  /* 수성: 해 가까이 빨리 도는 작은 별. 근음 위로 8분음표 작은 맥박 (째깍째깍 공전) + 뜨거운 빛 숨 */
+  (ch,t,B,bar,o)=>{bTone('triangle',ch.r+12,t,B+.3,.022,.3,o); for(let i=0;i<8;i++)osc('triangle',hz(ch.t[i%2?2:0]+12),t+i*S16*2,.12,o,i%2?.008:.012,.004);
+    bWind(t,B,.012,'bandpass',3200,4200,1.5,o);},
+  /* 금성: 두꺼운 구름 속 따뜻한 안개. 부드러운 톱니 화음을 낮게 깎아서 + 따뜻한 쉬 */
+  (ch,t,B,bar,o)=>{const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=650;lp.connect(o);
+    for(const m of [ch.r+12,ch.t[1]-12,ch.t[2]-12])for(const d of [-6,6])bTone('sawtooth',m,t,B+.3,.012,.8,lp,d);
+    if(bar%2===0)bWind(t,B*2,.016,'bandpass',900,1400,.8,o); setTimeout(()=>{try{lp.disconnect();}catch(e){}},(t-ctx.currentTime+B+1)*1000);},
+  /* 목성: 크고 무거운 가스 행성. 낮은 사인 근음 두 겹(옥타브) + 2마디마다 폭풍(대적점)이 천천히 휘몰아치는 바람 */
+  (ch,t,B,bar,o)=>{bTone('sine',ch.r+12,t,B+.3,.05,.6,o); bTone('sine',ch.r+24,t,B+.3,.016,.6,o); bTone('triangle',ch.r+19,t,B+.3,.012,.8,o);
+    if(bar%2===0)bWind(t,B*2,.03,'lowpass',160,700,1.2,o);},
+  /* 토성: 고리. 화음 음이 8분음표로 빙글빙글 도는 고리 반짝임 + 세모파 바닥 + 4마디마다 위성(타이탄) 한 음 */
+  (ch,t,B,bar,o)=>{bTone('triangle',ch.r+12,t,B+.3,.026,.4,o); bTone('triangle',ch.r+19,t,B+.3,.012,.4,o);
+    for(let i=0;i<8;i++)osc('sine',hz(ch.t[[0,1,2,3,2,1,0,1][i]]+12),t+i*S16*2,.5,o,.009,.01); if(bar%4===2)bMoon(ch.t[4],t,B*1.4,.01,o,3.5);},
+  /* 화성: 붉은 먼지 사막. 세모파 근음·5도 + 먼지 바람이 지나가고 + 1·3박에 낮고 작은 심장 박동 */
+  (ch,t,B,bar,o)=>{bTone('triangle',ch.r+12,t,B+.3,.03,.4,o); bTone('triangle',ch.r+19,t,B+.3,.016,.4,o);
+    bWind(t,B,.02,'bandpass',700,1100,2,o); for(const k of [0,8]){const x=ctx.createOscillator();x.frequency.setValueAtTime(hz(ch.r+12),t+k*S16);x.frequency.exponentialRampToValueAtTime(hz(ch.r),t+k*S16+.15);const g=env(t+k*S16,.005,.25,.06);x.connect(g).connect(o);x.start(t+k*S16);x.stop(t+k*S16+.35);}}
+];
+let BEDI=1;
+function bed(s,t){const P_=at(s),bar=P_.lb,st=s%16,ch=P_.ch,B=S16*16;if(st!==0)return;
+  BEDI=typeof ME==='number'?ME:1; const g=ctx.createGain();g.gain.value=BEDG[BEDI];g.connect(out(8)); BEDS[BEDI](ch,t,B,bar,g);
+  setTimeout(()=>{try{g.disconnect();}catch(e){}},(t-ctx.currentTime+B*2.2)*1000); mark(8,t); mark(9,t+B*.5);}
 /* 원 도탄 소리 세 가지 (미끄러짐 없음) */
 let bassV=0;
 function pluckString(m,t){ /* 핑거 베이스: 줄 튕김 (Karplus-Strong) */
@@ -215,5 +243,5 @@ function toggle(){ enabled=!enabled; try{ localStorage.setItem('uju_music',enabl
 /* 아이폰은 손 뗄 때(touchend)·클릭 때만 소리를 열어줌 → 여러 신호에서, 게임 터치 처리보다 먼저(capture) 받고, 멈춰 있으면 다시 깨움 */
 ['touchend','click','pointerup','keydown','touchstart','pointerdown'].forEach(k=>addEventListener(k,()=>{ if(enabled&&(!playing||(ctx&&ctx.state!=='running'))) start(); },{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&enabled&&playing&&ctx&&ctx.state!=='running') ctx.resume(); });
-return {start,stop,toggle,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
+return {start,stop,toggle,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();
