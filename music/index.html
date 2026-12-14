@@ -102,7 +102,7 @@ header p{margin:0;color:var(--mute);font-size:15px}
 </style>
 <section class="up">
   <h2>내 말 강화가 곡을 바꿈</h2>
-  <p>위 타일로 켠 기본 레이어 위에 내 빌드가 더해짐. 본체 주입은 내 말 주 악기를 키우고, 둘레 부착은 붙인 말의 보조 악기를 그 방향 박자에 넣음. 칸마다 층이 있어 1층은 그 방향 기본 음, 2·3·4층은 화음에서 한 칸씩 위 음. 흩어 붙이면 멜로디, 한 방향을 채우면 화음.</p>
+  <p>처음엔 지구·달만 깔림. 내 말은 주입 0이면 안 들리고 주입할수록 점점 커지며, 4번 넘게 주입하면 겹침 소리도 들어옴. 둘레 부착은 붙인 말의 보조 악기를 그 방향 박자에 넣음. 칸마다 층이 있어 1층은 그 방향 기본 음, 2·3·4층은 화음에서 한 칸씩 위 음. 흩어 붙이면 멜로디, 한 방향을 채우면 화음.</p>
   <div class="ugrid">
     <div>
       <div class="lbl">내 말</div><div class="chips" id="me"></div>
@@ -143,7 +143,7 @@ const SH={pent:`<polygon points="${poly(5,16)}"/>`,circ:`<circle cx="20" cy="20"
  star:`<polygon points="${starP(5,17,7.5)}"/>`,sq:`<rect x="7" y="7" width="26" height="26" rx="2"/>`,oct:`<polygon points="${poly(8,16,-Math.PI/8)}"/>`,hex:`<polygon points="${poly(6,16)}"/>`,
  earth:`<circle cx="20" cy="20" r="15"/><path d="M10 16c4-3 8 1 11-2s6 1 8 4c-3 2-6 0-9 3s-7 2-10-5z" fill="#cfe39a"/>`,moon:`<path d="M26 6a15 15 0 1 0 0 28a12 12 0 1 1 0-28z"/>`};
 const icon=l=>`<svg viewBox="0 0 40 40" aria-hidden="true" fill="${l.c}">${SH[l.shape]}</svg>`;
-const on=L.map((_,i)=>[0,1,7,8,9].includes(i));
+const on=L.map((_,i)=>[8,9].includes(i));   /* 처음엔 지구·달만 깔림, 말 레이어는 다 꺼짐 */
 const tiles=document.getElementById('tiles');
 tiles.innerHTML=L.map((l,i)=>`<button class="tile${on[i]?' on':''}" data-i="${i}" style="--c:${l.c}" aria-pressed="${on[i]}">${icon(l)}<b>${l.n}</b><span>${l.ins}</span><i></i></button>`).join('');
 const maxCd=.6;
@@ -257,8 +257,10 @@ const SUPN=['라이드 핑','마림바','유리 벨','휘익 스웰','글로켄'
 const CARDS=24;   /* 만렙 25 = 카드 24장 (주입 + 부착 합쳐서) */
 let ME=6,CARD=1,INJ=0;const ATT=[[],[],[],[],[],[],[],[]];
 function mixW(){const a=ATT.reduce((s,x)=>s+x.length,0),T=INJ+a;return {a,T,mw:T?INJ/T:.5,sw:T?a/T:0,dirs:ATT.filter(x=>x.length).length};}
-function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=.55+.45*Math.min(1,INJ/6);
-  lay.forEach((x,i)=>{const w=i===ME?(.3+.7*mw)*grow:1;x.g.gain.setTargetAtTime(on[i]?w:0,ctx.currentTime,.08);});
+/* 내 말 주 악기: 주입 0이면 안 들리고, 주입할수록 점점 커짐 (GROWN 번이면 다 큼) */
+const GROWN=8;
+function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=Math.min(1,INJ/GROWN);
+  lay.forEach((x,i)=>{const w=i===ME?(.45+.55*mw)*grow:1;x.g.gain.setTargetAtTime(on[i]?w:0,ctx.currentTime,.08);});
   lay[ME].f.frequency.setTargetAtTime(CUT[ME]*(.6+.9*Math.min(1,INJ/6)),ctx.currentTime,.1);
   supG.gain.setTargetAtTime(sw?(.35+.65*sw):0,ctx.currentTime,.08);}
 function supSched(s,t){if(s%2)return;const k8=(s%16)/2,bar=Math.floor(s/16)%4,ch=CH[bar],st=ATT[k8];if(!st.length)return;
