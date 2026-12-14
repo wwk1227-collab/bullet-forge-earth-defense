@@ -513,6 +513,13 @@ const TRAIT2={ shieldR:11, shieldShrink:3, shieldLayers:4, shieldGap:.35, shield
 const AUTOCFG={ fuel:.35, far:26, lowAmmo:.3, lowBT:.4, hold:.8 };
 const AIM={ on:true, dt:.05, iter:3, slack:1.3, cands:4, wait:.12 };
 const AICFG={ ammoBoost:true, lowAmmo:.3, okAmmo:.85, ammoFuel:.25, sector:.5, homeR:26, speed:11, accel:30, keep:.65, strafe:[1.5,3.5], boostFar:16, boostK:2.2, mag:6, refill:1.8, cdMul:1.3 };
+/* 분위기 조명 (mood.js): 판이 흐르며 해가 지구 둘레를 천천히 돌고 낮→저녁→밤→새벽 색감, 지구가 위험하면 붉은 기운이 천천히 숨쉬듯.
+   모두 아주 살짝만 (너무 밝게·어둡게·파랗게·노랗게 하지 말 것). 값은 원래 색에서 섞는 비율 */
+const MOODCFG={ on:true, dayT:240,            // 하루 한 바퀴 (초)
+  dusk:{c:'#ffd6c2',k:.16},                    // 저녁·새벽: 살짝 살구빛
+  night:{c:'#d6e0ff',k:.18,dim:.88},           // 밤: 살짝 푸르고 조금만 어둡게 (0.88배)
+  crisis:{c:'#ff9a9a',k:.16,shield:50,full:15,pulse:2.4},   // 지구 방어막 50 아래부터 붉은 기운, 15면 최대, 2.4초 숨
+  hitFlash:.08, turn:.6 };                      // 지구 맞으면 잠깐 붉게 · 해 방향이 도는 양 (라디안, 한쪽으로 ±)
 </script>
 <script>
 // 시작: 공용 도우미, 탄 선택 버튼, three.js 확인
@@ -2135,6 +2142,37 @@ function gameQuit(){ hudHide(); menuShow('title');
   document.body.classList.remove('game');
   cardsHide(); resultHide();
 }
+</script>
+<script>
+// 분위기 조명: 판 시간(SIMT)에 따라 해 방향이 천천히 돌고 낮·저녁·밤·새벽 색감이 아주 살짝 바뀜. 지구 방어막이 낮으면 붉은 기운이 숨쉬듯.
+// 음악이 따라 바꿀 수 있게 MOOD 에 지금 상태를 둠 (phase: day/dusk/night/dawn, night 0~1, crisis 0~1)
+const MOOD={phase:'day',night:0,dusk:0,crisis:0};
+(function(){
+  let base=null; const tmp=new THREE.Color(), LW0=LW.clone();
+  function grab(){ const h=scene.children.find(o=>o.isHemisphereLight);
+    base={h,hc:h.color.clone(),hg:h.groundColor.clone(),hi:h.intensity,sc:sun.color.clone(),si:sun.intensity}; }
+  function upd(){
+    requestAnimationFrame(upd);
+    const C=MOODCFG; if(!C.on) return; if(!base){ if(typeof sun==='undefined') return; grab(); }
+    const ingame=typeof GAME!=='undefined'&&GAME.on;
+    const t=ingame?SIMT:0, ph=(t/C.dayT)%1;                 // 0 낮 시작 → .25 저녁 → .5 밤 → .75 새벽
+    const night=Math.max(0,Math.sin((ph-.25)*Math.PI*2)), dusk=Math.max(0,1-Math.min(Math.abs(ph-.25),Math.abs(ph-.75))/.1);
+    let crisis=0; if(ingame&&typeof shield!=='undefined'){ crisis=Math.min(1,Math.max(0,(C.crisis.shield-shield)/(C.crisis.shield-C.crisis.full))); }
+    let hit=0; if(ingame&&typeof EHITS!=='undefined'&&EHITS.length){ const d=SIMT-EHITS[EHITS.length-1].t; if(d>=0&&d<.6) hit=1-d/.6; }
+    MOOD.night=night; MOOD.dusk=dusk; MOOD.crisis=crisis; MOOD.phase=night>.5?'night':dusk>.5?(ph<.5?'dusk':'dawn'):'day';
+    const pulse=crisis*(.55+.45*Math.sin(performance.now()/1000/C.crisis.pulse*Math.PI*2));
+    /* 해 색: 원래 → 저녁 살구 → 밤 푸름 → 위기 붉음 (다 살짝) */
+    tmp.copy(base.sc).lerp(new THREE.Color(C.dusk.c),C.dusk.k*dusk).lerp(new THREE.Color(C.night.c),C.night.k*night).lerp(new THREE.Color(C.crisis.c),C.crisis.k*pulse+C.hitFlash*hit);
+    sun.color.copy(tmp); sun.intensity=base.si*(1-(1-C.night.dim)*night);
+    base.h.color.copy(base.hc).lerp(new THREE.Color(C.night.c),C.night.k*.6*night);
+    base.h.groundColor.copy(base.hg).lerp(new THREE.Color(C.crisis.c),C.crisis.k*.5*pulse);
+    base.h.intensity=base.hi*(1-(1-C.night.dim)*.6*night);
+    /* 해 방향: 하루 동안 지구 둘레로 천천히 (그림자가 돌아감) */
+    const a=Math.sin(ph*Math.PI*2)*C.turn, c=Math.cos(a), s=Math.sin(a);
+    LW.set(LW0.x*c-LW0.z*s, LW0.y*(1-.25*night), LW0.x*s+LW0.z*c).normalize();
+  }
+  requestAnimationFrame(upd);
+})();
 </script>
 <script>
 // 배경 음악 (음악 레이어 데모 music/index.html 에서 옮김): 칠 그루브 88 BPM · D 도리안 · Dm9–G13–B♭maj7–A7sus

@@ -204,3 +204,10 @@ const TRAIT2={ shieldR:11, shieldShrink:3, shieldLayers:4, shieldGap:.35, shield
 const AUTOCFG={ fuel:.35, far:26, lowAmmo:.3, lowBT:.4, hold:.8 };
 const AIM={ on:true, dt:.05, iter:3, slack:1.3, cands:4, wait:.12 };
 const AICFG={ ammoBoost:true, lowAmmo:.3, okAmmo:.85, ammoFuel:.25, sector:.5, homeR:26, speed:11, accel:30, keep:.65, strafe:[1.5,3.5], boostFar:16, boostK:2.2, mag:6, refill:1.8, cdMul:1.3 };
+/* 분위기 조명 (mood.js): 판이 흐르며 해가 지구 둘레를 천천히 돌고 낮→저녁→밤→새벽 색감, 지구가 위험하면 붉은 기운이 천천히 숨쉬듯.
+   모두 아주 살짝만 (너무 밝게·어둡게·파랗게·노랗게 하지 말 것). 값은 원래 색에서 섞는 비율 */
+const MOODCFG={ on:true, dayT:240,            // 하루 한 바퀴 (초)
+  dusk:{c:'#ffd6c2',k:.16},                    // 저녁·새벽: 살짝 살구빛
+  night:{c:'#d6e0ff',k:.18,dim:.88},           // 밤: 살짝 푸르고 조금만 어둡게 (0.88배)
+  crisis:{c:'#ff9a9a',k:.16,shield:50,full:15,pulse:2.4},   // 지구 방어막 50 아래부터 붉은 기운, 15면 최대, 2.4초 숨
+  hitFlash:.08, turn:.6 };                      // 지구 맞으면 잠깐 붉게 · 해 방향이 도는 양 (라디안, 한쪽으로 ±)
