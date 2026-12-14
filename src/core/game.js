@@ -29,7 +29,7 @@ function gameStart(){
   SIMT=0; score=0; shield=100; if(typeof EHITS!=='undefined') EHITS.length=0; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
   player.userData.tank=null; player.userData.cd=0;
   AI.forEach(a=>a.o.visible=false); aiStart(GAME.players);
-  applyGains(); cardsHide(); resultHide(); traitsReset();
+  applyGains(); cardsHide(); resultHide(); traitsReset(); sweepSetup();
   document.body.classList.add('clean','game');
 }
 // 카드 목록 → 주입(본체·섞기)과 부착을 다시 계산
@@ -63,12 +63,12 @@ function gameHit(m){
 }
 // 매 스텝: 시간, 무적, 말과 운석 충돌, 카드 자동 선택
 // 맞은 뒤 무적 깜빡임: 말 몸만 깜빡이고 검(blade)은 안 깜빡임 (검이 사라졌다 나타나던 원인)
-function playerBlink(on){ player.visible=true; for(const c of player.children) if(c!==blade) c.visible=on; }
+function playerBlink(on){ player.visible=!SWEEP.active; for(const c of player.children) if(c!==blade) c.visible=on; }
 function gameStep(dt){
   if(!GAME.on||GAME.over) return;
   GAME.inv=Math.max(0,GAME.inv-dt);
   playerBlink(GAME.inv<=0||Math.sin(SIMT*30)>0);
-  if(GAME.inv<=0 && !traitInvuln() && DIFF!=='easy'){
+  if(GAME.inv<=0 && !BOTTEST.active && !traitInvuln() && DIFF!=='easy'){
     for(const m of M){
       if(m.dead) continue;
       if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+GAMECFG.hitR){ gameHit(m); break; }
@@ -79,10 +79,18 @@ function gameStep(dt){
 }
 function gameEnd(win,why){
   if(GAME.over) return;
-  GAME.over=true; playerBlink(true); cardsHide();
+  GAME.over=true; botRecord(); sweepRecord(); playerBlink(true); cardsHide();
+  if(BOTTEST.active){
+    BOTTEST.done++;
+    if(BOTTEST.done<BOTTEST.total) return;
+    BOTTEST.active=false; BOTTEST.show=!SWEEP.active;
+    why=SWEEP.active?`혼자 막기 ${BOTTEST.done}판 완료`:`AI 전략 ${BOTTEST.done}판 완료`;
+    if(SWEEP.active) sweepEnd();
+  }
   resultShow(win,why);
 }
 function gameQuit(){ hudHide(); menuShow('title');
+  BOTTEST.active=false; if(SWEEP.active) sweepEnd(); SWEEP.show=false;
   GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
   INJ=0; ATT=0; buildHalo(); buildAtt(); playerBlink(true);
   aiStop(); AI.forEach(a=>a.o.visible=!a.extra);
