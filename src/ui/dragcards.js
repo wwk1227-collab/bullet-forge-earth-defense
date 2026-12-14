@@ -36,8 +36,8 @@ function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="
   for(let s=0;s<32;s++){ const k=Math.floor(s/4), full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s), st=a?'ok':full?'full':open?'no':'locked';
     h+=`<div class="slot ${st}" data-s="${s}">${HEXSVG}${full?`<i class="ico">${gradShape(sm[s],14)}</i>`:''}${(st==='ok'||st==='no')&&!full?chev(k,st):''}</div>`; }
   hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }   /* 카드 옆에 고정 */
-/* 업글창 자리: 카드 줄 옆 빈 공간에 고정, 말 정면이 위 (돌지 않음). 오른손 모드면 카드 오른쪽, 왼손 모드면 카드 왼쪽 */
-function hexPlace(){ if(hexEl.hidden) return; const cr=cardsEl.getBoundingClientRect(), lh=document.body.classList.contains('lh');
+/* 업글창 자리: 카드 줄 옆 빈 공간에 고정, 말 정면이 위 (돌지 않음). 카드는 조이스틱 반대쪽: 카드가 오른쪽이면 업글창은 카드 왼쪽, 카드가 왼쪽이면 카드 오른쪽 */
+function hexPlace(){ if(hexEl.hidden) return; const cr=cardsEl.getBoundingClientRect(), lh=!document.body.classList.contains('lh');
   let vr=HEX.r1; hexEl.querySelectorAll('.slot[data-s]:not(.locked)').forEach(el=>{ const sd=+el.dataset.s; if(sd>=0) vr=Math.max(vr,[HEX.r1,HEX.r2,HEX.r3,HEX.r3][sd%4]); });
   const avail=(lh?cr.left-12:innerWidth-cr.right-12)/2, k=Math.max(HEX.px,Math.min(HEX.pxMax,avail/(vr+.6))), half=(vr+.6)*k;   /* 칸 크기: 열린 칸만 화면에 꽉 차게 (처음엔 큼직, 칸이 늘면 맞춰 작아짐) */
   let cx=lh?cr.left-8-half:cr.right+8+half; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(cr.top+half,cr.top+cr.height/2), size=k;   /* 화면 밖으로 안 나가게 */

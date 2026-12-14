@@ -63,8 +63,9 @@ body.lh #hgrid{left:auto;right:52px}
 .gonly{display:none}body.game .gonly{display:inline-block}
 body.lh #hTime{right:auto;left:max(16px,env(safe-area-inset-left));text-align:left}
 body.game .stats,body.game .gbtn,body.game #bClean,body.game #pad .lab{display:none!important}
-body.game #cards{left:max(12px,env(safe-area-inset-left));right:auto;top:calc(max(10px,env(safe-area-inset-top)) + 30px);width:56px;background:none;padding:0}
-body.game.lh #cards{left:auto;right:max(12px,env(safe-area-inset-right))}
+body.game #cards{left:auto;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 30px);width:56px;background:none;padding:0}
+body.game.lh #cards{right:auto;left:max(12px,env(safe-area-inset-left))}
+/* 카드·업글창은 조이스틱 반대쪽 (위에 떠 있는 손으로 누르기 편하게): 오른손 모드 = 레버 왼쪽 아래, 카드 오른쪽 위 */
 body.game #cards .crow{grid-template-columns:56px;gap:12px}
 body.game #cards .card1{position:relative;width:56px;height:56px;padding:0;border-radius:14px;background:rgba(10,20,30,.3);box-shadow:0 0 0 1.5px rgba(243,230,212,.85) inset;display:grid;place-items:center}
 body.game #cards .card1 svg{margin:0}
@@ -105,7 +106,7 @@ body.game #hudG .xp{box-shadow:none}body.game #hudG .xp i{display:none}
 body.game #cards:not([hidden]){display:flex;gap:6px;width:auto}
 body.game #cards .cbar{width:3px;height:auto;margin:0;border-radius:2px;display:flex;align-items:flex-end;overflow:hidden}
 body.game #cards .cbar i{width:100%!important;border-radius:2px}
-body.game.lh #cards{flex-direction:row-reverse}
+body.game:not(.lh) #cards{flex-direction:row-reverse}
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
