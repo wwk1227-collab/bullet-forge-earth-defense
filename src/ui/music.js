@@ -7,7 +7,7 @@ const rms=a=>{if(!a)return 0;const d=new Float32Array(a.fftSize);a.getFloatTimeD
 const L=new Array(10).fill(0), on=L.map((_,i)=>i>=8);
 /* ── 소리 ── */
 let supG=null,supF=null,ctx=null,master,bus,duck,lay=[],noise,tremLFO,playing=false,timer=null,step=0,nextT=0,boosting=false;
-const BPM=88,S16=60/BPM/4,SWING=.56,LOOK=.14;
+const BPM=88,S16=60/BPM/4,SWING=.56,LOOK=.3;   /* 넉넉히 미리 예약 (부스터 때 화면이 무거워 타이머가 늦으면 음이 빠졌음) */
 const CH=[{r:38,t:[62,65,69,72,76]},{r:43,t:[59,65,69,71,76]},{r:34,t:[58,62,65,69,72]},{r:33,t:[57,62,64,67,71]}];
 const HOOK=[[0,0,74],[0,3,77],[0,6,76],[0,10,72],[0,13,74],[2,0,81],[2,3,79],[2,6,77],[2,8,76],[2,11,74],[3,0,72],[3,6,74]];
 const CUT=[9000,2200,1900,1400,3800,4200,2600,8000,700,3500];
@@ -65,8 +65,8 @@ function sched(s,t){
 }
 /* 8 지구: 근음·5도 드론 (마디마다 화음 따라 바뀜) + 2마디마다 낮은 파도 숨 */
 function bed(s,t){const bar=Math.floor(s/16)%4,st=s%16,ch=CH[bar],B=S16*16;
-  if(st===0){/* 바탕은 뒤에 은은하게 */ /* 귀에 편하게: 맨 위 높은 사인 뺌, 부드러운 세모파를 필터로 둥글게 */ for(const [m,pk] of [[ch.r+12,.05],[ch.r+19,.028],[ch.r+24,.016]]){const o=ctx.createOscillator();o.type='triangle';o.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.5);g.gain.setValueAtTime(pk,t+B-.25);g.gain.linearRampToValueAtTime(0,t+B+.45);o.connect(g).connect(out(8));o.start(t);o.stop(t+B+.5);}
-    if(bar%2===0){const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=380;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.03,t+B*.9);g.gain.linearRampToValueAtTime(0,t+B*2);sN.connect(f).connect(g).connect(out(8));sN.start(t);sN.stop(t+B*2+.1);}
+  if(st===0){/* 바탕은 뒤에 은은하게 */ /* 귀에 편하게: 맨 위 높은 사인 뺌, 부드러운 세모파를 필터로 둥글게 */ for(const [m,pk] of [[ch.r+12,.032],[ch.r+19,.018],[ch.r+24,.01]]){const o=ctx.createOscillator();o.type='triangle';o.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.5);g.gain.setValueAtTime(pk,t+B-.25);g.gain.linearRampToValueAtTime(0,t+B+.45);o.connect(g).connect(out(8));o.start(t);o.stop(t+B+.5);}
+    if(bar%2===0){const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=380;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.015,t+B*.9);g.gain.linearRampToValueAtTime(0,t+B*2);sN.connect(f).connect(g).connect(out(8));sN.start(t);sN.stop(t+B*2+.1);}
     mark(8,t);
   /* 9 달: 화음 맨 위 음(9·13음)을 높게, 천천히 차올랐다 사라짐 + 바람 숨 */
     const m=ch.t[4],o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=4.5;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
@@ -121,7 +121,7 @@ function mixW(){const a=ATT.reduce((s,x)=>s+x.length,0),T=INJ+a;return {a,T,mw:T
 /* 내 말 주 악기: 주입 0이면 안 들리고, 주입할수록 점점 커짐 (GROWN 번이면 다 큼) */
 const GROWN=8;
 /* 붙인 카드 보조 악기 크기 (바탕보다 앞에 들리게) */
-const SUPBOOST=2.6, MAINBOOST=1.6;
+const SUPBOOST=4.5, MAINBOOST=1.6;
 /* 게임은 레벨 1(내 말 1장)부터 시작하니까 처음부터 작게 들리고 주입할수록 커짐 */
 function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=Math.min(1,(INJ+1)/GROWN);
   lay.forEach((x,i)=>{const w=i===ME?MAINBOOST*(.45+.55*mw)*grow:1;x.g.gain.setTargetAtTime(on[i]?w:0,ctx.currentTime,.08);});
@@ -137,15 +137,13 @@ const markS=()=>{};
 let bG=null,bAir=null;
 function bInit(){ if(bG) return; bG=ctx.createGain();bG.gain.value=1;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;bG.connect(lp).connect(master); }
 function bSweep(up){ bInit();const t=ctx.currentTime+.01,s=ctx.createBufferSource();s.buffer=noise;s.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=1.4;
-  f.frequency.setValueAtTime(up?500:4200,t);f.frequency.exponentialRampToValueAtTime(up?4800:350,t+.55);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(up?.22:.16,t+(up?.45:.06));g.gain.linearRampToValueAtTime(0,t+.62);
+  f.frequency.setValueAtTime(up?500:4200,t);f.frequency.exponentialRampToValueAtTime(up?4800:350,t+.55);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(up?.06:.04,t+(up?.4:.06));g.gain.linearRampToValueAtTime(0,t+.62);
   s.connect(f).connect(g).connect(bG);s.start(t);s.stop(t+.7);
-  const o=ctx.createOscillator();o.type='sine';o.frequency.setValueAtTime(up?hz(62):hz(86),t);o.frequency.exponentialRampToValueAtTime(up?hz(86):hz(62),t+.5);const og=ctx.createGain();og.gain.setValueAtTime(0,t);og.gain.linearRampToValueAtTime(.05,t+.2);og.gain.linearRampToValueAtTime(0,t+.55);o.connect(og).connect(bG);o.start(t);o.stop(t+.6);
-  /* 켜진 동안 은은한 바람 */
-  if(up){ if(bAir) return; const a=ctx.createBufferSource();a.buffer=noise;a.loop=true;const af=ctx.createBiquadFilter();af.type='bandpass';af.frequency.value=3200;af.Q.value=.8;const ag=ctx.createGain();ag.gain.setValueAtTime(0,t);ag.gain.linearRampToValueAtTime(.035,t+.5);a.connect(af).connect(ag).connect(bG);a.start(t);bAir={a,ag}; }
-  else if(bAir){ const {a,ag}=bAir;ag.gain.cancelScheduledValues(t);ag.gain.setTargetAtTime(0,t,.12);a.stop(t+.8);bAir=null; } }
+  const o=ctx.createOscillator();o.type='sine';o.frequency.setValueAtTime(up?hz(62):hz(86),t);o.frequency.exponentialRampToValueAtTime(up?hz(86):hz(62),t+.5);const og=ctx.createGain();og.gain.setValueAtTime(0,t);og.gain.linearRampToValueAtTime(.06,t+.2);og.gain.linearRampToValueAtTime(0,t+.55);o.connect(og).connect(bG);o.start(t);o.stop(t+.6);
+  /* 켜진 동안 계속 나던 바람(청소기 소리)은 뺌 */ }
 function bSched(s,t){ if(!boosting||!bG) return; const ch=CH[Math.floor(s/16)%4],m=ch.t[[0,2,4,1,3,2,4,3][s%8]]+12,acc=s%4===0;
-  osc('triangle',hz(m),t,.16,bG,acc?.11:.075,.003); osc('sine',hz(m+12),t,.08,bG,.025,.002); }
-function tick(){while(nextT<ctx.currentTime+LOOK){const sw=step%2?(SWING-.5)*2*S16:0;sched(step,nextT+sw);bed(step,nextT);supSched(step,nextT+sw);overSched(step,nextT+sw);bSched(step,nextT+sw);nextT+=S16;step++;}}
+  osc('triangle',hz(m),t,.16,bG,acc?.05:.032,.003); osc('sine',hz(m+12),t,.08,bG,.01,.002); }
+function tick(){ /* 많이 늦었으면 지난 박은 건너뜀 (지난 시간에 예약하면 소리가 안 나고 몰려서 뭉개짐) */ while(nextT<ctx.currentTime-.02){nextT+=S16;step++;} while(nextT<ctx.currentTime+LOOK){const sw=step%2?(SWING-.5)*2*S16:0;sched(step,nextT+sw);bed(step,nextT);supSched(step,nextT+sw);overSched(step,nextT+sw);bSched(step,nextT+sw);nextT+=S16;step++;}}
 
 /* 아이폰 무음 스위치에서도 들리게: 미디어 재생으로 알리고 무음 audio 를 같이 틂 */
 let unlockEl=null;
@@ -159,7 +157,7 @@ function iosUnlock(){
   unlockEl.play().catch(()=>{});
 }
 /* 게임 상태 → 음악: 내 말 = sel, 주입 = 본체 주입·섞기 수, 부착 = 칸 번호 (방향 = 칸÷4, 층 = 칸%4) */
-let sig='';
+let sig='',FB=null;   /* FB = 확인용 부스터 강제 */
 function sync(){
   const ingame=typeof GAME!=='undefined'&&GAME.on&&!GAME.over;
   ME=sel; INJ=0; ATT.forEach(x=>x.length=0);
@@ -167,10 +165,10 @@ function sync(){
       else if(g.mode==='merge'||(g.mode==='inject'&&g.id===sel)) INJ++; }
     ATT.forEach((x,k)=>{ ATT[k]=x.filter(v=>v!==undefined); }); }
   for(let i=0;i<8;i++) on[i]=ingame&&i===ME;
-  const b=typeof BOOSTVIS!=='undefined'&&BOOSTVIS;
+  const b=FB!==null?FB:(typeof BOOSTVIS!=='undefined'&&BOOSTVIS);
   const ns=ME+'|'+INJ+'|'+ATT.map(x=>x.join('.')).join('/')+'|'+on.join('');
   if(ns!==sig){ sig=ns; applyMix(); }
-  if(b!==boosting){ boosting=b; bSweep(b); lay.forEach((x,i)=>{ if(i!==3) x.f.frequency.setTargetAtTime(b?Math.min(18000,CUT[i]*3.5):CUT[i],ctx.currentTime,b?.08:.35); }); }
+  if(b!==boosting){ boosting=b; bSweep(b); lay.forEach((x,i)=>{ if(i!==3&&i<8) x.f.frequency.setTargetAtTime(b?Math.min(18000,CUT[i]*3.5):CUT[i],ctx.currentTime,b?.08:.35); }); }
 }
 let enabled=true;
 try{ enabled=localStorage.getItem('uju_music')!=='off'; }catch(e){}
@@ -181,5 +179,5 @@ function toggle(){ enabled=!enabled; try{ localStorage.setItem('uju_music',enabl
 /* 아이폰은 손 뗄 때(touchend)·클릭 때만 소리를 열어줌 → 여러 신호에서, 게임 터치 처리보다 먼저(capture) 받고, 멈춰 있으면 다시 깨움 */
 ['touchend','click','pointerup','keydown','touchstart','pointerdown'].forEach(k=>addEventListener(k,()=>{ if(enabled&&(!playing||(ctx&&ctx.state!=='running'))) start(); },{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&enabled&&playing&&ctx&&ctx.state!=='running') ctx.resume(); });
-return {start,stop,toggle,get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
+return {start,stop,toggle,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();
