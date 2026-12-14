@@ -79,6 +79,7 @@ function fire(t,target,unit,vs=1){ const MV=(unit&&unit!==player&&unit.userData&
   else spawnBullet(t,from,dir,{vol:MV,to:(t===3||t===7)?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0}); // 나선·폭발은 조준점에서 터짐 (사거리가 더 길어도)
 }
 let FIRE=1, ATT=0, ATTM='same', ATTS=[];
+let RECVIS=.4, RECVMAX=.7;   /* 반동 연출: 밀린 양 × RECVIS 만큼 몸체만 뒤로 (최대 RECVMAX) */
 let REC=.08, RESTORE=3,   /* 반동 크게 줄임 (예전 .3 / .8): 탄이 쏜 뒤 빨라지니 반동이 클 필요 없고, 움직이며 쏠 때 말이 덜 밀림 */
     RING_W=.7, RING_GAP=.02, THICK=1;
 // 반동: 쏠 때마다 조금씩 밀리고, 복원력만큼 천천히 제자리로
