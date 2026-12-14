@@ -43,14 +43,15 @@ function traitStep2(dt,n){
   if(sel===6){ const l=TPATH[0]; if(!l||Math.hypot(l.x-UPP.x,l.z-UPP.z)>.3){ TPATH.unshift({x:UPP.x,z:UPP.z}); if(TPATH.length>T.tailPts) TPATH.pop(); } }   /* 말이 지나온 길 (꼬리) */
   if(sel===6 && BOOSTVIS){ mineD+=pSpd*dt; const max=T.mineMax+Math.floor(T.minePer*n);
     if(mineD>=T.mineGap && MINES.length<max){ mineD=0; const o=smallMesh(6); o.scale.setScalar(2.2); o.position.set(UPP.x,.8,UPP.z); MINES.push({o,x:UPP.x,z:UPP.z,life:T.turLife,cd:0,ammo:0,fed:false}); } }
+  { const keep=Math.ceil((T.mineMax+Math.floor(T.minePer*n))*btFill()-1e-6); while(MINES.length>keep){ const q=MINES.pop(); burst(q.o.position,TYPES[6].c,6,.5); scene.remove(q.o); } }   /* 꼬리 길이 = 부스터 탄 게이지: 줄면 꼬리 끝 터렛부터 떨어짐 */
   { let k=0, acc=0; for(let j=1;j<TPATH.length && k<MINES.length;j++){ acc+=Math.hypot(TPATH[j].x-TPATH[j-1].x,TPATH[j].z-TPATH[j-1].z);   /* 터렛은 꼬리 따라 줄줄이 (빗자루처럼 휘둘러 자탄을 쓸어 먹음) */
       while(k<MINES.length && acc>=T.tailGap*(k+1)){ const q=MINES[k++], f=Math.min(1,dt*T.tailK); q.x+=(TPATH[j].x-q.x)*f; q.z+=(TPATH[j].z-q.z)*f; q.o.position.set(q.x,.8,q.z); } } }
   for(let i=MINES.length-1;i>=0;i--){ const q=MINES[i]; q.o.rotation.y+=dt*2; if(!q.fed) q.life-=dt; q.cd-=dt;
     for(const b of B){ if(b.dead||!b.kid||b.owner!==player||b.tur) continue; const bd=Math.hypot(b.p.x-q.x,b.p.z-q.z);
-      if(bd<T.turPull && bd>=T.turEat){ const f=Math.min(1,dt*T.turPullK/bd); b.p.x+=(q.x-b.p.x)*f; b.p.z+=(q.z-b.p.z)*f; if(b.stuck) b.stuck=false; }   /* 근처 자탄(바닥에 깔린 것 포함)을 빨아들임 */
-      if(bd<T.turEat){ q.ammo+=b.n||1; q.fed=true; burst(b.p,TYPES[6].c,2,.3); kill(b); } }   /* 자탄 먹기 */
+      if(bd<T.turPull && bd>=T.turEat && BT.p>0){ BT.p=Math.max(0,BT.p-BTCFG.suck*btMax()*dt); const f=Math.min(1,dt*T.turPullK/bd); b.p.x+=(q.x-b.p.x)*f; b.p.z+=(q.z-b.p.z)*f; if(b.stuck) b.stuck=false; }   /* 근처 자탄(바닥에 깔린 것 포함)을 빨아들임 */
+      if(bd<T.turEat && btUse(BTCFG.eat*(b.n||1))){ q.ammo+=b.n||1; q.fed=true; burst(b.p,TYPES[6].c,2,.3); kill(b); } }   /* 자탄 먹기 */
     if(q.cd<=0){ const tg=nearest(q.o.position,T.turR); if(tg){ const k=T.mineK+Math.floor(T.mineKPer*n); let ok=false;
-        let kk=Math.min(k,Math.floor(q.ammo)); if(kk>=1){ q.ammo-=kk; ok=true; }   /* 먹은 자탄만 쏨 (부스터 탄 안 씀) */
+        let kk=Math.min(k,Math.floor(q.ammo)); if(kk>=1 && btUse(BTCFG.turret)){ q.ammo-=kk; ok=true; }   /* 먹은 자탄으로 쏨 + 쏠 때 부스터 탄 turret 씀 */
         if(ok){ const d=new THREE.Vector3(tg.p.x-q.x,0,tg.p.z-q.z).normalize(), ow=CUR; CUR=player; const tb=spawnBullet(6,new THREE.Vector3(q.x,1.2,q.z),d,{kid:true,noJit:true,n:kk,sp:34,life:1}); if(tb) tb.tur=true; CUR=ow;   /* 터렛이 쏜 탄은 다시 안 빨아들임 */ q.cd=T.turCd; } else q.cd=.3; } }
     if(q.fed && q.ammo<1) q.life=0;   /* 먹은 자탄 다 쏘면 사라짐 */
     q.o.scale.setScalar(2.2*Math.min(1,Math.max(.05,q.fed?1:q.life)));   /* 아무것도 못 먹으면 turLife 초 뒤 작아지며 사라짐 */ if(q.life<=0){ burst(q.o.position,TYPES[6].c,6,.5); scene.remove(q.o); MINES.splice(i,1); } }
