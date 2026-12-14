@@ -9,4 +9,4 @@ python3 "$S/tools/play.py" >/dev/null; cp "$S/dist/play.html" "$R/play.html"
 cp /home/claude/xl/build.py "$R/balance/build_xlsx.py"; cp /home/claude/xl/지구방어대_탄_밸런스표.xlsx "$R/balance/"
 
 # 음악 레이어 데모 (작업 폴더 /home/claude/uju_music)
-[ -f /home/claude/uju_music/index.html ] && mkdir -p "$DST/music" && cp /home/claude/uju_music/index.html "$DST/music/index.html"
+if [ -f /home/claude/uju_music/index.html ]; then mkdir -p "$R/music"; cp /home/claude/uju_music/index.html "$R/music/index.html"; fi
