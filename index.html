@@ -63,11 +63,12 @@ body.lh #hgrid{left:auto;right:52px}
 .gonly{display:none}body.game .gonly{display:inline-block}
 body.lh #hTime{right:auto;left:max(16px,env(safe-area-inset-left));text-align:left}
 body.game .stats,body.game .gbtn,body.game #bClean,body.game #pad .lab{display:none!important}
-body.game #cards{left:max(12px,env(safe-area-inset-left));right:auto;top:calc(max(10px,env(safe-area-inset-top)) + 30px);width:44px;background:none;padding:0}
+body.game #cards{left:max(12px,env(safe-area-inset-left));right:auto;top:calc(max(10px,env(safe-area-inset-top)) + 30px);width:56px;background:none;padding:0}
 body.game.lh #cards{left:auto;right:max(12px,env(safe-area-inset-right))}
-body.game #cards .crow{grid-template-columns:44px;gap:8px}
-body.game #cards .card1{width:44px;height:44px;padding:0;border-radius:12px;background:rgba(10,20,30,.3);box-shadow:0 0 0 1.5px rgba(243,230,212,.85) inset;display:grid;place-items:center}
+body.game #cards .crow{grid-template-columns:56px;gap:12px}
+body.game #cards .card1{position:relative;width:56px;height:56px;padding:0;border-radius:14px;background:rgba(10,20,30,.3);box-shadow:0 0 0 1.5px rgba(243,230,212,.85) inset;display:grid;place-items:center}
 body.game #cards .card1 svg{margin:0}
+body.game #cards .card1::before{content:'';position:absolute;inset:-8px -14px;border-radius:18px}   /* 누르는 판정은 보이는 카드보다 넓게 (한 손 조작, 땅 찍힘 방지) */
 body.game #cards .dcard.picked{box-shadow:0 0 0 2px #fff inset;background:rgba(243,230,212,.15)}
 body.game #cards .cbar{height:2px;margin-bottom:6px;background:rgba(243,230,212,.2)}body.game #cards .cbar i{background:rgba(243,230,212,.85)}
 body.game #cards .cmore{font:300 10px var(--en);color:rgba(243,230,212,.75);margin-top:4px;padding:0;text-align:center}

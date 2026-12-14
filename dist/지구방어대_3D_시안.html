@@ -63,11 +63,12 @@ body.lh #hgrid{left:auto;right:52px}
 .gonly{display:none}body.game .gonly{display:inline-block}
 body.lh #hTime{right:auto;left:max(16px,env(safe-area-inset-left));text-align:left}
 body.game .stats,body.game .gbtn,body.game #bClean,body.game #pad .lab{display:none!important}
-body.game #cards{left:max(12px,env(safe-area-inset-left));right:auto;top:calc(max(10px,env(safe-area-inset-top)) + 30px);width:44px;background:none;padding:0}
+body.game #cards{left:max(12px,env(safe-area-inset-left));right:auto;top:calc(max(10px,env(safe-area-inset-top)) + 30px);width:56px;background:none;padding:0}
 body.game.lh #cards{left:auto;right:max(12px,env(safe-area-inset-right))}
-body.game #cards .crow{grid-template-columns:44px;gap:8px}
-body.game #cards .card1{width:44px;height:44px;padding:0;border-radius:12px;background:rgba(10,20,30,.3);box-shadow:0 0 0 1.5px rgba(243,230,212,.85) inset;display:grid;place-items:center}
+body.game #cards .crow{grid-template-columns:56px;gap:12px}
+body.game #cards .card1{position:relative;width:56px;height:56px;padding:0;border-radius:14px;background:rgba(10,20,30,.3);box-shadow:0 0 0 1.5px rgba(243,230,212,.85) inset;display:grid;place-items:center}
 body.game #cards .card1 svg{margin:0}
+body.game #cards .card1::before{content:'';position:absolute;inset:-8px -14px;border-radius:18px}   /* 누르는 판정은 보이는 카드보다 넓게 (한 손 조작, 땅 찍힘 방지) */
 body.game #cards .dcard.picked{box-shadow:0 0 0 2px #fff inset;background:rgba(243,230,212,.15)}
 body.game #cards .cbar{height:2px;margin-bottom:6px;background:rgba(243,230,212,.2)}body.game #cards .cbar i{background:rgba(243,230,212,.85)}
 body.game #cards .cmore{font:300 10px var(--en);color:rgba(243,230,212,.75);margin-top:4px;padding:0;text-align:center}
@@ -422,7 +423,7 @@ const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
 // h = 칸 간격(월드). 한 방향에 붙은 총은 모두 그 방향으로 나란히 쏨
 // 칸 배치는 칸 크기 1 기준: r1·r2·r3 고리 반지름, sp 바깥 2칸 벌어짐. w = 말에 붙을 때 칸 하나 크기(월드), px = 업글창에서 칸 크기(CSS px, 카드와 비슷하게)
 // att = 말에 붙는 첫 칸 거리(월드), dia = 한 방향 4개 마름모 (a 앞뒤 간격 반, b 양옆 간격)
-const HEX={ att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.44, r3:3.52, sp:.54, px:38 };   /* px = 화면에 그리는 칸 크기 최소 (CSS px) */
+const HEX={ pxMax:56, att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.44, r3:3.52, sp:.54, px:38 };   /* px = 화면에 그리는 칸 크기 최소 (CSS px) */
 
 // ── 본체 특성 (core/traits.js) ── 본 탄을 주입한 횟수 n 만큼 세짐 (다른 탄 섞어도 됨)
 // 1렙(n=0)부터 쓸만하게. 부스터 능력이 켜져 있는 동안 말은 무적 (관통 · 산탄)
@@ -456,12 +457,12 @@ const BOOSTBUF={ cap:1, pump:2.5, fire:1, up:4, down:1.1 };
 // 검 두께·보호막·방망이는 이 탄통이 비면 약해짐 (검: 가는 검으로 한 대씩, 방망이: 홈런 없이 밀치기, 보호막: 약하게 밀침)
 // (바뀜) 분신·지뢰(터렛)·호위탄 만들기는 공짜. clone = 분신이 한 번 쏠 때 · turret = 터렛이 한 번 쏠 때 (먹은 자탄 있으면 그걸 먼저) · escort = 호위탄이 부딪혀 자탄 터질 때
 // low = 게이지가 바닥일 때 위력 배수 (자탄 수·홈런·밀치기가 게이지 따라 1 → low 로 줄어듦)
-const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.06, homerun:.12, shove:.05, turret:.06, escort:.07, clone:.08, drag:.08 };
+const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.09, turret:.1, escort:.12, clone:.14, drag:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
 // 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
 const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
 // 유성검: 부스터로 공짜로 뽑음. 휘둘러 맞힐 때마다 탄통 탄을 써서 별 자탄이 터짐 (탄 없으면 맞힌 한 대만). 부스터 끝나고 swordHold(+주입당 swordHoldPer)초 뒤 접힘. 검 들고 있는 동안 내내 무적
-const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, bendN:12, tri:{ L:28, K0:22, K:22, from:0, taper:.85 }, star:{ L:22, K0:400, K:26, from:.65, taper:.6 }, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
+const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, bendN:12, tri:{ L:28, K0:22, K:22, from:0, taper:.97 }, star:{ L:22, K0:400, K:26, from:.65, taper:.97 }, bladeWMax:.9, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.1, bladeWPer:.025, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
 // 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반), 끝나면 shieldShrink 초에 걸쳐 줄어듦. 얇은 선 shieldLayers 겹. 원이 지구(반경 earthR)에 걸리면 말이 밀려남. 원 안 운석을 밀치기 정도로 (batSp 14) batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
@@ -1494,7 +1495,7 @@ function traitStep(dt){
      마디 bendN 개로 이어진 검이 선회하면 끝 쪽이 살짝 늦게 따라와 부드럽게 휨 (bendK 클수록 뻣뻣, 유성검은 안 휨). 관성 출렁임은 없음 */
   /* 검 (세모·별 공통): 부스터로 뽑음 (공짜), 부스터 끝나도 swordHold 초 더 듦 (무적). 닿으면 한 대 + 부스터 탄으로 자탄 터짐. 두께 = 부스터 탄 찬 정도
      휘는 정도: 세모 = 전체가 부드럽게 많이 휨, 길이 더 김, 중간중간 세모 장식 · 별 = 거의 곧고 끝부분만 궤적처럼 휨 */
-  if(sel===2||sel===4){ const SW=sel===2?TRAIT.tri:TRAIT.star, wid=TRAIT.bladeW0+TRAIT.bladeWPer*n, hold=TRAIT.swordHold+TRAIT.swordHoldPer*n, N=TRAIT.bendN, Lmax=SW.L;
+  if(sel===2||sel===4){ const SW=sel===2?TRAIT.tri:TRAIT.star, wid=Math.min(TRAIT.bladeWMax,TRAIT.bladeW0+TRAIT.bladeWPer*n),   /* 굵기: 시작 작게, 주입할수록 조금씩, 상한 */ hold=TRAIT.swordHold+TRAIT.swordHoldPer*n, N=TRAIT.bendN, Lmax=SW.L;
     if(BOOSTVIS){ bladeLen=Math.min(Lmax,bladeLen+TRAIT.bladeGrow*dt); if(bladeLen>1){ drawn=true; swordT=hold; } }
     else { swordT=Math.max(0,swordT-dt); if(drawn && BT.p<=0) drawn=false; }   /* 한 번 뽑으면 부스터 탄이 남아 있는 동안 계속 들고 있음 (부스터 계속 안 써도 됨). 두께 = 부스터 탄 게이지, 바닥나면 접힘. swordT 는 무적 시간만 */
     if(!drawn && !BOOSTVIS){ bladeLen=Math.max(0,bladeLen-dt*Lmax*3); }
@@ -1503,7 +1504,7 @@ function traitStep(dt){
     bendO.visible=bladeLen>.2; bendO.material.color.set(TYPES[sel].c);
     if(bendO.visible){ const fill=btFill(), want=drawn?(.2+.8*fill):.3;
       swordW+=(want-swordW)*Math.min(1,dt*(want>swordW?12:4));
-      const seg=bladeLen/N, pa=bendO.geometry.attributes.position, W=Math.max(.15,swordW)*wid*1.6*2.2; let x=player.position.x, z=player.position.z; const P=[[x,z]];
+      const seg=bladeLen/N, pa=bendO.geometry.attributes.position, W=Math.max(.15,swordW)*wid*2.4; let x=player.position.x, z=player.position.z; const P=[[x,z]];
       for(let k=1;k<=N;k++){ x+=Math.cos(BA[k])*seg; z+=Math.sin(BA[k])*seg; P.push([x,z]); }
       for(let k=0;k<=N;k++){ const a=BA[Math.max(1,k)], nx=-Math.sin(a), nz=Math.cos(a), w=W*(1-SW.taper*k/N)/2; pa.setXYZ(k*2,P[k][0]+nx*w,1.3,P[k][1]+nz*w); pa.setXYZ(k*2+1,P[k][0]-nx*w,1.3,P[k][1]-nz*w); }
       pa.needsUpdate=true; bendO.geometry.computeBoundingSphere();
@@ -1675,7 +1676,7 @@ function gameStep(dt){
       if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+GAMECFG.hitR){ gameHit(m); break; }
     }
   }
-  if(GAME.offer){ GAME.cardT-=dt; if(GAME.cardT<=0) gameTake(sel,'inject'); }
+  if(GAME.offer && GAME.picks>1) gameTake(sel,'inject');   /* 카드는 다음 레벨업까지 기다림. 그 전에 안 고르고 또 레벨업하면 그때 본체 주입 */
   if(SIMT>=GAMECFG.round) gameEnd(true,'5분을 버텼어요');
 }
 function gameEnd(win,why){
@@ -1693,7 +1694,7 @@ function gameQuit(){ hudHide(); menuShow('title');
 </script>
 <script>
 // 게임 화면: 시작 버튼, 레벨·경험치·체력·시간 표시, 카드 3장, 결과 화면
-// 카드 고르는 동안 게임은 안 멈춤. pickTime초 안에 안 고르면 본 탄 카드가 자동으로 골라짐
+// 카드 고르는 동안 게임은 안 멈춤. 카드는 다음 레벨업까지 남아 있고, 그때까지 안 고르면 본 탄 카드가 자동으로 골라짐
 const cardsEl=document.createElement('div'); cardsEl.id='cards'; cardsEl.hidden=true; document.body.appendChild(cardsEl);
 const resEl=document.createElement('div'); resEl.id='result'; resEl.hidden=true; document.body.appendChild(resEl);
 const ghud=document.createElement('div'); ghud.id='ghud'; $('.stats').appendChild(ghud);
@@ -1736,7 +1737,7 @@ function gameHudDraw(){ hudDraw();
   const left=Math.max(0,GAMECFG.round-SIMT), mm=Math.floor(left/60), ss=String(Math.floor(left%60)).padStart(2,'0');
   const max=gameMaxLv(), need=xpNeed(GAME.lv+GAME.picks), pct=GAME.lv+GAME.picks>=max?100:Math.min(100,GAME.xp/need*100);
   ghud.innerHTML=`Lv <b>${GAME.lv}</b>/${max} · 체력 <b>${GAME.gains.length}</b> · <b>${mm}:${ss}</b><div class="xp"><i style="width:${pct}%"></i></div>`;
-  if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=(GAME.cardT/GAMECFG.pickTime*100)+'%'; bar.style.width=f; bar.style.height=f; } }
+  if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=Math.max(0,100-pct)+'%'; bar.style.width=f; bar.style.height=f; } }   /* 막대 = 다음 레벨업까지 남은 경험치 (다 차면 본체 주입) */
 }
 </script>
 <script>
@@ -1755,7 +1756,7 @@ function cardsOffer(force){
   const a=others.splice(Math.random()*others.length|0,1)[0], b=others.splice(Math.random()*others.length|0,1)[0];
   GAME.offer=force||[sel,a,b]; GAME.cardT=GAMECFG.pickTime; pickT=null; popHide();
   cardsEl.innerHTML='<div class="cbar"><i></i></div><div class="crow">'+GAME.offer.map((t,i)=>
-    `<div class="card1 dcard" data-t="${t}" style="--c:${TYPES[t].c}" aria-label="${TYPES[t].n}">${gradShape(t,30)}</div>`).join('')+'</div>'+
+    `<div class="card1 dcard" data-t="${t}" style="--c:${TYPES[t].c}" aria-label="${TYPES[t].n}">${gradShape(t,36)}</div>`).join('')+'</div>'+
     ''+(GAME.picks>1?`<div class="cmore">남은 카드 ${GAME.picks}</div>`:'');
   cardsEl.hidden=false;
 }
@@ -1779,11 +1780,13 @@ function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="
     h+=`<div class="slot ${st}" data-s="${s}">${HEXSVG}${full?`<i class="ico">${gradShape(sm[s],14)}</i>`:''}${(st==='ok'||st==='no')&&!full?chev(k,st):''}</div>`; }
   hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }   /* 카드 옆에 고정 */
 /* 업글창 자리: 카드 줄 옆 빈 공간에 고정, 말 정면이 위 (돌지 않음). 오른손 모드면 카드 오른쪽, 왼손 모드면 카드 왼쪽 */
-function hexPlace(){ if(hexEl.hidden) return; const k=HEX.px, cr=cardsEl.getBoundingClientRect(), half=(HEX.r3+.55)*k, lh=document.body.classList.contains('lh');
-  let cx=lh?cr.left-8-half:cr.right+8+half; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(cr.top+half,cr.top+cr.height/2), size=HEX.px;   /* 화면 밖으로 안 나가게 */
+function hexPlace(){ if(hexEl.hidden) return; const cr=cardsEl.getBoundingClientRect(), lh=document.body.classList.contains('lh');
+  let vr=HEX.r1; hexEl.querySelectorAll('.slot[data-s]:not(.locked)').forEach(el=>{ const sd=+el.dataset.s; if(sd>=0) vr=Math.max(vr,[HEX.r1,HEX.r2,HEX.r3,HEX.r3][sd%4]); });
+  const avail=(lh?cr.left-12:innerWidth-cr.right-12)/2, k=Math.max(HEX.px,Math.min(HEX.pxMax,avail/(vr+.6))), half=(vr+.6)*k;   /* 칸 크기: 열린 칸만 화면에 꽉 차게 (처음엔 큼직, 칸이 늘면 맞춰 작아짐) */
+  let cx=lh?cr.left-8-half:cr.right+8+half; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(cr.top+half,cr.top+cr.height/2), size=k;   /* 화면 밖으로 안 나가게 */
   hexEl.querySelectorAll('.slot').forEach(el=>{ const sd=+el.dataset.s; let x=0,z=0,ca=0; if(sd>=0){ const q=hexPosU(sd); x=q[0]; z=q[1]; ca=hexAt(sd); }
     el.style.left=(cx+x*k)+'px'; el.style.top=(cy+z*k)+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${ca}rad)`; });
-  let vr=HEX.r1; hexEl.querySelectorAll('.slot[data-s]:not(.locked)').forEach(el=>{ const sd=+el.dataset.s; if(sd>=0) vr=Math.max(vr,[HEX.r1,HEX.r2,HEX.r3,HEX.r3][sd%4]); });   /* ▲ 는 보이는 칸 바로 위 */
+  /* ▲ 는 보이는 칸 바로 위 */
   const fr=hexEl.querySelector('.hfront'); if(fr){ fr.style.left=cx+'px'; fr.style.top=(cy-(vr+.85)*k)+'px'; fr.style.transform='translate(-50%,-50%)'; } }
 function popShow(t){ hexBuild(t); }
 function popHide(){ hexEl.hidden=true; hexEl.innerHTML=''; cardsEl.querySelectorAll('.dcard').forEach(c=>c.classList.remove('picked')); }

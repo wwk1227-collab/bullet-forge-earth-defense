@@ -124,7 +124,7 @@ const GAMECFG={ round:300, maxLv:[25,23,21,19,17,15,13,11], xpBase:6, xpGrow:3,
 // h = 칸 간격(월드). 한 방향에 붙은 총은 모두 그 방향으로 나란히 쏨
 // 칸 배치는 칸 크기 1 기준: r1·r2·r3 고리 반지름, sp 바깥 2칸 벌어짐. w = 말에 붙을 때 칸 하나 크기(월드), px = 업글창에서 칸 크기(CSS px, 카드와 비슷하게)
 // att = 말에 붙는 첫 칸 거리(월드), dia = 한 방향 4개 마름모 (a 앞뒤 간격 반, b 양옆 간격)
-const HEX={ att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.44, r3:3.52, sp:.54, px:38 };   /* px = 화면에 그리는 칸 크기 최소 (CSS px) */
+const HEX={ pxMax:56, att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.44, r3:3.52, sp:.54, px:38 };   /* px = 화면에 그리는 칸 크기 최소 (CSS px) */
 
 // ── 본체 특성 (core/traits.js) ── 본 탄을 주입한 횟수 n 만큼 세짐 (다른 탄 섞어도 됨)
 // 1렙(n=0)부터 쓸만하게. 부스터 능력이 켜져 있는 동안 말은 무적 (관통 · 산탄)
@@ -158,12 +158,12 @@ const BOOSTBUF={ cap:1, pump:2.5, fire:1, up:4, down:1.1 };
 // 검 두께·보호막·방망이는 이 탄통이 비면 약해짐 (검: 가는 검으로 한 대씩, 방망이: 홈런 없이 밀치기, 보호막: 약하게 밀침)
 // (바뀜) 분신·지뢰(터렛)·호위탄 만들기는 공짜. clone = 분신이 한 번 쏠 때 · turret = 터렛이 한 번 쏠 때 (먹은 자탄 있으면 그걸 먼저) · escort = 호위탄이 부딪혀 자탄 터질 때
 // low = 게이지가 바닥일 때 위력 배수 (자탄 수·홈런·밀치기가 게이지 따라 1 → low 로 줄어듦)
-const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.06, homerun:.12, shove:.05, turret:.06, escort:.07, clone:.08, drag:.08 };
+const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.09, turret:.1, escort:.12, clone:.14, drag:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
 // 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
 const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
 // 유성검: 부스터로 공짜로 뽑음. 휘둘러 맞힐 때마다 탄통 탄을 써서 별 자탄이 터짐 (탄 없으면 맞힌 한 대만). 부스터 끝나고 swordHold(+주입당 swordHoldPer)초 뒤 접힘. 검 들고 있는 동안 내내 무적
-const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, bendN:12, tri:{ L:28, K0:22, K:22, from:0, taper:.85 }, star:{ L:22, K0:400, K:26, from:.65, taper:.6 }, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.12, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
+const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, bendN:12, tri:{ L:28, K0:22, K:22, from:0, taper:.97 }, star:{ L:22, K0:400, K:26, from:.65, taper:.97 }, bladeWMax:.9, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.1, bladeWPer:.025, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneLife:3 };
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
 // 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반), 끝나면 shieldShrink 초에 걸쳐 줄어듦. 얇은 선 shieldLayers 겹. 원이 지구(반경 earthR)에 걸리면 말이 밀려남. 원 안 운석을 밀치기 정도로 (batSp 14) batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번

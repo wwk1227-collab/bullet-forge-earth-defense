@@ -74,7 +74,7 @@ function gameStep(dt){
       if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+GAMECFG.hitR){ gameHit(m); break; }
     }
   }
-  if(GAME.offer){ GAME.cardT-=dt; if(GAME.cardT<=0) gameTake(sel,'inject'); }
+  if(GAME.offer && GAME.picks>1) gameTake(sel,'inject');   /* 카드는 다음 레벨업까지 기다림. 그 전에 안 고르고 또 레벨업하면 그때 본체 주입 */
   if(SIMT>=GAMECFG.round) gameEnd(true,'5분을 버텼어요');
 }
 function gameEnd(win,why){

@@ -1,5 +1,5 @@
 // 게임 화면: 시작 버튼, 레벨·경험치·체력·시간 표시, 카드 3장, 결과 화면
-// 카드 고르는 동안 게임은 안 멈춤. pickTime초 안에 안 고르면 본 탄 카드가 자동으로 골라짐
+// 카드 고르는 동안 게임은 안 멈춤. 카드는 다음 레벨업까지 남아 있고, 그때까지 안 고르면 본 탄 카드가 자동으로 골라짐
 const cardsEl=document.createElement('div'); cardsEl.id='cards'; cardsEl.hidden=true; document.body.appendChild(cardsEl);
 const resEl=document.createElement('div'); resEl.id='result'; resEl.hidden=true; document.body.appendChild(resEl);
 const ghud=document.createElement('div'); ghud.id='ghud'; $('.stats').appendChild(ghud);
@@ -42,5 +42,5 @@ function gameHudDraw(){ hudDraw();
   const left=Math.max(0,GAMECFG.round-SIMT), mm=Math.floor(left/60), ss=String(Math.floor(left%60)).padStart(2,'0');
   const max=gameMaxLv(), need=xpNeed(GAME.lv+GAME.picks), pct=GAME.lv+GAME.picks>=max?100:Math.min(100,GAME.xp/need*100);
   ghud.innerHTML=`Lv <b>${GAME.lv}</b>/${max} · 체력 <b>${GAME.gains.length}</b> · <b>${mm}:${ss}</b><div class="xp"><i style="width:${pct}%"></i></div>`;
-  if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=(GAME.cardT/GAMECFG.pickTime*100)+'%'; bar.style.width=f; bar.style.height=f; } }
+  if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=Math.max(0,100-pct)+'%'; bar.style.width=f; bar.style.height=f; } }   /* 막대 = 다음 레벨업까지 남은 경험치 (다 차면 본체 주입) */
 }

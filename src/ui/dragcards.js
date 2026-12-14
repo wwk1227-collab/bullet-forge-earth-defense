@@ -13,7 +13,7 @@ function cardsOffer(force){
   const a=others.splice(Math.random()*others.length|0,1)[0], b=others.splice(Math.random()*others.length|0,1)[0];
   GAME.offer=force||[sel,a,b]; GAME.cardT=GAMECFG.pickTime; pickT=null; popHide();
   cardsEl.innerHTML='<div class="cbar"><i></i></div><div class="crow">'+GAME.offer.map((t,i)=>
-    `<div class="card1 dcard" data-t="${t}" style="--c:${TYPES[t].c}" aria-label="${TYPES[t].n}">${gradShape(t,30)}</div>`).join('')+'</div>'+
+    `<div class="card1 dcard" data-t="${t}" style="--c:${TYPES[t].c}" aria-label="${TYPES[t].n}">${gradShape(t,36)}</div>`).join('')+'</div>'+
     ''+(GAME.picks>1?`<div class="cmore">남은 카드 ${GAME.picks}</div>`:'');
   cardsEl.hidden=false;
 }
@@ -37,11 +37,13 @@ function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="
     h+=`<div class="slot ${st}" data-s="${s}">${HEXSVG}${full?`<i class="ico">${gradShape(sm[s],14)}</i>`:''}${(st==='ok'||st==='no')&&!full?chev(k,st):''}</div>`; }
   hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }   /* 카드 옆에 고정 */
 /* 업글창 자리: 카드 줄 옆 빈 공간에 고정, 말 정면이 위 (돌지 않음). 오른손 모드면 카드 오른쪽, 왼손 모드면 카드 왼쪽 */
-function hexPlace(){ if(hexEl.hidden) return; const k=HEX.px, cr=cardsEl.getBoundingClientRect(), half=(HEX.r3+.55)*k, lh=document.body.classList.contains('lh');
-  let cx=lh?cr.left-8-half:cr.right+8+half; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(cr.top+half,cr.top+cr.height/2), size=HEX.px;   /* 화면 밖으로 안 나가게 */
+function hexPlace(){ if(hexEl.hidden) return; const cr=cardsEl.getBoundingClientRect(), lh=document.body.classList.contains('lh');
+  let vr=HEX.r1; hexEl.querySelectorAll('.slot[data-s]:not(.locked)').forEach(el=>{ const sd=+el.dataset.s; if(sd>=0) vr=Math.max(vr,[HEX.r1,HEX.r2,HEX.r3,HEX.r3][sd%4]); });
+  const avail=(lh?cr.left-12:innerWidth-cr.right-12)/2, k=Math.max(HEX.px,Math.min(HEX.pxMax,avail/(vr+.6))), half=(vr+.6)*k;   /* 칸 크기: 열린 칸만 화면에 꽉 차게 (처음엔 큼직, 칸이 늘면 맞춰 작아짐) */
+  let cx=lh?cr.left-8-half:cr.right+8+half; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(cr.top+half,cr.top+cr.height/2), size=k;   /* 화면 밖으로 안 나가게 */
   hexEl.querySelectorAll('.slot').forEach(el=>{ const sd=+el.dataset.s; let x=0,z=0,ca=0; if(sd>=0){ const q=hexPosU(sd); x=q[0]; z=q[1]; ca=hexAt(sd); }
     el.style.left=(cx+x*k)+'px'; el.style.top=(cy+z*k)+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${ca}rad)`; });
-  let vr=HEX.r1; hexEl.querySelectorAll('.slot[data-s]:not(.locked)').forEach(el=>{ const sd=+el.dataset.s; if(sd>=0) vr=Math.max(vr,[HEX.r1,HEX.r2,HEX.r3,HEX.r3][sd%4]); });   /* ▲ 는 보이는 칸 바로 위 */
+  /* ▲ 는 보이는 칸 바로 위 */
   const fr=hexEl.querySelector('.hfront'); if(fr){ fr.style.left=cx+'px'; fr.style.top=(cy-(vr+.85)*k)+'px'; fr.style.transform='translate(-50%,-50%)'; } }
 function popShow(t){ hexBuild(t); }
 function popHide(){ hexEl.hidden=true; hexEl.innerHTML=''; cardsEl.querySelectorAll('.dcard').forEach(c=>c.classList.remove('picked')); }
