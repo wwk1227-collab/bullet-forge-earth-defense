@@ -47,9 +47,10 @@ function traitStep2(dt,n){
   { let k=0, acc=0; for(let j=1;j<TPATH.length && k<MINES.length;j++){ acc+=Math.hypot(TPATH[j].x-TPATH[j-1].x,TPATH[j].z-TPATH[j-1].z);   /* 터렛은 꼬리 따라 줄줄이 (빗자루처럼 휘둘러 자탄을 쓸어 먹음) */
       while(k<MINES.length && acc>=T.tailGap*(k+1)){ const q=MINES[k++], f=Math.min(1,dt*T.tailK); q.x+=(TPATH[j].x-q.x)*f; q.z+=(TPATH[j].z-q.z)*f; q.o.position.set(q.x,.8,q.z); } } }
   for(let i=MINES.length-1;i>=0;i--){ const q=MINES[i]; q.o.rotation.y+=dt*2; if(!q.fed) q.life-=dt; q.cd-=dt;
-    for(const b of B){ if(b.dead||!b.kid||b.owner!==player||b.tur) continue; const bd=Math.hypot(b.p.x-q.x,b.p.z-q.z);
-      if(bd<T.turPull && bd>=T.turEat && BT.p>0){ BT.p=Math.max(0,BT.p-BTCFG.suck*btMax()*dt); const f=Math.min(1,dt*T.turPullK/bd); b.p.x+=(q.x-b.p.x)*f; b.p.z+=(q.z-b.p.z)*f; if(b.stuck) b.stuck=false; }   /* 근처 자탄(바닥에 깔린 것 포함)을 빨아들임 */
-      if(bd<T.turEat && btUse(BTCFG.eat*(b.n||1))){ q.ammo+=b.n||1; q.fed=true; burst(b.p,TYPES[6].c,2,.3); kill(b); } }   /* 자탄 먹기 */
+    const cap=T.turCap0+T.turCapPer*n;   /* 탄창: 주입이 클수록 많이 담음. 가득 차면 안 빨아들임 */
+    if(q.ammo<cap) for(const b of B){ if(b.dead||!b.kid||b.owner!==player||b.tur||b.stuck) continue;   /* 운석에 붙어 터질 준비 중인 자탄은 안 뺏음 */ const bd=Math.hypot(b.p.x-q.x,b.p.z-q.z);
+      if(bd<T.turPull && bd>=T.turEat && BT.p>0){ BT.p=Math.max(0,BT.p-BTCFG.suck*btMax()*dt); const f=Math.min(1,dt*T.turPullK/bd); b.p.x+=(q.x-b.p.x)*f; b.p.z+=(q.z-b.p.z)*f; }   /* 근처 자탄(바닥에 깔린 것 포함)을 빨아들임 */
+      if(bd<T.turEat && q.ammo<cap && btUse(BTCFG.eat*(b.n||1))){ q.ammo+=b.n||1; q.fed=true; burst(b.p,TYPES[6].c,2,.3); kill(b); } }   /* 자탄 먹기 */
     if(q.cd<=0){ const tg=nearest(q.o.position,T.turR); if(tg){ const k=T.mineK+Math.floor(T.mineKPer*n); let ok=false;
         let kk=Math.min(k,Math.floor(q.ammo)); if(kk>=1 && btUse(BTCFG.turret)){ q.ammo-=kk; ok=true; }   /* 먹은 자탄으로 쏨 + 쏠 때 부스터 탄 turret 씀 */
         if(ok){ const d=new THREE.Vector3(tg.p.x-q.x,0,tg.p.z-q.z).normalize(), ow=CUR; CUR=player; const tb=spawnBullet(6,new THREE.Vector3(q.x,1.2,q.z),d,{kid:true,noJit:true,n:kk,sp:34,life:1}); if(tb) tb.tur=true; CUR=ow;   /* 터렛이 쏜 탄은 다시 안 빨아들임 */ q.cd=T.turCd; } else q.cd=.3; } }
