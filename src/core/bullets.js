@@ -3,7 +3,7 @@
 // 8방향 부착: 말 N개를 8방향에 돌아가며 붙임(같은 방향에 여러 개면 바깥으로 쌓임). 각자 따로 장전·발사
 function buildAtt(){ ATTS=[]; if(GAME.on) ATTS=gameAtt(); else for(let i=0;i<ATT;i++) ATTS.push(ATTM==='same'?sel:(Math.abs(Math.sin(i*57.3+11))*8|0));
   const av=shares();
-  for(const u of [player,...AI.map(a=>a.o)]){ const d=u.userData; (d.att||[]).forEach(x=>u.remove(x.mesh)); d.att=[];
+  for(const u of (GAME.on?[player]:[player,...AI.map(a=>a.o)])){ const d=u.userData; (d.att||[]).forEach(x=>u.remove(x.mesh)); d.att=[];
     const SL=GAME.on?gameSlots():null;
     ATTS.forEach((t,i)=>{ const slot=SL?SL[i]:i%8, stack=SL?0:Math.floor(i/8), a=slot*Math.PI/4, R=1.9+stack*.8;
       const m=t===3?shuriken():mesh(GEO[t],MAT[t]); m.scale.setScalar(.6); if(SL&&u===player){ const hp=hexPos(slot), hd=hexDir(Math.floor(slot/4)); m.position.set(hp[0],0,hp[1]); m.userData.fdir=new THREE.Vector3(hd[0],0,hd[1]); } else m.position.set(Math.sin(a)*R,0,-Math.cos(a)*R); u.add(m);   /* 게임 모드 내 말: 벌집 칸, 쏘는 방향 = 그 방향 (4연발이 나란히) */
@@ -72,7 +72,7 @@ function fire(t,target,unit,vs=1){ const MV=(unit&&unit!==player&&unit.userData&
   const from=unit.position.clone().addScaledVector(dir,1.5);
   // 반동: 부피가 클수록 뒤로 더 밀림
   const u=unit.userData; CUR=unit; u.kv=(u.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(4,REC*MV));
-  { const mi=unit===player?mixInfo():null; if(mi){ const det=mi.cnt[3]>0||mi.cnt[7]>0, b=spawnBullet(t,from,dir,{vol:MV,mix:mi,to:det?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0});   // 복합탄: 모탄 한 발 + 발사 순간 산탄 몫 펠릿
+  { const mi=unit===player?mixInfo():GAME.on?aiMixInfo(unit):null; if(mi){ const det=mi.cnt[3]>0||mi.cnt[7]>0, b=spawnBullet(t,from,dir,{vol:MV,mix:mi,to:det?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0});   // 복합탄: 모탄 한 발 + 발사 순간 산탄 몫 펠릿
       if(b&&b.mix.bud[5]>0){ const k=b.mix.bud[5], bb=bundles(k,b.bs), an=shotgunAngles(bb.length,k); bb.forEach((n,i)=>soon(()=>mixKid(5,from,rotY(dir,an[i]),n,b),SG_JIT)); mixShed(b,5,k); }
       return; } }
   if(t===5){ const N=Math.max(1,Math.floor(MV)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }

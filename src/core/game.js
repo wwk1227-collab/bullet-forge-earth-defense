@@ -68,7 +68,7 @@ function gameStep(dt){
   if(!GAME.on||GAME.over) return;
   GAME.inv=Math.max(0,GAME.inv-dt);
   playerBlink(GAME.inv<=0||Math.sin(SIMT*30)>0);
-  if(GAME.inv<=0 && !traitInvuln() && DIFF!=='easy'){
+  if(GAME.inv<=0 && !BOTTEST.active && !traitInvuln() && DIFF!=='easy'){
     for(const m of M){
       if(m.dead) continue;
       if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+GAMECFG.hitR){ gameHit(m); break; }
@@ -79,10 +79,17 @@ function gameStep(dt){
 }
 function gameEnd(win,why){
   if(GAME.over) return;
-  GAME.over=true; playerBlink(true); cardsHide();
+  GAME.over=true; botRecord(); playerBlink(true); cardsHide();
+  if(BOTTEST.active){
+    BOTTEST.done++;
+    if(BOTTEST.done<BOTTEST.total) return;
+    BOTTEST.active=false;
+    why=`AI 전략 ${BOTTEST.done}판 완료`;
+  }
   resultShow(win,why);
 }
 function gameQuit(){ hudHide(); menuShow('title');
+  BOTTEST.active=false;
   GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
   INJ=0; ATT=0; buildHalo(); buildAtt(); playerBlink(true);
   aiStop(); AI.forEach(a=>a.o.visible=!a.extra);

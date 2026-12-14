@@ -4,11 +4,13 @@ const cardsEl=document.createElement('div'); cardsEl.id='cards'; cardsEl.hidden=
 const resEl=document.createElement('div'); resEl.id='result'; resEl.hidden=true; document.body.appendChild(resEl);
 const ghud=document.createElement('div'); ghud.id='ghud'; $('.stats').appendChild(ghud);
 { const b=document.createElement('button'); b.id='bGame'; b.textContent='▶ 혼자 시작'; $('.tg').prepend(b); b.addEventListener('click',()=>{ if(STRESS) $('#bStress').click(); gameStart(); }); }
+{ const b=document.createElement('button'); b.id='bBotTest'; b.textContent='AI 전략 10판 테스트';
+  $('.tg').prepend(b); b.addEventListener('click',()=>{ if(STRESS) $('#bStress').click(); botTestStart(); }); }
 
 // 게임 중 버튼: ↻ 다시 시작 · ■ 끝내기 (⚙ 아래). 형질 물려받기 확률/전부 바꾸기 (⚙ 펼친 줄에)
 { const mk=(id,t,lab,fn)=>{ const b=document.createElement('button'); b.id=id; b.className='gbtn'; b.textContent=t; b.setAttribute('aria-label',lab); document.body.appendChild(b); b.addEventListener('click',fn); };
   mk('bRestart','↻','다시 시작',()=>gameStart());
-  mk('bEnd','■','게임 끝내기',()=>{ if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); });
+  mk('bEnd','■','게임 끝내기',()=>{ BOTTEST.active=false; if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); });
   const ib=document.createElement('button'); ib.id='bInh'; $('.tg').appendChild(ib);
   const show=()=>{ ib.textContent=INHERIT==='all'?'형질: 전부 발동':INHERIT==='off'?'형질: 끔':'형질: 확률 발동'; ib.setAttribute('aria-pressed',INHERIT==='all'); };
   ib.addEventListener('click',()=>{ INHERIT=INHERIT==='all'?'share':'all'; const sl=$('#sInh'); if(sl) sl.value=INHERIT; show(); });
@@ -30,9 +32,20 @@ function resultShow(win,why){
   const t=Math.min(GAMECFG.round,SIMT), mm=Math.floor(t/60), ss=String(Math.floor(t%60)).padStart(2,'0');
   resEl.innerHTML=`<div class="rcard"><h2>${win?'클리어!':'끝'}</h2><p>${why}</p>
     <p>버틴 시간 <b>${mm}:${ss}</b> · 격추 <b>${score}</b> · 최종 레벨 <b>${GAME.lv}</b> / ${gameMaxLv()}</p>
+    ${botResultHtml()}
     <div><button id="rAgain">다시 하기</button><button id="rQuit">나가기</button></div></div>`;
   resEl.hidden=false;
   $('#rAgain').onclick=()=>gameStart(); $('#rQuit').onclick=()=>gameQuit();
+  const exportButton=$('#botExport');
+  if(exportButton) exportButton.onclick=()=>{
+    const file=new Blob([JSON.stringify({strategies:BOT_MODES,rounds:botHistory},null,2)],
+      {type:'application/json'});
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(file);
+    link.download='지구방어대_AI_전략결과.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  };
 }
 function resultHide(){ resEl.hidden=true; resEl.innerHTML=''; }
 
@@ -41,6 +54,7 @@ function gameHudDraw(){ hudDraw();
   if(!GAME.on){ ghud.textContent=''; return; }
   const left=Math.max(0,GAMECFG.round-SIMT), mm=Math.floor(left/60), ss=String(Math.floor(left%60)).padStart(2,'0');
   const max=gameMaxLv(), need=xpNeed(GAME.lv+GAME.picks), pct=GAME.lv+GAME.picks>=max?100:Math.min(100,GAME.xp/need*100);
-  ghud.innerHTML=`Lv <b>${GAME.lv}</b>/${max} · 체력 <b>${GAME.gains.length}</b> · <b>${mm}:${ss}</b><div class="xp"><i style="width:${pct}%"></i></div>`;
+  const run=BOTTEST.active?`AI 비교 ${BOTTEST.done+1}/${BOTTEST.total} · `:'';
+  ghud.innerHTML=`${run}Lv <b>${GAME.lv}</b>/${max} · 체력 <b>${GAME.gains.length}</b> · <b>${mm}:${ss}</b><div class="xp"><i style="width:${pct}%"></i></div>`;
   if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=Math.max(0,100-pct)+'%'; bar.style.width=f; bar.style.height=f; } }   /* 막대 = 다음 레벨업까지 남은 경험치 (다 차면 본체 주입) */
 }

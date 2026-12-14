@@ -143,7 +143,9 @@ body.game.lh #cards{flex-direction:row-reverse}
 #cards .cmore{text-align:left;font-size:10px;color:#fff;margin-top:2px;padding-left:2px}
 #cards[hidden],#result[hidden]{display:none}
 #result{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,8,25,.55);z-index:8}
-#result .rcard{background:rgba(14,18,46,.95);border:1px solid var(--line);border-radius:18px;padding:20px 22px;text-align:center;max-width:86vw}
+#result .rcard{background:rgba(14,18,46,.95);border:1px solid var(--line);border-radius:18px;padding:20px 22px;text-align:center;max-width:92vw;max-height:90vh;overflow:auto}
+#result .bench{margin:10px auto;max-width:100%;font-size:12px}
+#result .bench td,#result .bench th{padding:3px 5px}
 #result h2{margin:0 0 6px;font-size:24px}#result p{margin:6px 0;color:#d8def7;font-size:14px}#result b{color:var(--teal)}
 #result button{margin:10px 5px 0;min-height:40px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:rgba(94,234,212,.18);color:#fff;font-size:14px}
 body.game #bStress{display:none}
@@ -864,16 +866,25 @@ function soon(fn,jit=KJIT){ const ow=CUR; if(jit<=0) return fn(); LATER.push({at
 const bsOf=k=>Math.max(1,Math.round(GROUP*k));
 const PULLS=[]; // 가벼운 흡입 (그림 없이): 범위 안 운석을 중심으로 천천히, 가장자리일수록 빠르게 끌어옴
 function shed(b,k){ k=Math.min(k,b.budget); b.budget-=k; for(let i=0;i<k;i++) shrink(b); return k; }           // 효율 배수: 높을수록 한 발에 구슬이 덜 듦 (자동 밸런스가 조정)
-const pump=()=>MODEL==='v2'?TK_R*(PUMP0+GAIN*(INJ+ATT)):TK_R;
+const unitGuns=u=>u===player||!GAME.on||!AI.some(a=>a.o===u&&a.game)?INJ+ATT:(u.userData.gains||[]).length;
+const pump=(u=player)=>MODEL==='v2'?TK_R*(PUMP0+GAIN*unitGuns(u)):TK_R;
 // 구슬 공유 탱크: 말 한 대당 하나. 최대치 = 각 총의 (장탄 × 한 발 비용) 합
 const cost=(v,t)=>Math.pow(Math.max(1,v),TK_E)/(EFF[t]||1);
-function tankMax(u){ if(MODEL==='v2'){ let big=cost(MAINVOL,sel); for(const x of (u.userData.att||[])) big=Math.max(big,cost(x.vol,x.t)); return Math.max(big*1.05,pump()*(CAPS+CAPA*ATT))*(u===player?bufK('cap'):1); }
+function tankMax(u){ if(MODEL==='v2'){ const live=u!==player&&GAME.on&&AI.some(a=>a.o===u&&a.game);
+    const t=live?u.userData.t:sel, v=live?u.userData.vol:MAINVOL;
+    let big=cost(v,t); for(const x of (u.userData.att||[])) big=Math.max(big,cost(x.vol,x.t));
+    return Math.max(big*1.05,pump(u)*(CAPS+CAPA*(u.userData.att||[]).length))*(u===player?bufK('cap'):1); }
   let m=mainAmmo()*cost(MAINVOL,sel); for(const x of (u.userData.att||[])) m+=x.max*cost(x.vol,x.t); return m; }
 function tankOf(u){ const d=u.userData; if(!d.tank) d.tank={p:tankMax(u),last:-9}; return d.tank; }
-function tankFill(u,dt,t){ const k=tankOf(u), mx=tankMax(u); if(k.p>mx) k.p=mx; const pb=u===player?bufK('pump'):1; k.p=Math.min(mx,k.p+pump()*pb*dt); // 탱크: 쏘는 중에도 펌프는 계속 돎 (장전 대기는 예전 '탄 1발씩' 방식에만)
+function tankFill(u,dt,t){ const k=tankOf(u), mx=tankMax(u); if(k.p>mx) k.p=mx; const pb=u===player?bufK('pump'):1; k.p=Math.min(mx,k.p+pump(u)*pb*dt); // 탱크: 쏘는 중에도 펌프는 계속 돎 (장전 대기는 예전 '탄 1발씩' 방식에만)
   // 탄가난 방지: 모든 총이 원하는 구슬(초당)이 펌프보다 많으면, 탄통이 여유 기준 밑으로 내려갈수록 모든 총의 연사를 고르게 늦춰서 펌프에 맞춤. 바닥나서 끊기는 일이 없음
-  const d=u.userData; if(FIRE<=0){ d.slow=1; return; } let D=cost(MAINVOL,sel)/(TYPES[sel].cd/FIRE/MAINFR); for(const x of (d.att||[])) D+=cost(x.vol,x.t)/(TYPES[x.t].cd/FIRE);
-  const r=Math.max(1,D/(pump()*pb)), fill=mx>0?k.p/mx:1; d.slow=THR>0?1+(r-1)*Math.max(0,Math.min(2,(THR-fill)/(THR*.5))):r; } // 탄통이 여유 기준의 절반에서 딱 펌프에 맞고, 그 밑이면 더 늦춰서 다시 채움
+  const d=u.userData; if(FIRE<=0){ d.slow=1; return; }
+  const live=u!==player&&GAME.on&&AI.some(a=>a.o===u&&a.game);
+  const bt=live?d.t:sel, bv=live?d.vol:MAINVOL, bf=live?d.fr:MAINFR;
+  let D=cost(bv,bt)/(TYPES[bt].cd/FIRE/bf);
+  for(const x of (d.att||[])) D+=cost(x.vol,x.t)/(TYPES[x.t].cd/FIRE/(x.fr||1));
+  const r=Math.max(1,D/(pump(u)*pb)), fill=mx>0?k.p/mx:1;
+  d.slow=THR>0?1+(r-1)*Math.max(0,Math.min(2,(THR-fill)/(THR*.5))):r; } // 탄통이 여유 기준의 절반에서 딱 펌프에 맞고, 그 밑이면 더 늦춰서 다시 채움
 // 게임: 같은 탄을 쏘는 총(본체 + 붙인 총)이 그 탄 주입을 나눠 가짐: 주입 ÷ 총 수^SPLIT_EXP (0.5 = √N빵: 총 4개면 50%씩, 8개면 35%씩). 전체 화력은 탄통이 막음
 let ATTFR=[];
 function sharesGame(){ const inj=new Array(8).fill(0), N=new Array(8).fill(0); let merges=0;
@@ -931,7 +942,7 @@ function reload(m,max,r,dt,t){ if(m.ammo>max) m.ammo=max; if(m.ammo<max && t-m.l
 // 8방향 부착: 말 N개를 8방향에 돌아가며 붙임(같은 방향에 여러 개면 바깥으로 쌓임). 각자 따로 장전·발사
 function buildAtt(){ ATTS=[]; if(GAME.on) ATTS=gameAtt(); else for(let i=0;i<ATT;i++) ATTS.push(ATTM==='same'?sel:(Math.abs(Math.sin(i*57.3+11))*8|0));
   const av=shares();
-  for(const u of [player,...AI.map(a=>a.o)]){ const d=u.userData; (d.att||[]).forEach(x=>u.remove(x.mesh)); d.att=[];
+  for(const u of (GAME.on?[player]:[player,...AI.map(a=>a.o)])){ const d=u.userData; (d.att||[]).forEach(x=>u.remove(x.mesh)); d.att=[];
     const SL=GAME.on?gameSlots():null;
     ATTS.forEach((t,i)=>{ const slot=SL?SL[i]:i%8, stack=SL?0:Math.floor(i/8), a=slot*Math.PI/4, R=1.9+stack*.8;
       const m=t===3?shuriken():mesh(GEO[t],MAT[t]); m.scale.setScalar(.6); if(SL&&u===player){ const hp=hexPos(slot), hd=hexDir(Math.floor(slot/4)); m.position.set(hp[0],0,hp[1]); m.userData.fdir=new THREE.Vector3(hd[0],0,hd[1]); } else m.position.set(Math.sin(a)*R,0,-Math.cos(a)*R); u.add(m);   /* 게임 모드 내 말: 벌집 칸, 쏘는 방향 = 그 방향 (4연발이 나란히) */
@@ -1000,7 +1011,7 @@ function fire(t,target,unit,vs=1){ const MV=(unit&&unit!==player&&unit.userData&
   const from=unit.position.clone().addScaledVector(dir,1.5);
   // 반동: 부피가 클수록 뒤로 더 밀림
   const u=unit.userData; CUR=unit; u.kv=(u.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(4,REC*MV));
-  { const mi=unit===player?mixInfo():null; if(mi){ const det=mi.cnt[3]>0||mi.cnt[7]>0, b=spawnBullet(t,from,dir,{vol:MV,mix:mi,to:det?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0});   // 복합탄: 모탄 한 발 + 발사 순간 산탄 몫 펠릿
+  { const mi=unit===player?mixInfo():GAME.on?aiMixInfo(unit):null; if(mi){ const det=mi.cnt[3]>0||mi.cnt[7]>0, b=spawnBullet(t,from,dir,{vol:MV,mix:mi,to:det?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0});   // 복합탄: 모탄 한 발 + 발사 순간 산탄 몫 펠릿
       if(b&&b.mix.bud[5]>0){ const k=b.mix.bud[5], bb=bundles(k,b.bs), an=shotgunAngles(bb.length,k); bb.forEach((n,i)=>soon(()=>mixKid(5,from,rotY(dir,an[i]),n,b),SG_JIT)); mixShed(b,5,k); }
       return; } }
   if(t===5){ const N=Math.max(1,Math.floor(MV)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
@@ -1561,23 +1572,163 @@ function traitInvuln(){ return false; }   /* 부스터·검·방망이 무적은
 function traitsReset(){ BT.p=0; corridorReset(); traits2Reset(); for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; BA.length=0; if(bendO) bendO.visible=false; for(const m of DRAG) m.held=false; DRAG.length=0; SP.length=0; PTR.forEach(o=>o.visible=false); }
 </script>
 <script>
+// AI 카드 선택 규칙. 모든 전략은 실제 카드 세 장과 열린 부착 칸만 사용한다.
+const BOT_MODES=['복합 조합','팔방 배치','정면 집중','한 탄 주입'];
+
+function botChoose(t,gains,mode,offer,maxAtt){
+  const attached=gains.filter(g=>g.mode==='attach');
+  const slots={};
+  for(const g of attached) slots[g.slot]=g.id;
+  const open=[];
+  if(attached.length<maxAtt){
+    for(let s=0;s<32;s++) if(slots[s]===undefined && hexOpen(s,slots)) open.push(s);
+  }
+  const own={id:t,mode:'inject'};
+  if(mode===3) return own;
+
+  if(mode===0){
+    const others=offer.filter(id=>id!==t);
+    if(others.length){
+      const counts=new Array(8).fill(0);
+      for(const g of gains) if(g.mode==='merge') counts[g.id]++;
+      others.sort((a,b)=>counts[a]-counts[b] || a-b);
+      return {id:others[0],mode:'merge'};
+    }
+    return own;
+  }
+
+  if(!open.length) return own;
+  const candidates=offer.filter(id=>id!==t);
+  if(!candidates.length) return own;
+  if(mode===1){
+    open.sort((a,b)=>{
+      const count=s=>attached.filter(g=>Math.floor(g.slot/4)===Math.floor(s/4)).length;
+      return count(a)-count(b) || a-b;
+    });
+    const used=new Array(8).fill(0);
+    for(const g of attached) used[g.id]++;
+    candidates.sort((a,b)=>used[a]-used[b] || a-b);
+    return {id:candidates[0],mode:'attach',slot:open[0]};
+  }
+  const front=open.filter(s=>Math.floor(s/4)===0);
+  if(!front.length) return own;
+  const used=new Array(8).fill(0);
+  for(const g of attached) if(Math.floor(g.slot/4)===0) used[g.id]++;
+  candidates.sort((a,b)=>used[b]-used[a] || a-b);
+  return {id:candidates[0],mode:'attach',slot:front[0]};
+}
+</script>
+<script>
 // 8인 모드 AI 동료: 각자 탄 하나, 지구 둘레 자기 구역(45°씩)을 지킴. 거리 두고 옆으로 움직이며 싸우고, 멀거나 탄 떨어지면 부스터. 자기가 부순 운석으로 레벨업 → 본 탄 주입 (크기·연사가 큼)
 // 운석에 맞으면 레벨 1 깎임 (0.9초 무적), 죽지는 않음. 숫자는 data/balance.js 의 AICFG
 const AITYPE=[2,4,5,1,0,7,6];   /* AI 7명 탄 (scene.js AIDEF 순서: 세모·별·네모·원·오각·육각·팔각) */
+let botRound=0;
+const botHistory=[];
+const BOTTEST={active:false,total:0,done:0};
+function botTestStart(){
+  botHistory.length=0;
+  Object.assign(BOTTEST,{active:true,total:10,done:0});
+  GAME.players=8;
+  menuHide(); hudShow(); gameStart();
+}
+function botRecord(){
+  const row=AI.filter(a=>a.game).map(a=>({type:a.t,strategy:a.mode,kills:a.kills,
+    level:a.lv,attached:a.gains.filter(g=>g.mode==='attach').length,
+    mixed:a.gains.filter(g=>g.mode==='merge').length}));
+  if(row.length) botHistory.push({seconds:SIMT,bots:row});
+}
+function botResultHtml(){
+  const rows=botHistory.flatMap(r=>r.bots.map(b=>({...b,seconds:r.seconds})));
+  if(!rows.length) return '';
+  const by=BOT_MODES.map((name,i)=>{
+    const list=rows.filter(r=>r.strategy===i);
+    const mean=k=>list.length?(list.reduce((s,r)=>s+r[k],0)/list.length).toFixed(1):'–';
+    const rate=list.length?(list.reduce((s,r)=>s+r.kills*60/Math.max(1,r.seconds),0)/list.length).toFixed(1):'–';
+    return `<tr><td>${name}</td><td>${list.length}</td><td>${rate}</td>`+
+      `<td>${mean('level')}</td><td>${mean('attached')}</td></tr>`;
+  }).join('');
+  const latest=botHistory[botHistory.length-1].bots.map(r=>
+    `<tr><td>${TYPES[r.type].n}</td><td>${BOT_MODES[r.strategy]}</td>`+
+    `<td>${r.kills}</td><td>${r.level}</td><td>${r.attached}</td></tr>`).join('');
+  return `<h3>AI 전략 비교 · ${botHistory.length}판</h3>`+
+    `<p>한 판당 각 탄종의 전략을 바꿔 배정해. 사람의 격추는 표에서 제외.</p>`+
+    `<table class="bench"><tr><th>전략</th><th>참가</th><th>격추/분</th><th>평균 Lv</th><th>평균 부착</th></tr>${by}</table>`+
+    `<details><summary>이번 판 탄종별 결과</summary><table class="bench">`+
+    `<tr><th>탄</th><th>전략</th><th>격추</th><th>Lv</th><th>부착</th></tr>${latest}</table></details>`+
+    `<button id="botExport">결과 JSON 저장</button>`;
+}
 function aiStart(n){ AI.forEach((a,i)=>{ const on=i<n-1; a.o.visible=on; a.game=on; if(!on) return;
-  const ang=(i+1)*Math.PI*2/8+Math.atan2(PL.z,PL.x); Object.assign(a,{t:AITYPE[i],lv:0,xp:0,home:ang,inv:1,cd:Math.random()*.5,vx:undefined});
-  a.o.position.set(Math.cos(ang)*AICFG.homeR,1.2,Math.sin(ang)*AICFG.homeR); aiGrow(a); }); }
+  const ang=(i+1)*Math.PI*2/8+Math.atan2(PL.z,PL.x);
+  Object.assign(a,{t:AITYPE[i],lv:0,xp:0,gains:[],kills:0,mode:(i+botRound)%BOT_MODES.length,
+    home:ang,inv:1,cd:Math.random()*.5,vx:undefined});
+  a.o.userData.tank=null;
+  a.o.position.set(Math.cos(ang)*AICFG.homeR,1.2,Math.sin(ang)*AICFG.homeR);
+  aiGrow(a); }); botRound++; }
 function aiStop(){ AI.forEach(a=>{ a.game=false; a.o.userData.vol=0; }); }
-// 레벨 → 크기·연사 (본 탄만 주입하는 셈)
-function aiGrow(a){ const m=1+GAIN*a.lv, P=PER[a.t]; a.o.userData.vol=BASE_V[a.t]*Math.pow(m,P); a.fr=Math.pow(m,1-P); }
+// 게임 본체와 같은 성장식. 부착 총은 같은 탄 주입을 총 수에 따라 나눠 갖는다.
+function aiGrow(a){
+  const inj=new Array(8).fill(0), counts=new Array(8).fill(0);
+  const attached=a.gains.filter(g=>g.mode==='attach');
+  counts[a.t]++;
+  for(const g of attached) counts[g.id]++;
+  for(const g of a.gains) if(g.mode==='inject') inj[g.id]++;
+  const scale=t=>1+GAIN*inj[t]/Math.pow(Math.max(1,counts[t]),SPLIT_EXP);
+  const main=scale(a.t)+GAIN*a.gains.filter(g=>g.mode==='merge').length;
+  const vol=BASE_V[a.t]*Math.pow(main,PER[a.t]);
+  a.fr=Math.pow(main,1-PER[a.t]);
+  Object.assign(a.o.userData,{t:a.t,vol,fr:a.fr,gains:a.gains});
+  aiBuildAtt(a,attached,scale);
+}
+function aiBuildAtt(a,attached,scale){
+  const u=a.o;
+  for(const x of (u.userData.att||[])) u.remove(x.mesh);
+  u.userData.att=[];
+  for(const g of attached){
+    const m=g.id===3?shuriken():mesh(GEO[g.id],MAT[g.id]);
+    const p=hexPos(g.slot), d=hexDir(Math.floor(g.slot/4));
+    m.position.set(p[0],0,p[1]); m.scale.setScalar(.6);
+    m.userData.fdir=new THREE.Vector3(d[0],0,d[1]);
+    u.add(m);
+    const v=BASE_V[g.id]*Math.pow(scale(g.id),PER[g.id]);
+    const fr=Math.pow(scale(g.id),1-PER[g.id]);
+    const max=Math.max(1,Math.floor(START[g.id].ammo*v/BASE_V[g.id]));
+    u.userData.att.push({t:g.id,slot:g.slot,mesh:m,vol:v,fr,max,
+      cd:Math.random()*TYPES[g.id].cd,mag:{ammo:max,last:-9,rt:0}});
+  }
+}
+function aiOffer(t){
+  const other=TYPES.map((_,i)=>i).filter(i=>i!==t);
+  const first=other.splice(Math.random()*other.length|0,1)[0];
+  const second=other.splice(Math.random()*other.length|0,1)[0];
+  return [t,first,second];
+}
+function aiMixInfo(u){
+  const a=AI.find(q=>q.o===u&&q.game);
+  if(!a) return null;
+  const order=[a.t], counts=new Array(8).fill(0);
+  counts[a.t]++;
+  for(const g of a.gains) if(g.mode==='merge'||(g.mode==='inject'&&g.id===a.t)){
+    counts[g.id]++;
+    if(!order.includes(g.id)) order.push(g.id);
+  }
+  return order.length>1?{cnt:counts,ord:order}:null;
+}
 function aiXp(o,x){ const a=AI.find(q=>q.o===o&&q.game); if(!a) return; a.xp+=x;
-  while(a.lv<gameMaxLv() && a.xp>=xpNeed(a.lv)){ a.xp-=xpNeed(a.lv); a.lv++; aiGrow(a); } }
+  a.kills++;
+  while(a.lv<gameMaxLv() && a.xp>=xpNeed(a.lv)){
+    a.xp-=xpNeed(a.lv);
+    const choice=botChoose(a.t,a.gains,a.mode,aiOffer(a.t),GAMECFG.attMax);
+    a.gains.push(choice);
+    a.lv++;
+    aiGrow(a);
+  }
+}
 // 앞질러 쏘기 (AI 자리 기준)
 function aiLead(a,m){ const p=a.o.position, sp=TYPES[a.t].sp, vx=m.v.x+m.kick.x, vz=m.v.z+m.kick.z; let x=m.p.x, z=m.p.z;
   for(let i=0;i<3;i++){ const t=Math.hypot(x-p.x,z-p.z)/sp; x=m.p.x+vx*t; z=m.p.z+vz*t; } return new THREE.Vector3(x,0,z); }
 function aiStep(dt){
   for(const a of AI){ if(!a.game) continue; const o=a.o, p=o.position; a.inv=Math.max(0,a.inv-dt); o.visible=a.inv<=0||Math.sin(SIMT*30)>0;
-    if(a.vx===undefined) Object.assign(a,{vx:0,vz:0,side:Math.random()<.5?1:-1,sideT:0,fuel:1,boost:false,buf:0,ammo:AICFG.mag});
+    if(a.vx===undefined) Object.assign(a,{vx:0,vz:0,side:Math.random()<.5?1:-1,sideT:0,fuel:1,boost:false,buf:0});
     /* 내 구역 안 운석 중 지구에 가장 가까운 것 */
     let best=null, bd=1e9; for(const m of M){ if(m.dead) continue; const ma=Math.atan2(m.p.z,m.p.x); let da=Math.abs(Math.atan2(Math.sin(ma-a.home),Math.cos(ma-a.home)));
       if(da>AICFG.sector) continue; const r=Math.hypot(m.p.x,m.p.z); if(r<bd){ bd=r; best=m; } }
@@ -1590,9 +1741,9 @@ function aiStep(dt){
     const dx=gx-p.x, dz=gz-p.z, d=Math.hypot(dx,dz);
     /* 부스터: 갈 곳이 멀거나, 싸우는 중 탄이 바닥나면 (버프로 탄이 빨리 참) */
     /* 켜기: 멀거나 탄이 바닥 (연료 반 넘게 있을 때만) · 끄기: 가까워지고 탄이 반 넘게 찼거나 연료 바닥 */
-    const capN=AICFG.mag*bufK('cap',a.buf);
-    if(!a.boost && ((d>AICFG.boostFar && a.fuel>.5)||(best && a.ammo<1 && a.fuel>.95))) a.boost=true;
-    if(a.boost && ((d<AICFG.boostFar*.6 && (!best||a.ammo>=2)) || a.fuel<=0)) a.boost=false;
+    const tk=tankOf(o), need=cost(o.userData.vol,a.t);
+    if(!a.boost && ((d>AICFG.boostFar && a.fuel>.5)||(best && tk.p<need && a.fuel>.95))) a.boost=true;
+    if(a.boost && ((d<AICFG.boostFar*.6 && (!best||tk.p>=need*2)) || a.fuel<=0)) a.boost=false;
     const boost=a.boost;
     if(boost) a.fuel=Math.max(0,a.fuel-dt*CTRL.boostDrain); else a.fuel=Math.min(1,a.fuel+dt*CTRL.boostRegen);
     a.bst=a.bst||{arm:false,t:0}; a.buf=buffStep(a.buf,boost,a.bst,a.t,dt);
@@ -1602,12 +1753,21 @@ function aiStep(dt){
     const r=Math.hypot(p.x,p.z); if(r<CTRL.minR){ p.x*=CTRL.minR/r; p.z*=CTRL.minR/r; }
     p.y=1.2+Math.sin(SIMT*2+a.home)*.12;
     /* 쏘기: 들고 있는 탄만큼, 적당한 간격으로. 부스터 버프 중엔 더 많이 들고 더 빨리 참·쏨 */
-    const fq=Math.sqrt(a.fr||1), cap=capN;
-    a.ammo=Math.min(cap,a.ammo+AICFG.refill*fq*bufK('pump',a.buf)*dt);
-    a.cd-=dt; if(best && a.cd<=0 && FIRE>0 && a.ammo>=1 && Math.hypot(best.p.x-p.x,best.p.z-p.z)<=rg*1.1+best.r){ const ow=CUR; CUR=o; fire(a.t,aiLead(a,best),o); CUR=ow; a.ammo-=1; a.cd=TYPES[a.t].cd*AICFG.cdMul/FIRE/fq/bufK('fire',a.buf); }
+    const fq=Math.sqrt(a.fr||1);
+    a.cd-=dt;
+    if(best && a.cd<=0 && FIRE>0 && tk.p>=need &&
+      Math.hypot(best.p.x-p.x,best.p.z-p.z)<=rg*1.1+best.r){
+      const ow=CUR; CUR=o; fire(a.t,aiLead(a,best),o); CUR=ow;
+      tk.p-=need; tk.last=SIMT;
+      a.cd=TYPES[a.t].cd*AICFG.cdMul/FIRE/fq/bufK('fire',a.buf)*(o.userData.slow||1);
+    }
     if(best) o.rotation.y=Math.atan2(-(best.p.x-p.x),-(best.p.z-p.z));
     /* 운석에 맞음 → 레벨 1 깎임 */
-    if(a.inv<=0) for(const m of M){ if(m.dead) continue; if(Math.hypot(m.p.x-p.x,m.p.z-p.z)<m.r*.55+GAMECFG.hitR){ burst(m.p,'#ff6688',10,.8); removeMeteor(m); a.lv=Math.max(0,a.lv-1); aiGrow(a); a.inv=GAMECFG.invuln; break; } }
+    if(a.inv<=0) for(const m of M){ if(m.dead) continue; if(Math.hypot(m.p.x-p.x,m.p.z-p.z)<m.r*.55+GAMECFG.hitR){
+      burst(m.p,'#ff6688',10,.8); removeMeteor(m);
+      if(a.gains.length) a.gains.pop();
+      a.lv=a.gains.length; aiGrow(a); a.inv=GAMECFG.invuln; break;
+    } }
   } }
 </script>
 <script>
@@ -1681,7 +1841,7 @@ function gameStep(dt){
   if(!GAME.on||GAME.over) return;
   GAME.inv=Math.max(0,GAME.inv-dt);
   playerBlink(GAME.inv<=0||Math.sin(SIMT*30)>0);
-  if(GAME.inv<=0 && !traitInvuln() && DIFF!=='easy'){
+  if(GAME.inv<=0 && !BOTTEST.active && !traitInvuln() && DIFF!=='easy'){
     for(const m of M){
       if(m.dead) continue;
       if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+GAMECFG.hitR){ gameHit(m); break; }
@@ -1692,10 +1852,17 @@ function gameStep(dt){
 }
 function gameEnd(win,why){
   if(GAME.over) return;
-  GAME.over=true; playerBlink(true); cardsHide();
+  GAME.over=true; botRecord(); playerBlink(true); cardsHide();
+  if(BOTTEST.active){
+    BOTTEST.done++;
+    if(BOTTEST.done<BOTTEST.total) return;
+    BOTTEST.active=false;
+    why=`AI 전략 ${BOTTEST.done}판 완료`;
+  }
   resultShow(win,why);
 }
 function gameQuit(){ hudHide(); menuShow('title');
+  BOTTEST.active=false;
   GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
   INJ=0; ATT=0; buildHalo(); buildAtt(); playerBlink(true);
   aiStop(); AI.forEach(a=>a.o.visible=!a.extra);
@@ -1710,11 +1877,13 @@ const cardsEl=document.createElement('div'); cardsEl.id='cards'; cardsEl.hidden=
 const resEl=document.createElement('div'); resEl.id='result'; resEl.hidden=true; document.body.appendChild(resEl);
 const ghud=document.createElement('div'); ghud.id='ghud'; $('.stats').appendChild(ghud);
 { const b=document.createElement('button'); b.id='bGame'; b.textContent='▶ 혼자 시작'; $('.tg').prepend(b); b.addEventListener('click',()=>{ if(STRESS) $('#bStress').click(); gameStart(); }); }
+{ const b=document.createElement('button'); b.id='bBotTest'; b.textContent='AI 전략 10판 테스트';
+  $('.tg').prepend(b); b.addEventListener('click',()=>{ if(STRESS) $('#bStress').click(); botTestStart(); }); }
 
 // 게임 중 버튼: ↻ 다시 시작 · ■ 끝내기 (⚙ 아래). 형질 물려받기 확률/전부 바꾸기 (⚙ 펼친 줄에)
 { const mk=(id,t,lab,fn)=>{ const b=document.createElement('button'); b.id=id; b.className='gbtn'; b.textContent=t; b.setAttribute('aria-label',lab); document.body.appendChild(b); b.addEventListener('click',fn); };
   mk('bRestart','↻','다시 시작',()=>gameStart());
-  mk('bEnd','■','게임 끝내기',()=>{ if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); });
+  mk('bEnd','■','게임 끝내기',()=>{ BOTTEST.active=false; if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); });
   const ib=document.createElement('button'); ib.id='bInh'; $('.tg').appendChild(ib);
   const show=()=>{ ib.textContent=INHERIT==='all'?'형질: 전부 발동':INHERIT==='off'?'형질: 끔':'형질: 확률 발동'; ib.setAttribute('aria-pressed',INHERIT==='all'); };
   ib.addEventListener('click',()=>{ INHERIT=INHERIT==='all'?'share':'all'; const sl=$('#sInh'); if(sl) sl.value=INHERIT; show(); });
@@ -1736,9 +1905,20 @@ function resultShow(win,why){
   const t=Math.min(GAMECFG.round,SIMT), mm=Math.floor(t/60), ss=String(Math.floor(t%60)).padStart(2,'0');
   resEl.innerHTML=`<div class="rcard"><h2>${win?'클리어!':'끝'}</h2><p>${why}</p>
     <p>버틴 시간 <b>${mm}:${ss}</b> · 격추 <b>${score}</b> · 최종 레벨 <b>${GAME.lv}</b> / ${gameMaxLv()}</p>
+    ${botResultHtml()}
     <div><button id="rAgain">다시 하기</button><button id="rQuit">나가기</button></div></div>`;
   resEl.hidden=false;
   $('#rAgain').onclick=()=>gameStart(); $('#rQuit').onclick=()=>gameQuit();
+  const exportButton=$('#botExport');
+  if(exportButton) exportButton.onclick=()=>{
+    const file=new Blob([JSON.stringify({strategies:BOT_MODES,rounds:botHistory},null,2)],
+      {type:'application/json'});
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(file);
+    link.download='지구방어대_AI_전략결과.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  };
 }
 function resultHide(){ resEl.hidden=true; resEl.innerHTML=''; }
 
@@ -1747,7 +1927,8 @@ function gameHudDraw(){ hudDraw();
   if(!GAME.on){ ghud.textContent=''; return; }
   const left=Math.max(0,GAMECFG.round-SIMT), mm=Math.floor(left/60), ss=String(Math.floor(left%60)).padStart(2,'0');
   const max=gameMaxLv(), need=xpNeed(GAME.lv+GAME.picks), pct=GAME.lv+GAME.picks>=max?100:Math.min(100,GAME.xp/need*100);
-  ghud.innerHTML=`Lv <b>${GAME.lv}</b>/${max} · 체력 <b>${GAME.gains.length}</b> · <b>${mm}:${ss}</b><div class="xp"><i style="width:${pct}%"></i></div>`;
+  const run=BOTTEST.active?`AI 비교 ${BOTTEST.done+1}/${BOTTEST.total} · `:'';
+  ghud.innerHTML=`${run}Lv <b>${GAME.lv}</b>/${max} · 체력 <b>${GAME.gains.length}</b> · <b>${mm}:${ss}</b><div class="xp"><i style="width:${pct}%"></i></div>`;
   if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=Math.max(0,100-pct)+'%'; bar.style.width=f; bar.style.height=f; } }   /* 막대 = 다음 레벨업까지 남은 경험치 (다 차면 본체 주입) */
 }
 </script>
@@ -1898,8 +2079,13 @@ let SIMT=0, LASTKIDS=0;
 function tick(){
   const t0=performance.now(), rdt=Math.min(clock.getDelta(),.05);
   if(BENCH){ BENCH.fr=(BENCH.fr||0)+1; do { SIMT+=1/30; simStep(1/30,SIMT,t0); benchStep(1/30); } while(BENCH && performance.now()-t0<45); } // 측정 중: 한 프레임에 45ms 동안 최대한 빨리 돌림
+  else if(BOTTEST.active){
+    do { SIMT+=1/30; simStep(1/30,SIMT,t0); }
+    while(BOTTEST.active && !GAME.over && performance.now()-t0<35);
+  }
   else { SIMT+=rdt; simStep(rdt,SIMT,t0); }
   post(t0,rdt,LASTKIDS);
+  if(BOTTEST.active && GAME.over) gameStart();
 }
 function simStep(dt,t,now){ checks=0;
   ocean.rotation.y+=dt*EARTH_SPIN; clouds.rotation.y+=dt*EARTH_SPIN*2;   /* 지구 자전 (EARTH_SPIN 라디안/초, balance.js) */
