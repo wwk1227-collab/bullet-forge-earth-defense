@@ -43,8 +43,8 @@ function traitStep2(dt,n){
       CUR=ow; } }
   /* 팔각 터렛: 부스터로 달리면 지나간 자리에 모탄을 떨궈 터렛을 세움 (공짜). 근처(turR)에 운석이 오면 부스터 탄으로 자탄 묶음을 쏨
      근처에 떠 있는 내 자탄은 빨아들여 탄으로 씀 (부스터 탄 대신) + 하나 먹을 때마다 수명이 늘어남 */
-  if(sel===6){ const l=TPATH[0]; if(!l||Math.hypot(l.x-UPP.x,l.z-UPP.z)>.3){ TPATH.unshift({x:UPP.x,z:UPP.z}); if(TPATH.length>T.tailPts) TPATH.pop(); } }   /* 말이 지나온 길 (꼬리) */
-  if(sel===6 && BOOSTVIS){ mineD+=pSpd*dt; const max=T.mineMax+Math.floor(T.minePer*n);
+  if(sel===6 && T.turretOn){ const l=TPATH[0]; if(!l||Math.hypot(l.x-UPP.x,l.z-UPP.z)>.3){ TPATH.unshift({x:UPP.x,z:UPP.z}); if(TPATH.length>T.tailPts) TPATH.pop(); } }   /* 말이 지나온 길 (꼬리) */
+  if(sel===6 && T.turretOn && BOOSTVIS){ mineD+=pSpd*dt; const max=T.mineMax+Math.floor(T.minePer*n);
     if(mineD>=T.mineGap && MINES.length<max){ mineD=0; const o=smallMesh(6); o.scale.setScalar(2.2); o.position.set(UPP.x,.8,UPP.z); MINES.push({o,x:UPP.x,z:UPP.z,life:T.turLife,cd:0,ammo:0,fed:false}); } }
   { const keep=Math.ceil((T.mineMax+Math.floor(T.minePer*n))*btFill()-1e-6); while(MINES.length>keep){ const q=MINES.pop(); const tg=q.ammo>=1&&nearest(q.o.position,T.turR*1.5); if(tg) turShot(q,tg,Math.floor(q.ammo)); burst(q.o.position,TYPES[6].c,6,.5); scene.remove(q.o); } }   /* 게이지 줄어 떨어지는 터렛도 들고 있던 탄은 쏘고 떨어짐 */   /* 꼬리 길이 = 부스터 탄 게이지: 줄면 꼬리 끝 터렛부터 떨어짐 */
   { let k=0, acc=0; for(let j=1;j<TPATH.length && k<MINES.length;j++){ acc+=Math.hypot(TPATH[j].x-TPATH[j-1].x,TPATH[j].z-TPATH[j-1].z);   /* 터렛은 꼬리 따라 줄줄이 (빗자루처럼 휘둘러 자탄을 쓸어 먹음) */

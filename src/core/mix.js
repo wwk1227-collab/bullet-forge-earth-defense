@@ -58,6 +58,8 @@ function mixFly(b,dt){ const B=b.mix.bud, X=b.mix;
       thrust(b,k/Math.max(1,k+b.mix.bud.reduce((a,v)=>a+v,0))); } }
 }
 function onHit(b,m){
+  /* 팔각 자성체 띠 자탄: 들이박으면 부스터 탄을 써서 펑 터짐 */
+  if(b.mag && btUse(MAGCFG.boom)) kidBoom(b.p,b.n0);
   hitMeteor(m);
   if(b.kid){ let n=(b.n||1)-1; while(n>0 && !m.dead){ hitMeteor(m); n--; }   // 묶음: 처음 맞은 운석에 몰아서 때림
     if(n>0){ b.n=n; b.ks=Math.cbrt(n); b.hitR=.45*b.ks; if(b.o) b.o.scale.setScalar(b.ks); return false; }  // 운석이 먼저 부서지면 남은 묶음은 계속 날아감
