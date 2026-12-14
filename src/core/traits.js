@@ -30,8 +30,9 @@ function traitStep(dt){
   /* 검 (세모·별 공통): 부스터로 뽑음 (공짜), 부스터 끝나도 swordHold 초 더 듦 (무적). 닿으면 한 대 + 부스터 탄으로 자탄 터짐. 두께 = 부스터 탄 찬 정도
      휘는 정도: 세모 = 전체가 부드럽게 많이 휨, 길이 더 김, 중간중간 세모 장식 · 별 = 거의 곧고 끝부분만 궤적처럼 휨 */
   if(sel===2||sel===4){ const SW=sel===2?TRAIT.tri:TRAIT.star, wid=Math.min(TRAIT.bladeWMax,TRAIT.bladeW0+TRAIT.bladeWPer*n),   /* 굵기: 시작 작게, 주입할수록 조금씩, 상한 */ hold=TRAIT.swordHold+TRAIT.swordHoldPer*n, N=TRAIT.bendN, Lmax=SW.L;
-    if(BOOSTVIS){ bladeLen=Math.min(Lmax,bladeLen+TRAIT.bladeGrow*dt); if(bladeLen>1){ drawn=true; swordT=hold; } }
-    else { swordT=Math.max(0,swordT-dt); if(drawn && BT.p<=0) drawn=false; }   /* 한 번 뽑으면 부스터 탄이 남아 있는 동안 계속 들고 있음 (부스터 계속 안 써도 됨). 두께 = 부스터 탄 게이지, 바닥나면 접힘. swordT 는 무적 시간만 */
+    const Lw=Lmax*(TRAIT.bladeLMin+(1-TRAIT.bladeLMin)*btFill());   /* 검 = 부스터 탄 게이지 상태창: 게이지가 줄면 길이도 줄어듦, 바닥나면 접힘 */
+    if(BOOSTVIS){ bladeLen=Math.min(Lw,bladeLen+TRAIT.bladeGrow*dt); if(bladeLen>1){ drawn=true; swordT=hold; } }
+    else { swordT=Math.max(0,swordT-dt); if(drawn && BT.p<=0) drawn=false; if(drawn) bladeLen+=(Math.min(Lw,Lmax)-bladeLen)*Math.min(1,dt*4); }   /* 한 번 뽑으면 부스터 탄이 남아 있는 동안 계속 들고 있음 (부스터 계속 안 써도 됨). 두께 = 부스터 탄 게이지, 바닥나면 접힘. swordT 는 무적 시간만 */
     if(!drawn && !BOOSTVIS){ bladeLen=Math.max(0,bladeLen-dt*Lmax*3); }
     if(!bendO) bendO=bendMesh(N); const base=pHead+Math.PI; if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
     BA[0]=base; for(let k=1;k<=N;k++){ const f=k/N, K=f<SW.from?SW.K0:SW.K, d=Math.atan2(Math.sin(BA[k-1]-BA[k]),Math.cos(BA[k-1]-BA[k])); BA[k]+=d*(1-Math.exp(-dt*K)); }   /* from 앞쪽은 K0(뻣뻣), 뒤쪽은 K(잘 휨) */
@@ -42,8 +43,8 @@ function traitStep(dt){
       for(let k=1;k<=N;k++){ x+=Math.cos(BA[k])*seg; z+=Math.sin(BA[k])*seg; P.push([x,z]); }
       for(let k=0;k<=N;k++){ const a=BA[Math.max(1,k)], nx=-Math.sin(a), nz=Math.cos(a), w=W*(1-SW.taper*k/N)/2; pa.setXYZ(k*2,P[k][0]+nx*w,1.3,P[k][1]+nz*w); pa.setXYZ(k*2+1,P[k][0]-nx*w,1.3,P[k][1]-nz*w); }
       pa.needsUpdate=true; bendO.geometry.computeBoundingSphere();
-      for(let i=0;i<TRAIT.ptrMax;i++){ const o=PTR[i]||(PTR[i]=ptrMesh()), k=(i+1)*2; if(sel!==2||k>=N){ o.visible=false; continue; }   /* 세모 검: 중간중간 세모 장식 */
-        o.visible=true; o.position.set(P[k][0],1.35,P[k][1]); o.rotation.y=Math.atan2(-(P[k+1][0]-P[k][0]),-(P[k+1][1]-P[k][1])); o.scale.setScalar(.55+.5*Math.max(.15,swordW)); }
+      for(let i=0;i<TRAIT.ptrMax;i++){ const o=PTR[i]||(PTR[i]=ptrMesh()), k=i+1; if(sel!==2||k>=N){ o.visible=false; continue; }   /* 세모 검: 마디마다 세모 촘촘히 */
+        o.visible=true; o.position.set(P[k][0],1.35,P[k][1]); o.rotation.y=Math.atan2(-(P[k+1][0]-P[k][0]),-(P[k+1][1]-P[k][1])); o.scale.setScalar((.4+.4*Math.max(.15,swordW))*(1-.5*k/N)); }
       if(drawn) for(const m of M){ if(m.dead||(m.bladeT||0)>SIMT) continue;
         for(let k=1;k<=N;k++){ const ax=P[k-1][0], az=P[k-1][1], ux=P[k][0]-ax, uz=P[k][1]-az, L2=ux*ux+uz*uz||1, t=Math.max(0,Math.min(1,((m.p.x-ax)*ux+(m.p.z-az)*uz)/L2)), hx=ax+ux*t, hz=az+uz*t;
           if(Math.hypot(m.p.x-hx,m.p.z-hz)<m.r*.55+wid){ m.bladeT=SIMT+TRAIT.bladeTick; const hp=new THREE.Vector3(hx,1.2,hz), ow=CUR; CUR=player; hitMeteor(m); CUR=ow;
