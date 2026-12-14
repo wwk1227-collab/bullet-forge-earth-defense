@@ -130,7 +130,7 @@ const L=[
  {n:'원 도탄',c:'#8FD3F5',cd:.20,ins:'튕기는 베이스',why:'도탄 = 튕김 → 줄을 튕기는 핑거 베이스 (마림바·뮤트 플럭으로 바꿔 들어보기), 옥타브를 오르내림. 선회력 최고 = 제일 그루비',shape:'circ'},
  {n:'세모 관통',c:'#E6EAF5',cd:.26,ins:'세모파 플럭 리드',why:'이름 그대로 세모파(triangle wave). 맑지만 작고 부드럽게 다른 소리 사이로 스며드는 훅, 끝음은 휘는 검처럼 반음 벤드',shape:'tri'},
  {n:'수리검 나선',c:'#F3A6CB',cd:.34,ins:'소용돌이 패드',why:'나선·소용돌이 → 천천히 열렸다 닫히는 필터. 끌어오기 = 킥에 빨려 들어가는 숨',shape:'shur'},
- {n:'별 파편',c:'#F7D774',cd:.38,ins:'칼림바 (드문드문)',why:'별 = 은은한 반짝임, 파편 = 화음이 잘게 부서져 흩어지는 아르페지오. 튀지 않게 낮고 작게, 여운 길게',shape:'star'},
+ {n:'별 파편',c:'#F7D774',cd:.38,ins:'비브라폰',why:'별 = 은은한 반짝임 → 부드러운 금속 건반에 천천히 일렁이는 떨림. 파편 = 화음이 몇 음씩 부서져 흩어지는 리듬. 명랑하게 튀지 않고 몽환적',,shape:'star'},
  {n:'네모 산탄',c:'#F7A56A',cd:.42,ins:'겹친 클랩 + 림',why:'산탄 = 여러 발이 한꺼번에 팍 → 클랩 세 겹이 동시에 터지고 짧게 끊김',shape:'sq'},
  {n:'팔각 집속',c:'#7FDCCB',cd:.50,ins:'로즈 코드 + 로터리',why:'집속(cluster) = 9·11음을 쌓은 클러스터 화음. 자성체 고리처럼 도는 로터리 떨림',shape:'oct'},
  {n:'육각 폭발',c:'#F28B82',cd:.60,ins:'킥 + 808 붐',why:'제일 느리고 묵직. 킥마다 전체가 숨 죽는 사이드체인 펌핑, 4마디 끝 홈런 붐',shape:'hex'},
@@ -154,7 +154,7 @@ let supG=null,supF=null,ctx=null,master,bus,duck,lay=[],noise,tremLFO,playing=fa
 const BPM=88,S16=60/BPM/4,SWING=.56,LOOK=.14;
 const CH=[{r:38,t:[62,65,69,72,76]},{r:43,t:[59,65,69,71,76]},{r:34,t:[58,62,65,69,72]},{r:33,t:[57,62,64,67,71]}];
 const HOOK=[[0,0,74],[0,3,77],[0,6,76],[0,10,72],[0,13,74],[2,0,81],[2,3,79],[2,6,77],[2,8,76],[2,11,74],[3,0,72],[3,6,74]];
-const CUT=[9000,2200,1900,1400,1600,4200,2600,8000,1100,7000];
+const CUT=[9000,2200,1900,1400,3800,4200,2600,8000,1100,7000];
 const hz=m=>440*Math.pow(2,(m-69)/12);
 function init(){
   ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -167,6 +167,8 @@ function init(){
   lay=L.map((l,i)=>{const g=ctx.createGain();g.gain.value=on[i]?1:0;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=CUT[i];f.Q.value=.7;
     g.connect(f);f.connect(i===7?master:bus);return {g,f};});
   supG=ctx.createGain();supG.gain.value=0;supF=ctx.createBiquadFilter();supF.type='lowpass';supF.frequency.value=5200;supG.connect(supF).connect(bus);applyMix();
+  /* 비브라폰 떨림 */
+  {const lf=ctx.createOscillator();lf.frequency.value=4.2;lf.start();const d=ctx.createGain();d.gain.value=.28;lf.connect(d);const vg=ctx.createGain();vg.gain.value=.72;d.connect(vg.gain);vg.connect(lay[4].g);lay[4].in=vg;}
   /* 로즈 로터리 떨림 */
   const tr=ctx.createGain();tr.gain.value=.35;tremLFO.connect(tr);const rh=ctx.createGain();rh.gain.value=.75;tr.connect(rh.gain);rh.connect(lay[6].g);lay[6].in=rh;
 }
@@ -189,7 +191,9 @@ function sched(s,t){
     const f=lay[3].f.frequency,base=boosting?CUT[3]*3:CUT[3];if(bar%2===0){f.setValueAtTime(base*.4,t);f.linearRampToValueAtTime(base*1.5,t+S16*16);}else{f.setValueAtTime(base*1.5,t);f.linearRampToValueAtTime(base*.4,t+S16*16);}mark(3,t);}
   /* 4 칼림바 아르페지오 */
   /* 차분하게: 다른 레이어와 같은 높이, 작게, 여운 길게, 반짝 튀는 고음은 드물게 */
-  if(st%4===0){const m=ch.t[[0,2,1,3][st/4]%ch.t.length]+(Math.random()<.03?12:0);osc('sine',hz(m),t,.8,out(4),.05,.01);osc('sine',hz(m)*3,t,.06,out(4),.006,.01);mark(4,t);}   /* 더 작게 */
+  /* 별 = 비브라폰: 부드러운 채로 친 금속 건반 + 천천히 일렁이는 떨림 (명랑하게 튀지 않고 몽환적, 가운데 음역이라 안 묻힘) */
+  {const P=[0,null,null,2,null,null,1,null,3,null,null,4,null,2,null,null],ix=P[st];
+   if(ix!==null){const m=ch.t[ix%ch.t.length],f=hz(m);osc('sine',f,t,1.4,out(4),.11,.006);osc('sine',f*4,t,.22,out(4),.018,.003);osc('sine',f*10,t,.05,out(4),.006,.002);mark(4,t);}}
   /* 5 클랩 */
   if(st===4||st===12){for(const dt of [0,.011,.023])nz(t+dt,.13,out(5),.34,'bandpass',1250,1.4);mark(5,t);}
   if(st===15&&Math.random()<.35){nz(t,.02,out(5),.18,'bandpass',3200,3);}
@@ -231,7 +235,7 @@ const SUP=[
   (m,t,o,k)=>{for(let j=0;j<k;j++){const f=hz(m+12+j*7);osc('sine',f,t,.32,o,.2/Math.sqrt(k),.002);osc('sine',f*3.93,t,.05,o,.04/k,.002);}},
   (m,t,o,k)=>{for(let j=0;j<k;j++)osc('triangle',hz(m+12+j*4),t,.22,o,.07,.002);},
   (m,t,o,k)=>{const sN=ctx.createBufferSource();sN.buffer=noise;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.setValueAtTime(700,t-.22);f.frequency.linearRampToValueAtTime(2600,t);f.Q.value=1.2;const g=ctx.createGain();g.gain.setValueAtTime(0,t-.22);g.gain.linearRampToValueAtTime(.06*k,t);g.gain.linearRampToValueAtTime(0,t+.05);sN.connect(f).connect(g).connect(o);sN.start(Math.max(ctx.currentTime,t-.22));sN.stop(t+.1);},
-  (m,t,o,k)=>{for(let j=0;j<k;j++){const f=hz(m+24+j*5);osc('sine',f,t+j*.03,.6,o,.05,.002);osc('sine',f*2.76,t+j*.03,.15,o,.012,.002);}},
+  (m,t,o,k)=>{for(let j=0;j<k;j++){const f=hz(m+24+j*5);osc('sine',f,t+j*.03,.6,o,.09,.002);osc('sine',f*2.76,t+j*.03,.15,o,.02,.002);}},
   (m,t,o,k)=>{for(let j=0;j<k;j++)nz(t+j*.006,.05,o,.16,'bandpass',2100+j*300,2.2);},
   (m,t,o,k)=>{for(let j=0;j<Math.min(5,k+1);j++)osc('sine',hz(CH[0].t[j]?m+[0,3,7,10,14][j]:m),t,.35,o,.04,.004);},
   (m,t,o,k)=>{const o2=ctx.createOscillator();o2.frequency.value=hz(m-12+0);const g=env(t,.002,.3,.35+.08*k);o2.connect(g).connect(o);o2.start(t);o2.stop(t+.4);nz(t,.03,o,.05*k,'lowpass',900);}
