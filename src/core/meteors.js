@@ -17,7 +17,7 @@ const M=[]; let score=0, shield=100;
 function metLv(){ return (STRESS||BENCH)?THICK:Math.min(SPAWN.levelMax,1+Math.floor((SIMT%SPAWN.round)/SPAWN.levelEvery)); }
 function spawnMeteor(kind){
   const k=KINDS[kind], r=.5+k.size*.042, s=Math.random()*6|0;
-  const core=mesh(CORES[s], mat({roughness:1,emissive:'#ffffff',emissiveIntensity:0,map:METEOR_MAP}));
+  const core=mesh(CORES[s], mat({roughness:1,emissive:METLOOK.glowC,emissiveIntensity:METLOOK.glow,map:METEOR_MAP}));
   core.scale.setScalar(r);
   // 출현: 8방향(±20°)에서 근·중·원거리. 판이 진행될수록 근거리가 늘어남 (원작: 16%→36%). 근거리는 분홍 표시 뒤 0.8초 멈췄다 출발, 말 바로 옆엔 안 나옴
   let a, R, band='far';
