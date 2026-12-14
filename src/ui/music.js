@@ -1,6 +1,6 @@
 // 배경 음악 (음악 레이어 데모 music/index.html 에서 옮김): 칠 그루브 88 BPM · D 도리안 · Dm9–G13–B♭maj7–A7sus
 // 지구·달 바탕이 늘 깔리고, 내 말은 주입할수록 주 악기가 0에서 커짐 (4번 넘으면 겹침 소리), 둘레 부착은 그 방향 박에 붙인 말의 보조 악기 (층 = 화음 음)
-// 부스터 중엔 필터가 열려 밝아짐. 첫 터치 때 켜짐 (아이폰 정책). 설정 줄 '음악' 버튼으로 끄고 켬
+// 부스터 중엔 필터가 열려 밝아지고, 켤 때·끌 때 바람 소리, 켜진 동안 반짝이는 아르페지오. 첫 터치 때 켜짐 (아이폰 정책). 설정 줄 '음악' 버튼으로 끄고 켬
 const MUSIC=(function(){
 let meter=null,supMeter=null;
 const rms=a=>{if(!a)return 0;const d=new Float32Array(a.fftSize);a.getFloatTimeDomainData(d);let s=0;for(const v of d)s+=v*v;return Math.sqrt(s/d.length);};
@@ -133,7 +133,19 @@ function supSched(s,t){if(s%2)return;const k8=(s%16)/2,bar=Math.floor(s/16)%4,ch
   st.forEach((u,f)=>{const ix=k8+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();gg.gain.value=SUPG[u];gg.connect(p);SUP[u](m,t+f*.012,gg,1);});   /* 카드 1장 = 음 1개 (2개는 정신없어서 되돌림) */
   setTimeout(()=>{try{p.disconnect();}catch(e){}},(t-ctx.currentTime+1.5)*1000);markS(k8,t);}
 const markS=()=>{};
-function tick(){while(nextT<ctx.currentTime+LOOK){const sw=step%2?(SWING-.5)*2*S16:0;sched(step,nextT+sw);bed(step,nextT);supSched(step,nextT+sw);overSched(step,nextT+sw);nextT+=S16;step++;}}
+/* ── 부스터 소리: 켜질 때 쓰윽 올라가는 바람, 켜져 있는 동안 화음 음을 16분음표로 반짝반짝 (가운데), 끌 때 내려가는 바람 ── */
+let bG=null,bAir=null;
+function bInit(){ if(bG) return; bG=ctx.createGain();bG.gain.value=1;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;bG.connect(lp).connect(master); }
+function bSweep(up){ bInit();const t=ctx.currentTime+.01,s=ctx.createBufferSource();s.buffer=noise;s.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=1.4;
+  f.frequency.setValueAtTime(up?500:4200,t);f.frequency.exponentialRampToValueAtTime(up?4800:350,t+.55);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(up?.22:.16,t+(up?.45:.06));g.gain.linearRampToValueAtTime(0,t+.62);
+  s.connect(f).connect(g).connect(bG);s.start(t);s.stop(t+.7);
+  const o=ctx.createOscillator();o.type='sine';o.frequency.setValueAtTime(up?hz(62):hz(86),t);o.frequency.exponentialRampToValueAtTime(up?hz(86):hz(62),t+.5);const og=ctx.createGain();og.gain.setValueAtTime(0,t);og.gain.linearRampToValueAtTime(.05,t+.2);og.gain.linearRampToValueAtTime(0,t+.55);o.connect(og).connect(bG);o.start(t);o.stop(t+.6);
+  /* 켜진 동안 은은한 바람 */
+  if(up){ if(bAir) return; const a=ctx.createBufferSource();a.buffer=noise;a.loop=true;const af=ctx.createBiquadFilter();af.type='bandpass';af.frequency.value=3200;af.Q.value=.8;const ag=ctx.createGain();ag.gain.setValueAtTime(0,t);ag.gain.linearRampToValueAtTime(.035,t+.5);a.connect(af).connect(ag).connect(bG);a.start(t);bAir={a,ag}; }
+  else if(bAir){ const {a,ag}=bAir;ag.gain.cancelScheduledValues(t);ag.gain.setTargetAtTime(0,t,.12);a.stop(t+.8);bAir=null; } }
+function bSched(s,t){ if(!boosting||!bG) return; const ch=CH[Math.floor(s/16)%4],m=ch.t[[0,2,4,1,3,2,4,3][s%8]]+12,acc=s%4===0;
+  osc('triangle',hz(m),t,.16,bG,acc?.11:.075,.003); osc('sine',hz(m+12),t,.08,bG,.025,.002); }
+function tick(){while(nextT<ctx.currentTime+LOOK){const sw=step%2?(SWING-.5)*2*S16:0;sched(step,nextT+sw);bed(step,nextT);supSched(step,nextT+sw);overSched(step,nextT+sw);bSched(step,nextT+sw);nextT+=S16;step++;}}
 
 /* 아이폰 무음 스위치에서도 들리게: 미디어 재생으로 알리고 무음 audio 를 같이 틂 */
 let unlockEl=null;
@@ -158,7 +170,7 @@ function sync(){
   const b=typeof BOOSTVIS!=='undefined'&&BOOSTVIS;
   const ns=ME+'|'+INJ+'|'+ATT.map(x=>x.join('.')).join('/')+'|'+on.join('');
   if(ns!==sig){ sig=ns; applyMix(); }
-  if(b!==boosting){ boosting=b; lay.forEach((x,i)=>{ if(i!==3) x.f.frequency.setTargetAtTime(b?Math.min(18000,CUT[i]*3.5):CUT[i],ctx.currentTime,b?.08:.35); }); }
+  if(b!==boosting){ boosting=b; bSweep(b); lay.forEach((x,i)=>{ if(i!==3) x.f.frequency.setTargetAtTime(b?Math.min(18000,CUT[i]*3.5):CUT[i],ctx.currentTime,b?.08:.35); }); }
 }
 let enabled=true;
 try{ enabled=localStorage.getItem('uju_music')!=='off'; }catch(e){}
