@@ -160,10 +160,12 @@ function sync(){
 }
 let enabled=true;
 try{ enabled=localStorage.getItem('uju_music')!=='off'; }catch(e){}
-function start(){ if(!enabled) return; iosUnlock(); try{ if(!ctx) init(); ctx.resume(); }catch(e){ return; }
+function start(){ if(!enabled) return; iosUnlock(); try{ if(!ctx) init(); if(ctx.state!=='running') ctx.resume(); }catch(e){ return; }
   if(playing) return; playing=true; step=0; nextT=ctx.currentTime+.08; timer=setInterval(()=>{ try{ sync(); tick(); }catch(e){} },25); }
 function stop(){ playing=false; clearInterval(timer); if(ctx) ctx.suspend(); }
 function toggle(){ enabled=!enabled; try{ localStorage.setItem('uju_music',enabled?'on':'off'); }catch(e){} if(enabled) start(); else stop(); return enabled; }
-['pointerdown','touchstart','keydown'].forEach(k=>addEventListener(k,()=>{ if(enabled&&!playing) start(); },{passive:true}));
+/* 아이폰은 손 뗄 때(touchend)·클릭 때만 소리를 열어줌 → 여러 신호에서, 게임 터치 처리보다 먼저(capture) 받고, 멈춰 있으면 다시 깨움 */
+['touchend','click','pointerup','keydown','touchstart','pointerdown'].forEach(k=>addEventListener(k,()=>{ if(enabled&&(!playing||(ctx&&ctx.state!=='running'))) start(); },{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&enabled&&playing&&ctx&&ctx.state!=='running') ctx.resume(); });
 return {start,stop,toggle,get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();
