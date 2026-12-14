@@ -103,6 +103,10 @@ const CTRL={
 
 // ── 운석 ──
 const KINDS={comet:{size:10,th:1,sp:9.5}, normal:{size:30,th:1,sp:3.1}, large:{size:50,th:2,sp:1.9}};
+// 카이퍼 벨트 (ui/kuiper.js, 장식): 말 활동 반경(maxR 78) 바깥 r0~r1 에 조각 count 개 (groups 무리로 나눠 각자 돎).
+// 크기 sMin~sMax (sPow 클수록 작은 게 많음), 높이 y0 + 0~yJit. 초당 spin 라디안 (무리마다 spinVar 씩 다름). 옅은 먼지 띠 dust·dustOp
+const KUIPER={ r0:84, r1:122, count:1500, groups:3, sMin:.12, sMax:1.0, sPow:2.6, y0:.2, yJit:2.2,
+  spin:.012, spinVar:.25, colors:['#55617a','#4a5468','#62596a','#4f4a5c','#6a7590'], dust:'#7f95bf', dustOp:.08 };
 const SPAWN={
   dirs:8, jitter:20,                       // 8방향 ± 20°
   nearR:[30,45], midR:[55,75], farR:[90,105],
