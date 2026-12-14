@@ -12,12 +12,15 @@ function magStep(dt,n){
   for(let i=MAG.length-1;i>=0;i--) if(MAG[i].dead) MAG.splice(i,1);
   if(sel!==6){ if(MAG.length) magRelease(MAG.length); return; }
   const cap=Math.min(C.cap,C.max+Math.floor(C.per*n));
-  /* 부스터 쓰면: 어디 있든 내 자탄을 전부 끌어옴 (한 번 끌리기 시작하면 부스터 끝나도 계속 옴).
+  /* 부스터 쓰면: 어디 있든 놀고 있는 내 자탄을 전부 끌어옴 (한 번 끌리기 시작하면 부스터 끝나도 계속 옴).
      끌려오는 자탄은 탄처럼 날아오므로 오는 길에 운석에 부딪히면 그대로 맞고 끝남. grab 안에 오면 띠에 붙음 (+게이지) */
   for(const b of B){
     if(b.dead||!b.kid||b.mag||b.owner!==player||b.stuck) continue;
-    if(!b.pulling){ if(!BOOSTVIS) continue; b.pulling=true; }
+    /* 놀고 있는 자탄만: 떠서 기다리는 지뢰(아직 추적 안 함) 또는 거의 멈춘 자탄. 날아가는 중·추적 중인 건 안 건드림 */
+    /* R>0 이면 주변(반경 R)에 있는 것만. idleOnly 면 놀고 있는 것만 */
     const dx=UPP.x-b.p.x, dz=UPP.z-b.p.z, d=Math.hypot(dx,dz);
+    if(!b.pulling){ if(!BOOSTVIS) continue; if(C.R>0 && d>C.R) continue;
+      if(C.idleOnly && !((b.hover&&!b.dashed)||b.v.length()<C.idleV)) continue; b.pulling=true; }
     if(d<C.grab && MAG.length<cap){ b.pulling=false; b.mag=true; b.hover=false; b.dashed=true; b.drag=0; b.v.set(0,0,0); MAG.push(b);
       BT.p=Math.min(btMax(),BT.p+C.gain*btMax()); continue; }
     if(MAG.length>=cap){ b.pulling=false; continue; }

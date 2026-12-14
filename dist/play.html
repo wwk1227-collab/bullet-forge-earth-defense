@@ -254,7 +254,7 @@ h1{font-size:16px;margin:0;font-weight:700}
   <label>산탄 기본 퍼짐<input id="sSgW" type="range" min="40" max="170" step="10" value="150"><output id="oSgW">150°</output></label>
   <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">실제 퍼짐 = 기본 퍼짐 ÷ 뭉침 배수. 많이 주입해도 넓게 남기려면 산탄 뭉침 지수를 낮추면 됨</div>
   <label>집속 한 번에 떨굼<input id="sCDrop" type="range" min="5" max="50" step="5" value="15"><output id="oCDrop">15%</output></label>
-  <label>집속 지뢰<select id="sMine"><option value="0">제자리에서 버팀 (유도 없음)</option><option value="1" selected>가까이 오면 한 번 직선으로 달려듦 (기본)</option></select><span></span></label>
+  <label>집속 지뢰<select id="sMine"><option value="0" selected>제자리에서 버팀 (기본)</option><option value="1">가까이 오면 한 번 직선으로 달려듦</option></select><span></span></label>
   <label>떨구는 비율<input id="sShed" type="range" min="10" max="100" step="10" value="50"><output id="oShed">50%</output></label>
   <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">관통·도탄: 확률 = 남은 구슬 × 구슬당 확률. 발동하면 남은 자탄 중 떨구는 비율만큼 떨구고 자탄 사거리만큼 더 감. 유도: 비행 거리를 구간 수로 나눈 지점마다 남은 자탄의 유도 떨구는 비율만큼 뿜고, 반대쪽으로 꺾는 각도만큼 꺾어서 S자로 날아감. 남은 자탄은 부딪힐 때 뿜음</div>
   <label>최대 사거리<input id="sRgCap" type="range" min="20" max="120" step="5" value="55"><output id="oRgCap">55</output></label>
@@ -350,7 +350,7 @@ let PUMP0=5;
 // 집속 지뢰 달려듦 (MINESEEK): 반경 R×뭉침배수 안에 운석이 오면 앞질러 겨눠 sp 속도로 한 번만 직선 (life 초 뒤 끝)
 const MINEDASH={ R:8, sp:18, life:1 };
 const CLUSTER={ drop:.5, direct:true, endSpit:true };
-let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=0, MINESEEK=true, KID2=true;
+let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=0, MINESEEK=false, KID2=true;
 let PROB=.1, TRIG='gauge', SHED=.5, HSHED=.3, HSEG=3, HVEER=40;
 // 복합탄 자탄 형질 물려받기: 'all' = 섞인 종류 형질을 전부 · 'share' = 그 종류 주입 비율만큼의 확률로 · 'off'
 let INHERIT='share';
@@ -470,10 +470,10 @@ const BOOSTBUF={ cap:1, pump:2.5, fire:1, up:4, down:1.1 };
 // 검 두께·보호막·방망이는 이 탄통이 비면 약해짐 (검: 가는 검으로 한 대씩, 방망이: 홈런 없이 밀치기, 보호막: 약하게 밀침)
 // (바뀜) 분신·지뢰(터렛)·호위탄 만들기는 공짜. clone = 분신이 한 번 쏠 때 · turret = 터렛이 한 번 쏠 때 (먹은 자탄 있으면 그걸 먼저) · escort = 호위탄이 부딪혀 자탄 터질 때
 // low = 게이지가 바닥일 때 위력 배수 (자탄 수·홈런·밀치기가 게이지 따라 1 → low 로 줄어듦)
-// 팔각 자성체 (core/magnet.js): 부스터 중 반경 R 안 내 자탄을 pull 로 끌어 grab 안이면 띠에 붙임 (개수 max + per×주입, 최대 cap).
+// 팔각 자성체 (core/magnet.js): 부스터 쓰면 어디 있든 내 자탄을 pullSp 속도로 끌어옴 (오는 길에 운석 맞으면 끝), grab 안이면 띠에 붙임 (개수 max + per×주입, 최대 cap).
 // 하나 붙을 때마다 부스터 탄 gain 참. 띠 반경 r0 + rPer×개수, 초당 spin 라디안 돎. 띠 자탄이 운석에 닿으면 박혀 한 대씩 + boom 써서 펑.
 // 게이지가 줄면 바깥 자탄부터 fling 속도로 풀려 flingT 초 날아감
-const MAGCFG={ on:true, R:12, pull:16, grab:2.2, max:16, per:2, cap:40, gain:.05, boom:.05, r0:2.6, rPer:.06, spin:5, fling:20, flingT:.8 };
+const MAGCFG={ on:true, pullSp:34, grab:2.2, max:16, per:2, cap:40, gain:.05, boom:.05, r0:2.6, rPer:.06, spin:5, fling:20, flingT:.8 };
 const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.09, turret:.04, suck:.01, eat:.006, escort:.12, clone:.14, drag:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
 // 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
@@ -1530,13 +1530,16 @@ function magStep(dt,n){
   for(let i=MAG.length-1;i>=0;i--) if(MAG[i].dead) MAG.splice(i,1);
   if(sel!==6){ if(MAG.length) magRelease(MAG.length); return; }
   const cap=Math.min(C.cap,C.max+Math.floor(C.per*n));
-  /* 부스터 중: 반경 R 안 내 자탄을 끌어당기고, grab 안에 오면 띠에 붙임 (+게이지) */
-  if(BOOSTVIS && MAG.length<cap) for(const b of B){
+  /* 부스터 쓰면: 어디 있든 내 자탄을 전부 끌어옴 (한 번 끌리기 시작하면 부스터 끝나도 계속 옴).
+     끌려오는 자탄은 탄처럼 날아오므로 오는 길에 운석에 부딪히면 그대로 맞고 끝남. grab 안에 오면 띠에 붙음 (+게이지) */
+  for(const b of B){
     if(b.dead||!b.kid||b.mag||b.owner!==player||b.stuck) continue;
-    const dx=UPP.x-b.p.x, dz=UPP.z-b.p.z, d=Math.hypot(dx,dz); if(d>C.R) continue;
-    if(d<C.grab){ b.mag=true; b.hover=false; b.dashed=true; b.drag=0; b.v.set(0,0,0); MAG.push(b);
-      BT.p=Math.min(btMax(),BT.p+C.gain*btMax()); if(MAG.length>=cap) break; }
-    else { const f=Math.min(1,dt*C.pull/d); b.p.x+=dx*f; b.p.z+=dz*f; } }
+    if(!b.pulling){ if(!BOOSTVIS) continue; b.pulling=true; }
+    const dx=UPP.x-b.p.x, dz=UPP.z-b.p.z, d=Math.hypot(dx,dz);
+    if(d<C.grab && MAG.length<cap){ b.pulling=false; b.mag=true; b.hover=false; b.dashed=true; b.drag=0; b.v.set(0,0,0); MAG.push(b);
+      BT.p=Math.min(btMax(),BT.p+C.gain*btMax()); continue; }
+    if(MAG.length>=cap){ b.pulling=false; continue; }
+    b.hover=false; b.dashed=true; b.drag=0; b.life=0; b.max=9; b.v.set(dx/d*C.pullSp,0,dz/d*C.pullSp); }
   /* 도는 개수 = 게이지만큼 */
   const keep=BT.p<=0?0:Math.ceil(btFill()/C.gain-1e-6); if(MAG.length>keep) magRelease(MAG.length-keep);
   /* 띠: 말 둘레를 돎 (많을수록 띠가 넓어짐) */
@@ -1544,7 +1547,7 @@ function magStep(dt,n){
   MAG.forEach((b,i)=>{ const a=magA+i*2*Math.PI/Math.max(1,N); b.p.set(UPP.x+Math.cos(a)*R,1.2,UPP.z+Math.sin(a)*R);
     b.v.set(0,0,0); b.life=0; b.max=9; b.hit.clear(); });
 }
-function magReset(){ for(const b of MAG){ b.mag=false; if(!b.dead) kill(b); } MAG.length=0; magA=0; }
+function magReset(){ for(const b of B) b.pulling=false; for(const b of MAG){ b.mag=false; if(!b.dead) kill(b); } MAG.length=0; magA=0; }
 </script>
 <script>
 // 본체 특성: 본 탄을 주입한 만큼 세지는 고유 능력 (다른 탄을 섞어도 됨). 숫자는 balance.js 의 TRAIT
