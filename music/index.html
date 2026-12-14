@@ -113,7 +113,7 @@ header p{margin:0;color:var(--mute);font-size:15px}
       <div class="meter" id="meter"></div>
       <div class="sum" id="sum"></div>
       <div class="pres" id="pres"></div>
-      <p class="note" style="text-align:left">가운데 = 주입 (+1) · 둘레 칸 = 고른 카드를 다음 층에 부착 (4층까지, 꽉 찬 칸을 누르면 비움, 막대가 높을수록 위층) · 맨 위 칸 = 정면 = 한 마디 첫 박</p>
+      <p class="note" style="text-align:left">카드는 24장까지 (만렙 25) · 가운데 = 주입 (+1) · 둘레 칸 = 고른 카드를 다음 층에 부착 (4층까지, 꽉 찬 칸을 누르면 비움, 막대가 높을수록 위층) · 맨 위 칸 = 정면 = 한 마디 첫 박</p>
     </div>
   </div>
 </section>
@@ -237,6 +237,7 @@ const SUP=[
   (m,t,o,k)=>{const o2=ctx.createOscillator();o2.frequency.value=hz(m-12+0);const g=env(t,.002,.3,.35+.08*k);o2.connect(g).connect(o);o2.start(t);o2.stop(t+.4);nz(t,.03,o,.05*k,'lowpass',900);}
 ];
 const SUPN=['라이드 핑','마림바','유리 벨','휘익 스웰','글로켄','스냅','클러스터 벨','로우 톰'];
+const CARDS=24;   /* 만렙 25 = 카드 24장 (주입 + 부착 합쳐서) */
 let ME=6,CARD=1,INJ=0;const ATT=[[],[],[],[],[],[],[],[]];
 function mixW(){const a=ATT.reduce((s,x)=>s+x.length,0),T=INJ+a;return {a,T,mw:T?INJ/T:.5,sw:T?a/T:0,dirs:ATT.filter(x=>x.length).length};}
 function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=.55+.45*Math.min(1,INJ/6);
@@ -283,12 +284,13 @@ function drawUp(){
   const {a,T,mw,sw,dirs}=mixW();
   $('meter').innerHTML=[[`주 악기 · ${L[ME].ins}`,L[ME].c,T?mw:0],['보조 악기 (부착)','#f3e6d4',sw],['흩어짐 (방향 수)','#5eead4',a?dirs/Math.min(8,a):0]].map(([n,c,v])=>`<div class="mrow" style="--c:${c}"><span style="text-align:left;color:var(--ink)">${n}</span><div><b style="width:${Math.round(v*100)}%"></b></div><span>${Math.round(v*100)}%</span></div>`).join('');
   const kind=!a?'주입만: 내 말 악기가 혼자 자람':dirs===1&&a>1?'한 방향 집중: 그 박에서 화음이 쾅':dirs>=5?'두루두루: 보조 악기가 마디 전체에 멜로디처럼 퍼짐':'섞임: 주 악기 위에 보조 악기가 몇 박 얹힘';
-  $('sum').innerHTML=`주입 <b>${INJ}</b> · 부착 <b>${a}</b> (${dirs}방향) → ${kind}`;
+  $('sum').innerHTML=`카드 <b>${INJ+a}</b>/${CARDS} · 주입 <b>${INJ}</b> · 부착 <b>${a}</b> (${dirs}방향) → ${kind}`;
   applyMix();}
 $('me').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ME=+b.dataset.u;L.forEach((_,i)=>{if(i<8)setOn(i,i===ME);});drawUp();if(!playing)play();});
 $('card').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CARD=+b.dataset.u;drawUp();});
-$('ring').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='inj'){INJ=Math.min(20,INJ+1);}else{const st=ATT[+b.dataset.k];if(st.length>=4)st.length=0;else st.push(CARD);}drawUp();if(!playing)play();});
+$('ring').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const used=INJ+ATT.reduce((s,x)=>s+x.length,0);if(b.id==='inj'){if(used<CARDS)INJ++;}else{const st=ATT[+b.dataset.k];if(st.length>=4)st.length=0;else if(used<CARDS)st.push(CARD);}drawUp();if(!playing)play();});
 const PRE=[['한 탄 주입',()=>{INJ=8;ATT.forEach(x=>x.length=0);}],['팔방 배치',()=>{INJ=2;ATT.forEach((x,k)=>{x.length=0;x.push([1,4,2,5,7,0,3,6][k]);});}],
+ ['한 말 끝까지 (주입)',()=>{INJ=CARDS;ATT.forEach(x=>x.length=0);}],['한 말 끝까지 (보조)',()=>{INJ=0;ATT.forEach((x,k)=>{x.length=0;for(let f=0;f<3;f++)x.push(ME);});}],
  ['정면 집중',()=>{INJ=3;ATT.forEach(x=>x.length=0);ATT[0].push(7,7,7,7);}],['섞어서',()=>{INJ=4;ATT.forEach(x=>x.length=0);ATT[0].push(1);ATT[2].push(4,4);ATT[4].push(1);ATT[6].push(5);}],['비우기',()=>{INJ=0;ATT.forEach(x=>x.length=0);}]];
 $('pres').innerHTML=PRE.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
 $('pres').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PRE[+b.dataset.p][1]();drawUp();if(!playing)play();});
