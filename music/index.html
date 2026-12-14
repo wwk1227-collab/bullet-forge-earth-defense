@@ -309,7 +309,9 @@ $('card').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('ring').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const used=INJ+ATT.reduce((s,x)=>s+x.length,0);if(b.id==='inj'){if(used<CARDS)INJ++;}else{const st=ATT[+b.dataset.k];if(st.length>=4)st.length=0;else if(used<CARDS)st.push(CARD);}drawUp();if(!playing)play();});
 const PRE=[['한 탄 주입',()=>{INJ=8;ATT.forEach(x=>x.length=0);}],['팔방 배치',()=>{INJ=2;ATT.forEach((x,k)=>{x.length=0;x.push([1,4,2,5,7,0,3,6][k]);});}],
  ['한 말 끝까지 (주입)',()=>{INJ=CARDS;ATT.forEach(x=>x.length=0);}],['한 말 끝까지 (보조)',()=>{INJ=0;ATT.forEach((x,k)=>{x.length=0;for(let f=0;f<3;f++)x.push(ME);});}],
- ['정면 집중',()=>{INJ=3;ATT.forEach(x=>x.length=0);ATT[0].push(7,7,7,7);}],['섞어서',()=>{INJ=4;ATT.forEach(x=>x.length=0);ATT[0].push(1);ATT[2].push(4,4);ATT[4].push(1);ATT[6].push(5);}],['비우기',()=>{INJ=0;ATT.forEach(x=>x.length=0);}]];
+ ['정면 집중',()=>{INJ=3;ATT.forEach(x=>x.length=0);ATT[0].push(7,7,7,7);}],['섞어서',()=>{INJ=4;ATT.forEach(x=>x.length=0);ATT[0].push(1);ATT[2].push(4,4);ATT[4].push(1);ATT[6].push(5);}],['비우기',()=>{INJ=0;ATT.forEach(x=>x.length=0);}],
+ /* 유노가 처음 작곡한 곡 (2026-12-14): 내 말 네모, 1박부터 8박까지 탄 순서대로 한 말씩 3층, 바탕 원·별·육각·지구·달 */
+ ['유노의 곡',()=>{ME=5;INJ=0;ATT.forEach((x,k)=>{x.length=0;x.push(k,k,k);});L.forEach((_,i)=>setOn(i,[1,4,5,7,8,9].includes(i)));bassV=0;}]];
 $('pres').innerHTML=PRE.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
 $('pres').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PRE[+b.dataset.p][1]();drawUp();if(!playing)play();});
 drawUp();
