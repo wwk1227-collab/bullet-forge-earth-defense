@@ -60,7 +60,7 @@ header p{margin:0;color:var(--mute);font-size:15px}
     </div>
     <p class="note">말을 눌러 레이어를 켜고 끔 · 소리는 이 페이지에서 바로 합성 (샘플 없음) · 아이폰에서 안 들리면 무음 스위치를 확인</p>
   </div>
-  <div><div class="tiles" id="tiles"></div><div class="bv" id="bv" role="group" aria-label="원 도탄 소리 고르기"><span>원 도탄 소리</span></div></div>
+  <div><div class="tiles" id="tiles"></div><div class="bv" id="bv" role="group" aria-label="원 도탄 소리 고르기"><span>원 도탄 주 소리</span></div></div>
 </section>
 
 <style>
@@ -127,7 +127,7 @@ header p{margin:0;color:var(--mute);font-size:15px}
 {
 const L=[
  {n:'오각 유도',c:'#B9A4F7',cd:.16,ins:'하이햇 + 셰이커',why:'제일 빠른 연사 → 16분 햇. 스윙으로 박자를 살짝 따라가며 휘어짐 (유도)',shape:'pent'},
- {n:'원 도탄',c:'#8FD3F5',cd:.20,ins:'튕기는 베이스',why:'도탄 = 튕김 → 줄을 튕기는 핑거 베이스 (마림바·뮤트 플럭으로 바꿔 들어보기), 옥타브를 오르내림. 선회력 최고 = 제일 그루비',shape:'circ'},
+ {n:'원 도탄',c:'#8FD3F5',cd:.20,ins:'튕기는 베이스',why:'도탄 = 튕김 → 세 소리가 역할을 나눔: 주 = 줄을 튕기는 핑거 베이스, 부착하면 마림바, 원을 많이 주입할수록 뮤트 플럭이 위에 겹침. 선회력 최고 = 제일 그루비',shape:'circ'},
  {n:'세모 관통',c:'#E6EAF5',cd:.26,ins:'세모파 플럭 리드',why:'이름 그대로 세모파(triangle wave). 맑지만 작고 부드럽게 다른 소리 사이로 스며드는 훅, 끝음은 휘는 검처럼 반음 벤드',shape:'tri'},
  {n:'수리검 나선',c:'#F3A6CB',cd:.34,ins:'소용돌이 패드',why:'나선·소용돌이 → 천천히 열렸다 닫히는 필터. 끌어오기 = 킥에 빨려 들어가는 숨',shape:'shur'},
  {n:'별 파편',c:'#F7D774',cd:.38,ins:'비브라폰',why:'별 = 은은한 반짝임 → 부드러운 금속 건반에 천천히 일렁이는 떨림. 파편 = 화음이 몇 음씩 부서져 흩어지는 리듬. 명랑하게 튀지 않고 몽환적',shape:'star'},
@@ -183,7 +183,7 @@ function sched(s,t){
   {const v=[1,.3,.55,.3][st%4]*(Math.random()<.15?.5:1);nz(t,st===14&&bar===3?.28:.035,out(0),.22*v,'highpass',7500);if(st%2===0)mark(0,t);}
   /* 1 베이스 */
   {const P=[0,null,null,12,null,0,null,null,12,null,null,0,null,7,12,null],p=P[st];if(p!==null){/* 고무공처럼: 동그란 사인 + 살짝 세모, 칠 때 음이 위에서 툭 떨어지며 통 튐 (톱니파는 나팔처럼 거칠어서 뺌) */
-    BASS[bassV](ch.r+p,t);mark(1,t);}}
+    BASS[bassV](ch.r+p,t);if(ME===1&&INJ>=PLUCK0)pluck2(ch.r+p,t,Math.min(1,(INJ-PLUCK0+1)/12));mark(1,t);}   /* 원 주입이 쌓이면 뮤트 플럭이 겹쳐 들어옴 */}
   /* 2 세모파 리드 */
   for(const h of HOOK)if(h[0]===bar&&h[1]===st){const o=osc('triangle',hz(h[2]),t,.45,out(2),.11,.012);if(bar===3&&st===6)o.frequency.exponentialRampToValueAtTime(hz(h[2]-1),t+.4);mark(2,t);}   /* 작고 부드럽게, 벤드는 반음만 */
   /* 3 소용돌이 패드 */
@@ -229,6 +229,9 @@ const BASS=[
   (m,t)=>{const o=ctx.createOscillator();o.type='square';o.frequency.value=hz(m+12);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(900,t);lp.frequency.exponentialRampToValueAtTime(220,t+.12);const g=env(t,.004,.16,.22);o.connect(lp).connect(g).connect(out(1));o.start(t);o.stop(t+.25);}
 ];
 const BASSN=['핑거 베이스','마림바','뮤트 플럭'];
+/* 원 도탄 세 소리 역할: 주 = 핑거 베이스, 보조(부착) = 마림바, 주입 PLUCK0 번부터 뮤트 플럭이 한 옥타브 위로 겹침 (12번 더 주입하면 최대) */
+const PLUCK0=4;
+function pluck2(m,t,v){const o=ctx.createOscillator();o.type='square';o.frequency.value=hz(m+24);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(1100,t);lp.frequency.exponentialRampToValueAtTime(260,t+.12);const g=env(t,.004,.15,.16*v);o.connect(lp).connect(g).connect(out(1));o.start(t);o.stop(t+.25);}
 /* ── 보조 악기 (말마다 하나): 부착하면 그 방향 박자에서 울림. k = 한 칸에 겹친 수 → 화음 음 수 ── */
 const SUP=[
   (m,t,o,k)=>{for(let j=0;j<k;j++)nz(t+j*.008,.09,o,.09,'highpass',9000+j*800);osc('sine',hz(m+24),t,.06,o,.02);},
