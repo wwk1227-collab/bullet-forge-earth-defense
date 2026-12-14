@@ -182,5 +182,7 @@ const TRAIT2={ shieldR:11, shieldShrink:3, shieldLayers:4, earthR:6.5, earthPush
 // 탄: mag 발까지 들고, 초당 refill 발씩 참 (레벨 연사 배수^0.5). 발사 간격 = 탄 간격 × cdMul ÷ 레벨 연사 배수^0.5
 // ammoBoost: 탄통이 lowAmmo 밑이면 연료 ammoFuel 넘을 때 부스터, okAmmo 까지 차면 끔
 // 경로 조준 (core/aim.js): 탄 길을 dt 간격으로 따라가 봄, iter 번 고침. 맞음 = 빗나감 ≤ (탄 판정 + 운석 반경) × slack. 지구에 가까운 운석 cands 개까지 보고, 다 안 맞으면 wait 초 뒤 다시
+// 내 말 자동조종 (core/autopilot.js, 혼자 막기 '특성 포함'): 부스터 켜기 = 연료 fuel 넘고 (운석이 far 보다 멀거나 · 탄통 lowAmmo 밑 · 부스터 탄 lowBT 밑), 켜면 hold 초 유지
+const AUTOCFG={ fuel:.35, far:26, lowAmmo:.3, lowBT:.4, hold:.8 };
 const AIM={ on:true, dt:.05, iter:3, slack:1.3, cands:4, wait:.12 };
 const AICFG={ ammoBoost:true, lowAmmo:.3, okAmmo:.85, ammoFuel:.25, sector:.5, homeR:26, speed:11, accel:30, keep:.65, strafe:[1.5,3.5], boostFar:16, boostK:2.2, mag:6, refill:1.8, cdMul:1.3 };

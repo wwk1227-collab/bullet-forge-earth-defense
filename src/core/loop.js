@@ -40,10 +40,10 @@ function simStep(dt,t,now){ checks=0;
     if(STRESS && !BENCH) gun(a.o,()=>{ const m=nearest(a.o.position,70); return m&&m.p; }); else if(!a.o.userData.kv||a.o.userData.kv.lengthSq()<.01) a.o.rotation.y=-a.a; }
   if(GAME.on && !GAME.over) aiStep(dt);
   if(CAMMODE==='orig' && touching && lastF && !BENCH){ const w=screenToWorld(lastF.x+tOff.x,lastF.y+tOff.y,TGT||new THREE.Vector3()); if(w) TGT=w; }   // 원작: 잡고 있는 동안 매 프레임 손가락 위치로 목표원을 다시 놓음
-  if(!BENCH){ movePlayer(dt); traitStep(dt); }
+  if(!BENCH){ autoStep(dt); movePlayer(dt); traitStep(dt); }
   const AP=aimPoint();
   /* 혼자 막기 테스트 중엔 내 말은 안 쏨 (AI 하나만 지구를 지킴) */
-  if(SWEEP.active){}
+  if(SWEEP.active && !SWEEP.self){}
   else if(AP && !BENCH){
     if(lightShot){ lightShot=false; const k=tankOf(player), c=cost(MAINVOL*.35,sel); if(RLM!=='tank'||k.p>=c){ fire(sel,AP,player,.35); if(RLM==='tank') k.p-=c; player.userData.cd=Math.max(player.userData.cd||0,.08); } } // ▼ 톡: 자탄 적은 가벼운 모탄
     /* 조준원 안 운석을 먼저 쏨 (멈추지는 않음). SHOTM = 지금 쏘는 운석, 사격 모드에서 거리 벌릴 기준 */

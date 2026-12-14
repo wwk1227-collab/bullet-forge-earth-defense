@@ -4,6 +4,8 @@ const cardsEl=document.createElement('div'); cardsEl.id='cards'; cardsEl.hidden=
 const resEl=document.createElement('div'); resEl.id='result'; resEl.hidden=true; document.body.appendChild(resEl);
 const ghud=document.createElement('div'); ghud.id='ghud'; $('.stats').appendChild(ghud);
 { const b=document.createElement('button'); b.id='bGame'; b.textContent='▶ 혼자 시작'; $('.tg').prepend(b); b.addEventListener('click',()=>{ if(STRESS) $('#bStress').click(); gameStart(); }); }
+{ const b=document.createElement('button'); b.id='bSweep2'; b.textContent='말별 혼자 막기 (특성 포함)';
+  $('.tg').prepend(b); b.addEventListener('click',()=>{ if(STRESS) $('#bStress').click(); sweepStart(3,null,true); }); }
 { const b=document.createElement('button'); b.id='bSweep'; b.textContent='말별 혼자 막기 테스트';
   $('.tg').prepend(b); b.addEventListener('click',()=>{ if(STRESS) $('#bStress').click(); sweepStart(3); }); }
 { const b=document.createElement('button'); b.id='bBotTest'; b.textContent='AI 전략 비교 (같이)';
