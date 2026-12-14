@@ -102,7 +102,7 @@ header p{margin:0;color:var(--mute);font-size:15px}
 </style>
 <section class="up">
   <h2>내 말 강화가 곡을 바꿈</h2>
-  <p>본체 주입은 내 말 주 악기를 키우고, 둘레 부착은 붙인 말의 보조 악기를 그 방향 박자에 넣음. 칸마다 층이 있어 1층은 그 방향 기본 음, 2·3·4층은 화음에서 한 칸씩 위 음. 흩어 붙이면 멜로디, 한 방향을 채우면 화음.</p>
+  <p>위 타일로 켠 기본 레이어 위에 내 빌드가 더해짐. 레벨 하나(카드 1장)마다 음 2개씩: 본체 주입은 내 말 주 악기 음 2개를 4마디 빈자리에 채우고, 둘레 부착은 붙인 말의 보조 악기를 그 방향 박자에 넣음. 칸마다 층이 있어 1층은 그 방향 기본 음, 2·3·4층은 화음에서 한 칸씩 위 음. 흩어 붙이면 멜로디, 한 방향을 채우면 화음.</p>
   <div class="ugrid">
     <div>
       <div class="lbl">내 말</div><div class="chips" id="me"></div>
@@ -251,10 +251,25 @@ function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=.55+.45*Math.min(1,
 function supSched(s,t){if(s%2)return;const k8=(s%16)/2,bar=Math.floor(s/16)%4,ch=CH[bar],st=ATT[k8];if(!st.length)return;
   const p=ctx.createStereoPanner();p.pan.value=Math.sin(k8*Math.PI/4)*.7;p.connect(supG);
   /* 층마다 자기 음: 1층 = 그 방향 기본 음, 2·3·4층 = 화음에서 한 칸씩 위 음 → 한 방향을 다 채우면 4음 화음 */
-  st.forEach((u,f)=>{const ix=k8+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12;SUP[u](m,t+f*.012,p,1);});
+  st.forEach((u,f)=>{const ix=k8+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,i2=ix+1,m2=ch.t[i2%ch.t.length]+(i2>=ch.t.length?12:0)-12;
+    SUP[u](m,t+f*.012,p,1);SUP[u](m2,t+S16+f*.012,p,1);});   /* 카드 1장 = 음 2개: 박에서 층 음 + 반 박 뒤 한 칸 위 음으로 대답 */
   setTimeout(()=>{try{p.disconnect();}catch(e){}},(t-ctx.currentTime+1.5)*1000);markS(k8,t);}
 const sq=[];const markS=(k,t)=>sq.push([k,t]);
-function tick(){while(nextT<ctx.currentTime+LOOK){const sw=step%2?(SWING-.5)*2*S16:0;sched(step,nextT+sw);bed(step,nextT);supSched(step,nextT+sw);nextT+=S16;step++;}}
+/* 주입 1번 = 내 말 주 악기 음 2개: 4마디 64칸을 정해진 순서로 2칸씩 채움 (강박부터, 점점 사이사이) */
+const ORD=(()=>{const a=[];for(const g of [16,8,4,2,1])for(let i=0;i<64;i+=g)if(!a.includes(i))a.push(i);const o=[];for(let i=0;i<a.length;i++){const j=(i*37)%a.length;}return a.map((v,i)=>[v,(v*29+i*13)%97]).sort((x,y)=>{const gx=x[0]%16?x[0]%8?x[0]%4?x[0]%2?4:3:2:1:0,gy=y[0]%16?y[0]%8?y[0]%4?y[0]%2?4:3:2:1:0;return gx-gy||x[1]-y[1];}).map(x=>x[0]);})();
+const MAINHIT=[
+  (m,t,o)=>nz(t,.04,o,.13,'highpass',8000),
+  (m,t,o)=>BASS[bassV](m-12,t),
+  (m,t,o)=>osc('triangle',hz(m+12),t,.3,o,.07,.01),
+  (m,t,o)=>{osc('sawtooth',hz(m-12),t,.5,o,.02,.08);},
+  (m,t,o)=>{const f=hz(m);osc('sine',f,t,1,o,.08,.006);osc('sine',f*4,t,.18,o,.012,.003);},
+  (m,t,o)=>nz(t,.08,o,.16,'bandpass',1300,1.4),
+  (m,t,o)=>{osc('sine',hz(m),t,.6,o,.05,.01);osc('sine',hz(m)*2,t,.2,o,.008,.005);},
+  (m,t,o)=>{const k=ctx.createOscillator();k.frequency.setValueAtTime(110,t);k.frequency.exponentialRampToValueAtTime(48,t+.1);const g=env(t,.002,.25,.4);k.connect(g).connect(o);k.start(t);k.stop(t+.35);}
+];
+function injSched(s,t){if(!INJ||!on[ME])return;const pos=s%64,rank=ORD.indexOf(pos);if(rank<0||rank>=INJ*2)return;
+  const bar=Math.floor(pos/16),ch=CH[bar],m=ch.t[(rank+pos)%ch.t.length];MAINHIT[ME](m,t,out(ME));mark(ME,t);}
+function tick(){while(nextT<ctx.currentTime+LOOK){const sw=step%2?(SWING-.5)*2*S16:0;sched(step,nextT+sw);bed(step,nextT);supSched(step,nextT+sw);injSched(step,nextT+sw);nextT+=S16;step++;}}
 const playB=document.getElementById('play');
 /* 아이폰 무음 스위치: Web Audio 는 무음 모드에서 막힘 → 재생할 때 '미디어 재생'으로 알림 (audioSession) + 무음 audio 를 같이 틀어 재생 세션으로 바꿈 */
 let unlockEl=null;
@@ -290,7 +305,7 @@ function drawUp(){
   const kind=!a?'주입만: 내 말 악기가 혼자 자람':dirs===1&&a>1?'한 방향 집중: 그 박에서 화음이 쾅':dirs>=5?'두루두루: 보조 악기가 마디 전체에 멜로디처럼 퍼짐':'섞임: 주 악기 위에 보조 악기가 몇 박 얹힘';
   $('sum').innerHTML=`카드 <b>${INJ+a}</b>/${CARDS} · 주입 <b>${INJ}</b> · 부착 <b>${a}</b> (${dirs}방향) → ${kind}`;
   applyMix();}
-$('me').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ME=+b.dataset.u;L.forEach((_,i)=>{if(i<8)setOn(i,i===ME);});drawUp();if(!playing)play();});
+$('me').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ME=+b.dataset.u;setOn(ME,true);drawUp();if(!playing)play();});
 $('card').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CARD=+b.dataset.u;drawUp();});
 $('ring').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const used=INJ+ATT.reduce((s,x)=>s+x.length,0);if(b.id==='inj'){if(used<CARDS)INJ++;}else{const st=ATT[+b.dataset.k];if(st.length>=4)st.length=0;else if(used<CARDS)st.push(CARD);}drawUp();if(!playing)play();});
 const PRE=[['한 탄 주입',()=>{INJ=8;ATT.forEach(x=>x.length=0);}],['팔방 배치',()=>{INJ=2;ATT.forEach((x,k)=>{x.length=0;x.push([1,4,2,5,7,0,3,6][k]);});}],
