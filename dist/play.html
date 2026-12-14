@@ -484,7 +484,10 @@ const TRAIT2={ shieldR:11, shieldShrink:3, shieldLayers:4, earthR:6.5, earthPush
 // ── 8인 모드 AI 동료 (core/ai.js) ── 구역 = 지구 둘레 ±sector (라디안), 쉴 때 거리 homeR, 걷는 속도 speed, 가속 accel
 // 싸우는 법: 운석과 사거리 × keep 거리를 두고 옆으로 왔다갔다 (strafe 초마다 방향 바꿈). 멀거나(boostFar 넘게) 탄이 바닥나면 부스터 (속도 × boostK, 연료는 내 말과 같은 규칙, 버프도 같음)
 // 탄: mag 발까지 들고, 초당 refill 발씩 참 (레벨 연사 배수^0.5). 발사 간격 = 탄 간격 × cdMul ÷ 레벨 연사 배수^0.5
-const AICFG={ sector:.5, homeR:26, speed:11, accel:30, keep:.65, strafe:[1.5,3.5], boostFar:16, boostK:2.2, mag:6, refill:1.8, cdMul:1.3 };
+// ammoBoost: 탄통이 lowAmmo 밑이면 연료 ammoFuel 넘을 때 부스터, okAmmo 까지 차면 끔
+// 경로 조준 (core/aim.js): 탄 길을 dt 간격으로 따라가 봄, iter 번 고침. 맞음 = 빗나감 ≤ (탄 판정 + 운석 반경) × slack. 지구에 가까운 운석 cands 개까지 보고, 다 안 맞으면 wait 초 뒤 다시
+const AIM={ on:true, dt:.05, iter:3, slack:1.3, cands:4, wait:.12 };
+const AICFG={ ammoBoost:true, lowAmmo:.3, okAmmo:.85, ammoFuel:.25, sector:.5, homeR:26, speed:11, accel:30, keep:.65, strafe:[1.5,3.5], boostFar:16, boostK:2.2, mag:6, refill:1.8, cdMul:1.3 };
 </script>
 <script>
 // 시작: 공용 도우미, 탄 선택 버튼, three.js 확인
@@ -879,10 +882,12 @@ const cost=(v,t)=>Math.pow(Math.max(1,v),TK_E)/(EFF[t]||1);
 function tankMax(u){ if(MODEL==='v2'){ const live=u!==player&&GAME.on&&AI.some(a=>a.o===u&&a.game);
     const t=live?u.userData.t:sel, v=live?u.userData.vol:MAINVOL;
     let big=cost(v,t); for(const x of (u.userData.att||[])) big=Math.max(big,cost(x.vol,x.t));
-    return Math.max(big*1.05,pump(u)*(CAPS+CAPA*(u.userData.att||[]).length))*(u===player?bufK('cap'):1); }
+    return Math.max(big*1.05,pump(u)*(CAPS+CAPA*(u.userData.att||[]).length))*bufK('cap',unitBuf(u)); }
   let m=mainAmmo()*cost(MAINVOL,sel); for(const x of (u.userData.att||[])) m+=x.max*cost(x.vol,x.t); return m; }
 function tankOf(u){ const d=u.userData; if(!d.tank) d.tank={p:tankMax(u),last:-9}; return d.tank; }
-function tankFill(u,dt,t){ const k=tankOf(u), mx=tankMax(u); if(k.p>mx) k.p=mx; const pb=u===player?bufK('pump'):1; k.p=Math.min(mx,k.p+pump(u)*pb*dt); // 탱크: 쏘는 중에도 펌프는 계속 돎 (장전 대기는 예전 '탄 1발씩' 방식에만)
+/* 부스터 버프 = 탄통 빨리 참: 내 말은 BUFF, AI 는 자기 버프(a.buf) 로 (AI 탄통으로 바뀌며 빠졌던 것 복구) */
+const unitBuf=u=>{ if(u===player) return BUFF; const a=AI.find(q=>q.o===u&&q.game); return a?(a.buf||0):0; };
+function tankFill(u,dt,t){ const k=tankOf(u), mx=tankMax(u); if(k.p>mx) k.p=mx; const pb=bufK('pump',unitBuf(u)); k.p=Math.min(mx,k.p+pump(u)*pb*dt); // 탱크: 쏘는 중에도 펌프는 계속 돎 (장전 대기는 예전 '탄 1발씩' 방식에만)
   // 탄가난 방지: 모든 총이 원하는 구슬(초당)이 펌프보다 많으면, 탄통이 여유 기준 밑으로 내려갈수록 모든 총의 연사를 고르게 늦춰서 펌프에 맞춤. 바닥나서 끊기는 일이 없음
   const d=u.userData; if(FIRE<=0){ d.slow=1; return; }
   const live=u!==player&&GAME.on&&AI.some(a=>a.o===u&&a.game);
@@ -1625,6 +1630,43 @@ function botChoose(t,gains,mode,offer,maxAtt){
 }
 </script>
 <script>
+// 경로 계산 조준 (AI): 탄이 실제로 날아갈 길(모탄 탄속 + 지구 중력 휨)을 미리 따라가 보고
+// 운석이 그때 갈 자리와 가장 가까워지는 순간의 빗나간 각도만큼 겨눔을 고침 (AIM.iter 번 반복)
+// 돌려줌: {x,z 겨눌 자리, miss 가장 가까울 때 거리, ok 맞을 만큼 가까운지}. 숫자는 balance.js 의 AIM
+function aimPath(from,t,vol,m){
+  const g=Math.max(1,vol/BASE_V[t]), s=parentSpeed(t,g);
+  const range=Math.min(RG_CAP,TYPES[t].rg*Math.pow(g,RG_EXP)), T=range/s;
+  const hr=(.45*Math.cbrt(g)+m.r*.55)*AIM.slack, vx=m.v.x+m.kick.x, vz=m.v.z+m.kick.z, dt=AIM.dt;
+  let ang=Math.atan2(m.p.z-from.z,m.p.x-from.x), out=null;
+  for(let it=0;it<AIM.iter;it++){
+    let px=from.x, pz=from.z, ux=Math.cos(ang)*s, uz=Math.sin(ang)*s, dmin=1e9, bx=0, bz=0, mx=0, mz=0;
+    for(let k=1;k*dt<=T;k++){
+      const gr=Math.hypot(px,pz);
+      /* 지구 중력: loop.js 의 탄 움직임과 같은 식 */
+      if(gr<GRAV.R){
+        const sp=Math.hypot(ux,uz), rr=Math.max(gr,GRAV.r0);
+        const a=GRAV.K/(rr*rr)*dt*Math.min(1.5,(sp/GRAV.vRef)**2);
+        ux-=px/(gr||1)*a; uz-=pz/(gr||1)*a;
+        const vl=Math.hypot(ux,uz), cap=Math.max(sp,s*GRAV.maxK), nl=Math.max(Math.min(sp,cap),Math.min(cap,vl));
+        if(vl>0){ ux*=nl/vl; uz*=nl/vl; }
+      }
+      px+=ux*dt; pz+=uz*dt;
+      const qx=m.p.x+vx*k*dt, qz=m.p.z+vz*k*dt, d=Math.hypot(px-qx,pz-qz);
+      if(d<dmin){ dmin=d; bx=px; bz=pz; mx=qx; mz=qz; }
+    }
+    out={x:mx,z:mz,miss:dmin,ok:dmin<=hr,ang};
+    if(dmin<=hr*.3) break;
+    /* 빗나간 만큼: 말에서 본 (탄 자리 → 운석 자리) 각도 차이를 겨눔에 더함 */
+    const a1=Math.atan2(bz-from.z,bx-from.x), a2=Math.atan2(mz-from.z,mx-from.x);
+    ang+=Math.atan2(Math.sin(a2-a1),Math.cos(a2-a1));
+  }
+  /* 겨눌 자리 = 고친 방향으로, 맞을 순간 운석까지 거리만큼 (나선·폭발은 여기서 터짐) */
+  const L=Math.hypot(out.x-from.x,out.z-from.z);
+  out.x=from.x+Math.cos(out.ang)*L; out.z=from.z+Math.sin(out.ang)*L;
+  return out;
+}
+</script>
+<script>
 // 8인 모드 AI 동료: 각자 탄 하나, 지구 둘레 자기 구역(45°씩)을 지킴. 거리 두고 옆으로 움직이며 싸우고, 멀거나 탄 떨어지면 부스터. 자기가 부순 운석으로 레벨업 → 본 탄 주입 (크기·연사가 큼)
 // 운석에 맞으면 레벨 1 깎임 (0.9초 무적), 죽지는 않음. 숫자는 data/balance.js 의 AICFG
 const AITYPE=[2,4,5,1,0,7,6];   /* AI 7명 탄 (scene.js AIDEF 순서: 세모·별·네모·원·오각·육각·팔각) */
@@ -1750,8 +1792,13 @@ function aiStep(dt){
     /* 부스터: 갈 곳이 멀거나, 싸우는 중 탄이 바닥나면 (버프로 탄이 빨리 참) */
     /* 켜기: 멀거나 탄이 바닥 (연료 반 넘게 있을 때만) · 끄기: 가까워지고 탄이 반 넘게 찼거나 연료 바닥 */
     const tk=tankOf(o), need=cost(o.userData.vol,a.t);
-    if(!a.boost && ((d>AICFG.boostFar && a.fuel>.5)||(best && tk.p<need && a.fuel>.95))) a.boost=true;
-    if(a.boost && ((d<AICFG.boostFar*.6 && (!best||tk.p>=need*2)) || a.fuel<=0)) a.boost=false;
+    /* 탄 부족이면 적극 부스터 (부스터 = 탄통 빨리 참): 탄통이 lowAmmo 밑이면 켜고 okAmmo 까지 차면 끔 */
+    const fill=tk.p/Math.max(1e-6,tankMax(o));
+    if(AICFG.ammoBoost && !a.aboost && (fill<AICFG.lowAmmo||tk.p<need) && a.fuel>AICFG.ammoFuel) a.aboost=true;
+    if(a.aboost && (fill>=AICFG.okAmmo || a.fuel<=0)) a.aboost=false;
+    if(!a.boost && ((d>AICFG.boostFar && a.fuel>.5)||a.aboost||(best && tk.p<need && a.fuel>.95))) a.boost=true;
+    if(a.boost && !a.aboost && ((d<AICFG.boostFar*.6 && (!best||tk.p>=need*2)) || a.fuel<=0)) a.boost=false;
+    if(a.fuel<=0) a.boost=false;
     const boost=a.boost;
     if(boost) a.fuel=Math.max(0,a.fuel-dt*CTRL.boostDrain); else a.fuel=Math.min(1,a.fuel+dt*CTRL.boostRegen);
     a.bst=a.bst||{arm:false,t:0}; a.buf=buffStep(a.buf,boost,a.bst,a.t,dt);
@@ -1763,13 +1810,21 @@ function aiStep(dt){
     /* 쏘기: 들고 있는 탄만큼, 적당한 간격으로. 부스터 버프 중엔 더 많이 들고 더 빨리 참·쏨 */
     const fq=Math.sqrt(a.fr||1);
     a.cd-=dt;
-    if(best && a.cd<=0 && FIRE>0 && tk.p>=need &&
-      Math.hypot(best.p.x-p.x,best.p.z-p.z)<=rg*1.1+best.r){
-      const ow=CUR; CUR=o; fire(a.t,aiLead(a,best),o); CUR=ow;
+    /* 경로 계산 조준: 지구에 가까운 운석부터 최대 AIM.cands 개를 실제 탄 길로 따져보고 맞을 것만 쏨 (안 맞으면 안 쏘고 탄 아낌) */
+    let shot=null;
+    if(a.cd<=0 && FIRE>0 && tk.p>=need){
+      if(AIM.on){ const C=M.filter(m=>!m.dead && Math.hypot(m.p.x-p.x,m.p.z-p.z)<=rg*1.1+m.r).sort((u,v)=>Math.hypot(u.p.x,u.p.z)-Math.hypot(v.p.x,v.p.z)).slice(0,AIM.cands);
+        for(const m of C){ if(!a.solo){ const ma=Math.atan2(m.p.z,m.p.x); if(Math.abs(Math.atan2(Math.sin(ma-a.home),Math.cos(ma-a.home)))>AICFG.sector*1.5) continue; }
+          const r=aimPath(p,a.t,o.userData.vol,m); if(r.ok){ shot=new THREE.Vector3(r.x,0,r.z); break; } }
+        if(!shot) a.cd=AIM.wait; }
+      else if(best && Math.hypot(best.p.x-p.x,best.p.z-p.z)<=rg*1.1+best.r) shot=aiLead(a,best);
+    }
+    if(shot){
+      const ow=CUR; CUR=o; fire(a.t,shot,o); CUR=ow;
       tk.p-=need; tk.last=SIMT;
       a.cd=TYPES[a.t].cd*AICFG.cdMul/FIRE/fq/bufK('fire',a.buf)*(o.userData.slow||1);
     }
-    if(best) o.rotation.y=Math.atan2(-(best.p.x-p.x),-(best.p.z-p.z));
+    if(shot) o.rotation.y=Math.atan2(-(shot.x-p.x),-(shot.z-p.z)); else if(best) o.rotation.y=Math.atan2(-(best.p.x-p.x),-(best.p.z-p.z));
     /* 운석에 맞음 → 레벨 1 깎임 */
     if(a.inv<=0) for(const m of M){ if(m.dead) continue; if(Math.hypot(m.p.x-p.x,m.p.z-p.z)<m.r*.55+GAMECFG.hitR){
       burst(m.p,'#ff6688',10,.8); removeMeteor(m);

@@ -38,7 +38,10 @@ let MODEL='v2', MAINFR=1, CAPS=2, CAPA=.5, BENCH=null;
 let PUMP0=5;
 // 최대 사거리 · 탄 버리는 거리 · 여유 탄통 · 산탄 기본 퍼짐 · 집속 한 번에 떨굼 · 자탄 흩어짐 · 자탄 묶음
 // 집속 지뢰 달려듦 · 자탄 능력 한 번 · 구슬당 발동 확률 · 발동 방식 · 관통·도탄 떨굼 · 유도 떨굼 · 유도 구간 · 유도 꺾는 각
-let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=0, MINESEEK=false, KID2=true;
+// 집속: 날아가며 뿌리는 자탄 비율 (나머지는 맞힌 곳에 직사). 1 = 예전처럼 거의 다 뿌림
+// direct: 맞으면 남은 자탄을 그 운석에 바로 박음 · endSpit: 안 맞고 사거리 끝이면 남은 자탄을 흩뿌림
+const CLUSTER={ drop:.5, direct:true, endSpit:true };
+let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=0, MINESEEK=true, KID2=true;
 let PROB=.1, TRIG='gauge', SHED=.5, HSHED=.3, HSEG=3, HVEER=40;
 // 복합탄 자탄 형질 물려받기: 'all' = 섞인 종류 형질을 전부 · 'share' = 그 종류 주입 비율만큼의 확률로 · 'off'
 let INHERIT='share';

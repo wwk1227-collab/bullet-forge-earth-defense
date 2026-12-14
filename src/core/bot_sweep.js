@@ -2,9 +2,9 @@
 // 말 8종 × 전략(BOT_MODES) 전부 × reps 판. 한 판 = 5분 버티거나 지구 보호막 0 까지
 // 결과: 말·전략마다 평균 남은 보호막 · 클리어 수 · 평균 레벨 · 부착 수. 못 깨는 조합(클리어 못 한 판이 있는 것)은 빨갛게
 const SWEEP={active:false,list:[],res:[],reps:3,show:false};
-function sweepStart(reps){
+function sweepStart(reps,types){
   SWEEP.reps=reps||3; SWEEP.list=[]; SWEEP.res=[]; SWEEP.active=true; SWEEP.show=false;
-  for(let r=0;r<SWEEP.reps;r++) for(let t=0;t<8;t++) for(let m=0;m<BOT_MODES.length;m++) SWEEP.list.push({t,mode:m});
+  for(let r=0;r<SWEEP.reps;r++) for(const t of (types||[0,1,2,3,4,5,6,7])) for(let m=0;m<BOT_MODES.length;m++) SWEEP.list.push({t,mode:m});
   Object.assign(BOTTEST,{active:true,total:SWEEP.list.length,done:0}); botHistory.length=0;
   GAME.players=2; menuHide(); hudShow(); gameStart();
 }

@@ -85,7 +85,8 @@ function onHit(b,m){
     if(n){ b.v.set(n.p.x-b.p.x,0,n.p.z-b.p.z).normalize().multiplyScalar(b.s); b.max+=ext; return true; }
     spit(b,b.budget,false); kill(b); return true; }
   if(b.t===4){ shards(b); kill(b); return true; }                          // 파편: 명중할 때 자탄
-  if(b.t===6){ if(STAGE.on&&STAGE.types.includes(6)&&b.budget>0) burst(b.p,TYPES[6].c,14,1.1); spit(b,b.budget,false); }           // 집속: 부딪히면 남은 자탄 토해냄 (콰아앙)
+  /* 집속 직사: 남은 자탄(직사 몫)을 맞힌 운석에 바로 박음 (자탄 하나 = 한 대). 운석이 먼저 부서지면 남은 건 흩뿌림 */
+  if(b.t===6){ if(CLUSTER.direct){ while(b.budget>0 && !m.dead){ hitMeteor(m); b.budget--; } } if(b.budget>0) burst(b.p,TYPES[6].c,14,1.1); spit(b,b.budget,false); }           // 집속: 부딪히면 남은 자탄 토해냄 (콰아앙)
   if(b.t===0) spit(b,b.budget,false);           // 유도: 부딪히면 남은 자탄 토해냄
   kill(b); return true;
 }
