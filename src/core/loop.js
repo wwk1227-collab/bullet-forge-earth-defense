@@ -57,7 +57,7 @@ function simStep(dt,t,now){ checks=0;
   if(STRESS||GAME.on) for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) for(const x of (u.userData.att||[])){ x.cd-=dt; if(RLM==='tank'){ const k=tankOf(u), c=cost(x.vol,x.t); if(FIRE>0 && x.cd<=0 && k.p>=c){ fireAtt(u,x); k.p-=c; k.last=t; x.cd=TYPES[x.t].cd/FIRE/(x.fr||1)*(u.userData.slow||1)/(u===player?bufK('fire'):1); } continue; } reload(x.mag,x.max,START[x.t].rl,dt,t); if(FIRE>0 && x.cd<=0 && x.mag.ammo>0){ fireAtt(u,x); x.mag.ammo--; x.mag.last=t; x.cd=TYPES[x.t].cd/FIRE; } }
   { const off=recoil(player,dt); player.position.set(PL.x,1.2+Math.sin(t*2)*.12,PL.z);   /* 자동 사격이라 반동이 말 위치를 밀지 않음: 몸체(본체·사람·콕핏)만 뒤로 살짝 튕겼다 돌아옴 (무기·꼬리·줄은 안 흔들림) */
     const ry=player.rotation.y, c=Math.cos(ry), s=Math.sin(ry); let lx=(off.x*c-off.z*s)*RECVIS, lz=(off.x*s+off.z*c)*RECVIS; const ll=Math.hypot(lx,lz); if(ll>RECVMAX){ lx*=RECVMAX/ll; lz*=RECVMAX/ll; }
-    const ud=player.userData; for(const o of [ud.body,ud.pp,ud.dome]) if(o){ o.position.x=lx; o.position.z=lz; } rangeRing.position.set(PL.x,.04,PL.z); }
+    const ud=player.userData; for(const o of [ud.body,ud.pp,ud.dome]) if(o){ o.position.x=lx; o.position.z=lz; } rangeRing.position.set(PL.x,1.1,PL.z); }   /* 보호막 고리와 같은 높이 (높이가 다르면 비스듬한 카메라에서 중심이 어긋나 보임) */
   if(FOLLOW && !BENCH) followCam(dt);
 
   for(const m of M){ if(m.dead) continue;
