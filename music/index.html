@@ -247,7 +247,7 @@ const SUP=[
   (m,t,o,k)=>{for(let j=0;j<k;j++)nz(t+j*.008,.09,o,.09,'highpass',9000+j*800);osc('sine',hz(m+24),t,.06,o,.02);},
   (m,t,o,k)=>{for(let j=0;j<k;j++){const f=hz(m+12+j*7);osc('sine',f,t,.32,o,.2/Math.sqrt(k),.002);osc('sine',f*3.93,t,.05,o,.04/k,.002);}},
   (m,t,o,k)=>{for(let j=0;j<k;j++)osc('triangle',hz(m+12+j*4),t,.22,o,.07,.002);},
-  (m,t,o,k)=>{const sN=ctx.createBufferSource();sN.buffer=noise;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.setValueAtTime(700,t-.22);f.frequency.linearRampToValueAtTime(2600,t);f.Q.value=1.2;const g=ctx.createGain();g.gain.setValueAtTime(0,t-.22);g.gain.linearRampToValueAtTime(.06*k,t);g.gain.linearRampToValueAtTime(0,t+.05);sN.connect(f).connect(g).connect(o);sN.start(Math.max(ctx.currentTime,t-.22));sN.stop(t+.1);},
+  (m,t,o,k)=>{const sN=ctx.createBufferSource();sN.buffer=noise;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.setValueAtTime(500,t-.22);f.frequency.linearRampToValueAtTime(1500,t);f.Q.value=2;const g=ctx.createGain();g.gain.setValueAtTime(0,t-.22);g.gain.linearRampToValueAtTime(.06*k,t);g.gain.linearRampToValueAtTime(0,t+.05);sN.connect(f).connect(g).connect(o);sN.start(Math.max(ctx.currentTime,t-.22));sN.stop(t+.1);},
   (m,t,o,k)=>{for(let j=0;j<k;j++){const f=hz(m+24+j*5);osc('sine',f,t+j*.03,.6,o,.09,.002);osc('sine',f*2.76,t+j*.03,.15,o,.02,.002);}},
   (m,t,o,k)=>{for(let j=0;j<k;j++)nz(t+j*.006,.05,o,.16,'bandpass',2100+j*300,2.2);},
   (m,t,o,k)=>{for(let j=0;j<Math.min(5,k+1);j++)osc('sine',hz(CH[0].t[j]?m+[0,3,7,10,14][j]:m),t,.35,o,.04,.004);},
@@ -255,7 +255,7 @@ const SUP=[
 ];
 const SUPN=['라이드 핑','마림바','유리 벨','휘익 스웰','글로켄','스냅','클러스터 벨','로우 톰'];
 /* 보조 악기 크기 맞춤 (따로 녹음해 잰 크기가 30배까지 달라 몇 개만 들렸음 → 비슷한 크기로) */
-const SUPG=[3.4,.8,2.8,6,1.2,7,2.3,.4];
+const SUPG=[3.4,.8,2.8,2.2,1.2,7,2.3,.4];   /* 수리검 휘익은 6 → 2.2 (너무 튐) */
 const CARDS=24;   /* 만렙 25 = 카드 24장 (주입 + 부착 합쳐서) */
 let ME=6,CARD=1,INJ=0;const ATT=[[],[],[],[],[],[],[],[]];
 function mixW(){const a=ATT.reduce((s,x)=>s+x.length,0),T=INJ+a;return {a,T,mw:T?INJ/T:.5,sw:T?a/T:0,dirs:ATT.filter(x=>x.length).length};}
