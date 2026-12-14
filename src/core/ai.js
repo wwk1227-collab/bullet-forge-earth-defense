@@ -123,8 +123,13 @@ function aiStep(dt){
     /* 부스터: 갈 곳이 멀거나, 싸우는 중 탄이 바닥나면 (버프로 탄이 빨리 참) */
     /* 켜기: 멀거나 탄이 바닥 (연료 반 넘게 있을 때만) · 끄기: 가까워지고 탄이 반 넘게 찼거나 연료 바닥 */
     const tk=tankOf(o), need=cost(o.userData.vol,a.t);
-    if(!a.boost && ((d>AICFG.boostFar && a.fuel>.5)||(best && tk.p<need && a.fuel>.95))) a.boost=true;
-    if(a.boost && ((d<AICFG.boostFar*.6 && (!best||tk.p>=need*2)) || a.fuel<=0)) a.boost=false;
+    /* 탄 부족이면 적극 부스터 (부스터 = 탄통 빨리 참): 탄통이 lowAmmo 밑이면 켜고 okAmmo 까지 차면 끔 */
+    const fill=tk.p/Math.max(1e-6,tankMax(o));
+    if(AICFG.ammoBoost && !a.aboost && (fill<AICFG.lowAmmo||tk.p<need) && a.fuel>AICFG.ammoFuel) a.aboost=true;
+    if(a.aboost && (fill>=AICFG.okAmmo || a.fuel<=0)) a.aboost=false;
+    if(!a.boost && ((d>AICFG.boostFar && a.fuel>.5)||a.aboost||(best && tk.p<need && a.fuel>.95))) a.boost=true;
+    if(a.boost && !a.aboost && ((d<AICFG.boostFar*.6 && (!best||tk.p>=need*2)) || a.fuel<=0)) a.boost=false;
+    if(a.fuel<=0) a.boost=false;
     const boost=a.boost;
     if(boost) a.fuel=Math.max(0,a.fuel-dt*CTRL.boostDrain); else a.fuel=Math.min(1,a.fuel+dt*CTRL.boostRegen);
     a.bst=a.bst||{arm:false,t:0}; a.buf=buffStep(a.buf,boost,a.bst,a.t,dt);
@@ -136,13 +141,21 @@ function aiStep(dt){
     /* 쏘기: 들고 있는 탄만큼, 적당한 간격으로. 부스터 버프 중엔 더 많이 들고 더 빨리 참·쏨 */
     const fq=Math.sqrt(a.fr||1);
     a.cd-=dt;
-    if(best && a.cd<=0 && FIRE>0 && tk.p>=need &&
-      Math.hypot(best.p.x-p.x,best.p.z-p.z)<=rg*1.1+best.r){
-      const ow=CUR; CUR=o; fire(a.t,aiLead(a,best),o); CUR=ow;
+    /* 경로 계산 조준: 지구에 가까운 운석부터 최대 AIM.cands 개를 실제 탄 길로 따져보고 맞을 것만 쏨 (안 맞으면 안 쏘고 탄 아낌) */
+    let shot=null;
+    if(a.cd<=0 && FIRE>0 && tk.p>=need){
+      if(AIM.on){ const C=M.filter(m=>!m.dead && Math.hypot(m.p.x-p.x,m.p.z-p.z)<=rg*1.1+m.r).sort((u,v)=>Math.hypot(u.p.x,u.p.z)-Math.hypot(v.p.x,v.p.z)).slice(0,AIM.cands);
+        for(const m of C){ if(!a.solo){ const ma=Math.atan2(m.p.z,m.p.x); if(Math.abs(Math.atan2(Math.sin(ma-a.home),Math.cos(ma-a.home)))>AICFG.sector*1.5) continue; }
+          const r=aimPath(p,a.t,o.userData.vol,m); if(r.ok){ shot=new THREE.Vector3(r.x,0,r.z); break; } }
+        if(!shot) a.cd=AIM.wait; }
+      else if(best && Math.hypot(best.p.x-p.x,best.p.z-p.z)<=rg*1.1+best.r) shot=aiLead(a,best);
+    }
+    if(shot){
+      const ow=CUR; CUR=o; fire(a.t,shot,o); CUR=ow;
       tk.p-=need; tk.last=SIMT;
       a.cd=TYPES[a.t].cd*AICFG.cdMul/FIRE/fq/bufK('fire',a.buf)*(o.userData.slow||1);
     }
-    if(best) o.rotation.y=Math.atan2(-(best.p.x-p.x),-(best.p.z-p.z));
+    if(shot) o.rotation.y=Math.atan2(-(shot.x-p.x),-(shot.z-p.z)); else if(best) o.rotation.y=Math.atan2(-(best.p.x-p.x),-(best.p.z-p.z));
     /* 운석에 맞음 → 레벨 1 깎임 */
     if(a.inv<=0) for(const m of M){ if(m.dead) continue; if(Math.hypot(m.p.x-p.x,m.p.z-p.z)<m.r*.55+GAMECFG.hitR){
       burst(m.p,'#ff6688',10,.8); removeMeteor(m);

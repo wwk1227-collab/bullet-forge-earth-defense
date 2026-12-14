@@ -177,4 +177,7 @@ const TRAIT2={ shieldR:11, shieldShrink:3, shieldLayers:4, earthR:6.5, earthPush
 // ── 8인 모드 AI 동료 (core/ai.js) ── 구역 = 지구 둘레 ±sector (라디안), 쉴 때 거리 homeR, 걷는 속도 speed, 가속 accel
 // 싸우는 법: 운석과 사거리 × keep 거리를 두고 옆으로 왔다갔다 (strafe 초마다 방향 바꿈). 멀거나(boostFar 넘게) 탄이 바닥나면 부스터 (속도 × boostK, 연료는 내 말과 같은 규칙, 버프도 같음)
 // 탄: mag 발까지 들고, 초당 refill 발씩 참 (레벨 연사 배수^0.5). 발사 간격 = 탄 간격 × cdMul ÷ 레벨 연사 배수^0.5
-const AICFG={ sector:.5, homeR:26, speed:11, accel:30, keep:.65, strafe:[1.5,3.5], boostFar:16, boostK:2.2, mag:6, refill:1.8, cdMul:1.3 };
+// ammoBoost: 탄통이 lowAmmo 밑이면 연료 ammoFuel 넘을 때 부스터, okAmmo 까지 차면 끔
+// 경로 조준 (core/aim.js): 탄 길을 dt 간격으로 따라가 봄, iter 번 고침. 맞음 = 빗나감 ≤ (탄 판정 + 운석 반경) × slack. 지구에 가까운 운석 cands 개까지 보고, 다 안 맞으면 wait 초 뒤 다시
+const AIM={ on:true, dt:.05, iter:3, slack:1.3, cands:4, wait:.12 };
+const AICFG={ ammoBoost:true, lowAmmo:.3, okAmmo:.85, ammoFuel:.25, sector:.5, homeR:26, speed:11, accel:30, keep:.65, strafe:[1.5,3.5], boostFar:16, boostK:2.2, mag:6, refill:1.8, cdMul:1.3 };
