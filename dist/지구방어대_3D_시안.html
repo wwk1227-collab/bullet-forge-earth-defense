@@ -570,7 +570,9 @@ const SFXCFG={ on:true, vol:.45,   /* 총소리처럼 크게 할 필요 없음 (
   reload:{g:.5,gap:.3},     // 탄창 가득 참: 철컥
   btFull:{g:.5,gap:1},      // 부스터 탄 가득 참: 두 음 올라감
   btShot:{g:.45,gap:.1},    // 부스터 탄 씀 (분신·검·밀쳐내기·호위탄…): 슈웅
-  blade:{g:.55,gap:.4}, hum:.016 };   // 무기(검) 뽑음 샤앙 · 뽑고 있는 동안 은은한 울림 크기
+  blade:{g:.55,gap:.4}, hum:.016,
+  verb:.22, verbLen:1.6,     // 마법 잔향 크기·길이(초): 높은 빛 가루만 번짐
+  pan:.35, dist:28, far:.35 }; // 좌우 퍼짐(살짝), 이 거리(지구 반지름 6.7 기준)부터 작고 흐려짐, 가장 작을 때 비율   // 무기(검) 뽑음 샤앙 · 뽑고 있는 동안 은은한 울림 크기
 /* 묶음 자탄 모양 (scene.js puckGeo): 납작 원반 3장 적층. r 반지름, h 한 장 두께, gap 사이, vs 보이는 크기(모탄처럼 작게 고정),
    판정 원: judgeDark 탄 색을 얼마나 어둡게, judgeA 진하기, judgeY 높이. 판정 크기는 hitR = 0.45×∛구슬수 (보이는 것보다 큼) */
 const PUCK={ r:.4, rs:[.55,.78,1], rim:.03,   // rim = 맨 아래 테두리 고리 굵기   // 위부터 작은 원 · 중간 원 · 큰 원 (아래로 넓어짐)
@@ -2594,10 +2596,21 @@ return {start,stop,toggle,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]
 // 쏨 = 화음 음을 차례로 올라가는 아르페지오(연주처럼), 맞음 = 작은 톡, 부숨 = 근음·5도 종, 폭발, 지구 맞음 경고, 레벨업·카드·다침·끝
 const SFX=(function(){
   const last={}; let arp=0, bus=null, busCtx=null;
-  function io(name){ const C=SFXCFG; if(!C.on||typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null;
+  /* 마법 잔향: 소리 끝에 높은 빛 가루가 은은하게 번지며 사라짐 (우주라 현실 메아리 대신). 잔향판 하나를 모든 효과음이 같이 씀 */
+  let verb=null;
+  function mkVerb(ctx){ const len=Math.floor(ctx.sampleRate*SFXCFG.verbLen), ir=ctx.createBuffer(2,len,ctx.sampleRate);
+    for(let c=0;c<2;c++){ const d=ir.getChannelData(c); for(let i=0;i<len;i++){ const k=i/len; d[i]=(Math.random()*2-1)*Math.pow(1-k,2.6)*(i<ctx.sampleRate*.012?k*80:1); } }
+    const cv=ctx.createConvolver(); cv.buffer=ir; const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=1500; const out=ctx.createGain(); out.gain.value=SFXCFG.verb;
+    hp.connect(cv).connect(out); return {in:hp,out}; }
+  /* 자리: 화면 왼쪽·오른쪽으로 살짝 (한쪽 헤드셋에서도 들리게 ±pan), 내 말에서 멀수록 작고 흐리게 */
+  function io(name,pos){ const C=SFXCFG; if(!C.on||typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null;
     const c=C[name]||{}, now=o.ctx.currentTime; if(c.gap&&now-(last[name]||-9)<c.gap) return null; last[name]=now;
-    if(busCtx!==o.ctx){ bus=o.ctx.createGain(); bus.connect(o.master); busCtx=o.ctx; } bus.gain.value=C.vol;
-    const g=o.ctx.createGain(); g.gain.value=c.g==null?1:c.g; g.connect(bus); setTimeout(()=>{try{g.disconnect();}catch(e){}},4000);
+    if(busCtx!==o.ctx){ bus=o.ctx.createGain(); bus.connect(o.master); verb=mkVerb(o.ctx); verb.out.connect(o.master); busCtx=o.ctx; } bus.gain.value=C.vol;
+    const g=o.ctx.createGain(); let v=c.g==null?1:c.g, tail=g;
+    if(pos&&typeof toScreen==='function'){ const sc=toScreen(pos.x,pos.z,pos.y||0), pn=o.ctx.createStereoPanner(); pn.pan.value=Math.max(-1,Math.min(1,(sc.x/innerWidth*2-1)))*C.pan;
+      const d=Math.hypot(pos.x-PL.x,pos.z-PL.z); v*=Math.max(C.far,1/(1+d/C.dist)); if(d>C.dist){ const lp=o.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=Math.max(1200,6000-d*60); g.connect(lp); tail=lp; }
+      tail.connect(pn); tail=pn; }
+    g.gain.value=v; tail.connect(bus); tail.connect(verb.in); setTimeout(()=>{try{g.disconnect();if(tail!==g)tail.disconnect();}catch(e){}},4000);
     o.t=now+.005; o.out=g; return o; }
   function tone(o,type,m,t,dur,pk,att=.003,bend=0){ const x=o.ctx.createOscillator(); x.type=type; const f=o.hz(m); x.frequency.setValueAtTime(f,t); if(bend) x.frequency.exponentialRampToValueAtTime(f*Math.pow(2,bend/12),t+dur);
     const g=o.ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(pk,t+att); g.gain.exponentialRampToValueAtTime(.0001,t+att+dur); x.connect(g).connect(o.out); x.start(t); x.stop(t+att+dur+.05); }
@@ -2616,18 +2629,18 @@ const SFX=(function(){
   ];
   function onFire(t){ const o=io('fire'); if(!o) return; const ch=o.ch.t, m=ch[arp++%ch.length]; SHOT[t]?SHOT[t](o,m,o.t):SHOT[0](o,m,o.t); }
   function onHit(){ const o=io('hit'); if(!o) return; tone(o,'triangle',o.ch.r+24,o.t,.06,.04,.002,-3); puff(o,o.t,.03,.02,'lowpass',900); }
-  function onKill(){ const o=io('kill'); if(!o) return; const r=o.ch.r+36; tone(o,'sine',r,o.t,.35,.05,.003); tone(o,'sine',r+7,o.t+.04,.3,.03,.003); puff(o,o.t,.12,.04,'bandpass',1200,.8); }
-  function onBoom(){ const o=io('boom'); if(!o) return; puff(o,o.t,.3,.1,'lowpass',800,.7); tone(o,'sine',o.ch.r+24,o.t,.22,.1,.006,-5); tone(o,'sine',o.ch.t[2]+12,o.t+.03,.3,.025,.01); }   /* 펑 대신 둥근 '퐁' + 화음 한 음 */
+  function onKill(p){ const o=io('kill',p); if(!o) return; const r=o.ch.r+36; tone(o,'sine',r,o.t,.35,.05,.003); tone(o,'sine',r+7,o.t+.04,.3,.03,.003); puff(o,o.t,.12,.04,'bandpass',1200,.8); }
+  function onBoom(p){ const o=io('boom',p); if(!o) return; puff(o,o.t,.3,.1,'lowpass',800,.7); tone(o,'sine',o.ch.r+24,o.t,.22,.1,.006,-5); tone(o,'sine',o.ch.t[2]+12,o.t+.03,.3,.025,.01); }   /* 펑 대신 둥근 '퐁' + 화음 한 음 */
   function onEarth(){ const o=io('earth'); if(!o) return; tone(o,'sine',o.ch.r+24,o.t,.4,.14,.003,-5); tone(o,'triangle',o.ch.t[0]+12,o.t+.02,.5,.03,.01); tone(o,'triangle',o.ch.t[0]+13,o.t+.02,.5,.025,.01); }
   function onLvUp(){ const o=io('lvup'); if(!o) return; o.ch.t.slice(0,4).forEach((m,i)=>tone(o,'sine',m+12,o.t+i*.07,.5,.05,.004)); }
   function onTake(){ const o=io('take'); if(!o) return; const m=o.ch.t[4]+12; tone(o,'sine',m,o.t,.3,.05,.003); tone(o,'sine',m+5,o.t+.09,.45,.05,.003); }
   function onHurt(){ const o=io('hurt'); if(!o) return; const m=o.ch.t[2]+12; tone(o,'triangle',m,o.t,.25,.07,.003); tone(o,'triangle',m-3,o.t+.14,.4,.07,.003,-.5); }
   function onEnd(win){ const o=io('end'); if(!o) return; const ns=win?o.ch.t.slice(0,4):o.ch.t.slice(0,4).reverse(); ns.forEach((m,i)=>tone(o,'sine',m+(win?12:0),o.t+i*.16,1.2,.05,.01)); }
   /* 탄 효과음 2차: 착탄(모탄·자탄), 자탄 생성, 장전 완료, 부스터 탄 가득·씀, 무기 뽑음·유지 */
-  function onImpact(b){ const kid=!!b.kid, o=io(kid?'impK':'imp'); if(!o) return; const ch=o.ch.t, m=ch[(arp+2)%ch.length];
+  function onImpact(b){ const kid=!!b.kid, o=io(kid?'impK':'imp',b.p); if(!o) return; const ch=o.ch.t, m=ch[(arp+2)%ch.length];
     if(kid){ tone(o,'sine',m+24,o.t,.05,.03,.001); return; }
     tone(o,'triangle',m+12,o.t,.09,.06,.002,-2); puff(o,o.t,.05,.04,'lowpass',1200); }
-  function onSplit(t){ const o=io('split'); if(!o) return; const ch=o.ch.t; [4,2,0].forEach((j,i)=>tone(o,'sine',ch[j]+24,o.t+i*.045,.12,.035-i*.008,.002)); }   /* 반짝이 세 음이 흩어져 내려옴 */
+  function onSplit(t,p){ const o=io('split',p); if(!o) return; const ch=o.ch.t; [4,2,0].forEach((j,i)=>tone(o,'sine',ch[j]+24,o.t+i*.045,.12,.035-i*.008,.002)); }   /* 반짝이 세 음이 흩어져 내려옴 */
   function onReload(){ const o=io('reload'); if(!o) return; puff(o,o.t,.025,.06,'bandpass',2400,2); puff(o,o.t+.07,.03,.07,'bandpass',1500,2); tone(o,'sine',o.ch.r+36,o.t+.07,.08,.025,.002); }   /* 철-컥 */
   function onBtFull(){ const o=io('btFull'); if(!o) return; const m=o.ch.t[4]+12; tone(o,'sine',m-5,o.t,.25,.04,.004); tone(o,'sine',m,o.t+.09,.45,.045,.004); }
   function onBtShot(){ const o=io('btShot'); if(!o) return; const s=o.ctx.createBufferSource(); s.buffer=o.noise; const f=o.ctx.createBiquadFilter(); f.type='bandpass'; f.Q.value=2; f.frequency.setValueAtTime(600,o.t); f.frequency.exponentialRampToValueAtTime(2600,o.t+.18);
@@ -2641,12 +2654,12 @@ const SFX=(function(){
   /* 게임 함수 감싸기 */
   function wrap(name,before,after){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ let pre; try{ pre=before&&before.apply(this,arguments); }catch(e){} const r=f.apply(this,arguments); try{ after&&after.call(this,pre,arguments,r); }catch(e){} return r; }; }
   wrap('fire',null,(p,a)=>{ if(a[2]===player) onFire(a[0]); });
-  wrap('hitMeteor',(m)=>m&&!m.dead,(was,a)=>{ const m=a[0]; if(was&&m.dead) onKill(); });   /* 맞음 소리는 탄 쪽(onHit)에서 */
+  wrap('hitMeteor',(m)=>m&&!m.dead,(was,a)=>{ const m=a[0]; if(was&&m.dead) onKill(m.p); });   /* 맞음 소리는 탄 쪽(onHit)에서 */
   wrap('onHit',(b)=>{ if(b&&b.owner===player) onImpact(b); });
-  ['shards','arriveKids','spit'].forEach(n=>wrap(n,(b)=>{ if(b&&b.owner===player) onSplit(b.t); }));
+  ['shards','arriveKids','spit'].forEach(n=>wrap(n,(b)=>{ if(b&&b.owner===player) onSplit(b.t,b.p); }));
   wrap('swordBurst',()=>onSplit(sel));
   wrap('btUse',null,(p,a,r)=>{ if(r&&GAME.on) onBtShot(); });
-  wrap('explode',null,()=>onBoom()); wrap('kidBoom',null,()=>onBoom());
+  wrap('explode',null,(p,a)=>onBoom(a[0])); wrap('kidBoom',null,(p,a)=>onBoom(a[0]));
   wrap('gameTake',null,()=>onTake()); wrap('gameHit',null,()=>onHurt()); wrap('gameEnd',null,(p,a)=>onEnd(!!a[0]));
   /* 레벨업(고를 카드 생김)·지구 맞음은 상태를 보고 잡음 */
   let pk=0, eh=0, am=-1, bf=0, dr=false; setInterval(()=>{ if(typeof GAME==='undefined') return; if(GAME.on&&GAME.picks>pk) onLvUp(); pk=GAME.picks;
