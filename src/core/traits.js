@@ -6,7 +6,7 @@
 // 산탄(네모) = 부스터 중 지나온 자리에 분신을 남김. 내가 쏠 때 분신도 한 번 같이 쏘고 사라짐
 const mainInj=()=>GAME.on?GAME.gains.filter(g=>g.mode==='inject'&&g.id===sel).length:INJ;
 let blade=null, bladeLen=0, swordT=0, drawn=false, swordW=1;
-const PTR=[], SP=[], DRAG=[], BA=[]; let bendO=null;
+const PTR=[], SP=[], DRAG=[], BA=[], SWTR=[]; let bendO=null;
 /* 휘는 검 그림: 마디마다 양옆 점 2개짜리 띠 */
 function bendMesh(N){ const g=new THREE.BufferGeometry(), idx=[]; g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((N+1)*6),3)); for(let k=0;k<N;k++){ const a=k*2; idx.push(a,a+1,a+2, a+1,a+3,a+2); } g.setIndex(idx);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[2].c,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})); m.frustumCulled=false; scene.add(m); return m; }
@@ -36,7 +36,7 @@ function traitStep(dt){
     if(!drawn && !BOOSTVIS){ bladeLen=Math.max(0,bladeLen-dt*Lmax*3); }
     /* 세모 = 채찍: 말 뒤로 끌리던 꼬리 대신 목표원 쪽으로 뻗음 (목표원을 휘두르면 마디마다 늦게 따라와 채찍처럼 휘감김, 길이 전체로 맞음). 별은 예전처럼 뒤로 */
     const whip=sel===2&&TRAIT.triWhip, tdx=TGT?TGT.x-PL.x:0, tdz=TGT?TGT.z-PL.z:0;
-    if(!bendO) bendO=bendMesh(N); const base=whip?(TGT&&Math.hypot(tdx,tdz)>.5?Math.atan2(tdz,tdx):pHead):pHead+Math.PI; if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
+    if(!bendO) bendO=bendMesh(N); const bodyH=(Math.abs(SPINV)>.5||Math.abs(AIMOFF)>.02)?Math.atan2(-Math.cos(player.rotation.y),-Math.sin(player.rotation.y)):pHead;   /* 돌 땐 몸 방향 기준 (꼬리 검이 몸 따라 원을 그리며 휩쓸음) */ const base=whip?(TGT&&Math.hypot(tdx,tdz)>.5?Math.atan2(tdz,tdx):pHead):bodyH+Math.PI; if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
     if(whip){ for(let k=0;k<=N;k++) BA[k]=base; } else   /* 채찍은 휘지 않고 줄이랑 똑같이 곧게 (출렁이면 혓바닥 같았음) */
     BA[0]=base; for(let k=1;k<=N;k++){ const f=k/N, K=f<SW.from?SW.K0:SW.K, d=Math.atan2(Math.sin(BA[k-1]-BA[k]),Math.cos(BA[k-1]-BA[k])); BA[k]+=d*(1-Math.exp(-dt*K)); }   /* from 앞쪽은 K0(뻣뻣), 뒤쪽은 K(잘 휨) */
     bendO.visible=bladeLen>.2; bendO.material.color.set(TYPES[sel].c);
@@ -46,6 +46,7 @@ function traitStep(dt){
       for(let k=1;k<=N;k++){ x+=Math.cos(BA[k])*seg; z+=Math.sin(BA[k])*seg; P.push([x,z]); }
       for(let k=0;k<=N;k++){ const a=BA[Math.max(1,k)], nx=-Math.sin(a), nz=Math.cos(a), w=W*(1-SW.taper*k/N)/2; pa.setXYZ(k*2,P[k][0]+nx*w,1.3,P[k][1]+nz*w); pa.setXYZ(k*2+1,P[k][0]-nx*w,1.3,P[k][1]-nz*w); }
       pa.needsUpdate=true; bendO.geometry.computeBoundingSphere();
+      if(drawn){ const tp=P[N]; SWTR.unshift({x:tp[0],z:tp[1],t:SIMT}); } while(SWTR.length&&(SIMT-SWTR[SWTR.length-1].t>TRAIT.swTrail||SWTR.length>60)) SWTR.pop();   /* 휘두른 자리 궤적 (끝이 지나간 길) */
       for(let i=0;i<TRAIT.ptrMax;i++){ const o=PTR[i]||(PTR[i]=ptrMesh()), k=i+1; if(sel!==2||k>=N){ o.visible=false; continue; }   /* 세모 검: 마디마다 세모 촘촘히 */
         o.visible=true; o.position.set(P[k][0],1.35,P[k][1]); o.rotation.y=Math.atan2(-(P[k+1][0]-P[k][0]),-(P[k+1][1]-P[k][1])); o.scale.setScalar((.4+.4*Math.max(.15,swordW))*(1-.5*k/N)); }
       if(drawn) for(const m of M){ if(m.dead||(m.bladeT||0)>SIMT) continue;

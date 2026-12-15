@@ -15,6 +15,7 @@ let BUFF=0; const bufK=(k,b=BUFF)=>1+(BOOSTBUF[k]-1)*b, BPOST={arm:false,t:0};
 function buffStep(b,boost,st,t,dt){ if(!BOOSTPOST.types.includes(t)) return boost?Math.min(1,b+dt*BOOSTBUF.up):Math.max(0,b-dt*BOOSTBUF.down);
   if(boost){ st.arm=true; st.t=0; return Math.max(0,b-dt*BOOSTBUF.down); } if(st.arm){ st.arm=false; st.t=BOOSTPOST.hold; }
   if(st.t>0){ st.t-=dt; return Math.min(1,b+dt*BOOSTBUF.up); } return Math.max(0,b-dt*BOOSTBUF.down); }
+let SPIN=0, SPINV=0, AIMOFF=0;   /* 제자리 회전: 레버 왼쪽·오른쪽으로 몸을 돌림 (옆걸음 대신). SPINV = 도는 속도, AIMOFF = 목표원 쪽에서 몸이 돌아간 각도 (레버 놓아도 남음 → 옆을 보고 쏘며 목표원으로 = 측면 이동 사격. 레버 아래로 톡 = 다시 정면) */
 let backKey=false, LOCK=null, SHOTM=null, fuel=1, exhausted=false, boostKey=false, strafe=0, fireHeld=false, fireT=0, danger=0, FOLLOW=true;
 // 잡은 반쪽: 0=파랑, 1=빨강. heldAng=잡은 반쪽 가운데 방향(화면 각도). 손을 떼도 목표원은 LINGER초 남아 있다가 사라짐
 let restAng=null, held=null, heldAng=Math.PI/2, fv={x:0,y:0}, lastF=null, relT=0, lastShotT=-9; const LINGER=CTRL.linger;
@@ -60,7 +61,7 @@ cv.addEventListener('touchstart',e=>{ e.preventDefault(); syncTouches(e); for(co
 cv.addEventListener('touchmove',e=>{ e.preventDefault(); for(const t of e.changedTouches) gMove(T2P(t)); },{passive:false});
 ['touchend','touchcancel'].forEach(n=>cv.addEventListener(n,e=>{ e.preventDefault(); for(const t of e.changedTouches) gUp(T2P(t)); },{passive:false}));
 // 십자키
-// 레버: 손잡이를 밀어서 위 = 부스터, 왼쪽·오른쪽 = 옆걸음, 아래 = 제자리 사격 (아래로 톡 튕기면 가벼운 탄 한 발). 대각선은 둘 다
+// 레버: 손잡이를 밀어서 위 = 부스터, 왼쪽·오른쪽 = 제자리 좌·우 회전 (CTRL.spin, 예전 옆걸음), 아래 = 제자리 사격 (아래로 톡 튕기면 가벼운 탄 한 발). 대각선은 둘 다
 const T2P=t=>({clientX:t.clientX,clientY:t.clientY,pointerId:'t'+t.identifier,pointerType:'touch'});
 const pad=$('#pad'), knob=$('#knob'); let lvPid=null, lvDown=false;
 function lever(x,y){ const r=Math.hypot(x,y), m=Math.min(1,r); const nx=r?x/r*m:0, ny=r?y/r*m:0; knob.style.transform=`translate(${nx*44}px,${ny*44}px)`;
@@ -121,13 +122,19 @@ function movePlayer(dt){
     if(inM && near){ let bx=PL.x-SHOTM.p.x, bz=PL.z-SHOTM.p.z; const bl=Math.hypot(bx,bz)||1; bx/=bl; bz/=bl;
       [bx,bz]=slideEarth(bx,bz); PL.x+=bx*ks*dt; PL.z+=bz*ks*dt; } }
   /* ◀▶ 옆걸음: 목표원 방향 기준 (없으면 진행 방향) */
-  if(strafe){ let fx=Math.cos(pHead), fz=Math.sin(pHead); if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5){ fx=dx/d; fz=dz/d; } }
+  if(strafe&&!CTRL.spin){ let fx=Math.cos(pHead), fz=Math.sin(pHead); if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5){ fx=dx/d; fz=dz/d; } }
     let [sx,sz]=slideEarth(-fz*strafe,fx*strafe); PL.x+=sx*9*dt; PL.z+=sz*9*dt; }
   const r=Math.hypot(PL.x,PL.z); if(r<CTRL.minR){ PL.x*=CTRL.minR/r; PL.z*=CTRL.minR/r;
     /* 지구에 닿으면 안쪽으로 파고드는 방향만 빼고 둘레로 미끄러짐 (속도 유지) */
     const ux=PL.x/CTRL.minR, uz=PL.z/CTRL.minR, hx=Math.cos(pHead), hz=Math.sin(pHead), inw=hx*ux+hz*uz; if(inw<0){ let tx=hx-inw*ux, tz=hz-inw*uz; if(Math.hypot(tx,tz)<.05){ const sd=EAR_SIDE||1; tx=-uz*sd; tz=ux*sd; } pHead=Math.atan2(tz,tx); } } if(r>CTRL.maxR){ PL.x*=CTRL.maxR/r; PL.z*=CTRL.maxR/r; }   // 원작 비율: 지구 반경의 약 12배까지
   /* 몽환 화풍: 말 정면(말 칸 아래 = 앞)이 목표원 쪽을 봄 (부드럽게 돎). 예전 화풍에선 진행 방향을 봄 */
-  if(FACE_FIX){ if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z; if(dx*dx+dz*dz>1){ const want=Math.atan2(-dx,-dz); let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*12); } } }
+  /* 제자리 회전: 이동은 그대로 하면서 몸만 좌·우로 빙글 (총·꼬리 검·방망이가 몸을 따라 돎) */
+  { const want=CTRL.spin?strafe*CTRL.spinRate:0; SPINV+=(want-SPINV)*Math.min(1,dt*CTRL.spinAcc); SPIN=Math.abs(SPINV)>.5?Math.sign(SPINV):0; }
+  if(Math.abs(SPINV)>.05){ AIMOFF=Math.atan2(Math.sin(AIMOFF-SPINV*dt),Math.cos(AIMOFF-SPINV*dt)); }
+  if(backKey&&!strafe){ AIMOFF=0; SPINV=0; }   /* 레버 아래 = 바로 정면으로 */
+  if(Math.abs(AIMOFF)>.02&&!TGT){ player.rotation.y-=SPINV*dt; }
+  else if(Math.abs(AIMOFF)>.02&&TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, want=Math.atan2(-dx,-dz)+AIMOFF; let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*20); }
+  else if(FACE_FIX){ if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z; if(dx*dx+dz*dz>1){ const want=Math.atan2(-dx,-dz); let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*12); } } }
   else if(pSpd>1) player.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead));
   // 앞으로 부딪힐 운석 경고
   danger=0; if(pSpd>1.5){ const ux=Math.cos(pHead), uz=Math.sin(pHead); for(const m of M){ if(m.dead) continue; const ex=m.p.x-PL.x, ez=m.p.z-PL.z, fw=ex*ux+ez*uz, sd=Math.abs(ex*uz-ez*ux), lim=Math.min(22,pSpd*1.3+6), wd=m.r+2.5; if(fw>0&&fw<lim&&sd<wd) danger=Math.max(danger,(1-fw/lim)*(1-sd/wd)); } }

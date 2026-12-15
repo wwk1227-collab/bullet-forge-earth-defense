@@ -37,7 +37,7 @@ function traitStep2(dt,n){
   if(!hamO){ const g=new THREE.BoxGeometry(1,.14,1); g.translate(0,0,-.5);   /* 납작한 직사각형 자 (눕힘) */
     hamO=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:TYPES[7].c,roughness:.7,flatShading:true})); scene.add(hamO); }
   hamO.visible=sel===7&&hamL>.3; if(!hamO.visible) hamA=null;
-  if(hamO.visible){ const want=pHead+Math.PI; if(hamA===null) hamA=want; const step=Math.atan2(Math.sin(want-hamA),Math.cos(want-hamA)); hamA=want;   /* 유성검처럼 말 뒤에 딱 붙어 같이 돎: 선회하면 그대로 후려침 */
+  if(hamO.visible){ const want=((Math.abs(SPINV)>.5||Math.abs(AIMOFF)>.02)?Math.atan2(-Math.cos(player.rotation.y),-Math.sin(player.rotation.y)):pHead)+Math.PI;   /* 돌 땐 몸 따라 방망이가 원을 그림 */ if(hamA===null) hamA=want; const step=Math.atan2(Math.sin(want-hamA),Math.cos(want-hamA)); hamA=want;   /* 유성검처럼 말 뒤에 딱 붙어 같이 돎: 선회하면 그대로 후려침 */
     const om=step/Math.max(dt,1e-3), dsw=om>=0?1:-1, ang=hamA, ax=Math.cos(ang), az=Math.sin(ang), hr=T.hamHead*(1+T.hamHeadPer*n)*Math.min(1,hamL/T.hamL);
     hamO.position.set(UPP.x,1.2,UPP.z); hamO.rotation.y=Math.atan2(-ax,-az); hamO.scale.set(T.hamWid*(.4+.6*btFill()),1,hamL);   /* 폭 = 부스터 탄통 찬 정도 */
     const tx=-az*dsw, tz=ax*dsw;   /* 휘두르는 방향 */

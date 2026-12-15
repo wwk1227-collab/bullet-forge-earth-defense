@@ -2348,7 +2348,7 @@ const rms=a=>{if(!a)return 0;const d=new Float32Array(a.fftSize);a.getFloatTimeD
 const L=new Array(10).fill(0), on=L.map((_,i)=>i>=8);
 /* ── 소리 ── */
 let supG=null,supF=null,ctx=null,master,bus,duck,lay=[],noise,tremLFO,playing=false,timer=null,step=0,nextT=0,boosting=false;
-const BPM=88,S16=60/BPM/4,SWING=.56,LOOK=.3;   /* 넉넉히 미리 예약 (부스터 때 화면이 무거워 타이머가 늦으면 음이 빠졌음) */
+const BPM=88,S16=60/BPM/4,SWING=.56,LOOK=.9;   /* 넉넉히 미리 예약 (부스터 때 화면이 무거워 타이머가 늦으면 음이 빠졌음. PC 에서 부스터 때 부스터 소리만 남던 것 → .3 에서 .9초로) */
 const CH=[{r:38,t:[62,65,69,72,76]},{r:43,t:[59,65,69,71,76]},{r:34,t:[58,62,65,69,72]},{r:33,t:[57,62,64,67,71]}];
 const HOOK=[[0,0,74],[0,3,77],[0,6,76],[0,10,72],[0,13,74],[2,0,81],[2,3,79],[2,6,77],[2,8,76],[2,11,74],[3,0,72],[3,6,74]];
 /* ── 지구 곡 (원 도탄 테마): 4마디 반복 대신 한 곡 구성. 인트로 → A → B → A → 브리지 → A, 끝나면 A부터 다시 (약 2분) ──

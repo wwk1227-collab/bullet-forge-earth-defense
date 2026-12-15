@@ -28,6 +28,7 @@ function trailsStep(dt){
   if(BOOSTVIS) boostPts.unshift({x:player.position.x,z:player.position.z});   /* 말이 실제로 그려진 자리 (반동 포함) */ else if(boostPts.length) boostPts.pop();
   if(boostPts.length>BOOST_N) boostPts.pop();
   if(boostPts.length>1) ribbon(boostPts,.08,'#5EEAD4',1.1,0,.3);   /* 가운데 청록 = 부스터 중에만. 좌우 분홍은 통로 벽 (core/corridor.js) */
+  if(typeof SWTR!=='undefined'&&SWTR.length>1) ribbon(SWTR,.22,TYPES[sel].c,1.0,0,1.25);   /* 검 끝 궤적 */
   if(typeof corridorDraw==='function') corridorDraw();
   trGeo.setDrawRange(0,trQ*6); trGeo.attributes.position.needsUpdate=true; trGeo.attributes.color.needsUpdate=true;
 }
