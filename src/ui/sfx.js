@@ -31,14 +31,36 @@ const SFX=(function(){
   function onTake(){ const o=io('take'); if(!o) return; const m=o.ch.t[4]+12; tone(o,'sine',m,o.t,.3,.05,.003); tone(o,'sine',m+5,o.t+.09,.45,.05,.003); }
   function onHurt(){ const o=io('hurt'); if(!o) return; const m=o.ch.t[2]+12; tone(o,'triangle',m,o.t,.25,.07,.003); tone(o,'triangle',m-3,o.t+.14,.4,.07,.003,-.5); }
   function onEnd(win){ const o=io('end'); if(!o) return; const ns=win?o.ch.t.slice(0,4):o.ch.t.slice(0,4).reverse(); ns.forEach((m,i)=>tone(o,'sine',m+(win?12:0),o.t+i*.16,1.2,.05,.01)); }
+  /* 탄 효과음 2차: 착탄(모탄·자탄), 자탄 생성, 장전 완료, 부스터 탄 가득·씀, 무기 뽑음·유지 */
+  function onImpact(b){ const kid=!!b.kid, o=io(kid?'impK':'imp'); if(!o) return; const ch=o.ch.t, m=ch[(arp+2)%ch.length];
+    if(kid){ tone(o,'sine',m+24,o.t,.05,.03,.001); return; }
+    tone(o,'triangle',m+12,o.t,.09,.06,.002,-2); puff(o,o.t,.05,.04,'lowpass',1200); }
+  function onSplit(t){ const o=io('split'); if(!o) return; const ch=o.ch.t; [4,2,0].forEach((j,i)=>tone(o,'sine',ch[j]+24,o.t+i*.045,.12,.035-i*.008,.002)); }   /* 반짝이 세 음이 흩어져 내려옴 */
+  function onReload(){ const o=io('reload'); if(!o) return; puff(o,o.t,.025,.06,'bandpass',2400,2); puff(o,o.t+.07,.03,.07,'bandpass',1500,2); tone(o,'sine',o.ch.r+36,o.t+.07,.08,.025,.002); }   /* 철-컥 */
+  function onBtFull(){ const o=io('btFull'); if(!o) return; const m=o.ch.t[4]+12; tone(o,'sine',m-5,o.t,.25,.04,.004); tone(o,'sine',m,o.t+.09,.45,.045,.004); }
+  function onBtShot(){ const o=io('btShot'); if(!o) return; const s=o.ctx.createBufferSource(); s.buffer=o.noise; const f=o.ctx.createBiquadFilter(); f.type='bandpass'; f.Q.value=2; f.frequency.setValueAtTime(600,o.t); f.frequency.exponentialRampToValueAtTime(2600,o.t+.18);
+    const g=o.ctx.createGain(); g.gain.setValueAtTime(0,o.t); g.gain.linearRampToValueAtTime(.06,o.t+.04); g.gain.exponentialRampToValueAtTime(.0001,o.t+.25); s.connect(f).connect(g).connect(o.out); s.start(o.t,Math.random()*.5); s.stop(o.t+.3);
+    tone(o,'sine',o.ch.t[2]+12,o.t,.2,.03,.01,5); }   /* 슈웅 */
+  let hum=null;
+  function onBlade(on){ const o=io('blade'); if(on&&o){ const m=o.ch.t[4]+24; tone(o,'sine',m,o.t,.6,.04,.003); tone(o,'sine',m+.15,o.t,.6,.03,.003); tone(o,'sine',m+19,o.t+.02,.4,.012,.003); puff(o,o.t,.12,.05,'highpass',5000); }   /* 샤앙 (살짝 어긋난 두 음이 반짝 맥놀이) */
+    if(on&&!hum&&typeof MUSIC!=='undefined'){ const x=MUSIC.sfxIO&&MUSIC.sfxIO(); if(x){ const os=x.ctx.createOscillator(), g=x.ctx.createGain(), lp=x.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1800;
+        os.type='triangle'; os.frequency.value=x.hz(x.ch.r+24); g.gain.setValueAtTime(0,x.ctx.currentTime); g.gain.linearRampToValueAtTime(SFXCFG.hum,x.ctx.currentTime+.4); os.connect(lp).connect(g).connect(x.master); os.start(); hum={os,g,x}; } }   /* 뽑고 있는 동안 낮게 웅 */
+    if(!on&&hum){ const {os,g,x}=hum, t=x.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0,t,.12); os.stop(t+.6); hum=null; if(o) tone(o,'sine',o.ch.t[4]+12,o.t,.3,.02,.004,-3); } }
   /* 게임 함수 감싸기 */
   function wrap(name,before,after){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ let pre; try{ pre=before&&before.apply(this,arguments); }catch(e){} const r=f.apply(this,arguments); try{ after&&after.call(this,pre,arguments,r); }catch(e){} return r; }; }
   wrap('fire',null,(p,a)=>{ if(a[2]===player) onFire(a[0]); });
-  wrap('hitMeteor',(m)=>m&&!m.dead,(was,a)=>{ const m=a[0]; if(!was) return; if(m.dead) onKill(); else onHit(); });
+  wrap('hitMeteor',(m)=>m&&!m.dead,(was,a)=>{ const m=a[0]; if(was&&m.dead) onKill(); });   /* 맞음 소리는 탄 쪽(onHit)에서 */
+  wrap('onHit',(b)=>{ if(b&&b.owner===player) onImpact(b); });
+  ['shards','arriveKids','spit'].forEach(n=>wrap(n,(b)=>{ if(b&&b.owner===player) onSplit(b.t); }));
+  wrap('swordBurst',()=>onSplit(sel));
+  wrap('btUse',null,(p,a,r)=>{ if(r&&GAME.on) onBtShot(); });
   wrap('explode',null,()=>onBoom()); wrap('kidBoom',null,()=>onBoom());
   wrap('gameTake',null,()=>onTake()); wrap('gameHit',null,()=>onHurt()); wrap('gameEnd',null,(p,a)=>onEnd(!!a[0]));
   /* 레벨업(고를 카드 생김)·지구 맞음은 상태를 보고 잡음 */
-  let pk=0, eh=0; setInterval(()=>{ if(typeof GAME==='undefined') return; if(GAME.on&&GAME.picks>pk) onLvUp(); pk=GAME.picks;
+  let pk=0, eh=0, am=-1, bf=0, dr=false; setInterval(()=>{ if(typeof GAME==='undefined') return; if(GAME.on&&GAME.picks>pk) onLvUp(); pk=GAME.picks;
+    const mg=player.userData.mag; if(GAME.on&&mg&&typeof mainAmmo==='function'){ const mx=mainAmmo(); if(am>=0&&am<mx&&mg.ammo>=mx) onReload(); am=mg.ammo; }   /* 탄창 가득 */
+    if(typeof btFill==='function'){ const f=btFill(); if(GAME.on&&bf<1&&f>=1) onBtFull(); bf=f; }   /* 부스터 탄 가득 */
+    if(typeof drawn!=='undefined'&&drawn!==dr){ dr=drawn; onBlade(dr&&GAME.on); }   /* 검 뽑음·넣음 */
     const n=typeof EHITS!=='undefined'?EHITS.length:0; if(GAME.on&&n>eh) onEarth(); eh=n; },50);
-  return {fire:onFire,hit:onHit,kill:onKill,boom:onBoom,earth:onEarth,lvup:onLvUp,take:onTake,hurt:onHurt,end:onEnd};
+  return {imp:onImpact,split:onSplit,reload:onReload,btFull:onBtFull,btShot:onBtShot,blade:onBlade,fire:onFire,hit:onHit,kill:onKill,boom:onBoom,earth:onEarth,lvup:onLvUp,take:onTake,hurt:onHurt,end:onEnd};
 })();
