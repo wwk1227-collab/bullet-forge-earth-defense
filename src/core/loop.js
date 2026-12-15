@@ -144,7 +144,13 @@ function simStep(dt,t,now){ checks=0;
 }
 const hud=$('#hud'), hg=hud.getContext('2d'), EHITS=[];
 function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight; if(hud.width!==W*dpr||hud.height!==H*dpr){ hud.width=W*dpr; hud.height=H*dpr; }
-  hg.setTransform(dpr,0,0,dpr,0,0); hg.clearRect(0,0,W,H); if(!TGT||BENCH) return;
+  hg.setTransform(dpr,0,0,dpr,0,0); hg.clearRect(0,0,W,H);
+  /* 지구 보호막 수치: 조준원 안에 있던 걸 지구로 옮김 — 지구 둘레 가는 고리(남은 만큼 파랑) + 위에 % */
+  if(GAME.on&&!BENCH){ const ec=toScreen(0,0,0), ee=toScreen(PULSE.shieldR*.98,0,0), er=Math.max(20,Math.hypot(ee.x-ec.x,ee.y-ec.y)), f=Math.max(0,shield)/100, pct=Math.max(0,Math.round(shield));
+    hg.lineWidth=2.5; hg.strokeStyle='rgba(70,95,120,.55)'; hg.beginPath(); hg.arc(ec.x,ec.y,er,0,6.29); hg.stroke();
+    hg.strokeStyle=pct>30?'#5ec8ff':'#ff7a80'; hg.beginPath(); hg.arc(ec.x,ec.y,er,-Math.PI/2,-Math.PI/2+Math.PI*2*f); hg.stroke();
+    hg.fillStyle=pct>30?'#cfeeff':'#ff9aa0'; hg.font='300 15px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(pct+'%',ec.x,ec.y-er-9); }
+  if(!TGT||BENCH) return;
   tScr=toScreen(TGT.x,TGT.z); const c=toScreen(TGT.x,TGT.z,.05),   /* 그림은 조준원과 같은 높이로 (큰 원·레이더·조준원 가운데가 딱 맞게) */ R=gripPx(), AP=aimPoint(), ps=toScreen(player.position.x,player.position.z,player.position.y), as=toScreen(AP.x,AP.z,.05);
   const fade=(touching||!relT?1:Math.max(0,Math.min(1,LINGER-(performance.now()-relT)/1000)))*(typeof hexEl!=='undefined'&&!hexEl.hidden?HEX.dim:1);   /* 업글창이 떠 있으면 레이더·호·줄은 흐리게 (칸이 잘 보이게) */
   // 반쪽 돌리기: 잡은 반쪽은 손가락 쪽을 향하고, 끄는 방향으로 기울어짐 (빨강을 아래로 잡고 왼쪽으로 끌면 우회전)
@@ -163,8 +169,7 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
     const ring=er+4, rm=d=>d<=RADAR.hitR?ring*d/RADAR.hitR:ring+(R*.92-ring)*Math.min(1,(d-RADAR.hitR)/(MR-RADAR.hitR));   /* 거리 → 레이더 반지름: 운석이 지구에 부딪히는 거리 = 딱 지구 고리 (안쪽은 실제 비율, 바깥은 압축) */
     hg.fillStyle='#ff5a6acc'; for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x,m.p.z); if(d>MR) continue; const d2=Math.max(0,d-m.r*.5), k=rm(d2)/(d||1); hg.beginPath(); hg.arc(c.x+m.p.x*k,c.y+m.p.z*k,Math.max(1.8,Math.min(5,m.r*1.2)),0,6.29); hg.fill(); }   /* 운석 가장자리가 고리에 닿는 순간 = 실제로 지구에 부딪히는 순간 */
     hg.strokeStyle=LOCK?'rgba(150,110,80,.7)':'rgba(70,95,120,.75)'; hg.lineWidth=3.5; hg.beginPath(); hg.arc(c.x,c.y,er+4,0,6.29); hg.stroke();   /* 조준원 = 지구 고리. 깎인 부분은 채도·밝기 낮은 회청색 (잠금이면 어두운 주황) → 남은 파랑과 확 구분 */
-    hg.strokeStyle='#5ec8ff'; hg.beginPath(); hg.arc(c.x,c.y,er+4,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,shield)/100); hg.stroke();
-    { const pct=Math.max(0,Math.round(shield)); hg.globalAlpha=fade; hg.fillStyle=pct>30?'#9fe2ff':'#ff7a80'; hg.font='600 12px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(pct+'%',c.x,c.y-er-12); }   /* 조준원 위: 지구 보호막 % */
+    /* 지구 보호막 게이지·% 는 진짜 지구 둘레로 옮김 (위 drawHud 맨 앞) */
     for(let j=EHITS.length-1;j>=0;j--){ const h=EHITS[j], age=SIMT-h.t; if(age>RADAR.flare||age<0){   /* 다시 시작하면 시간이 0으로 돌아가니 옛 기록은 버림 (선이 길게 뻗던 버그) */ EHITS.splice(j,1); continue; } const a=1-age/RADAR.flare, x=c.x+Math.cos(h.a)*(er+4), y=c.y+Math.sin(h.a)*(er+4);
       hg.strokeStyle=`rgba(255,70,80,${a})`; hg.lineWidth=3; hg.beginPath(); for(let s=-1;s<=1;s++){ const b=h.a+s*.35; hg.moveTo(x,y); hg.lineTo(x+Math.cos(b)*(8+6*a),y+Math.sin(b)*(8+6*a)); } hg.stroke(); }
     const pd=Math.hypot(PL.x,PL.z)||1, pk=rm(pd)/pd, px=PL.x*pk, pz=PL.z*pk; if(Math.hypot(px,pz)<R){ hg.fillStyle='#f3e6d4'; hg.beginPath(); hg.arc(c.x+px,c.y+pz,2.5,0,6.29); hg.fill(); } }
