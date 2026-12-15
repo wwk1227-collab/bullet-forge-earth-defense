@@ -131,8 +131,8 @@ function movePlayer(dt){
   /* 제자리 회전: 이동은 그대로 하면서 몸만 좌·우로 빙글 (총·꼬리 검·방망이가 몸을 따라 돎) */
   { const want=CTRL.spin?strafe*CTRL.spinRate:0; SPINV+=(want-SPINV)*Math.min(1,dt*CTRL.spinAcc); SPIN=Math.abs(SPINV)>.5?Math.sign(SPINV):0; }
   /* 회전 사격 뒤 원위치: 레버를 누른 채 크게(spinBack 이상) 돌렸으면 놓을 때 다시 줄(목표원) 보는 쪽으로 스르륵. 살짝만 돌렸으면 그 각도 유지 (측면 사격) */
-  if(strafe){ SPINACC+=Math.abs(SPINV)*dt; SPINRET=false; } else if(SPINACC>0){ if(SPINACC>CTRL.spinBack) SPINRET=true; SPINACC=0; }
-  if(SPINRET&&!strafe){ SPINV=0; AIMOFF*=Math.max(0,1-dt*CTRL.spinBackK); if(Math.abs(AIMOFF)<.02){ AIMOFF=0; SPINRET=false; } }
+  if(strafe){ SPINACC+=Math.abs(SPINV)*dt; SPINRET=false; } else if(SPINACC>0&&Math.abs(SPINV)<.5){ if(SPINACC>CTRL.spinBack||Math.abs(AIMOFF)>(CTRL.spinKeep||1.75)) SPINRET=true; SPINACC=0; }   /* 놓은 뒤 관성으로 더 도는 것까지 멈추고 나서 판단 */   /* 많이 돌았거나, 옆(약 100°)보다 더 뒤를 보고 멈췄으면 복귀 */
+  if(SPINRET&&!strafe){ SPINV=0; const a0=AIMOFF; AIMOFF*=Math.max(0,1-dt*CTRL.spinBackK); const st=CTRL.spinBackMin*dt; if(Math.abs(AIMOFF)>st) AIMOFF-=Math.sign(AIMOFF)*st; else AIMOFF=0; if(!TGT) player.rotation.y+=AIMOFF-a0; if(Math.abs(AIMOFF)<.02){ AIMOFF=0; SPINRET=false; } }
   else if(Math.abs(SPINV)>.05){ AIMOFF=Math.atan2(Math.sin(AIMOFF-SPINV*dt),Math.cos(AIMOFF-SPINV*dt)); }
   if(backKey&&!strafe){ AIMOFF=0; SPINV=0; }   /* 레버 아래 = 바로 정면으로 */
   if(Math.abs(AIMOFF)>.02&&!TGT){ player.rotation.y-=SPINV*dt; }
