@@ -346,7 +346,7 @@ let PUMP0=5;
 // 집속 지뢰 달려듦 (MINESEEK): 반경 R×뭉침배수 안에 운석이 오면 앞질러 겨눠 sp 속도로 한 번만 직선 (life 초 뒤 끝)
 const MINEDASH={ R:8, sp:18, life:1 };
 const CLUSTER={ drop:.5, direct:true, endSpit:true };
-let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=0, MINESEEK=true, KID2=true;
+let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=.25, MINESEEK=true, KID2=true;
 let PROB=.1, TRIG='gauge', SHED=.5, HSHED=.3, HSEG=3, HVEER=40;
 // 복합탄 자탄 형질 물려받기: 'all' = 섞인 종류 형질을 전부 · 'share' = 그 종류 주입 비율만큼의 확률로 · 'off'
 let INHERIT='share';
@@ -524,6 +524,10 @@ const SFXCFG={ on:true, vol:.55,
   boom:{g:.5,gap:.12},      // 폭발
   earth:{g:.7,gap:.4},      // 지구 맞음: 낮은 쿵 + 반음 부딪힘 (경고)
   lvup:{g:.6}, take:{g:.55}, hurt:{g:.7}, end:{g:.7} };
+/* 묶음 자탄 모양 (scene.js puckGeo): 납작 원반 3장 적층. r 반지름, h 한 장 두께, gap 사이, vs 보이는 크기(모탄처럼 작게 고정),
+   판정 원: judgeDark 탄 색을 얼마나 어둡게, judgeA 진하기, judgeY 높이. 판정 크기는 hitR = 0.45×∛구슬수 (보이는 것보다 큼) */
+const PUCK={ r:.4, rs:[.6,.8,1],   // 위부터 작은 원 · 중간 원 · 큰 원 (아래로 넓어짐)
+   h:.07, gap:.035, vs:1.15, judgeDark:.55, judgeA:.55, judgeY:.9 };
 </script>
 <script>
 // 시작: 공용 도우미, 탄 선택 버튼, three.js 확인
@@ -645,6 +649,16 @@ function shuriken(){ const g=new THREE.Group(); for(let i=0;i<4;i++){ const a=i*
 // 자탄 인스턴싱: 탄 종류마다 한 번에 그리기
 const ICAP=9000, INSTM=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(KID[i],MAT[i],ICAP); m.count=0; m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; });
 const dummy=new THREE.Object3D();
+/* 묶음 자탄 (구슬 여러 개가 한 덩어리): 납작한 원반 3장을 위 작은 원 · 중간 원 · 아래 큰 원으로 쌓음 (아래로 갈수록 넓고 어두움). 디스크·카드처럼 누워서 옆으로 날아감. 모탄처럼 보이는 크기는 작게, 판정은 크게(∛구슬수),
+   판정 범위는 그 탄 색의 어두운 원으로 바닥에 표시. 예전 묶음(사면체 여러 개 흩뿌림)은 까슬거려서 바꿈. 숫자는 balance.js 의 PUCK */
+function puckGeo(c){ const pos=[],nor=[],col=[],cc=[lighten(c,.45),c,darken(c,.4)],k=new THREE.Color();
+  for(let i=0;i<3;i++){ const g=new THREE.CylinderGeometry(PUCK.r*PUCK.rs[i],PUCK.r*PUCK.rs[i],PUCK.h,20).toNonIndexed(); g.translate(0,(1-i)*(PUCK.h+PUCK.gap),0);
+    const a=g.attributes.position,n=g.attributes.normal; k.set(cc[i]); for(let j=0;j<a.count;j++){ pos.push(a.getX(j),a.getY(j),a.getZ(j)); nor.push(n.getX(j),n.getY(j),n.getZ(j)); col.push(k.r,k.g,k.b); } g.dispose(); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); return g; }
+const PCAP=3000, INSTP=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(puckGeo(t.c),MAT[i],PCAP); m.count=0; m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; });
+const judgeGeo=new THREE.RingGeometry(.82,1,32).rotateX(-Math.PI/2);   /* 판정 범위는 테두리 고리로 (꽉 찬 원은 어두운 바닥에 묻혀 안 보였음) */
+const INSTJ=TYPES.map(t=>{ const m=new THREE.InstancedMesh(judgeGeo,new THREE.MeshBasicMaterial({color:darken(t.c,PUCK.judgeDark),transparent:true,opacity:PUCK.judgeA,depthWrite:false}),PCAP); m.count=0; m.frustumCulled=false; scene.add(m); return m; });
+const _UP=new THREE.Vector3(0,1,0),_pd=new THREE.Vector3();
 
 // 조각 입자
 const cmats=new Map(); const cm=c=>{ if(!cmats.has(c)) cmats.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.9})); return cmats.get(c); };
@@ -1069,8 +1083,8 @@ function spawnBullet(t,p,dir,o={}){
     kid:!!o.kid,mine:!!o.mine,home:!!o.home,mseek:!!o.mseek,boom:!!o.boom,suck:!!o.suck,kp:o.kp||0,kb:o.kb||0,curl:o.curl||0,drag:o.drag||0,hover:false,stuck:null,emitT:.15,emitted:0,budget:kn,
     n:o.n||1,n0:o.n||1,ks:Math.cbrt(o.n||1),bs:o.kid?1:bsOf(kn),pierce:t===2&&!o.kid?VN:0,bounce:t===1&&!o.kid?VN-1:0,vs:1,hs:o.att&&typeof MAINVOL!=='undefined'&&MAINVOL>0?Math.cbrt(v0/MAINVOL):1,hit:new Set(),drop:0,groups:t===6&&!o.kid&&kn>0?Math.ceil(1/CDROP):0};
   if(o.to&&!o.kid) b.toD=Math.min(range,o.to);
-  if(o.kid){ b.hitR=.45*b.ks; if(obj) obj.scale.setScalar(b.ks);
-    if(b.n>1){ const m=Math.min(b.n,7), R=.32*Math.cbrt(b.n); b.offs=[]; for(let j=0;j<m;j++){ const a=Math.random()*6.28, r=R*(.25+.75*Math.random()); b.offs.push([Math.cos(a)*r,(Math.random()-.5)*R*.6,Math.sin(a)*r,.8+Math.random()*.35]); } } }
+  if(o.kid){ b.hitR=.45*b.ks; if(obj) obj.scale.setScalar(b.n>1?PUCK.vs:b.ks);
+    /* 묶음 자탄은 납작 원반 3층으로 그림 (loop.js, scene.js 의 INSTP). 예전 흩뿌린 사면체(offs)는 뺌 */ }
   if(!o.kid && haloGeo){ b.halo=new THREE.Mesh(haloGeo,haloMat); b.halo.scale.setScalar(b.hs); b.halo.position.set(p.x,.95,p.z); scene.add(b.halo); } // 부착 말 탄도 테두리. 크기는 본체 대비 부피 비율
   if(!o.kid){ sizeObj(b); applyCl(b); }
   if(o.mix && !o.kid) makeMix(b,Math.max(0,VN-1),o.mix);   // 복합탄: 자탄 몫을 종류별로 나눔
@@ -2824,14 +2838,16 @@ function simStep(dt,t,now){ checks=0;
   peakKids=Math.max(peakKids,kids); LASTKIDS=kids;
 
   // 인스턴싱된 자탄 그리기
-  const cnt=[0,0,0,0,0,0,0,0];
+  const cnt=[0,0,0,0,0,0,0,0], pc=[0,0,0,0,0,0,0,0];
   for(const b of B){ if(b.o) continue;
-    if(b.offs && b.n>1){ const m=Math.min(b.n,b.offs.length), c=Math.cos(b.rot*.5), s2=Math.sin(b.rot*.5); // 묶음: 구슬 여러 개를 동그랗게, 겹쳐도 됨
-      for(let j=0;j<m;j++){ const i=cnt[b.t]; if(i>=ICAP) break; cnt[b.t]++; const f=b.offs[j]; dummy.position.set(b.p.x+f[0]*c-f[2]*s2,b.p.y+f[1],b.p.z+f[0]*s2+f[2]*c); dummy.rotation.set(b.rot*.6+j,b.rot+j,0); dummy.scale.setScalar(f[3]); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
+    if(b.n>1){ const k=pc[b.t]; if(k>=PCAP) continue; pc[b.t]++;   // 묶음: 납작 원반 3층(위 작은 원 → 아래 큰 원, 아래로 갈수록 어두움), 누워서 날아감 + 바닥에 어두운 판정 원
+      dummy.position.copy(b.p); dummy.rotation.set(0,b.rot*2,0);   /* 원반·카드처럼 납작하게 누워서 옆으로 날아감 (살짝 돎) */ dummy.scale.setScalar(PUCK.vs); dummy.updateMatrix(); INSTP[b.t].setMatrixAt(k,dummy.matrix);
+      dummy.position.set(b.p.x,PUCK.judgeY,b.p.z); dummy.quaternion.set(0,0,0,1); dummy.scale.setScalar(b.hitR); dummy.updateMatrix(); INSTJ[b.t].setMatrixAt(k,dummy.matrix);
       continue; }
     const i=cnt[b.t]; if(i>=ICAP) continue; cnt[b.t]++;
     dummy.position.copy(b.p); dummy.rotation.set(b.rot*.6,b.rot,0); dummy.scale.setScalar(1); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
   INSTM.forEach((m,i)=>{ m.count=cnt[i]; m.instanceMatrix.needsUpdate=true; });
+  INSTP.forEach((m,i)=>{ m.count=pc[i]; m.instanceMatrix.needsUpdate=true; }); INSTJ.forEach((m,i)=>{ m.count=pc[i]; m.instanceMatrix.needsUpdate=true; });
 
 }
 const hud=$('#hud'), hg=hud.getContext('2d'), EHITS=[];

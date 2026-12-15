@@ -28,8 +28,8 @@ function spawnBullet(t,p,dir,o={}){
     kid:!!o.kid,mine:!!o.mine,home:!!o.home,mseek:!!o.mseek,boom:!!o.boom,suck:!!o.suck,kp:o.kp||0,kb:o.kb||0,curl:o.curl||0,drag:o.drag||0,hover:false,stuck:null,emitT:.15,emitted:0,budget:kn,
     n:o.n||1,n0:o.n||1,ks:Math.cbrt(o.n||1),bs:o.kid?1:bsOf(kn),pierce:t===2&&!o.kid?VN:0,bounce:t===1&&!o.kid?VN-1:0,vs:1,hs:o.att&&typeof MAINVOL!=='undefined'&&MAINVOL>0?Math.cbrt(v0/MAINVOL):1,hit:new Set(),drop:0,groups:t===6&&!o.kid&&kn>0?Math.ceil(1/CDROP):0};
   if(o.to&&!o.kid) b.toD=Math.min(range,o.to);
-  if(o.kid){ b.hitR=.45*b.ks; if(obj) obj.scale.setScalar(b.ks);
-    if(b.n>1){ const m=Math.min(b.n,7), R=.32*Math.cbrt(b.n); b.offs=[]; for(let j=0;j<m;j++){ const a=Math.random()*6.28, r=R*(.25+.75*Math.random()); b.offs.push([Math.cos(a)*r,(Math.random()-.5)*R*.6,Math.sin(a)*r,.8+Math.random()*.35]); } } }
+  if(o.kid){ b.hitR=.45*b.ks; if(obj) obj.scale.setScalar(b.n>1?PUCK.vs:b.ks);
+    /* 묶음 자탄은 납작 원반 3층으로 그림 (loop.js, scene.js 의 INSTP). 예전 흩뿌린 사면체(offs)는 뺌 */ }
   if(!o.kid && haloGeo){ b.halo=new THREE.Mesh(haloGeo,haloMat); b.halo.scale.setScalar(b.hs); b.halo.position.set(p.x,.95,p.z); scene.add(b.halo); } // 부착 말 탄도 테두리. 크기는 본체 대비 부피 비율
   if(!o.kid){ sizeObj(b); applyCl(b); }
   if(o.mix && !o.kid) makeMix(b,Math.max(0,VN-1),o.mix);   // 복합탄: 자탄 몫을 종류별로 나눔

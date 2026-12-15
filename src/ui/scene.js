@@ -95,6 +95,16 @@ function shuriken(){ const g=new THREE.Group(); for(let i=0;i<4;i++){ const a=i*
 // 자탄 인스턴싱: 탄 종류마다 한 번에 그리기
 const ICAP=9000, INSTM=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(KID[i],MAT[i],ICAP); m.count=0; m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; });
 const dummy=new THREE.Object3D();
+/* 묶음 자탄 (구슬 여러 개가 한 덩어리): 납작한 원반 3장을 위 작은 원 · 중간 원 · 아래 큰 원으로 쌓음 (아래로 갈수록 넓고 어두움). 디스크·카드처럼 누워서 옆으로 날아감. 모탄처럼 보이는 크기는 작게, 판정은 크게(∛구슬수),
+   판정 범위는 그 탄 색의 어두운 원으로 바닥에 표시. 예전 묶음(사면체 여러 개 흩뿌림)은 까슬거려서 바꿈. 숫자는 balance.js 의 PUCK */
+function puckGeo(c){ const pos=[],nor=[],col=[],cc=[lighten(c,.45),c,darken(c,.4)],k=new THREE.Color();
+  for(let i=0;i<3;i++){ const g=new THREE.CylinderGeometry(PUCK.r*PUCK.rs[i],PUCK.r*PUCK.rs[i],PUCK.h,20).toNonIndexed(); g.translate(0,(1-i)*(PUCK.h+PUCK.gap),0);
+    const a=g.attributes.position,n=g.attributes.normal; k.set(cc[i]); for(let j=0;j<a.count;j++){ pos.push(a.getX(j),a.getY(j),a.getZ(j)); nor.push(n.getX(j),n.getY(j),n.getZ(j)); col.push(k.r,k.g,k.b); } g.dispose(); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); return g; }
+const PCAP=3000, INSTP=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(puckGeo(t.c),MAT[i],PCAP); m.count=0; m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; });
+const judgeGeo=new THREE.RingGeometry(.82,1,32).rotateX(-Math.PI/2);   /* 판정 범위는 테두리 고리로 (꽉 찬 원은 어두운 바닥에 묻혀 안 보였음) */
+const INSTJ=TYPES.map(t=>{ const m=new THREE.InstancedMesh(judgeGeo,new THREE.MeshBasicMaterial({color:darken(t.c,PUCK.judgeDark),transparent:true,opacity:PUCK.judgeA,depthWrite:false}),PCAP); m.count=0; m.frustumCulled=false; scene.add(m); return m; });
+const _UP=new THREE.Vector3(0,1,0),_pd=new THREE.Vector3();
 
 // 조각 입자
 const cmats=new Map(); const cm=c=>{ if(!cmats.has(c)) cmats.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.9})); return cmats.get(c); };

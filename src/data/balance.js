@@ -43,7 +43,7 @@ let PUMP0=5;
 // 집속 지뢰 달려듦 (MINESEEK): 반경 R×뭉침배수 안에 운석이 오면 앞질러 겨눠 sp 속도로 한 번만 직선 (life 초 뒤 끝)
 const MINEDASH={ R:8, sp:18, life:1 };
 const CLUSTER={ drop:.5, direct:true, endSpit:true };
-let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=0, MINESEEK=true, KID2=true;
+let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=.25, MINESEEK=true, KID2=true;
 let PROB=.1, TRIG='gauge', SHED=.5, HSHED=.3, HSEG=3, HVEER=40;
 // 복합탄 자탄 형질 물려받기: 'all' = 섞인 종류 형질을 전부 · 'share' = 그 종류 주입 비율만큼의 확률로 · 'off'
 let INHERIT='share';
@@ -221,3 +221,7 @@ const SFXCFG={ on:true, vol:.55,
   boom:{g:.5,gap:.12},      // 폭발
   earth:{g:.7,gap:.4},      // 지구 맞음: 낮은 쿵 + 반음 부딪힘 (경고)
   lvup:{g:.6}, take:{g:.55}, hurt:{g:.7}, end:{g:.7} };
+/* 묶음 자탄 모양 (scene.js puckGeo): 납작 원반 3장 적층. r 반지름, h 한 장 두께, gap 사이, vs 보이는 크기(모탄처럼 작게 고정),
+   판정 원: judgeDark 탄 색을 얼마나 어둡게, judgeA 진하기, judgeY 높이. 판정 크기는 hitR = 0.45×∛구슬수 (보이는 것보다 큼) */
+const PUCK={ r:.4, rs:[.6,.8,1],   // 위부터 작은 원 · 중간 원 · 큰 원 (아래로 넓어짐)
+   h:.07, gap:.035, vs:1.15, judgeDark:.55, judgeA:.55, judgeY:.9 };

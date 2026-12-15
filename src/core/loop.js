@@ -129,14 +129,16 @@ function simStep(dt,t,now){ checks=0;
   peakKids=Math.max(peakKids,kids); LASTKIDS=kids;
 
   // 인스턴싱된 자탄 그리기
-  const cnt=[0,0,0,0,0,0,0,0];
+  const cnt=[0,0,0,0,0,0,0,0], pc=[0,0,0,0,0,0,0,0];
   for(const b of B){ if(b.o) continue;
-    if(b.offs && b.n>1){ const m=Math.min(b.n,b.offs.length), c=Math.cos(b.rot*.5), s2=Math.sin(b.rot*.5); // 묶음: 구슬 여러 개를 동그랗게, 겹쳐도 됨
-      for(let j=0;j<m;j++){ const i=cnt[b.t]; if(i>=ICAP) break; cnt[b.t]++; const f=b.offs[j]; dummy.position.set(b.p.x+f[0]*c-f[2]*s2,b.p.y+f[1],b.p.z+f[0]*s2+f[2]*c); dummy.rotation.set(b.rot*.6+j,b.rot+j,0); dummy.scale.setScalar(f[3]); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
+    if(b.n>1){ const k=pc[b.t]; if(k>=PCAP) continue; pc[b.t]++;   // 묶음: 납작 원반 3층(위 작은 원 → 아래 큰 원, 아래로 갈수록 어두움), 누워서 날아감 + 바닥에 어두운 판정 원
+      dummy.position.copy(b.p); dummy.rotation.set(0,b.rot*2,0);   /* 원반·카드처럼 납작하게 누워서 옆으로 날아감 (살짝 돎) */ dummy.scale.setScalar(PUCK.vs); dummy.updateMatrix(); INSTP[b.t].setMatrixAt(k,dummy.matrix);
+      dummy.position.set(b.p.x,PUCK.judgeY,b.p.z); dummy.quaternion.set(0,0,0,1); dummy.scale.setScalar(b.hitR); dummy.updateMatrix(); INSTJ[b.t].setMatrixAt(k,dummy.matrix);
       continue; }
     const i=cnt[b.t]; if(i>=ICAP) continue; cnt[b.t]++;
     dummy.position.copy(b.p); dummy.rotation.set(b.rot*.6,b.rot,0); dummy.scale.setScalar(1); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
   INSTM.forEach((m,i)=>{ m.count=cnt[i]; m.instanceMatrix.needsUpdate=true; });
+  INSTP.forEach((m,i)=>{ m.count=pc[i]; m.instanceMatrix.needsUpdate=true; }); INSTJ.forEach((m,i)=>{ m.count=pc[i]; m.instanceMatrix.needsUpdate=true; });
 
 }
 const hud=$('#hud'), hg=hud.getContext('2d'), EHITS=[];
