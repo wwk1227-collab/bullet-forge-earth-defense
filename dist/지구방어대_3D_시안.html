@@ -2443,7 +2443,7 @@ const SUP=[
   /* 윤슬 = 잔물결: 반짝 친 음이 물결처럼 세 번 작아지며 퍼짐 */
   (m,t,o,k)=>{const f=hz(m+24);for(let i=0;i<4;i++)osc('sine',f,t+i*.16,.45,o,.075*Math.pow(.5,i),.003);osc('sine',f*2.76,t,.12,o,.015,.002);},
   /* 유노 = 우드블록 톡: 화음 음 높이로 맑게 톡 (나무) */
-  (m,t,o,k)=>{const f=hz(m+24);osc('sine',f,t,.07,o,.11,.001);osc('triangle',f*1.5,t,.04,o,.03,.001);nz(t,.015,o,.05,'bandpass',f*3,4);},
+  (m,t,o,k)=>{const f=hz(m+24>84?m+12:m+24);osc('sine',f,t,.07,o,.11,.001);   /* 너무 높은 층 음은 한 옥타브 내려 (C6 위로 안 올라가게) */osc('triangle',f*1.5,t,.04,o,.03,.001);nz(t,.015,o,.05,'bandpass',f*3,4);},
   /* 태을 = 울림 종: 하늘 높은 별처럼 웅장하고 따뜻하게 오래 울리는 종 (근음·5도) */
   (m,t,o,k)=>{const f=hz(m+12);osc('sine',f,t,2,o,.06,.005);osc('sine',hz(m+19),t,1.6,o,.025,.005);osc('sine',f*2.4,t,.3,o,.012,.003);},
   /* 우리 = 함께 쿵: 북 한 번에 여럿이 같이 치는 손뼉 */
@@ -2468,7 +2468,7 @@ function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=Math.min(1,(INJ+1)/
 function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=ATT[k8];if(!st.length)return;
   const p=ctx.createStereoPanner();p.pan.value=Math.sin(k8*Math.PI/4)*.2;   /* 좌우는 살짝만 (한쪽만 나오는 헤드셋·폰 스피커에서도 다 들리게) */p.connect(supG);
   /* 층마다 자기 음: 1층 = 그 방향 기본 음, 2·3·4층 = 화음에서 한 칸씩 위 음 → 한 방향을 다 채우면 4음 화음 */
-  st.forEach((u,f)=>{const ix=k8+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();gg.gain.value=SUPG[u]*Math.pow(st.length,-.6);   /* 한 칸에 겹칠수록 장마다 작게 (4층이면 장당 0.44배): 다 쌓아도 1장과 비슷한 크기로 화음만 풍성해짐. 예전엔 유노만 줄여서 4층이 확 커졌음 */gg.connect(p);SUP[u](m,t+f*.03,gg,1);   /* 층마다 0.03초씩 살짝 흩어 쳐서(아르페지오) 한꺼번에 터지지 않게 */});   /* 카드 1장 = 음 1개 (2개는 정신없어서 되돌림) */
+  st.forEach((u,f)=>{const ix=k8+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();gg.gain.value=SUPG[u]*Math.pow(st.length,-.6);   /* 한 칸에 겹칠수록 장마다 작게 (4층이면 장당 0.44배): 다 쌓아도 1장과 비슷한 크기로 화음만 풍성해짐. 예전엔 유노만 줄여서 4층이 확 커졌음 */gg.connect(p);SUP[u](m,t+(u===5||u===7?0:f*.03),gg,1);   /* 층마다 0.03초씩 살짝 흩어 쳐서(아르페지오) 한꺼번에 터지지 않게. 유노·우리(타악기)는 흩으면 뿌르륵 굴러서 한 번에 */});   /* 카드 1장 = 음 1개 (2개는 정신없어서 되돌림) */
   setTimeout(()=>{try{p.disconnect();}catch(e){}},(t-ctx.currentTime+1.5)*1000);markS(k8,t);}
 const markS=()=>{};
 /* ── 부스터 소리: 켤 때 즈이이잉 천천히 올라가고 끌 때 내려감 (서서히 커졌다 사라짐) ── */
