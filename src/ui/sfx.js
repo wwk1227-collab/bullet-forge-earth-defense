@@ -24,7 +24,7 @@ const SFX=(function(){
     const g=o.ctx.createGain(); g.gain.setValueAtTime(pk,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur); s.connect(fl).connect(g).connect(o.out); s.start(t,Math.random()*.5); s.stop(t+dur+.05); }
   /* 캐릭터별 쏘는 소리 (짧게: 빨리 쏴도 안 쌓이게) — 은아 은빛 벨 · 여울 물방울 · 시아 맑은 삑 · 하늬 고토 · 윤슬 반짝 · 유노 나무 톡 · 태을 작은 종 · 우리 작은 북 */
   const SHOT=[
-    (o,m,t)=>{tone(o,'sine',m+24,t,.18,.05,.004,-.1);tone(o,'sine',m+31,t,.1,.012);},
+    (o,m,t)=>{tone(o,'triangle',m+12,t,.16,.075,.004,2);tone(o,'sine',m+24,t+.02,.14,.03,.004,-.2);},   /* 은아 유도탄: 은빛 '피잉' (살짝 솟았다가 위에 벨 한 음). 예전엔 너무 높고 작아서 하이햇에 묻혀 안 들렸음 */
     (o,m,t)=>{tone(o,'sine',m+19,t,.09,.06,.002,3);},
     (o,m,t)=>{tone(o,'sine',m+24,t,.11,.05,.006);},
     (o,m,t)=>{tone(o,'triangle',m+12,t,.16,.06,.002,-.2);},
