@@ -157,7 +157,7 @@ const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:
 // 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
 const FLOOR={ bright:1.18, shadow:.5 };
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
-const CORR={ w:1.5, step:.7, life:7, cost:.016, thick:.35, color:'#F3A6CB' };
+const CORR={ w:1.0, step:.7, life:7, cost:.016, thick:.3, color:'#F3A6CB', maxLen:28 };   /* 수리검 통로: 폭 1.5→1.0, 길이 maxLen 까지만 (지구 한 바퀴를 감고도 남아서, 벽 따라 끌려온 운석에 박치기 당했음) */
 // 레이더 (목표원 안): 지구 둘레 R 거리까지 운석을 보여줌, 지구 맞은 불꽃은 flare 초 동안
 // 가운데 지구 고리 반지름 = 큰 원 × ek (e0~e1 px 사이). 이 고리가 곧 조준원
 // hitR = 운석이 지구에 부딪히는 거리 (지구 반지름 6.7). 레이더에선 이 거리가 딱 지구 고리, 그 밖 R 까지는 압축해서 보여줌
@@ -183,7 +183,8 @@ const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.0
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
 const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
 // 유성검: 부스터로 공짜로 뽑음. 휘둘러 맞힐 때마다 탄통 탄을 써서 별 자탄이 터짐 (탄 없으면 맞힌 한 대만). 부스터 끝나고 swordHold(+주입당 swordHoldPer)초 뒤 접힘. 검 들고 있는 동안 내내 무적
-const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, bendN:18, bladeLMin:.3, tri:{ L:28, K0:22, K:22, from:0, taper:.97 }, star:{ L:22, K0:400, K:26, from:.65, taper:.97 }, bladeWMax:.9, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.1, bladeWPer:.025, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneShots:3, cloneLife:3 };
+const TRAIT={ triWhip:true,   // 세모 검 = 목표원 쪽 채찍 (false 면 예전처럼 뒤 꼬리)
+  bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, bendN:18, bladeLMin:.3, tri:{ L:28, K0:22, K:22, from:0, taper:.97 }, star:{ L:22, K0:400, K:26, from:.65, taper:.97 }, bladeWMax:.9, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.1, bladeWPer:.025, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneShots:3, cloneLife:3 };
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
 // 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반), 끝나면 shieldShrink 초에 걸쳐 줄어듦. 얇은 선 shieldLayers 겹. 원이 지구(반경 earthR)에 걸리면 말이 밀려남. 원 안 운석을 밀치기 정도로 (batSp 14) batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
@@ -249,4 +250,5 @@ const CHARMODEL={};
 /* 뮤직 펄스 (ui/pulse.js): 지구 보호막(반지름 shieldR, 평소 밝기 shieldA, 북 칠 때 밝아짐 shieldPulse·커짐 shieldGrow, 빛 띠 속도 waveSp)
    말 파문(밑 무늬 고리 커짐 haloGrow, 물결 고리 ripR0→ripR1 · ripLife 초 · 진하기 ripA · 내 말 최소 간격 ripGap, 다른 말 ripGapAI · 한꺼번에 최대 ripMax) */
 const PULSE={ on:true, shieldR:7.35, shieldColor:'#7fe0e6', shieldA:.32, shieldPulse:.55, shieldGrow:.025, waveSp:2.6,
+  bump:.9, hop:3.2, spring:90, damp:9, ewR:1.9, ewLife:.9, ewA:.5,   // 비트 들썩(커짐 bump·튀어오름 hop, 스프링 세기·감쇠) · 파동 고리(지구 반지름의 ewR 배까지, ewLife 초, 진하기)
   haloGrow:.14, ripR0:1.3, ripR1:3.6, ripLife:.75, ripA:.45, ripGap:.3, ripGapAI:.7, ripMax:16 };

@@ -12,7 +12,7 @@ function corridorStep(dt){
   if(drawing){ if(!crRun){ crRun=[]; CRUNS.push(crRun); }
     const L=crRun[crRun.length-1], hx=Math.cos(pHead), hz=Math.sin(pHead);
     if(!L || Math.hypot(P.x-L.x,P.z-L.z)>C.step){ if(L && !BOOSTVIS){ const c=Math.hypot(P.x-L.x,P.z-L.z)*C.cost*btMax(); if(BT.p<c){ crOn=false; crRun=null; } else BT.p-=c; }
-      if(crRun) crRun.push({x:P.x,z:P.z,nx:-hz,nz:hx,t:SIMT}); } }
+      if(crRun){ crRun.push({x:P.x,z:P.z,nx:-hz,nz:hx,t:SIMT}); const mx=Math.ceil(C.maxLen/C.step); if(crRun.length>mx) crRun.splice(0,crRun.length-mx); } } }   /* 길이 제한: 오래된 쪽부터 지움 */
   else crRun=null;
    /* 벽은 다음 부스터 쓸 때까지 남음 (시간으로 안 사라짐) */
   /* 운석: 벽(좌·우 선분)에 닿으면 바깥으로 밀어내 벽을 따라 미끄러지게 */

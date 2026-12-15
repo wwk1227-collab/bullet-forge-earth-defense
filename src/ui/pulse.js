@@ -7,7 +7,10 @@
     vertexShader:'varying vec3 vN,vV; varying float vy; void main(){ vec4 w=modelMatrix*vec4(position,1.); vN=normalize(mat3(modelMatrix)*normal); vV=normalize(cameraPosition-w.xyz); vy=position.y/length(position); gl_Position=projectionMatrix*viewMatrix*w; }',
     fragmentShader:'uniform vec3 uC; uniform float uA,uP,uW; varying vec3 vN,vV; varying float vy; void main(){ float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2); float band=exp(-pow((vy-uW)*7.,2.)); float a=uA*(f*.9+.06)+uP*(f*.6+.08)+band*.35*uA; gl_FragColor=vec4(uC*(1.+uP*.6),a); }'});
   const dome=new THREE.Mesh(new THREE.SphereGeometry(C.shieldR,48,32),sh); dome.renderOrder=3; earthG.add(dome);   /* 지구와 같이 기울고 돎 */
-  let wave=9, lastK=-1, sc=1;
+  let wave=9, lastK=-1, sc=1, sv=0, by=0, bv=0;
+  /* 비트 파동: 북이 칠 때마다 지구에서 고리가 퍼져 나가고, 보호막이 통통 들썩임 (스프링) */
+  const eg=new THREE.RingGeometry(.94,1,96).rotateX(-Math.PI/2), ew=[];
+  for(let i=0;i<4;i++){ const m=new THREE.Mesh(eg,new THREE.MeshBasicMaterial({color:C.shieldColor,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0})); m.visible=false; scene.add(m); ew.push({m,t:9}); }
   /* 파문 고리: 미리 만들어 돌려 씀 */
   const rg=new THREE.RingGeometry(.9,1,48).rotateX(-Math.PI/2), pool=[];
   for(let i=0;i<C.ripMax;i++){ const m=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0})); m.visible=false; scene.add(m); pool.push({m,t:9,u:null}); }
@@ -19,9 +22,11 @@
     /* 지구 보호막 */
     const hp=typeof shield!=='undefined'?Math.max(0,Math.min(1,shield/100)):1;
     let p=0; if(P) p=Math.max(P(7,7),P(5,7)*.75,P(8,2.5)*.35);
-    const k=P&&MUSIC.hitOf?Math.max(MUSIC.hitOf(7),MUSIC.hitOf(5)):-1; if(k>0&&k!==lastK){ lastK=k; wave=-1.1; }   /* 북이 칠 때마다 빛 띠가 아래에서 출발 */
+    const k=P&&MUSIC.hitOf?Math.max(MUSIC.hitOf(7),MUSIC.hitOf(5)):-1; if(k>0&&k!==lastK){ lastK=k; wave=-1.1; sv+=C.bump*(.4+.6*hp); bv+=C.hop*(.4+.6*hp); const w=ew.find(w=>w.t>=1)||ew[0]; w.t=0; w.m.visible=true; }   /* 북이 칠 때마다: 빛 띠 + 파동 고리 + 들썩 */
+    sv+=(-C.spring*(sc-1)-C.damp*sv)*dt; sc+=sv*dt; bv+=(-C.spring*by-C.damp*bv)*dt; by+=bv*dt; dome.position.y=by;
+    for(const w of ew){ if(w.t>=1){ w.m.visible=false; continue; } w.t+=dt/C.ewLife; const e=1-Math.pow(1-Math.min(1,w.t),2.2); w.m.position.set(earthG.position.x,.35,earthG.position.z); w.m.scale.setScalar(C.shieldR*(1+e*(C.ewR-1))); w.m.material.opacity=(1-w.t)*C.ewA*(.4+.6*hp); }
     wave+=dt*C.waveSp; sh.uniforms.uW.value=wave; sh.uniforms.uP.value=p*C.shieldPulse*(.35+.65*hp); sh.uniforms.uA.value=C.shieldA*(.25+.75*hp);
-    sc+=((1+p*C.shieldGrow)-sc)*Math.min(1,dt*18); dome.scale.setScalar(sc);
+    dome.scale.setScalar(sc+p*C.shieldGrow);
     /* 말 파문 */
     const units=[[player,sel,true]]; if(typeof AI!=='undefined') AI.forEach(a=>{ if(a.o&&a.o.visible&&a.game) units.push([a.o,a.t,false]); });
     for(const [u,t,me] of units){ const h=u.userData.halo, v=P?P(t,6):0; if(h) h.scale.setScalar(1.9*(1+C.haloGrow*v));
