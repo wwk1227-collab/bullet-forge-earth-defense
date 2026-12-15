@@ -100,6 +100,9 @@ body.game #hgrid{display:none!important}
 body.game #pad{background:transparent;box-shadow:0 0 0 1.5px rgba(243,230,212,.35) inset}
 body.game #knob{background:rgba(255,107,107,.08);box-shadow:0 0 0 2px #ff6b6b inset,0 0 0 6px rgba(255,107,107,.15)}
 body.game.lh #knob{background:rgba(94,234,212,.08);box-shadow:0 0 0 2px #5eead4 inset,0 0 0 6px rgba(94,234,212,.15)}
+/* 조이스틱이 말을 가리지 않게: 뒤를 흐리게 하던 블러·채움 없앰 (테두리 고리만) */
+body.game #pad{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:transparent!important}
+body.game #knob,body.game.lh #knob{background:transparent}
 /* 시간·지구%·경험치는 목표원 둘레로 옮김 → 위쪽 구석 시간과 맨 위 경험치 바는 숨김 (레벨 배지 = 설정 버튼은 남김) */
 body.game #hTime{display:none}
 body.game #hudG .xp{box-shadow:none}body.game #hudG .xp i{display:none}
@@ -498,12 +501,12 @@ const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.1
 // 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반), 끝나면 shieldShrink 초에 걸쳐 줄어듦. 얇은 선 shieldLayers 겹. 원이 지구(반경 earthR)에 걸리면 말이 밀려남. 원 안 운석을 밀치기 정도로 (batSp 14) batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
 // 육각 방망이 (납작한 직사각형 자, 눕혀서): 부스터 중 hamGrow/초로 자라 길이 hamL (유성검과 같은 22), 폭 hamWid. 끝 쪽 hamSweet 넘는 부분이 홈런 구간. 끝나도 hamHold + hamHoldPer×n 초 더 듦 (무적). 유성검처럼 말 뒤에 딱 붙어 같이 돎. 끝이 초당 hamSwing 넘게 휘둘릴 때만 홈런. 머리 반경 hamHead(×(1+hamHeadPer×n)) 에 맞으면 hrSp(×(1+hrSpPer×n)) 로 홈런 + 두 대, 연쇄 +1. 자루는 batSp 로 살짝 밀침
 // 팔각 터렛: 부스터 중 mineGap 거리마다 터렛 (최대 mineMax + minePer×n, 공짜). 말 뒤 꼬리를 tailGap 간격으로 줄줄이 따라옴 (빗자루). 꼬리 길이(터렛 수) = 부스터 탄 게이지만큼 (줄면 끝부터 떨어짐). 빨아들이는 동안 터렛 하나당 초당 suck, 먹을 때 자탄 하나당 eat, 쏠 때 turret 만큼 부스터 탄 씀. 반경 turPull 안 내 자탄을 빨아들이고 turEat 안이면 먹음. 반경 turR 안 운석에 turCd 초마다 먹은 자탄을 mineK + mineKPer×n 묶음으로 발사 탄창 turCap0 + turCapPer×n 개 (가득 차면 안 빨아들임). 먹은 걸 다 쏘면 사라짐, 하나도 못 먹으면 turLife 초 뒤 사라짐
-// 오각 호위탄: 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n, 공짜), 반경 escR 로 공전. 부딪히면 한 대 + 유도 자탄 escK + escKPer×n 개 (부스터 탄 escort 씀). 부스터 탄이 바닥나면 사라짐
+// 오각 호위탄 (모탄 모양 오각을 escScale 크기로): 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n, 주입 2번마다 1개 늘고 escCap 5개까지, 공짜), 반경 escR 로 공전. 부딪히면 한 대 + 유도 자탄 escK + escKPer×n 개 (부스터 탄 escort 씀). 부스터 탄이 바닥나면 사라짐
 const TRAIT2={ shieldR:11, shieldShrink:3, shieldLayers:4, shieldGap:.35, shieldLineW:.012, earthR:6.5, earthPush:5, batSp:14, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
   hamL:22, hamGrow:30, hamWid:1.4, hamSweet:.66, hamHold:1.5, hamHoldPer:.1, hamSwing:12, hamHead:1.3, hamHeadPer:.06, hrSp:70, hrSpPer:.05,
   turretOn:false,   /* 팔각 터렛은 자성체로 바뀌며 끔 */
   mineGap:4, mineMax:4, minePer:.5, mineSeek:40, mineK:3, mineKPer:.5, turR:16, turCd:.6, turLife:8, turLifeMax:16, turEat:1.4, turPull:9, turPullK:14, turEatLife:.4, tailGap:2.6, turCap0:8, turCapPer:2, tailPts:120, tailK:12,
-  escGap:.25, escMax:3, escPer:.5, escR:4.4, escSpin:6, escSeek:45, escK:3, escKPer:.5 };
+  escGap:.25, escMax:1, escPer:.5, escCap:5, escScale:.6, escR:4.4, escSpin:6, escSeek:45, escK:3, escKPer:.5 };
 // ── 8인 모드 AI 동료 (core/ai.js) ── 구역 = 지구 둘레 ±sector (라디안), 쉴 때 거리 homeR, 걷는 속도 speed, 가속 accel
 // 싸우는 법: 운석과 사거리 × keep 거리를 두고 옆으로 왔다갔다 (strafe 초마다 방향 바꿈). 멀거나(boostFar 넘게) 탄이 바닥나면 부스터 (속도 × boostK, 연료는 내 말과 같은 규칙, 버프도 같음)
 // 탄: mag 발까지 들고, 초당 refill 발씩 참 (레벨 연사 배수^0.5). 발사 간격 = 탄 간격 × cdMul ÷ 레벨 연사 배수^0.5
@@ -655,13 +658,19 @@ function shuriken(){ const g=new THREE.Group(); for(let i=0;i<4;i++){ const a=i*
 // 자탄 인스턴싱: 탄 종류마다 한 번에 그리기
 const ICAP=9000, INSTM=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(KID[i],MAT[i],ICAP); m.count=0; m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; });
 const dummy=new THREE.Object3D();
-/* 묶음 자탄 (구슬 여러 개가 한 덩어리): 납작한 원반 3장을 위 작은 원 · 중간 원 · 아래 큰 원으로 쌓음 (아래로 갈수록 넓고 어두움). 디스크·카드처럼 누워서 옆으로 날아감. 모탄처럼 보이는 크기는 작게, 판정은 크게(∛구슬수),
+/* 묶음 자탄 (구슬 여러 개가 한 덩어리): 모탄 모양(오각·원·세모…)의 납작한 판 3장을 위 작은 원 · 중간 원 · 아래 큰 원으로 쌓음 (아래로 갈수록 넓고 어두움). 디스크·카드처럼 누워서 옆으로 날아감. 모탄처럼 보이는 크기는 작게, 판정은 크게(∛구슬수),
    판정 범위는 그 탄 색의 어두운 원으로 바닥에 표시. 예전 묶음(사면체 여러 개 흩뿌림)은 까슬거려서 바꿈. 숫자는 balance.js 의 PUCK */
-function puckGeo(c){ const pos=[],nor=[],col=[],cc=[lighten(c,.45),c,darken(c,.7)],k=new THREE.Color();
-  for(let i=0;i<3;i++){ const g=(i<2?new THREE.CylinderGeometry(PUCK.r*PUCK.rs[i],PUCK.r*PUCK.rs[i],PUCK.h,20):new THREE.TorusGeometry(PUCK.r*PUCK.rs[i],PUCK.rim,6,28).rotateX(Math.PI/2)).toNonIndexed(); g.translate(0,(1-i)*(PUCK.h+PUCK.gap),0);   /* 맨 아래 큰 원은 어두운 테두리 고리만 (가운데 원반이 돋보이게) */
+/* 탄 모양 윤곽 (모탄과 같게): 오각 5각 · 원 · 세모 · 수리검 네 갈래 별 · 별 다섯 갈래 · 네모 · 팔각 · 육각 */
+function shapePts(t,r){ const P=[],star=(k,ri)=>{for(let i=0;i<k*2;i++){const a=Math.PI/2+i*Math.PI/k,rr=i%2?r*ri:r;P.push(new THREE.Vector2(Math.cos(a)*rr,Math.sin(a)*rr));}},
+  poly=(n,off=Math.PI/2)=>{for(let i=0;i<n;i++){const a=off+i*2*Math.PI/n;P.push(new THREE.Vector2(Math.cos(a)*r,Math.sin(a)*r));}};
+  if(t===3) star(4,.42); else if(t===4) star(5,.48); else poly([5,24,3,0,0,4,8,6][t],t===5?Math.PI/4:Math.PI/2); return P; }
+function flatGeo(t,r,h,rim){ const sh=new THREE.Shape(shapePts(t,r)); if(rim){ const k=Math.max(.2,1-rim/r); sh.holes.push(new THREE.Path(shapePts(t,r*k).reverse())); }
+  let g=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false,curveSegments:4}); g.rotateX(-Math.PI/2); g.translate(0,-h/2,0); if(g.index) g=g.toNonIndexed(); g.computeVertexNormals(); return g; }
+function puckGeo(c,t){ const pos=[],nor=[],col=[],cc=[lighten(c,.45),c,darken(c,.7)],k=new THREE.Color();
+  for(let i=0;i<3;i++){ const g=flatGeo(t,PUCK.r*PUCK.rs[i],PUCK.h,i===2?PUCK.rim*2.2:0); g.translate(0,(1-i)*(PUCK.h+PUCK.gap),0);   /* 모탄 모양으로 3장, 맨 아래 큰 장은 어두운 테두리만 (가운데가 돋보이게) */
     const a=g.attributes.position,n=g.attributes.normal; k.set(cc[i]); for(let j=0;j<a.count;j++){ pos.push(a.getX(j),a.getY(j),a.getZ(j)); nor.push(n.getX(j),n.getY(j),n.getZ(j)); col.push(k.r,k.g,k.b); } g.dispose(); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); return g; }
-const PCAP=3000, INSTP=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(puckGeo(t.c),MAT[i],PCAP); m.count=0; m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; });
+const PCAP=3000, INSTP=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(puckGeo(t.c,i),MAT[i],PCAP); m.count=0; m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; });
 const judgeGeo=new THREE.RingGeometry(.82,1,32).rotateX(-Math.PI/2);   /* 판정 범위는 테두리 고리로 (꽉 찬 원은 어두운 바닥에 묻혀 안 보였음) */
 const INSTJ=TYPES.map(t=>{ const m=new THREE.InstancedMesh(judgeGeo,new THREE.MeshBasicMaterial({color:darken(t.c,PUCK.judgeDark),transparent:true,opacity:PUCK.judgeA,depthWrite:false}),PCAP); m.count=0; m.frustumCulled=false; scene.add(m); return m; });
 const _UP=new THREE.Vector3(0,1,0),_pd=new THREE.Vector3();
@@ -1548,6 +1557,8 @@ function corridorReset(){ CRUNS.length=0; crRun=null; crOn=false; }
 const UPP=player.position;   /* 말이 실제로 그려진 자리 (반동 포함): 무기·보호막·호위탄은 여기 기준 (어긋남 방지) */
 let mineD=0, escT=0, wasBoost=false, shieldOn=false, shieldR=0, shieldO=null, hamL=0, hamT=0, hamO=null, hamA=null, hamOn=false;
 const MINES=[], ESC=[];
+/* 호위탄은 모탄 모양(오각) 그대로 작게 */
+const escMesh=()=>{ const o=mesh(GEO[0],MAT[0],false); o.scale.setScalar(T2ESC()); scene.add(o); return o; }, T2ESC=()=>TRAIT2.escScale||.6;
 const smallMesh=t=>{ const o=mesh(KID[t],MAT[t],false); o.scale.setScalar(1.6); scene.add(o); return o; };
 const TPATH=[];   /* 팔각 꼬리 길 */
 /* 터렛 한 발: 먹은 자탄 kk 개 묶음을 운석 tg 쪽으로 (터렛이 쏜 탄은 다시 안 빨아들임) */
@@ -1607,8 +1618,8 @@ function traitStep2(dt,n){
     q.o.scale.setScalar(2.2*(.7+.5*Math.min(1,q.ammo/cap))*Math.min(1,Math.max(.05,q.fed?1:q.life)));   /* 찰수록 커짐 */   /* 아무것도 못 먹으면 turLife 초 뒤 작아지며 사라짐 */ if(q.life<=0){ burst(q.o.position,TYPES[6].c,6,.5); scene.remove(q.o); MINES.splice(i,1); } }
   /* 오각 호위탄: 부스터 중 말 둘레를 공전하는 유도탄이 하나씩 생김 (공짜). 운석에 부딪힐 때마다 유도 자탄이 터져 나와 딜 (부스터 탄 사용)
      부스터 탄이 바닥나면 호위탄은 흩어져 사라짐 */
-  if(sel===0 && BOOSTVIS){ escT-=dt; const max=T.escMax+Math.floor(T.escPer*n); if(escT<=0 && ESC.length<max){ escT=T.escGap; ESC.push({o:smallMesh(0),a:ESC.length*2.4}); } }
-  { const max=T.escMax+Math.floor(T.escPer*n), keep=Math.ceil(max*btFill()-1e-6); while(ESC.length>keep){ const e=ESC.pop(); burst(e.o.position,TYPES[0].c,5,.5); scene.remove(e.o); } }   /* 호위탄 개수 = 부스터 탄 게이지만큼 */
+  if(sel===0 && BOOSTVIS){ escT-=dt; const max=Math.min(T.escCap,T.escMax+Math.floor(T.escPer*n)); if(escT<=0 && ESC.length<max){ escT=T.escGap; ESC.push({o:escMesh(),a:ESC.length*2.4}); } }
+  { const max=Math.min(T.escCap,T.escMax+Math.floor(T.escPer*n)), keep=Math.ceil(max*btFill()-1e-6); while(ESC.length>keep){ const e=ESC.pop(); burst(e.o.position,TYPES[0].c,5,.5); scene.remove(e.o); } }   /* 호위탄 개수 = 부스터 탄 게이지만큼 */
   ESC.forEach((e,i)=>{ e.a+=dt*T.escSpin; const r=T.escR, x=UPP.x+Math.cos(e.a)*r, z=UPP.z+Math.sin(e.a)*r; e.o.position.set(x,1.2,z); e.o.rotation.y+=dt*6;
     for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; if(Math.hypot(m.p.x-x,m.p.z-z)<m.r*.55+.6){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m);
       const epw=btPow(); if(btUse(BTCFG.escort)){ const k=Math.max(1,Math.round((T.escK+Math.floor(T.escKPer*n))*epw)), bb=bundles(k,bsOf(k)), a0=Math.atan2(m.p.z-z,m.p.x-x); bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*.5; spawnBullet(0,new THREE.Vector3(x,1.2,z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:nn,sp:26,life:1.2}); }); }
