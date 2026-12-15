@@ -246,3 +246,7 @@ const METX={ unlock:{drill:2,tango:4,spiral:6,spike:8}, chance:.22,
 /* 스튜디오 캐릭터 모델 (ui/toon.js · mixer.js): 캐릭터 번호(말 순서) → {url GLB, scale, x·y·z 말 옆 자리, ry 돌림, anim 춤 이름, head 머리 뼈 이름(얼굴 SDF용),
    mats:{재질이름:{kind:'face'|'hair'|'skin'|'cloth', ramp, rampRow, ilm, sdf, shadow, rim, rimI, spec, specI, step, soft}}}. all = 모두에 같은 모델 (시험용). 아직 비어 있음 */
 const CHARMODEL={};
+/* 뮤직 펄스 (ui/pulse.js): 지구 보호막(반지름 shieldR, 평소 밝기 shieldA, 북 칠 때 밝아짐 shieldPulse·커짐 shieldGrow, 빛 띠 속도 waveSp)
+   말 파문(밑 무늬 고리 커짐 haloGrow, 물결 고리 ripR0→ripR1 · ripLife 초 · 진하기 ripA · 내 말 최소 간격 ripGap, 다른 말 ripGapAI · 한꺼번에 최대 ripMax) */
+const PULSE={ on:true, shieldR:7.35, shieldColor:'#7fe0e6', shieldA:.32, shieldPulse:.55, shieldGrow:.025, waveSp:2.6,
+  haloGrow:.14, ripR0:1.3, ripR1:3.6, ripLife:.75, ripA:.45, ripGap:.3, ripGapAI:.7, ripMax:16 };

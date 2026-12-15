@@ -56,7 +56,9 @@ const env=(t,a,dcy,peak)=>{const g=ctx.createGain();g.gain.setValueAtTime(0,t);g
 function osc(type,f,t,dur,dest,peak,a=.005){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);const g=env(t,a,dur,peak);o.connect(g).connect(dest);o.start(t);o.stop(t+a+dur+.05);return o;}
 function nz(t,dur,dest,peak,type,fr,q=1){const s=ctx.createBufferSource();s.buffer=noise;const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=fr;f.Q.value=q;const g=env(t,.001,dur,peak);s.connect(f).connect(g).connect(dest);s.start(t,Math.random()*.5);s.stop(t+dur+.05);}
 /* 게임에선 반짝임 표시가 없어서 기록 안 함 (쌓이기만 하니까) */
-const mark=()=>{};
+/* 뮤직 펄스: 악기마다 친 시각을 기억 → 화면(지구 보호막·말 파문)이 음악에 맞춰 움직임 */
+const MK=[[],[],[],[],[],[],[],[],[],[]];
+const mark=(i,t)=>{ const q=MK[i]; q.push(t); if(q.length>10) q.shift(); };
 function sched(s,t){
   const P_=at(s),bar=P_.bar,lb=P_.lb,st=s%16,ch=P_.ch;
   if(P_.first&&st===0)setTimeout(()=>{SEC=P_.si;onSection();},Math.max(0,(t-ctx.currentTime)*1000));   /* 파트 바뀜 → 악기 들고 남 */
@@ -268,5 +270,7 @@ function toggle(){ enabled=!enabled; try{ localStorage.setItem('uju_music',enabl
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&enabled&&playing&&ctx&&ctx.state!=='running') ctx.resume(); });
 /* 효과음(sfx.js)이 같은 소리판·화음을 쓰게 */
 function sfxIO(){ if(!ctx||!playing||ctx.state!=='running') return null; return {ctx,master,ch:at(Math.max(0,step-1)).ch,S16,hz,noise,ME}; }
-return {start,stop,toggle,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
+function hitOf(i){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MK[i]) if(t<=now&&t>b) b=t; return b; }
+function pulse(i,k=8){ const b=hitOf(i); if(b<0||!lay[i]) return 0; return Math.exp(-(ctx.currentTime-b)*k)*Math.min(1,lay[i].g.gain.value*1.5); }   /* 0~1: 방금 쳤으면 1, 점점 0 (그 악기가 안 들리면 0) */
+return {start,stop,toggle,pulse,hitOf,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();

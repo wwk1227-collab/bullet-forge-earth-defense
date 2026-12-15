@@ -589,6 +589,10 @@ const METX={ unlock:{drill:2,tango:4,spiral:6,spike:8}, chance:.22,
 /* 스튜디오 캐릭터 모델 (ui/toon.js · mixer.js): 캐릭터 번호(말 순서) → {url GLB, scale, x·y·z 말 옆 자리, ry 돌림, anim 춤 이름, head 머리 뼈 이름(얼굴 SDF용),
    mats:{재질이름:{kind:'face'|'hair'|'skin'|'cloth', ramp, rampRow, ilm, sdf, shadow, rim, rimI, spec, specI, step, soft}}}. all = 모두에 같은 모델 (시험용). 아직 비어 있음 */
 const CHARMODEL={};
+/* 뮤직 펄스 (ui/pulse.js): 지구 보호막(반지름 shieldR, 평소 밝기 shieldA, 북 칠 때 밝아짐 shieldPulse·커짐 shieldGrow, 빛 띠 속도 waveSp)
+   말 파문(밑 무늬 고리 커짐 haloGrow, 물결 고리 ripR0→ripR1 · ripLife 초 · 진하기 ripA · 내 말 최소 간격 ripGap, 다른 말 ripGapAI · 한꺼번에 최대 ripMax) */
+const PULSE={ on:true, shieldR:7.35, shieldColor:'#7fe0e6', shieldA:.32, shieldPulse:.55, shieldGrow:.025, waveSp:2.6,
+  haloGrow:.14, ripR0:1.3, ripR1:3.6, ripLife:.75, ripA:.45, ripGap:.3, ripGapAI:.7, ripMax:16 };
 </script>
 <script>
 // 시작: 공용 도우미, 탄 선택 버튼, three.js 확인
@@ -2376,7 +2380,9 @@ const env=(t,a,dcy,peak)=>{const g=ctx.createGain();g.gain.setValueAtTime(0,t);g
 function osc(type,f,t,dur,dest,peak,a=.005){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);const g=env(t,a,dur,peak);o.connect(g).connect(dest);o.start(t);o.stop(t+a+dur+.05);return o;}
 function nz(t,dur,dest,peak,type,fr,q=1){const s=ctx.createBufferSource();s.buffer=noise;const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=fr;f.Q.value=q;const g=env(t,.001,dur,peak);s.connect(f).connect(g).connect(dest);s.start(t,Math.random()*.5);s.stop(t+dur+.05);}
 /* 게임에선 반짝임 표시가 없어서 기록 안 함 (쌓이기만 하니까) */
-const mark=()=>{};
+/* 뮤직 펄스: 악기마다 친 시각을 기억 → 화면(지구 보호막·말 파문)이 음악에 맞춰 움직임 */
+const MK=[[],[],[],[],[],[],[],[],[],[]];
+const mark=(i,t)=>{ const q=MK[i]; q.push(t); if(q.length>10) q.shift(); };
 function sched(s,t){
   const P_=at(s),bar=P_.bar,lb=P_.lb,st=s%16,ch=P_.ch;
   if(P_.first&&st===0)setTimeout(()=>{SEC=P_.si;onSection();},Math.max(0,(t-ctx.currentTime)*1000));   /* 파트 바뀜 → 악기 들고 남 */
@@ -2588,7 +2594,9 @@ function toggle(){ enabled=!enabled; try{ localStorage.setItem('uju_music',enabl
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&enabled&&playing&&ctx&&ctx.state!=='running') ctx.resume(); });
 /* 효과음(sfx.js)이 같은 소리판·화음을 쓰게 */
 function sfxIO(){ if(!ctx||!playing||ctx.state!=='running') return null; return {ctx,master,ch:at(Math.max(0,step-1)).ch,S16,hz,noise,ME}; }
-return {start,stop,toggle,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
+function hitOf(i){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MK[i]) if(t<=now&&t>b) b=t; return b; }
+function pulse(i,k=8){ const b=hitOf(i); if(b<0||!lay[i]) return 0; return Math.exp(-(ctx.currentTime-b)*k)*Math.min(1,lay[i].g.gain.value*1.5); }   /* 0~1: 방금 쳤으면 1, 점점 0 (그 악기가 안 들리면 0) */
+return {start,stop,toggle,pulse,hitOf,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();
 </script>
 <script>
@@ -2668,6 +2676,41 @@ const SFX=(function(){
     if(typeof drawn!=='undefined'&&drawn!==dr){ dr=drawn; onBlade(dr&&GAME.on); }   /* 검 뽑음·넣음 */
     const n=typeof EHITS!=='undefined'?EHITS.length:0; if(GAME.on&&n>eh) onEarth(); eh=n; },50);
   return {imp:onImpact,split:onSplit,reload:onReload,btFull:onBtFull,btShot:onBtShot,blade:onBlade,fire:onFire,hit:onHit,kill:onKill,boom:onBoom,earth:onEarth,lvup:onLvUp,take:onTake,hurt:onHurt,end:onEnd};
+})();
+</script>
+<script>
+// 뮤직 펄스: 음악에 맞춰 화면이 움직임 (숫자는 balance.js 의 PULSE)
+// 지구 보호막: 지구를 감싼 투명한 막, 가장자리가 은은하게 빛나고 북(킥·카혼)이 칠 때마다 '딩' 하고 밝아지며 빛 띠가 아래에서 위로 훑고 지나감. 보호막이 깎이면 흐려짐
+// 말 파문: 말 밑 무늬 고리가 자기 악기 박자에 맞춰 살짝 커졌다 줄고, 칠 때마다 물결 고리가 퍼져 나감
+(function(){
+  const C=PULSE;
+  const sh=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uC:{value:new THREE.Color(C.shieldColor)},uA:{value:.3},uP:{value:0},uW:{value:2}},
+    vertexShader:'varying vec3 vN,vV; varying float vy; void main(){ vec4 w=modelMatrix*vec4(position,1.); vN=normalize(mat3(modelMatrix)*normal); vV=normalize(cameraPosition-w.xyz); vy=position.y/length(position); gl_Position=projectionMatrix*viewMatrix*w; }',
+    fragmentShader:'uniform vec3 uC; uniform float uA,uP,uW; varying vec3 vN,vV; varying float vy; void main(){ float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2); float band=exp(-pow((vy-uW)*7.,2.)); float a=uA*(f*.9+.06)+uP*(f*.6+.08)+band*.35*uA; gl_FragColor=vec4(uC*(1.+uP*.6),a); }'});
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(C.shieldR,48,32),sh); dome.renderOrder=3; earthG.add(dome);   /* 지구와 같이 기울고 돎 */
+  let wave=9, lastK=-1, sc=1;
+  /* 파문 고리: 미리 만들어 돌려 씀 */
+  const rg=new THREE.RingGeometry(.9,1,48).rotateX(-Math.PI/2), pool=[];
+  for(let i=0;i<C.ripMax;i++){ const m=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0})); m.visible=false; scene.add(m); pool.push({m,t:9,u:null}); }
+  const lastU=new Map();
+  function ripple(u,t,big){ const r=pool.find(r=>r.t>=1)||pool[0]; r.t=0; r.u=u; r.big=big; r.m.material.color.set(TYPES[t].c); r.m.visible=true; }
+  let prev=performance.now();
+  function step(now){ requestAnimationFrame(step); const dt=Math.min(.05,(now-prev)/1000); prev=now;
+    const P=(typeof MUSIC!=='undefined'&&MUSIC.pulse)?MUSIC.pulse:null; if(!C.on) { dome.visible=false; return; } dome.visible=true;
+    /* 지구 보호막 */
+    const hp=typeof shield!=='undefined'?Math.max(0,Math.min(1,shield/100)):1;
+    let p=0; if(P) p=Math.max(P(7,7),P(5,7)*.75,P(8,2.5)*.35);
+    const k=P&&MUSIC.hitOf?Math.max(MUSIC.hitOf(7),MUSIC.hitOf(5)):-1; if(k>0&&k!==lastK){ lastK=k; wave=-1.1; }   /* 북이 칠 때마다 빛 띠가 아래에서 출발 */
+    wave+=dt*C.waveSp; sh.uniforms.uW.value=wave; sh.uniforms.uP.value=p*C.shieldPulse*(.35+.65*hp); sh.uniforms.uA.value=C.shieldA*(.25+.75*hp);
+    sc+=((1+p*C.shieldGrow)-sc)*Math.min(1,dt*18); dome.scale.setScalar(sc);
+    /* 말 파문 */
+    const units=[[player,sel,true]]; if(typeof AI!=='undefined') AI.forEach(a=>{ if(a.o&&a.o.visible&&a.game) units.push([a.o,a.t,false]); });
+    for(const [u,t,me] of units){ const h=u.userData.halo, v=P?P(t,6):0; if(h) h.scale.setScalar(1.9*(1+C.haloGrow*v));
+      if(P&&MUSIC.hitOf){ const hit=MUSIC.hitOf(t), L=lastU.get(u)||{h:-1,at:-9}; if(hit>0&&hit!==L.h&&now/1000-L.at>(me?C.ripGap:C.ripGapAI)){ ripple(u,t,me); L.at=now/1000; } L.h=hit; lastU.set(u,L); } }
+    for(const r of pool){ if(r.t>=1){ r.m.visible=false; continue; } r.t+=dt/C.ripLife; const e=1-Math.pow(1-Math.min(1,r.t),2), u=r.u;
+      r.m.position.set(u.position.x,.25,u.position.z); r.m.scale.setScalar((C.ripR0+(C.ripR1-C.ripR0)*e)*(r.big?1:.75)); r.m.material.opacity=(1-r.t)*(r.big?C.ripA:C.ripA*.5); }
+  }
+  requestAnimationFrame(step);
 })();
 </script>
 <script>

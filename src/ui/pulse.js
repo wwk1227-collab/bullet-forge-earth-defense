@@ -1,0 +1,33 @@
+// 뮤직 펄스: 음악에 맞춰 화면이 움직임 (숫자는 balance.js 의 PULSE)
+// 지구 보호막: 지구를 감싼 투명한 막, 가장자리가 은은하게 빛나고 북(킥·카혼)이 칠 때마다 '딩' 하고 밝아지며 빛 띠가 아래에서 위로 훑고 지나감. 보호막이 깎이면 흐려짐
+// 말 파문: 말 밑 무늬 고리가 자기 악기 박자에 맞춰 살짝 커졌다 줄고, 칠 때마다 물결 고리가 퍼져 나감
+(function(){
+  const C=PULSE;
+  const sh=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uC:{value:new THREE.Color(C.shieldColor)},uA:{value:.3},uP:{value:0},uW:{value:2}},
+    vertexShader:'varying vec3 vN,vV; varying float vy; void main(){ vec4 w=modelMatrix*vec4(position,1.); vN=normalize(mat3(modelMatrix)*normal); vV=normalize(cameraPosition-w.xyz); vy=position.y/length(position); gl_Position=projectionMatrix*viewMatrix*w; }',
+    fragmentShader:'uniform vec3 uC; uniform float uA,uP,uW; varying vec3 vN,vV; varying float vy; void main(){ float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2); float band=exp(-pow((vy-uW)*7.,2.)); float a=uA*(f*.9+.06)+uP*(f*.6+.08)+band*.35*uA; gl_FragColor=vec4(uC*(1.+uP*.6),a); }'});
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(C.shieldR,48,32),sh); dome.renderOrder=3; earthG.add(dome);   /* 지구와 같이 기울고 돎 */
+  let wave=9, lastK=-1, sc=1;
+  /* 파문 고리: 미리 만들어 돌려 씀 */
+  const rg=new THREE.RingGeometry(.9,1,48).rotateX(-Math.PI/2), pool=[];
+  for(let i=0;i<C.ripMax;i++){ const m=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0})); m.visible=false; scene.add(m); pool.push({m,t:9,u:null}); }
+  const lastU=new Map();
+  function ripple(u,t,big){ const r=pool.find(r=>r.t>=1)||pool[0]; r.t=0; r.u=u; r.big=big; r.m.material.color.set(TYPES[t].c); r.m.visible=true; }
+  let prev=performance.now();
+  function step(now){ requestAnimationFrame(step); const dt=Math.min(.05,(now-prev)/1000); prev=now;
+    const P=(typeof MUSIC!=='undefined'&&MUSIC.pulse)?MUSIC.pulse:null; if(!C.on) { dome.visible=false; return; } dome.visible=true;
+    /* 지구 보호막 */
+    const hp=typeof shield!=='undefined'?Math.max(0,Math.min(1,shield/100)):1;
+    let p=0; if(P) p=Math.max(P(7,7),P(5,7)*.75,P(8,2.5)*.35);
+    const k=P&&MUSIC.hitOf?Math.max(MUSIC.hitOf(7),MUSIC.hitOf(5)):-1; if(k>0&&k!==lastK){ lastK=k; wave=-1.1; }   /* 북이 칠 때마다 빛 띠가 아래에서 출발 */
+    wave+=dt*C.waveSp; sh.uniforms.uW.value=wave; sh.uniforms.uP.value=p*C.shieldPulse*(.35+.65*hp); sh.uniforms.uA.value=C.shieldA*(.25+.75*hp);
+    sc+=((1+p*C.shieldGrow)-sc)*Math.min(1,dt*18); dome.scale.setScalar(sc);
+    /* 말 파문 */
+    const units=[[player,sel,true]]; if(typeof AI!=='undefined') AI.forEach(a=>{ if(a.o&&a.o.visible&&a.game) units.push([a.o,a.t,false]); });
+    for(const [u,t,me] of units){ const h=u.userData.halo, v=P?P(t,6):0; if(h) h.scale.setScalar(1.9*(1+C.haloGrow*v));
+      if(P&&MUSIC.hitOf){ const hit=MUSIC.hitOf(t), L=lastU.get(u)||{h:-1,at:-9}; if(hit>0&&hit!==L.h&&now/1000-L.at>(me?C.ripGap:C.ripGapAI)){ ripple(u,t,me); L.at=now/1000; } L.h=hit; lastU.set(u,L); } }
+    for(const r of pool){ if(r.t>=1){ r.m.visible=false; continue; } r.t+=dt/C.ripLife; const e=1-Math.pow(1-Math.min(1,r.t),2), u=r.u;
+      r.m.position.set(u.position.x,.25,u.position.z); r.m.scale.setScalar((C.ripR0+(C.ripR1-C.ripR0)*e)*(r.big?1:.75)); r.m.material.opacity=(1-r.t)*(r.big?C.ripA:C.ripA*.5); }
+  }
+  requestAnimationFrame(step);
+})();
