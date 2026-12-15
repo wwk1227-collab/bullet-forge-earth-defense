@@ -130,6 +130,8 @@ body.game #hgrid{display:none!important}
 body.game #pad{background:transparent;box-shadow:0 0 0 1.5px rgba(243,230,212,.35) inset}
 body.game #knob{background:rgba(255,107,107,.08);box-shadow:0 0 0 2px #ff6b6b inset,0 0 0 6px rgba(255,107,107,.15)}
 body.game.lh #knob{background:rgba(94,234,212,.08);box-shadow:0 0 0 2px #5eead4 inset,0 0 0 6px rgba(94,234,212,.15)}
+/* 레버는 화면을 눌러 목표원이 생겨야 나타남 (부드럽게) */
+body.game #pad{transition:opacity .25s ease}body.game:not(.tgt) #pad{opacity:0;pointer-events:none}
 /* 조이스틱이 말을 가리지 않게: 뒤를 흐리게 하던 블러·채움 없앰 (테두리 고리만) */
 body.game #pad{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:transparent!important}
 body.game #knob,body.game.lh #knob{background:transparent}
@@ -1502,7 +1504,8 @@ function lead(m){ const sp=TYPES[sel].sp*(sel===2?clf(2,MAINVOL):1), vx=m.v.x+m.
   for(let i=0;i<CTRL.leadIter;i++){ x=m.p.x+vx*t; z=m.p.z+vz*t; t=Math.hypot(x-PL.x,z-PL.z)/sp; } return {x,z}; }
 // 한 프레임 이동: 멀면 최대 속도, 가까울수록 느려지고 원 안이면 정지. 방향은 선회력만큼만 꺾여서 급커브 때 줄이 휨
 function movePlayer(dt){
-  if(TGT && !touching && relT && performance.now()-relT>LINGER*1000){ TGT=null; tScr=null; relT=0; }   // 손 뗀 뒤 잠시 남았다가 사라짐
+  if(TGT && !touching && relT && performance.now()-relT>LINGER*1000){ TGT=null; tScr=null; relT=0; }
+  { const show=!!TGT||lvPid!==null; if(show!==document.body.classList.contains('tgt')) document.body.classList.toggle('tgt',show); }   /* 레버는 목표원이 있을 때만 보임 (목표원 없이 레버만 만지면 안 움직여서 헷갈렸음) */   // 손 뗀 뒤 잠시 남았다가 사라짐
   const boosting=boostKey && !exhausted && fuel>0 && !!TGT; BOOSTVIS=boosting&&pSpd>2;
   BUFF=buffStep(BUFF,boosting,BPOST,sel,dt);   /* 부스터 버프 (탄통·회복·연사): 이동형은 부스터 중, 도착형은 부스터 끝난 뒤 */
   if(boosting){ fuel=Math.max(0,fuel-dt*CTRL.boostDrain); if(fuel===0) exhausted=true; } else if(!boostKey){ fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; }   // 원작: 초당 0.42 닳고 0.36 참. 바닥나면 손을 떼야 다시 씀
