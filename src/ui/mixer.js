@@ -54,3 +54,17 @@ const mixExitBtn=el('button','mixExit','실험 끝'); mixExitBtn.hidden=true; mi
 { let sx=null,sy=0; const on=(elm,fn)=>{ elm.addEventListener('touchstart',e=>{ sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
     elm.addEventListener('touchend',e=>{ if(sx===null) return; const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; sx=null; if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5) fn(dx); },{passive:true}); };
   on(selEl,dx=>{ if(dx<0&&!selEl.hidden) mixShow(); }); on(mixEl,dx=>{ if(dx>0&&!mixEl.hidden) mixHide(); }); }
+/* 가운데 말을 누르면 쫘악 확대: 카메라가 말 가운데 반구 콕핏(사람이 타는 곳)으로 날아가서 캐릭터를 보여줌. 다시 누르면 돌아옴 */
+const zoomEl=el('div','mixZoom'); zoomEl.hidden=true;
+let ZOOM=null;
+function mixZoom(){ if(ZOOM) return; setSel(MIX.sel); player.visible=true; const P=player.position.clone(), from=camera.position.clone(), fq=camera.quaternion.clone();
+  const to=new THREE.Vector3(P.x+2.2,P.y+3.4,P.z+3.6), look=new THREE.Vector3(P.x,P.y+.55,P.z), tmp=new THREE.PerspectiveCamera(); tmp.position.copy(to); tmp.lookAt(look);   /* 카메라는 -Z 를 봐서 Object3D 로 lookAt 하면 반대를 봄 */ const tq=tmp.quaternion.clone();
+  ZOOM={P,from,fq,to,tq,t0:performance.now(),dir:1,spin:0}; mixEl.hidden=true;
+  zoomEl.innerHTML=`<b>${nameOf(MIX.sel)}</b><small>${TYPES[MIX.sel].n}</small><span>tap to back</span>`; zoomEl.hidden=false; requestAnimationFrame(zoomStep); }
+function zoomStep(now){ if(!ZOOM) return; const Z=ZOOM, k=Math.min(1,(now-Z.t0)/750), e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2, q=Z.dir>0?e:1-e;   /* 처음 천천히 → 쫘악 → 부드럽게 멈춤 */
+  camera.position.lerpVectors(Z.from,Z.to,q); camera.quaternion.copy(Z.fq).slerp(Z.tq,q);
+  if(Z.dir>0&&k>=1){ Z.spin+=.012; player.rotation.y=Z.spin; }   /* 다 오면 말이 천천히 돎 */
+  if(Z.dir<0&&k>=1){ ZOOM=null; player.rotation.y=0; menuCam(); mixEl.hidden=false; return; }
+  requestAnimationFrame(zoomStep); }
+zoomEl.addEventListener('click',()=>{ if(!ZOOM||ZOOM.dir<0) return; ZOOM.dir=-1; ZOOM.t0=performance.now(); zoomEl.hidden=true; });
+mixEl.addEventListener('click',e=>{ if(e.target.closest('.core')&&!e.target.closest('button')) mixZoom(); });

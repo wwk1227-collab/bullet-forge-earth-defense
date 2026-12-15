@@ -44,6 +44,31 @@ body.menu .top,body.menu #pad,body.menu #bClean,body.menu #cards,body.menu .stre
 #scrSel .nm{display:flex;flex-direction:column;align-items:center;font-size:30px;line-height:1.15}#scrSel .nm b{font-weight:300}#scrSel .nm small{font:12px "Pretendard Variable",Pretendard,sans-serif;color:rgba(243,230,212,.6);margin-top:4px}
 #scrSel .opt{display:grid;grid-template-columns:auto;justify-items:center;gap:2px;font-size:16px}#scrSel .opt span{font-size:14px;opacity:.75;margin-top:6px}
 #scrSel .opt div{display:flex;align-items:center;gap:18px;font-size:20px}#scrSel .opt b{font-weight:300;min-width:64px;text-align:center}#scrSel .opt button{font-size:14px;width:36px;height:36px}
+#mixExit{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);z-index:20;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.7);color:var(--cream);font:300 16px var(--en);letter-spacing:.08em;padding:0 8px 4px}#mixExit[hidden]{display:none}
+#scrSel .mixb{font-size:18px;letter-spacing:.08em;opacity:.8;padding:0 10px 4px;border-bottom:1px solid rgba(243,230,212,.5)}
+/* 믹싱 창: 고르기 화면처럼 가는 글꼴·뚫림 */
+#scrMix{position:fixed;inset:0;z-index:31;overflow-y:auto;color:var(--cream);font-family:var(--en);font-weight:300;background:radial-gradient(ellipse at 50% 35%,rgba(4,10,24,.45),rgba(4,10,24,.9));padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 30px)}
+#scrMix[hidden]{display:none}
+#scrMix button{background:none;border:0;color:var(--cream);font-family:inherit;font-weight:300;cursor:pointer;padding:0}
+#scrMix .mhead{display:flex;justify-content:space-between;align-items:baseline}#scrMix h1{margin:0;font-weight:300;font-size:40px;letter-spacing:.06em}
+#scrMix .mclose{font-size:16px;letter-spacing:.08em;border-bottom:1px solid rgba(243,230,212,.6);padding:0 4px 3px}
+#scrMix .mrow{margin:12px 0 4px}#scrMix .mrow>span{font:300 13px "Pretendard Variable",Pretendard,sans-serif;opacity:.75}
+#scrMix .pal{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:6px}#scrMix .pal button{height:38px;border:1px solid rgba(243,230,212,.18);border-radius:10px;display:grid;place-items:center}
+#scrMix .pal button.on{border-color:var(--cream);background:rgba(243,230,212,.08)}
+#scrMix .ring{position:relative;width:300px;height:300px;margin:14px auto 4px}
+#scrMix .cell{position:absolute;width:66px;height:66px;margin:-33px 0 0 -33px;border:1px solid rgba(243,230,212,.25)!important;border-radius:16px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:none}
+#scrMix .chips{display:flex;gap:3px;min-height:12px}#scrMix .chips i{display:block;width:10px;height:12px;border-radius:3px}
+#scrMix .cell small{font:300 11px "Pretendard Variable",Pretendard,sans-serif;opacity:.6}
+#scrMix .core{position:absolute;left:150px;top:150px;width:124px;height:124px;margin:-62px 0 0 -62px;border:1px solid rgba(243,230,212,.7);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#scrMix .core b{font-weight:300;font-size:14px}#scrMix .inj{display:flex;align-items:center;gap:10px;font:300 13px "Pretendard Variable",Pretendard,sans-serif}#scrMix .inj button{font-size:20px;width:24px}
+#scrMix .hint{font:300 12px "Pretendard Variable",Pretendard,sans-serif;opacity:.6;text-align:center;margin:6px 0}
+#scrMix .mbtn{display:flex;justify-content:center;gap:22px;margin:12px 0 18px}#scrMix .mbtn button{font:300 15px "Pretendard Variable",Pretendard,sans-serif;letter-spacing:.04em;border-bottom:1px solid rgba(243,230,212,.7);padding:0 4px 5px}
+#scrMix h2{font-weight:300;font-size:20px;letter-spacing:.06em;margin:8px 0;border-top:1px solid rgba(243,230,212,.2);padding-top:12px}
+#scrMix .pi{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid rgba(243,230,212,.12)}#scrMix .pi.on{background:rgba(243,230,212,.06)}
+#scrMix .pmain{display:flex;align-items:center;gap:10px;flex:1;text-align:left}#scrMix .pmain span{display:flex;flex-direction:column}#scrMix .pmain b{font-weight:300;font-size:16px}
+#scrMix .pmain small{font:300 11px "Pretendard Variable",Pretendard,sans-serif;opacity:.6}
+#scrMix .team{display:flex;gap:2px}#scrMix .team button{border:1px solid transparent;border-radius:8px;padding:2px}#scrMix .team button.on{border-color:var(--cream)}
+#scrMix .pdel{opacity:.5;font-size:14px;padding:4px 6px}
 #scrSel .start{font-size:48px;letter-spacing:.06em;padding:0 20px;border-bottom:1px solid rgba(243,230,212,.7)}
 #hudG{position:fixed;top:calc(max(10px,env(safe-area-inset-top)));right:max(12px,env(safe-area-inset-right));z-index:6;width:150px}
 body.lh #hudG{right:auto;left:max(12px,env(safe-area-inset-left))}   /* 레벨 배지도 카드 쪽 (조이스틱 반대쪽 위) */
@@ -2173,7 +2198,7 @@ function gameStart(){
   for(const m of M) if(!m.dead) removeMeteor(m);
   for(const b of B) kill(b);
   B.length=0; LATER.length=0; PULLS.length=0;
-  Object.assign(GAME,{on:true, over:false, lv:0, xp:0, gains:[], picks:0, inv:GAMECFG.startInvuln, offer:null});
+  Object.assign(GAME,{practice:false, on:true, over:false, lv:0, xp:0, gains:[], picks:0, inv:GAMECFG.startInvuln, offer:null});
   SIMT=0; score=0; shield=100; if(typeof EHITS!=='undefined') EHITS.length=0; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
   player.userData.tank=null; player.userData.cd=0;
   AI.forEach(a=>a.o.visible=false); aiStart(GAME.players);
@@ -2187,7 +2212,7 @@ function applyGains(){
 }
 // 경험치: 레벨업 몫이 생기면 카드 고르기 대기열에 쌓음
 function gameXp(x){
-  if(!GAME.on||GAME.over) return;
+  if(!GAME.on||GAME.over||GAME.practice) return;   /* 탄 실험: 레벨업 카드 안 뜸 */
   GAME.xp+=x;
   while(GAME.lv+GAME.picks<gameMaxLv() && GAME.xp>=xpNeed(GAME.lv+GAME.picks)){
     GAME.xp-=xpNeed(GAME.lv+GAME.picks); GAME.picks++;
@@ -2204,6 +2229,7 @@ function gameTake(id,mode,slot){
 // 맞음: 마지막 카드가 빠짐. 카드가 없으면 끝
 function gameHit(m){
   burst(m.p,'#ff6688',12,.9); removeMeteor(m);
+  if(GAME.practice){ GAME.inv=1; return; }   /* 탄 실험: 맞아도 빌드가 안 줄어듦 */
   if(!GAME.gains.length){ gameEnd(false,'말이 부서졌어요'); return; }
   GAME.gains.pop(); GAME.lv--;
   applyGains();
@@ -2223,7 +2249,7 @@ function gameStep(dt){
     }
   }
   if(GAME.offer && GAME.picks>1) gameTake(sel,'inject');   /* 카드는 다음 레벨업까지 기다림. 그 전에 안 고르고 또 레벨업하면 그때 본체 주입 */
-  if(SIMT>=GAMECFG.round) gameEnd(true,'5분을 버텼어요');
+  if(SIMT>=GAMECFG.round&&!GAME.practice) gameEnd(true,'5분을 버텼어요');   /* 탄 실험(믹싱 창)은 끝나지 않음 */
 }
 function gameEnd(win,why){
   if(GAME.over) return;
@@ -2237,7 +2263,7 @@ function gameEnd(win,why){
   }
   resultShow(win,why);
 }
-function gameQuit(){ hudHide(); menuShow('title');
+function gameQuit(){ const wasPr=GAME.practice; GAME.practice=false; hudHide(); menuShow('title'); if(wasPr&&typeof mixShow==='function') setTimeout(()=>mixShow(true),0);   /* 탄 실험 끝나면 믹싱 창으로 */
   BOTTEST.active=false; if(SWEEP.active) sweepEnd(); SWEEP.show=false;
   GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
   INJ=0; ATT=0; buildHalo(); buildAtt(); playerBlink(true);
@@ -2517,18 +2543,20 @@ function iosUnlock(){
   unlockEl.play().catch(()=>{});
 }
 /* 게임 상태 → 음악: 내 말 = sel, 주입 = 본체 주입·섞기 수, 부착 = 칸 번호 (방향 = 칸÷4, 층 = 칸%4) */
-let sig='',FB=null,wasIn=false,lastSel=-1;
+let sig='',FB=null,wasIn=false,lastSel=-1,PREV=null,lastPrev=null;
 /* 배경음: 끝 화면에서 '배경음 지정' 하면 그 말의 그 빌드(주입 수·붙인 카드)를 저장, 메뉴에서 그 말 고르면 그 곡이 나옴 */
 let BGM={}; try{ BGM=JSON.parse(localStorage.getItem('uju_bgm')||'{}')||{}; }catch(e){}
 function setBGM(){ BGM[ME]={inj:INJ,att:ATT.map(x=>x.slice())}; try{ localStorage.setItem('uju_bgm',JSON.stringify(BGM)); }catch(e){} return true; }   /* FB = 확인용 부스터 강제 */
 function sync(){
   const ingame=typeof GAME!=='undefined'&&GAME.on&&!GAME.over, build=typeof GAME!=='undefined'&&GAME.on;   /* 끝 화면에서도 그 판 빌드 음악 그대로 */
   ME=sel; INJ=0; ATT.forEach(x=>x.length=0);
-  if(build){ for(const g of GAME.gains){ if(g.mode==='attach'&&g.slot!==undefined){ const k=Math.floor(g.slot/4), j=g.slot%4; ATT[k][j]=g.id; }
+  if(PREV){ ME=PREV.sel; INJ=PREV.inj; PREV.att.forEach((x,k)=>{ ATT[k]=x.slice(); }); }   /* 믹싱 창: 고른 빌드를 들려줌 */
+  else if(build){ for(const g of GAME.gains){ if(g.mode==='attach'&&g.slot!==undefined){ const k=Math.floor(g.slot/4), j=g.slot%4; ATT[k][j]=g.id; }
       else if(g.mode==='merge'||(g.mode==='inject'&&g.id===sel)) INJ++; }
     ATT.forEach((x,k)=>{ ATT[k]=x.filter(v=>v!==undefined); }); }
   else { const bg=BGM[sel]; if(bg){ INJ=bg.inj; bg.att.forEach((x,k)=>{ ATT[k]=x.slice(); }); } }   /* 메뉴: 말 고르면 그 말 곡 (배경음으로 지정한 빌드가 있으면 그 빌드로) */
-  if((ingame&&!wasIn)||(!build&&sel!==lastSel)){ step=0; nextT=ctx.currentTime+.06; SEC=0; }   /* 판 시작·말 바꿈 → 곡 처음(인트로)부터 */ wasIn=ingame; lastSel=sel;
+  const pid=PREV?PREV.id:null; if(pid!==lastPrev&&pid!==null){ step=0; nextT=ctx.currentTime+.06; SEC=0; } lastPrev=pid;   /* 다른 빌드를 누르면 곡 처음부터 */
+  if((ingame&&!wasIn)||(!build&&!PREV&&sel!==lastSel)){ step=0; nextT=ctx.currentTime+.06; SEC=0; }   /* 판 시작·말 바꿈 → 곡 처음(인트로)부터 */ wasIn=ingame; lastSel=sel;
   for(let i=0;i<8;i++) on[i]=i===ME||SONG[SEC].lay.includes(i);
   const b=FB!==null?FB:(typeof BOOSTVIS!=='undefined'&&BOOSTVIS);
   const ns=SEC+'|'+ME+'|'+INJ+'|'+ATT.map(x=>x.join('.')).join('/')+'|'+on.join('');
@@ -2546,7 +2574,7 @@ function toggle(){ enabled=!enabled; try{ localStorage.setItem('uju_music',enabl
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&enabled&&playing&&ctx&&ctx.state!=='running') ctx.resume(); });
 /* 효과음(sfx.js)이 같은 소리판·화음을 쓰게 */
 function sfxIO(){ if(!ctx||!playing||ctx.state!=='running') return null; return {ctx,master,ch:at(Math.max(0,step-1)).ch,S16,hz,noise,ME}; }
-return {start,stop,toggle,setBGM,sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
+return {start,stop,toggle,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();
 </script>
 <script>
@@ -2634,7 +2662,14 @@ function cardsHide(){ cardsEl.hidden=true; cardsEl.innerHTML=''; dragEnd(); popH
 
 /* 빌드 프리셋 저장 (localStorage 'uju_presets', 최근 20개) */
 function loadPresets(){ try{ return JSON.parse(localStorage.getItem('uju_presets')||'[]')||[]; }catch(e){ return []; } }
-function savePreset(){ const L=loadPresets(); L.unshift({sel,name:(typeof CHARNAME!=='undefined'?CHARNAME[sel]:TYPES[sel].n),gains:GAME.gains.map(g=>Object.assign({},g)),lv:GAME.lv,score,t:Date.now()}); try{ localStorage.setItem('uju_presets',JSON.stringify(L.slice(0,20))); }catch(e){} }
+/* 빌드 → 음악용 (주입 수 inj, 방향 8 × 층 att) */
+function buildOf(t,gains){ const att=[[],[],[],[],[],[],[],[]]; let inj=0;
+  for(const g of gains||[]){ if(g.mode==='attach'&&g.slot!==undefined){ const k=Math.floor(g.slot/4), j=g.slot%4; att[k][j]=g.id; } else if(g.mode==='merge'||(g.mode==='inject'&&g.id===t)) inj++; }
+  return {sel:t,inj,att:att.map(x=>x.filter(v=>v!==undefined))}; }
+function savePresets(L){ try{ localStorage.setItem('uju_presets',JSON.stringify(L.slice(0,30))); }catch(e){} }
+/* 팀전이면 같이 뛴 AI 팀원들 빌드도 같이 저장 */
+function savePreset(){ const L=loadPresets(), team=(typeof AI!=='undefined'?AI.slice(0,Math.max(0,(GAME.players||1)-1)):[]).filter(a=>a.gains).map(a=>Object.assign(buildOf(a.t,a.gains),{lv:a.lv}));
+  L.unshift(Object.assign(buildOf(sel,GAME.gains),{id:'p'+Date.now(),gains:GAME.gains.map(g=>Object.assign({},g)),lv:GAME.lv,score,t:Date.now(),team})); savePresets(L); }
 function resultShow(win,why){
   const t=Math.min(GAMECFG.round,SIMT), mm=Math.floor(t/60), ss=String(Math.floor(t%60)).padStart(2,'0');
   resEl.innerHTML=`<div class="rcard"><h2>${win?'클리어!':'끝'}</h2><p>${why}</p>
@@ -2766,11 +2801,12 @@ function selDraw(){ selEl.innerHTML=`<h1>Select</h1><div class="shapes">${[0,1,2
   <div class="nm"><b>${EN[sel][0]}</b><b>${EN[sel][1]}</b><small>${TYPES[sel].n}</small></div>
   <div class="opt"><span>player</span><div><button data-o="p-">◀</button><b>${NPLAY}</b><button data-o="p+">▶</button></div>
   <span>difficulty</span><div><button data-o="d-">◀</button><b>${DIFF}</b><button data-o="d+">▶</button></div></div>
-  <button class="start">Start</button>`; }
+  <button class="start">Start</button><button class="mixb">mix ›</button>`; }
 selEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.t!==undefined){ PICKED=true; setSel(+b.dataset.t); selDraw(); return; }
   const o=b.dataset.o; if(o==='p-') NPLAY=Math.max(1,NPLAY-1); if(o==='p+') NPLAY=Math.min(8,NPLAY+1);
   if(o==='d-'||o==='d+'){ const i=DIFFS.indexOf(DIFF)+(o==='d+'?1:-1); DIFF=DIFFS[(i+3)%3]; }
+  if(b.classList.contains('mixb')){ mixShow(); return; }
   if(b.classList.contains('start')){ menuHide(); GAME.players=NPLAY; gameStart(); hudShow(); return; }
   selDraw(); });
 // 메뉴 화면에선 카메라를 기본 자리에 고정 (처음 켰을 때와 같은 크기, 제목 아래 가운데에 지구). 게임 시작하면 다시 따라감
@@ -2806,6 +2842,64 @@ function hudDraw(){ if(hudEl.hidden) return;
 { const q=document.createElement('button'); q.id='bQuit'; q.className='gonly'; q.textContent='■ 끝내기'; $('.tg').prepend(q); q.onclick=()=>{ if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); }; }
 { const g=$('#bGame'); if(g){ const n=g.cloneNode(true); n.textContent='▶ 고르기 화면'; g.replaceWith(n); n.onclick=()=>{ if(GAME.on) gameQuit(); else menuShow('sel'); }; } }
 menuShow('title');
+</script>
+<script>
+// 믹싱 창 = 빌드 테스트 창 = 프리셋 저장·불러오기. 고르기 화면의 Mix 에서 열림
+// 위: 지금 빌드 (내 말 · 주입 수 · 8방향 × 4층 붙인 카드) — 고치면 바로 그 음악이 들림
+// 아래: 저장한 빌드들 (지난 판에서 저장한 것 + 여기서 저장한 것). 누르면 불러와서 들림, 팀전이었으면 팀원 빌드도 눌러서 들을 수 있음
+const mixEl=el('div','scrMix'); mixEl.hidden=true;
+let MIX={sel:0,inj:0,att:[[],[],[],[],[],[],[],[]],id:'m0'}, MIXCARD=0, MIXSRC=null;
+const colShape=(t,sz)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" fill="${TYPES[t].c}">${shapePath(t,40)}</svg>`;
+const nameOf=t=>typeof CHARNAME!=='undefined'?CHARNAME[t]:TYPES[t].n;
+function mixPlay(){ MIX.id='m'+Math.random(); if(typeof MUSIC!=='undefined'&&MUSIC.preview) MUSIC.preview(MIX); }
+function mixSet(b,src){ MIX={sel:b.sel,inj:b.inj||0,att:(b.att||[]).map(x=>x.slice()),id:''}; while(MIX.att.length<8) MIX.att.push([]); MIXSRC=src||null; mixPlay(); mixDraw(); }
+function mixDraw(){
+  const n=MIX.att.reduce((a,x)=>a+x.length,0), C=150, R=112;
+  const cells=[0,1,2,3,4,5,6,7].map(k=>{ const a=k*Math.PI/4, x=C+Math.sin(a)*R, y=C-Math.cos(a)*R;
+    return `<button class="cell" data-k="${k}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"><span class="chips">${MIX.att[k].map(t=>`<i style="background:${TYPES[t].c}"></i>`).join('')}</span><small>${k+1}박</small></button>`; }).join('');
+  const L=loadPresets(), d=t=>{ const D=new Date(t); return `${D.getMonth()+1}/${D.getDate()} ${String(D.getHours()).padStart(2,'0')}:${String(D.getMinutes()).padStart(2,'0')}`; };
+  mixEl.innerHTML=`<div class="mhead"><h1>Mix</h1><button class="mclose" data-a="close">close</button></div>
+  <div class="mrow"><span>내 말</span><div class="pal">${[0,1,2,3,4,5,6,7].map(t=>`<button data-me="${t}" class="${t===MIX.sel?'on':''}">${colShape(t,26)}</button>`).join('')}</div></div>
+  <div class="ring">${cells}<div class="core">${colShape(MIX.sel,40)}<b>${nameOf(MIX.sel)}</b><div class="inj"><button data-a="inj-">−</button><span>주입 ${MIX.inj}</span><button data-a="inj+">+</button></div></div></div>
+  <div class="mrow"><span>붙일 카드 · ${nameOf(MIXCARD)}</span><div class="pal">${[0,1,2,3,4,5,6,7].map(t=>`<button data-card="${t}" class="${t===MIXCARD?'on':''}">${colShape(t,26)}</button>`).join('')}</div></div>
+  <p class="hint">칸을 누르면 카드가 한 층 쌓임 (4층까지) · 길게 누르면 맨 위 한 장 뺌 · 카드 ${n}/32</p>
+  <div class="mbtn"><button data-a="test">시험 발사</button><button data-a="save">저장</button><button data-a="bgm">배경음 지정</button><button data-a="clear">비우기</button></div>
+  <h2>저장한 빌드</h2>
+  <div class="plist">${L.length?L.map((p,i)=>`<div class="pi${MIXSRC===i+'-'?' on':''}"><button class="pmain" data-p="${i}">${colShape(p.sel,30)}<span><b>${nameOf(p.sel)}</b><small>${d(p.t)}${p.lv!==undefined?' · 레벨 '+p.lv:''}${p.score!==undefined?' · 격추 '+p.score:''}${p.mix?' · 믹싱':''}</small></span></button>
+      ${(p.team||[]).length?`<div class="team">${p.team.map((m,j)=>`<button data-p="${i}" data-m="${j}" class="${MIXSRC===i+'-'+j?'on':''}" aria-label="팀원 ${nameOf(m.sel)}">${colShape(m.sel,22)}</button>`).join('')}</div>`:''}
+      <button class="pdel" data-del="${i}" aria-label="지우기">✕</button></div>`).join(''):'<p class="hint">아직 없어요. 판이 끝나면 "프리셋 저장"으로, 여기선 "저장"으로 남길 수 있어요.</p>'}</div>`;
+}
+function mixShow(keep){ if(!keep){ MIX.sel=sel; MIX.inj=0; MIX.att=[[],[],[],[],[],[],[],[]]; MIXSRC=null; } titleEl.hidden=true; document.body.classList.add('menu'); menuCam(); selEl.hidden=true; mixEl.hidden=false; mixPlay(); mixDraw(); }
+function mixHide(){ mixEl.hidden=true; if(typeof MUSIC!=='undefined'&&MUSIC.preview) MUSIC.preview(null); menuShow('sel'); }
+let mixHold=null;
+mixEl.addEventListener('pointerdown',e=>{ const c=e.target.closest('.cell'); if(!c) return; mixHold=setTimeout(()=>{ mixHold='done'; const k=+c.dataset.k; MIX.att[k].pop(); mixPlay(); mixDraw(); },450); });
+mixEl.addEventListener('pointerup',()=>{ if(mixHold&&mixHold!=='done') clearTimeout(mixHold); });
+mixEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const a=b.dataset.a;
+  if(b.classList.contains('cell')){ if(mixHold==='done'){ mixHold=null; return; } const k=+b.dataset.k; if(MIX.att[k].length<4){ MIX.att[k].push(MIXCARD); MIXSRC=null; mixPlay(); } mixDraw(); return; }
+  if(b.dataset.me!==undefined){ MIX.sel=+b.dataset.me; MIXSRC=null; mixPlay(); mixDraw(); return; }
+  if(b.dataset.card!==undefined){ MIXCARD=+b.dataset.card; mixDraw(); return; }
+  if(b.dataset.del!==undefined){ const L=loadPresets(); L.splice(+b.dataset.del,1); savePresets(L); MIXSRC=null; mixDraw(); return; }
+  if(b.dataset.p!==undefined){ const p=loadPresets()[+b.dataset.p]; if(!p) return; const m=b.dataset.m!==undefined?p.team[+b.dataset.m]:p;
+    const bb=m.att?m:buildOf(m.sel,m.gains); mixSet(bb,b.dataset.p+'-'+(b.dataset.m||'')); return; }
+  if(a==='inj-'){ MIX.inj=Math.max(0,MIX.inj-1); mixPlay(); mixDraw(); }
+  if(a==='inj+'){ MIX.inj=Math.min(24,MIX.inj+1); mixPlay(); mixDraw(); }
+  if(a==='clear'){ MIX.att=[[],[],[],[],[],[],[],[]]; MIX.inj=0; MIXSRC=null; mixPlay(); mixDraw(); }
+  if(a==='save'){ const L=loadPresets(); L.unshift({sel:MIX.sel,inj:MIX.inj,att:MIX.att.map(x=>x.slice()),t:Date.now(),mix:true,id:'p'+Date.now()}); savePresets(L); MIXSRC='0-'; mixDraw(); b.textContent='저장됨 ✓'; }
+  if(a==='bgm'){ if(MUSIC.setBGMFor) MUSIC.setBGMFor(MIX); const x=mixEl.querySelector('[data-a=bgm]'); if(x) x.textContent='배경음 지정됨 ✓'; return; }
+  if(a==='close') mixHide();
+  if(a==='test') mixTest();
+});
+
+/* 시험 발사: 지금 빌드 그대로 판에 들어가 쏴 봄 (끝나지 않고, 맞아도 빌드 그대로, 레벨업 없음). ↻·■ 끝내기로 나오면 믹싱 창으로 돌아옴 */
+function mixTest(){ mixEl.hidden=true; if(MUSIC.preview) MUSIC.preview(null); menuHide(); GAME.players=1; setSel(MIX.sel); gameStart(); GAME.practice=true; hudShow();
+  for(let i=0;i<MIX.inj;i++){ GAME.picks=1; gameTake(MIX.sel,'inject'); }
+  MIX.att.forEach((x,k)=>x.forEach((t,j)=>{ GAME.picks=1; gameTake(t,'attach',k*4+j); })); GAME.picks=0; hudGrid(); if(typeof cardsHide==='function') cardsHide();
+  mixExitBtn.hidden=false; }
+const mixExitBtn=el('button','mixExit','실험 끝'); mixExitBtn.hidden=true; mixExitBtn.onclick=()=>{ mixExitBtn.hidden=true; gameQuit(); };
+/* 고르기 화면에서 옆으로 쓸면 믹싱 창 (왼쪽으로), 믹싱 창에서 오른쪽으로 쓸면 돌아감 */
+{ let sx=null,sy=0; const on=(elm,fn)=>{ elm.addEventListener('touchstart',e=>{ sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
+    elm.addEventListener('touchend',e=>{ if(sx===null) return; const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; sx=null; if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5) fn(dx); },{passive:true}); };
+  on(selEl,dx=>{ if(dx<0&&!selEl.hidden) mixShow(); }); on(mixEl,dx=>{ if(dx>0&&!mixEl.hidden) mixHide(); }); }
 </script>
 <script>
 // 루프: 시뮬레이션 한 스텝, HUD(목표원·줄), 그리기
@@ -2882,7 +2976,7 @@ function simStep(dt,t,now){ checks=0;
     m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.size/10))));
     if(m.trail.length){ for(let i=m.trail.length-1;i>0;i--) m.trail[i].position.lerp(m.trail[i-1].position,.5); m.trail[0].position.copy(m.p); }
     if(Math.hypot(m.p.x,m.p.z)>(BENCH?SPAWN.benchRemove:SPAWN.removeR)){ if(BENCH && m.kickBy===player && BENCH.T>=BENCH.warm) BENCH.hits+=Math.max(0,m.hp); removeMeteor(m); continue; } /* 밀어내서 쫓아낸 운석은 남은 체력만큼 처리한 걸로 침 */ // 밀려서 화면 밖으로 나간 운석은 지우고 새로 뿌림 (안 지우면 운석 수가 꽉 차서 새 운석이 안 옴)
-    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-m.size/10*2); burst(m.p,'#ff4650',14,1.2); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
+    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-m.size/10*2); burst(m.p,'#ff4650',14,1.2); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on&&!GAME.practice) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
