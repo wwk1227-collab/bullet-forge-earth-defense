@@ -252,3 +252,7 @@ const CHARMODEL={};
 const PULSE={ on:true, shieldR:7.35, shieldColor:'#7fe0e6', shieldA:.32, shieldPulse:.55, shieldGrow:.025, waveSp:2.6,
   bump:.9, hop:3.2, spring:90, damp:9, ewR:1.9, ewLife:.9, ewA:.5,   // 비트 들썩(커짐 bump·튀어오름 hop, 스프링 세기·감쇠) · 파동 고리(지구 반지름의 ewR 배까지, ewLife 초, 진하기)
   haloGrow:.14, ripR0:1.3, ripR1:3.6, ripLife:.75, ripA:.45, ripGap:.3, ripGapAI:.7, ripMax:16 };
+/* 스펙트럼 눈금 (pulse.js 아래쪽): eqN 지구 둘레 막대 수, 길이 eqMin~eqMax, 굵기 eqW, 부드러움 eqSmooth, 색 위 eqHi(청록)→아래 eqLo(보라)
+   말 둘레: eqUN 개, 반지름 eqUR, 길이 eqUMin~eqUMax, 굵기 eqUW · 붙인 카드 튀는 높이 cardHop, 빨리 가라앉는 정도 hopK */
+Object.assign(PULSE,{ eq:true, eqN:64, eqMin:.25, eqMax:5.5, eqW:.3, eqSmooth:12, eqHi:'#5eead4', eqLo:'#7b78ff',
+  eqUN:32, eqUR:2.35, eqUMin:.08, eqUMax:2.0, eqUW:.17, cardHop:.55, hopK:7 });

@@ -202,7 +202,8 @@ function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=ATT[k8];if
   st.forEach((u,f)=>{const ix=k8+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();let rl=1;for(let q=f-off[f]+1;q<st.length&&st[q]===u;q++)rl++;gg.gain.value=SUPG[u]*Math.pow(runs,-.6)*Math.pow(rl,-.4);   /* 이어진 묶음이 길수록 음마다 살짝 작게 (길게 울리는 소리가 겹쳐 커지지 않게) */gg.connect(p);
     const dt=off[f]?off[f]*S16*.5:(u===5||u===7?0:(f-off[f])*.03);SUP[u](m,t+dt,gg,1);});
   setTimeout(()=>{try{p.disconnect();}catch(e){}},(t-ctx.currentTime+1.5)*1000);markS(k8,t);}
-const markS=()=>{};
+const MSK=[[],[],[],[],[],[],[],[]];
+const markS=(k,t)=>{ const q=MSK[k]; q.push(t); if(q.length>8) q.shift(); };   /* 붙인 카드가 그 방향 박자에 소리 낸 시각 (말에 붙은 카드가 통통 튐) */
 /* ── 부스터 소리: 켤 때 즈이이잉 천천히 올라가고 끌 때 내려감 (서서히 커졌다 사라짐) ── */
 let bG=null,bAir=null;
 function bInit(){ if(bG) return; bG=ctx.createGain();bG.gain.value=1;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;bG.connect(lp).connect(master); }
@@ -270,7 +271,12 @@ function toggle(){ enabled=!enabled; try{ localStorage.setItem('uju_music',enabl
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&enabled&&playing&&ctx&&ctx.state!=='running') ctx.resume(); });
 /* 효과음(sfx.js)이 같은 소리판·화음을 쓰게 */
 function sfxIO(){ if(!ctx||!playing||ctx.state!=='running') return null; return {ctx,master,ch:at(Math.max(0,step-1)).ch,S16,hz,noise,ME}; }
+function hitS(k){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MSK[k]) if(t<=now&&t>b) b=t; return b; }
+function pulseS(k,kk=7){ const b=hitS(k); return b<0?0:Math.exp(-(ctx.currentTime-b)*kk); }
+/* 스펙트럼: 악기(층)마다 소리 높낮이별 크기 (눈금 막대가 스르륵 움직이게). 처음 부를 때 분석기를 붙임 */
+const SPA={};
+function spec(i){ if(!ctx||!playing||!lay[i]) return null; let a=SPA[i]; if(!a){ const an=ctx.createAnalyser(); an.fftSize=256; an.smoothingTimeConstant=.82; lay[i].f.connect(an); a=SPA[i]={an,d:new Uint8Array(an.frequencyBinCount)}; } a.an.getByteFrequencyData(a.d); return a.d; }
 function hitOf(i){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MK[i]) if(t<=now&&t>b) b=t; return b; }
 function pulse(i,k=8){ const b=hitOf(i); if(b<0||!lay[i]) return 0; return Math.exp(-(ctx.currentTime-b)*k)*Math.min(1,lay[i].g.gain.value*1.5); }   /* 0~1: 방금 쳤으면 1, 점점 0 (그 악기가 안 들리면 0) */
-return {start,stop,toggle,pulse,hitOf,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
+return {start,stop,toggle,pulse,hitOf,pulseS,spec,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();

@@ -36,3 +36,27 @@
   }
   requestAnimationFrame(step);
 })();
+/* 스펙트럼 눈금: 이퀄라이저 막대가 지구를 둥글게 감싸고 지구 바탕음에 맞춰 스르륵, 내 말 둘레에도 작은 눈금이 내 말 소리에 맞춰 움직임.
+   막대는 바깥쪽으로 뻗음, 색은 위(높은 소리 자리)가 청록 → 양옆 아래로 갈수록 파랑·보라 (좌우 대칭)
+   말에 붙인 카드는 그 방향 박자에 소리 낼 때마다 위로 통 튐 */
+(function(){
+  const C=PULSE; if(!C.eq) return;
+  const g=new THREE.PlaneGeometry(1,1).translate(.5,0,0).rotateX(-Math.PI/2);
+  function ring(n){ const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending}),n);
+    m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3); const c=new THREE.Color(), a=new THREE.Color(C.eqLo), b=new THREE.Color(C.eqHi);
+    for(let i=0;i<n;i++){ const k=Math.min(i,n-i)/(n/2); c.copy(b).lerp(a,k); m.setColorAt(i,c); } m.frustumCulled=false; scene.add(m); return {m,n,len:new Float32Array(n)}; }
+  const E=ring(C.eqN), U=ring(C.eqUN), d=new THREE.Object3D();
+  function feed(R,data,cx,cz,r0,lmin,lmax,w,dt){ const n=R.n; for(let i=0;i<n;i++){ const f=Math.min(i,n-i)/(n/2);   /* 위가 낮은 칸(f=0) → 아래로 높은 칸 (좌우 대칭) */
+      const bin=data?2+Math.floor(f*(data.length*.45)):0, v=data?data[bin]/255:0, want=lmin+(lmax-lmin)*Math.pow(v,1.3); R.len[i]+=(want-R.len[i])*Math.min(1,dt*C.eqSmooth);
+      const a=-Math.PI/2+i/n*Math.PI*2; d.position.set(cx+Math.cos(a)*r0,.32,cz+Math.sin(a)*r0); d.rotation.set(0,-a,0); d.scale.set(R.len[i],1,w); d.updateMatrix(); R.m.setMatrixAt(i,d.matrix); }
+    R.m.instanceMatrix.needsUpdate=true; }
+  let prev=performance.now();
+  function step(now){ requestAnimationFrame(step); const dt=Math.min(.05,(now-prev)/1000); prev=now; const M_=typeof MUSIC!=='undefined'?MUSIC:null; if(!M_||!M_.spec){ return; }
+    const on=PULSE.on; E.m.visible=U.m.visible=on; if(!on) return;
+    feed(E,M_.spec(8),earthG.position.x,earthG.position.z,C.shieldR+.7,C.eqMin,C.eqMax,C.eqW,dt);
+    feed(U,M_.spec(sel),player.position.x,player.position.z,C.eqUR,C.eqUMin,C.eqUMax,C.eqUW,dt);
+    /* 붙인 카드 통통 */
+    const at=player.userData.att; if(at&&M_.pulseS) for(const x of at){ if(x.slot===undefined) continue; const k=Math.floor(x.slot/4)%8, p=M_.pulseS(k,C.hopK); x.mesh.position.y=p*C.cardHop; }
+  }
+  requestAnimationFrame(step);
+})();
