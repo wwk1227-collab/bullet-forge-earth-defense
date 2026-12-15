@@ -581,6 +581,9 @@ const METX={ unlock:{drill:2,tango:4,spiral:6,spike:8}, chance:.22,
   tango:{size:30,th:1,sp:2.4,sep:1.7,spin:2.4,arc:.85,back:.25},
   spiral:{size:30,th:1,sp:2.3,sep:1.5,spin:3.2,arc:.35,weak:3,base:.5,weakCos:.35},
   spike:{size:40,th:1,sp:2.1,n:8,ksp:8,klife:2.2,kr:.45} };
+/* 스튜디오 캐릭터 모델 (ui/toon.js · mixer.js): 캐릭터 번호(말 순서) → {url GLB, scale, x·y·z 말 옆 자리, ry 돌림, anim 춤 이름, head 머리 뼈 이름(얼굴 SDF용),
+   mats:{재질이름:{kind:'face'|'hair'|'skin'|'cloth', ramp, rampRow, ilm, sdf, shadow, rim, rimI, spec, specI, step, soft}}}. all = 모두에 같은 모델 (시험용). 아직 비어 있음 */
+const CHARMODEL={};
 </script>
 <script>
 // 시작: 공용 도우미, 탄 선택 버튼, three.js 확인
@@ -2849,6 +2852,64 @@ function hudDraw(){ if(hudEl.hidden) return;
 menuShow('title');
 </script>
 <script>
+// 서브컬처 툰 셰이더 (원신·명조 같은 느낌, 외곽선 없음) — 스튜디오(믹싱 확대)의 캐릭터용
+// 요소: 램프 셰이딩(빛 받는 정도 → 색 띠), 라이트맵 ILM(r 반짝임 자리 · g 그늘 잘 지는 정도 · b 반짝임 세기), 얼굴 SDF 그늘(빛 각도 따라 미리 그린 모양대로 그늘 경계가 미끄러짐),
+//       머리카락 천사링, 테두리빛, 블룸(밝은 곳 은은하게 번짐). 텍스처가 없으면 색·기본값으로 대신해서 바로 써볼 수 있음. 뼈대(스키닝) 지원
+// 캐릭터 모델은 balance.js 의 CHARMODEL 에 등록 (GLB). GLTFLoader·블룸은 처음 쓸 때만 불러옴 (게임 로딩에 영향 없음)
+const TOON=(function(){
+  const L=new THREE.Vector3(-.45,.75,.5).normalize();   /* 빛 방향 (스튜디오 키 조명과 같게) */
+  const vs=`#include <common>
+#include <skinning_pars_vertex>
+varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+void main(){ vUv=uv;
+#include <beginnormal_vertex>
+#include <skinbase_vertex>
+#include <skinnormal_vertex>
+#include <begin_vertex>
+#include <skinning_vertex>
+ vec4 wp=modelMatrix*vec4(transformed,1.); vW=wp.xyz; vN=normalize(mat3(modelMatrix)*objectNormal); gl_Position=projectionMatrix*viewMatrix*wp; }`;
+  const fs=`uniform vec3 uCol,uShadow,uL,uRim,uSpec,uEmis,uFwd,uRight; uniform float uHasMap,uHasRamp,uRampRow,uHasIlm,uStep,uSoft,uRimW,uKind,uSpecPow,uHasSdf;
+uniform sampler2D uMap,uRamp,uIlm,uSdf; varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+void main(){ vec3 base=uCol; if(uHasMap>.5) base*=texture2D(uMap,vUv).rgb;
+ vec3 N=normalize(vN), V=normalize(cameraPosition-vW), Lw=normalize(uL);
+ vec4 ilm=uHasIlm>.5?texture2D(uIlm,vUv):vec4(1.,.5,.5,1.);
+ float hl=dot(N,Lw)*.5+.5+(ilm.g-.5)*.6, lit;
+ if(uKind>1.5&&uHasSdf>.5){ vec3 Lh=normalize(vec3(Lw.x,0.,Lw.z)); float fr=dot(uFwd,Lh), rt=dot(uRight,Lh);
+   float sdf=texture2D(uSdf,vec2(rt<0.?1.-vUv.x:vUv.x,vUv.y)).r, th=1.-(fr*.5+.5); lit=smoothstep(th-uSoft,th+uSoft,sdf); }
+ else if(uKind>1.5) lit=smoothstep(.2,.35,hl);   /* SDF 없는 얼굴: 거의 다 밝게 */
+ else lit=smoothstep(uStep-uSoft,uStep+uSoft,hl);
+ vec3 shade=uHasRamp>.5?texture2D(uRamp,vec2(clamp(.08+.84*mix(hl*.5,1.,lit),.02,.98),uRampRow)).rgb:mix(uShadow,vec3(1.),lit);
+ vec3 col=base*shade; vec3 H=normalize(Lw+V); float nh=max(dot(N,H),0.);
+ if(uKind>.5&&uKind<1.5){ float ring=smoothstep(.62,.66,pow(nh,uSpecPow*.25))*(.45+.55*lit); col+=uSpec*ring*ilm.r; }   /* 머리카락 천사링 */
+ else if(uKind<.5){ col+=uSpec*step(.5,pow(nh,uSpecPow))*ilm.r*ilm.b*lit; }
+ float fres=1.-max(dot(N,V),0.); col+=uRim*smoothstep(1.-uRimW,1.-uRimW+.06,fres)*(.3+.7*lit);   /* 테두리빛 */
+ gl_FragColor=vec4(col+uEmis,1.); }`;
+  const KIND={cloth:0,hair:1,face:2,skin:0};
+  /* kind: cloth·skin·hair·face. 텍스처: map 기본색(그늘 없이), ramp 램프(가로 = 어둠→밝음, 세로 줄 rampRow), ilm 라이트맵, sdf 얼굴 그늘 */
+  function mat(o={}){ const u={uCol:{value:new THREE.Color(o.color||'#ffffff')},uShadow:{value:new THREE.Color(o.shadow||'#a89bd0')},uL:{value:L},uRim:{value:new THREE.Color(o.rim||'#7fe0e6').multiplyScalar(o.rimI==null?.35:o.rimI)},
+      uSpec:{value:new THREE.Color(o.spec||'#ffffff').multiplyScalar(o.specI==null?.35:o.specI)},uEmis:{value:new THREE.Color(o.emis||'#000000')},uFwd:{value:new THREE.Vector3(0,0,1)},uRight:{value:new THREE.Vector3(1,0,0)},
+      uHasMap:{value:o.map?1:0},uMap:{value:o.map||null},uHasRamp:{value:o.ramp?1:0},uRamp:{value:o.ramp||null},uRampRow:{value:o.rampRow==null?.5:o.rampRow},uHasIlm:{value:o.ilm?1:0},uIlm:{value:o.ilm||null},
+      uHasSdf:{value:o.sdf?1:0},uSdf:{value:o.sdf||null},uStep:{value:o.step==null?.5:o.step},uSoft:{value:o.soft==null?.03:o.soft},uRimW:{value:o.rimW==null?.28:o.rimW},uKind:{value:KIND[o.kind||'cloth']},uSpecPow:{value:o.specPow||40}};
+    const m=new THREE.ShaderMaterial({uniforms:u,vertexShader:vs,fragmentShader:fs}); m.skinning=!!o.skinning; return m; }
+  /* 불러온 모델의 재질을 툰으로 바꿈. cfg.mats = {재질이름:{kind,...}} (없으면 이름에 hair/face/skin 이 있으면 그걸로) */
+  function apply(root,cfg={}){ const faces=[]; root.traverse(ob=>{ if(!ob.isMesh) return; ob.castShadow=true; ob.receiveShadow=false;
+      const one=m=>{ const n=(m.name||'').toLowerCase(), c=Object.assign({},(cfg.mats||{})[m.name]||{}); if(!c.kind) c.kind=/hair/.test(n)?'hair':/face|head/.test(n)?'face':/skin|body/.test(n)?'skin':'cloth';
+        if(!c.map&&m.map) c.map=m.map; if(!c.color&&m.color&&!m.map) c.color='#'+m.color.getHexString(); c.skinning=!!ob.isSkinnedMesh; const t=mat(c); t.name=m.name; if(c.kind==='face') faces.push(t); return t; };
+      ob.material=Array.isArray(ob.material)?ob.material.map(one):one(ob.material); });
+    return faces; }
+  /* 얼굴 SDF 는 머리의 앞·오른쪽 방향이 필요: 매 프레임 머리 뼈(없으면 모델)에서 갱신 */
+  const _q=new THREE.Quaternion();
+  function faceDir(faces,head){ if(!faces.length||!head) return; head.getWorldQuaternion(_q); const f=new THREE.Vector3(0,0,1).applyQuaternion(_q), r=new THREE.Vector3(1,0,0).applyQuaternion(_q);
+    f.y=0; r.y=0; f.normalize(); r.normalize(); faces.forEach(m=>{ m.uniforms.uFwd.value.copy(f); m.uniforms.uRight.value.copy(r); }); }
+  /* GLTFLoader·블룸 스크립트는 필요할 때만 (three r128 examples) */
+  let base='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/';
+  const got={};
+  function need(list){ return list.reduce((p,f)=>p.then(()=>got[f]||(got[f]=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=base+f; s.onload=res; s.onerror=rej; document.head.appendChild(s); }))),Promise.resolve()); }
+  const BLOOM=['shaders/CopyShader.js','shaders/LuminosityHighPassShader.js','postprocessing/EffectComposer.js','postprocessing/RenderPass.js','postprocessing/ShaderPass.js','postprocessing/UnrealBloomPass.js'];
+  return {L,mat,apply,faceDir,need,BLOOM,setBase:b=>{base=b;}};
+})();
+</script>
+<script>
 // 믹싱 창 = 빌드 테스트 창 = 프리셋 저장·불러오기. 고르기 화면의 Mix 에서 열림
 // 위: 지금 빌드 (내 말 · 주입 수 · 8방향 × 4층 붙인 카드) — 고치면 바로 그 음악이 들림
 // 아래: 저장한 빌드들 (지난 판에서 저장한 것 + 여기서 저장한 것). 누르면 불러와서 들림, 팀전이었으면 팀원 빌드도 눌러서 들을 수 있음
@@ -2914,17 +2975,32 @@ const STU={on:false,scene:new THREE.Scene(),grp:new THREE.Group()};
   const wall=new THREE.Mesh(new THREE.SphereGeometry(24,40,24),sh); wall.position.y=2; STU.grp.add(wall);   /* 바닥에서 벽까지 이어지는 그라데이션 (이음매 없음) */
   const fl=new THREE.Mesh(new THREE.CircleGeometry(9,48).rotateX(-Math.PI/2),new THREE.ShadowMaterial({opacity:.35})); fl.receiveShadow=true; STU.grp.add(fl);   /* 그림자만 받는 바닥 */
   STU.grp.add(new THREE.HemisphereLight('#d6deff','#151a38',.5));
-  const key=new THREE.DirectionalLight('#fff1de',.85); key.position.set(-4,7,5); key.castShadow=true; key.shadow.mapSize.set(1024,1024); key.shadow.camera.left=key.shadow.camera.bottom=-4; key.shadow.camera.right=key.shadow.camera.top=4; STU.grp.add(key); STU.grp.add(key.target);
+  const key=new THREE.DirectionalLight('#fff1de',.85); key.position.copy(TOON.L).multiplyScalar(9);   /* 툰 셰이더 빛 방향과 같게 */ key.castShadow=true; key.shadow.mapSize.set(1024,1024); key.shadow.camera.left=key.shadow.camera.bottom=-4; key.shadow.camera.right=key.shadow.camera.top=4; STU.grp.add(key); STU.grp.add(key.target);
   const rim=new THREE.DirectionalLight('#8fd3f5',.7); rim.position.set(3,4,-6); STU.grp.add(rim);
   STU.scene.add(STU.grp); }
 const zoomEl=el('div','mixZoom'); zoomEl.hidden=true;
 const cutEl=el('div','cutFade');   /* 컷 넘김: 잠깐 어둡게 */
 let ZOOM=null, PR0=1;
 const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+/* 캐릭터 모델 (CHARMODEL): 스튜디오에 들어갈 때 불러와 말 옆에 세움, 툰 셰이더 + 춤 + 블룸 */
+const CHC={}; let CHAR=null, CHMIX=null, CHT=0;
+function charLoad(t){ const C=(typeof CHARMODEL!=='undefined'&&(CHARMODEL[t]||CHARMODEL.all))||null; if(!C) return Promise.resolve(null);
+  if(CHC[t]) return CHC[t];
+  return CHC[t]=TOON.need(['loaders/GLTFLoader.js']).then(()=>new Promise((res,rej)=>new THREE.GLTFLoader().load(C.url,g=>res({g,C}),undefined,rej))).then(({g,C})=>{
+    const root=g.scene; root.scale.setScalar(C.scale||1); const faces=TOON.apply(root,C); let head=null; if(C.head) head=root.getObjectByName(C.head);
+    return {root,clips:g.animations,C,faces,head}; }).catch(e=>{ console.warn('캐릭터 못 불러옴',e); return null; }); }
+function charIn(t){ charLoad(t).then(ch=>{ if(!ch||!STU.on||!ZOOM||ZOOM.t!==t) return; if(CHAR) STU.grp.remove(CHAR.root); CHAR=ch; const C=ch.C;
+    if(C.solo){ player.visible=false; const P=player.position; ch.root.position.set(P.x-STU.grp.position.x,0,P.z-STU.grp.position.z); } else   /* solo: 말 대신 캐릭터만 가운데 */
+    ch.root.position.set(C.x==null?1.6:C.x,C.y||0,C.z||0); ch.root.rotation.y=C.ry==null?-.5:C.ry; STU.grp.add(ch.root);
+    CHMIX=new THREE.AnimationMixer(ch.root); const clip=ch.clips.find(c=>c.name===C.anim)||ch.clips[0]; if(clip) CHMIX.clipAction(clip).play(); CHT=performance.now(); });
+  if(!STU.composer) TOON.need(TOON.BLOOM).then(()=>{ const c=new THREE.EffectComposer(renderer); c.addPass(new THREE.RenderPass(STU.scene,camera));
+    c.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.22,.4,.9)); STU.composer=c; c.setPixelRatio(renderer.getPixelRatio()); c.setSize(innerWidth,innerHeight); }).catch(()=>{}); }   /* 블룸: 밝은 곳 은은하게 번짐 */
+function charStep(){ if(!CHAR) return; const now=performance.now(); if(CHMIX) CHMIX.update(Math.min(.05,(now-CHT)/1000)); CHT=now; TOON.faceDir(CHAR.faces,CHAR.head||CHAR.root); }
 function studioIn(){ const P=player.position; STU.grp.position.set(P.x,0,P.z); scene.remove(player); STU.scene.add(player); STU.on=true;
   PR0=renderer.getPixelRatio(); renderer.setPixelRatio(Math.min(devicePixelRatio,2.5)); renderer.setSize(innerWidth,innerHeight,false);   /* 확대 화면은 해상도 올림 */
-  camera.position.set(P.x+3.8,P.y+2.9,P.z+5.6); camera.lookAt(P.x,P.y-.7,P.z);   /* 말이 화면 위쪽 가운데, 아래는 이름 자리 */ }
-function studioOut(){ STU.scene.remove(player); scene.add(player); STU.on=false; renderer.setPixelRatio(PR0); renderer.setSize(innerWidth,innerHeight,false); }
+  camera.position.set(P.x+3.8,P.y+2.9,P.z+5.6); camera.lookAt(P.x,P.y-.7,P.z);   /* 말이 화면 위쪽 가운데, 아래는 이름 자리 */
+  if(STU.composer){ STU.composer.setPixelRatio(renderer.getPixelRatio()); STU.composer.setSize(innerWidth,innerHeight); } charIn(ZOOM.t); }
+function studioOut(){ if(CHAR){ STU.grp.remove(CHAR.root); CHAR=null; CHMIX=null; } player.visible=true; STU.scene.remove(player); scene.add(player); STU.on=false; renderer.setPixelRatio(PR0); renderer.setSize(innerWidth,innerHeight,false); }
 function mixZoom(){ if(ZOOM) return; setSel(MIX.sel); player.visible=true; const P=player.position.clone(), from=camera.position.clone(), fq=camera.quaternion.clone();
   const to=new THREE.Vector3(P.x+2.2,P.y+3.4,P.z+3.6), look=new THREE.Vector3(P.x,P.y+.55,P.z), tmp=new THREE.PerspectiveCamera(); tmp.position.copy(to); tmp.lookAt(look);   /* 카메라는 -Z 를 봐서 Object3D 로 lookAt 하면 반대를 봄 */
   ZOOM={from,fq,to,tq:tmp.quaternion.clone(),t0:performance.now(),ph:'fly',spin:0,t:MIX.sel}; mixEl.hidden=true;
@@ -2934,7 +3010,7 @@ function zoomStep(now){ const Z=ZOOM; if(!Z) return; const k=Math.min(1,(now-Z.t
   if(Z.ph==='fly'){ const q=ease(k); camera.position.lerpVectors(Z.from,Z.to,q); camera.quaternion.copy(Z.fq).slerp(Z.tq,q);
     if(k>.62) cutEl.classList.add('on');   /* 날아가는 끝무렵 어둡게 */
     if(k>=1){ studioIn(); Z.ph='studio'; setTimeout(()=>{ cutEl.classList.remove('on'); zoomEl.hidden=false; },60); } }
-  else if(Z.ph==='studio'){ Z.spin+=.01; player.rotation.y=Z.spin; if(sel!==Z.t) setSel(Z.t); }   /* 메뉴 자동 데모가 말을 바꿔도 이 캐릭터 유지 */
+  else if(Z.ph==='studio'){ Z.spin+=.01; player.rotation.y=Z.spin; charStep(); if(sel!==Z.t) setSel(Z.t); }   /* 메뉴 자동 데모가 말을 바꿔도 이 캐릭터 유지 */
   else if(Z.ph==='back'){ const q=1-ease(k); camera.position.lerpVectors(Z.from,Z.to,q); camera.quaternion.copy(Z.fq).slerp(Z.tq,q);
     if(k>=1){ ZOOM=null; player.rotation.y=0; menuCam(); mixEl.hidden=false; return; } }
   requestAnimationFrame(zoomStep); }
@@ -3145,7 +3221,7 @@ function post(t0,dt,kids){
   for(const q of P){ if(q.life<=0) continue; q.life-=dt; q.m.position.addScaledVector(q.v,dt); q.v.y-=14*dt; q.m.rotation.x+=dt*7; q.m.scale.setScalar(Math.max(.01,q.life/.75)*q.s); if(q.life<=0) q.m.visible=false; }
 
   const t1=performance.now();
-  if(!BENCH || BENCH.fr%8===0) renderer.render(typeof STU!=='undefined'&&STU.on?STU.scene:scene,camera);   /* 믹싱 확대 중엔 스튜디오 */
+  if(!BENCH || BENCH.fr%8===0) { const st=typeof STU!=='undefined'&&STU.on; if(st&&STU.composer) STU.composer.render(); else renderer.render(st?STU.scene:scene,camera); }   /* 믹싱 확대 중엔 스튜디오 */
   const t2=performance.now();
   updMs+=t1-t0; renMs+=t2-t1;
   fa+=dt; fn++;

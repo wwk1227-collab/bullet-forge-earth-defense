@@ -200,7 +200,7 @@ function post(t0,dt,kids){
   for(const q of P){ if(q.life<=0) continue; q.life-=dt; q.m.position.addScaledVector(q.v,dt); q.v.y-=14*dt; q.m.rotation.x+=dt*7; q.m.scale.setScalar(Math.max(.01,q.life/.75)*q.s); if(q.life<=0) q.m.visible=false; }
 
   const t1=performance.now();
-  if(!BENCH || BENCH.fr%8===0) renderer.render(typeof STU!=='undefined'&&STU.on?STU.scene:scene,camera);   /* 믹싱 확대 중엔 스튜디오 */
+  if(!BENCH || BENCH.fr%8===0) { const st=typeof STU!=='undefined'&&STU.on; if(st&&STU.composer) STU.composer.render(); else renderer.render(st?STU.scene:scene,camera); }   /* 믹싱 확대 중엔 스튜디오 */
   const t2=performance.now();
   updMs+=t1-t0; renMs+=t2-t1;
   fa+=dt; fn++;

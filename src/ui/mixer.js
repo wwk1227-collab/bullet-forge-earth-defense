@@ -63,17 +63,32 @@ const STU={on:false,scene:new THREE.Scene(),grp:new THREE.Group()};
   const wall=new THREE.Mesh(new THREE.SphereGeometry(24,40,24),sh); wall.position.y=2; STU.grp.add(wall);   /* 바닥에서 벽까지 이어지는 그라데이션 (이음매 없음) */
   const fl=new THREE.Mesh(new THREE.CircleGeometry(9,48).rotateX(-Math.PI/2),new THREE.ShadowMaterial({opacity:.35})); fl.receiveShadow=true; STU.grp.add(fl);   /* 그림자만 받는 바닥 */
   STU.grp.add(new THREE.HemisphereLight('#d6deff','#151a38',.5));
-  const key=new THREE.DirectionalLight('#fff1de',.85); key.position.set(-4,7,5); key.castShadow=true; key.shadow.mapSize.set(1024,1024); key.shadow.camera.left=key.shadow.camera.bottom=-4; key.shadow.camera.right=key.shadow.camera.top=4; STU.grp.add(key); STU.grp.add(key.target);
+  const key=new THREE.DirectionalLight('#fff1de',.85); key.position.copy(TOON.L).multiplyScalar(9);   /* 툰 셰이더 빛 방향과 같게 */ key.castShadow=true; key.shadow.mapSize.set(1024,1024); key.shadow.camera.left=key.shadow.camera.bottom=-4; key.shadow.camera.right=key.shadow.camera.top=4; STU.grp.add(key); STU.grp.add(key.target);
   const rim=new THREE.DirectionalLight('#8fd3f5',.7); rim.position.set(3,4,-6); STU.grp.add(rim);
   STU.scene.add(STU.grp); }
 const zoomEl=el('div','mixZoom'); zoomEl.hidden=true;
 const cutEl=el('div','cutFade');   /* 컷 넘김: 잠깐 어둡게 */
 let ZOOM=null, PR0=1;
 const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+/* 캐릭터 모델 (CHARMODEL): 스튜디오에 들어갈 때 불러와 말 옆에 세움, 툰 셰이더 + 춤 + 블룸 */
+const CHC={}; let CHAR=null, CHMIX=null, CHT=0;
+function charLoad(t){ const C=(typeof CHARMODEL!=='undefined'&&(CHARMODEL[t]||CHARMODEL.all))||null; if(!C) return Promise.resolve(null);
+  if(CHC[t]) return CHC[t];
+  return CHC[t]=TOON.need(['loaders/GLTFLoader.js']).then(()=>new Promise((res,rej)=>new THREE.GLTFLoader().load(C.url,g=>res({g,C}),undefined,rej))).then(({g,C})=>{
+    const root=g.scene; root.scale.setScalar(C.scale||1); const faces=TOON.apply(root,C); let head=null; if(C.head) head=root.getObjectByName(C.head);
+    return {root,clips:g.animations,C,faces,head}; }).catch(e=>{ console.warn('캐릭터 못 불러옴',e); return null; }); }
+function charIn(t){ charLoad(t).then(ch=>{ if(!ch||!STU.on||!ZOOM||ZOOM.t!==t) return; if(CHAR) STU.grp.remove(CHAR.root); CHAR=ch; const C=ch.C;
+    if(C.solo){ player.visible=false; const P=player.position; ch.root.position.set(P.x-STU.grp.position.x,0,P.z-STU.grp.position.z); } else   /* solo: 말 대신 캐릭터만 가운데 */
+    ch.root.position.set(C.x==null?1.6:C.x,C.y||0,C.z||0); ch.root.rotation.y=C.ry==null?-.5:C.ry; STU.grp.add(ch.root);
+    CHMIX=new THREE.AnimationMixer(ch.root); const clip=ch.clips.find(c=>c.name===C.anim)||ch.clips[0]; if(clip) CHMIX.clipAction(clip).play(); CHT=performance.now(); });
+  if(!STU.composer) TOON.need(TOON.BLOOM).then(()=>{ const c=new THREE.EffectComposer(renderer); c.addPass(new THREE.RenderPass(STU.scene,camera));
+    c.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.22,.4,.9)); STU.composer=c; c.setPixelRatio(renderer.getPixelRatio()); c.setSize(innerWidth,innerHeight); }).catch(()=>{}); }   /* 블룸: 밝은 곳 은은하게 번짐 */
+function charStep(){ if(!CHAR) return; const now=performance.now(); if(CHMIX) CHMIX.update(Math.min(.05,(now-CHT)/1000)); CHT=now; TOON.faceDir(CHAR.faces,CHAR.head||CHAR.root); }
 function studioIn(){ const P=player.position; STU.grp.position.set(P.x,0,P.z); scene.remove(player); STU.scene.add(player); STU.on=true;
   PR0=renderer.getPixelRatio(); renderer.setPixelRatio(Math.min(devicePixelRatio,2.5)); renderer.setSize(innerWidth,innerHeight,false);   /* 확대 화면은 해상도 올림 */
-  camera.position.set(P.x+3.8,P.y+2.9,P.z+5.6); camera.lookAt(P.x,P.y-.7,P.z);   /* 말이 화면 위쪽 가운데, 아래는 이름 자리 */ }
-function studioOut(){ STU.scene.remove(player); scene.add(player); STU.on=false; renderer.setPixelRatio(PR0); renderer.setSize(innerWidth,innerHeight,false); }
+  camera.position.set(P.x+3.8,P.y+2.9,P.z+5.6); camera.lookAt(P.x,P.y-.7,P.z);   /* 말이 화면 위쪽 가운데, 아래는 이름 자리 */
+  if(STU.composer){ STU.composer.setPixelRatio(renderer.getPixelRatio()); STU.composer.setSize(innerWidth,innerHeight); } charIn(ZOOM.t); }
+function studioOut(){ if(CHAR){ STU.grp.remove(CHAR.root); CHAR=null; CHMIX=null; } player.visible=true; STU.scene.remove(player); scene.add(player); STU.on=false; renderer.setPixelRatio(PR0); renderer.setSize(innerWidth,innerHeight,false); }
 function mixZoom(){ if(ZOOM) return; setSel(MIX.sel); player.visible=true; const P=player.position.clone(), from=camera.position.clone(), fq=camera.quaternion.clone();
   const to=new THREE.Vector3(P.x+2.2,P.y+3.4,P.z+3.6), look=new THREE.Vector3(P.x,P.y+.55,P.z), tmp=new THREE.PerspectiveCamera(); tmp.position.copy(to); tmp.lookAt(look);   /* 카메라는 -Z 를 봐서 Object3D 로 lookAt 하면 반대를 봄 */
   ZOOM={from,fq,to,tq:tmp.quaternion.clone(),t0:performance.now(),ph:'fly',spin:0,t:MIX.sel}; mixEl.hidden=true;
@@ -83,7 +98,7 @@ function zoomStep(now){ const Z=ZOOM; if(!Z) return; const k=Math.min(1,(now-Z.t
   if(Z.ph==='fly'){ const q=ease(k); camera.position.lerpVectors(Z.from,Z.to,q); camera.quaternion.copy(Z.fq).slerp(Z.tq,q);
     if(k>.62) cutEl.classList.add('on');   /* 날아가는 끝무렵 어둡게 */
     if(k>=1){ studioIn(); Z.ph='studio'; setTimeout(()=>{ cutEl.classList.remove('on'); zoomEl.hidden=false; },60); } }
-  else if(Z.ph==='studio'){ Z.spin+=.01; player.rotation.y=Z.spin; if(sel!==Z.t) setSel(Z.t); }   /* 메뉴 자동 데모가 말을 바꿔도 이 캐릭터 유지 */
+  else if(Z.ph==='studio'){ Z.spin+=.01; player.rotation.y=Z.spin; charStep(); if(sel!==Z.t) setSel(Z.t); }   /* 메뉴 자동 데모가 말을 바꿔도 이 캐릭터 유지 */
   else if(Z.ph==='back'){ const q=1-ease(k); camera.position.lerpVectors(Z.from,Z.to,q); camera.quaternion.copy(Z.fq).slerp(Z.tq,q);
     if(k>=1){ ZOOM=null; player.rotation.y=0; menuCam(); mixEl.hidden=false; return; } }
   requestAnimationFrame(zoomStep); }

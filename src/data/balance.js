@@ -234,3 +234,6 @@ const METX={ unlock:{drill:2,tango:4,spiral:6,spike:8}, chance:.22,
   tango:{size:30,th:1,sp:2.4,sep:1.7,spin:2.4,arc:.85,back:.25},
   spiral:{size:30,th:1,sp:2.3,sep:1.5,spin:3.2,arc:.35,weak:3,base:.5,weakCos:.35},
   spike:{size:40,th:1,sp:2.1,n:8,ksp:8,klife:2.2,kr:.45} };
+/* 스튜디오 캐릭터 모델 (ui/toon.js · mixer.js): 캐릭터 번호(말 순서) → {url GLB, scale, x·y·z 말 옆 자리, ry 돌림, anim 춤 이름, head 머리 뼈 이름(얼굴 SDF용),
+   mats:{재질이름:{kind:'face'|'hair'|'skin'|'cloth', ramp, rampRow, ilm, sdf, shadow, rim, rimI, spec, specI, step, soft}}}. all = 모두에 같은 모델 (시험용). 아직 비어 있음 */
+const CHARMODEL={};
