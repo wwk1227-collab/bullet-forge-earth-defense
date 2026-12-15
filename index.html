@@ -45,6 +45,7 @@ body.menu .top,body.menu #pad,body.menu #bClean,body.menu #cards,body.menu .stre
 #scrSel .opt{display:grid;grid-template-columns:auto;justify-items:center;gap:2px;font-size:16px}#scrSel .opt span{font-size:14px;opacity:.75;margin-top:6px}
 #scrSel .opt div{display:flex;align-items:center;gap:18px;font-size:20px}#scrSel .opt b{font-weight:300;min-width:64px;text-align:center}#scrSel .opt button{font-size:14px;width:36px;height:36px}
 #mixExit{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);z-index:20;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.7);color:var(--cream);font:300 16px var(--en);letter-spacing:.08em;padding:0 8px 4px}#mixExit[hidden]{display:none}
+#cutFade{position:fixed;inset:0;z-index:33;background:#070b22;opacity:0;pointer-events:none;transition:opacity .22s ease}#cutFade.on{opacity:1}
 #mixZoom{position:fixed;inset:0;z-index:32;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:calc(env(safe-area-inset-bottom) + 12vh);color:var(--cream);font-family:var(--en);font-weight:300;text-shadow:0 1px 10px rgba(4,10,24,.9);cursor:pointer}
 #mixZoom[hidden]{display:none}#mixZoom b{font-weight:300;font-size:46px;letter-spacing:.12em}#mixZoom small{font:300 13px "Pretendard Variable",Pretendard,sans-serif;opacity:.7;margin-top:4px}
 #mixZoom span{margin-top:26px;font-size:15px;letter-spacing:.1em;padding:0 10px 5px;border-bottom:1px solid rgba(243,230,212,.6);opacity:.85}
