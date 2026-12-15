@@ -223,5 +223,5 @@ const SFXCFG={ on:true, vol:.55,
   lvup:{g:.6}, take:{g:.55}, hurt:{g:.7}, end:{g:.7} };
 /* 묶음 자탄 모양 (scene.js puckGeo): 납작 원반 3장 적층. r 반지름, h 한 장 두께, gap 사이, vs 보이는 크기(모탄처럼 작게 고정),
    판정 원: judgeDark 탄 색을 얼마나 어둡게, judgeA 진하기, judgeY 높이. 판정 크기는 hitR = 0.45×∛구슬수 (보이는 것보다 큼) */
-const PUCK={ r:.4, rs:[.6,.8,1],   // 위부터 작은 원 · 중간 원 · 큰 원 (아래로 넓어짐)
-   h:.07, gap:.035, vs:1.15, judgeDark:.55, judgeA:.55, judgeY:.9 };
+const PUCK={ r:.4, rs:[.55,.78,1], rim:.03,   // rim = 맨 아래 테두리 고리 굵기   // 위부터 작은 원 · 중간 원 · 큰 원 (아래로 넓어짐)
+   h:.07, gap:.035, vs:.95, judgeDark:.55, judgeA:.55, judgeY:.9 };

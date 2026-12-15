@@ -97,8 +97,8 @@ const ICAP=9000, INSTM=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(KID[i]
 const dummy=new THREE.Object3D();
 /* 묶음 자탄 (구슬 여러 개가 한 덩어리): 납작한 원반 3장을 위 작은 원 · 중간 원 · 아래 큰 원으로 쌓음 (아래로 갈수록 넓고 어두움). 디스크·카드처럼 누워서 옆으로 날아감. 모탄처럼 보이는 크기는 작게, 판정은 크게(∛구슬수),
    판정 범위는 그 탄 색의 어두운 원으로 바닥에 표시. 예전 묶음(사면체 여러 개 흩뿌림)은 까슬거려서 바꿈. 숫자는 balance.js 의 PUCK */
-function puckGeo(c){ const pos=[],nor=[],col=[],cc=[lighten(c,.45),c,darken(c,.4)],k=new THREE.Color();
-  for(let i=0;i<3;i++){ const g=new THREE.CylinderGeometry(PUCK.r*PUCK.rs[i],PUCK.r*PUCK.rs[i],PUCK.h,20).toNonIndexed(); g.translate(0,(1-i)*(PUCK.h+PUCK.gap),0);
+function puckGeo(c){ const pos=[],nor=[],col=[],cc=[lighten(c,.45),c,darken(c,.7)],k=new THREE.Color();
+  for(let i=0;i<3;i++){ const g=(i<2?new THREE.CylinderGeometry(PUCK.r*PUCK.rs[i],PUCK.r*PUCK.rs[i],PUCK.h,20):new THREE.TorusGeometry(PUCK.r*PUCK.rs[i],PUCK.rim,6,28).rotateX(Math.PI/2)).toNonIndexed(); g.translate(0,(1-i)*(PUCK.h+PUCK.gap),0);   /* 맨 아래 큰 원은 어두운 테두리 고리만 (가운데 원반이 돋보이게) */
     const a=g.attributes.position,n=g.attributes.normal; k.set(cc[i]); for(let j=0;j<a.count;j++){ pos.push(a.getX(j),a.getY(j),a.getZ(j)); nor.push(n.getX(j),n.getY(j),n.getZ(j)); col.push(k.r,k.g,k.b); } g.dispose(); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); return g; }
 const PCAP=3000, INSTP=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(puckGeo(t.c),MAT[i],PCAP); m.count=0; m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; });
