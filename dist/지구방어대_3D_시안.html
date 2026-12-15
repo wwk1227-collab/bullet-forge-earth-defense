@@ -425,7 +425,7 @@ const CTRL={
   speedBase:105, speedPer:8,    // 최고 이동 속도 = (105 + 이동속도×8) × unit
   accelBase:300, accelPer:38,   // 가속 = (300 + 가속×38) × unit
   decel:69,                     // 감속 (공통)
-  spin:true, spinRate:9, spinAcc:10,   // 레버 좌우 = 제자리 회전 (rad/초, 붙는 빠르기). false 면 예전 옆걸음
+  spin:true, spinRate:9, spinAcc:10, spinBack:4.2, spinBackK:9,   // spinBack: 한 번 누르고 이만큼(라디안, 약 240°) 넘게 돌리면 회전 사격으로 보고 놓을 때 정면으로 되돌림 (spinBackK 빠르기)   // 레버 좌우 = 제자리 회전 (rad/초, 붙는 빠르기). false 면 예전 옆걸음
   turnBase:7.2, turnPer:.42,    // 선회(rad/초) = 7.2 + 선회×0.42 (예전 4 + ×0.65: 세모·별처럼 선회 낮은 말이 너무 둔했음, 레이싱 게임이 아니니 바닥을 올림. 원은 거의 그대로)
   boostMax:2, boostSpan:.5,     // 부스터 배율 = 2 − (이동속도−1)/9 × 0.5
   boostDrain:.42, boostRegen:.36,
@@ -1447,7 +1447,7 @@ let BUFF=0; const bufK=(k,b=BUFF)=>1+(BOOSTBUF[k]-1)*b, BPOST={arm:false,t:0};
 function buffStep(b,boost,st,t,dt){ if(!BOOSTPOST.types.includes(t)) return boost?Math.min(1,b+dt*BOOSTBUF.up):Math.max(0,b-dt*BOOSTBUF.down);
   if(boost){ st.arm=true; st.t=0; return Math.max(0,b-dt*BOOSTBUF.down); } if(st.arm){ st.arm=false; st.t=BOOSTPOST.hold; }
   if(st.t>0){ st.t-=dt; return Math.min(1,b+dt*BOOSTBUF.up); } return Math.max(0,b-dt*BOOSTBUF.down); }
-let SPIN=0, SPINV=0, AIMOFF=0;   /* 제자리 회전: 레버 왼쪽·오른쪽으로 몸을 돌림 (옆걸음 대신). SPINV = 도는 속도, AIMOFF = 목표원 쪽에서 몸이 돌아간 각도 (레버 놓아도 남음 → 옆을 보고 쏘며 목표원으로 = 측면 이동 사격. 레버 아래로 톡 = 다시 정면) */
+let SPIN=0, SPINV=0, AIMOFF=0, SPINACC=0, SPINRET=false;   /* 제자리 회전: 레버 왼쪽·오른쪽으로 몸을 돌림 (옆걸음 대신). SPINV = 도는 속도, AIMOFF = 목표원 쪽에서 몸이 돌아간 각도 (레버 놓아도 남음 → 옆을 보고 쏘며 목표원으로 = 측면 이동 사격. 레버 아래로 톡 = 다시 정면) */
 let backKey=false, LOCK=null, SHOTM=null, fuel=1, exhausted=false, boostKey=false, strafe=0, fireHeld=false, fireT=0, danger=0, FOLLOW=true;
 // 잡은 반쪽: 0=파랑, 1=빨강. heldAng=잡은 반쪽 가운데 방향(화면 각도). 손을 떼도 목표원은 LINGER초 남아 있다가 사라짐
 let restAng=null, held=null, heldAng=Math.PI/2, fv={x:0,y:0}, lastF=null, relT=0, lastShotT=-9; const LINGER=CTRL.linger;
@@ -1562,7 +1562,10 @@ function movePlayer(dt){
   /* 몽환 화풍: 말 정면(말 칸 아래 = 앞)이 목표원 쪽을 봄 (부드럽게 돎). 예전 화풍에선 진행 방향을 봄 */
   /* 제자리 회전: 이동은 그대로 하면서 몸만 좌·우로 빙글 (총·꼬리 검·방망이가 몸을 따라 돎) */
   { const want=CTRL.spin?strafe*CTRL.spinRate:0; SPINV+=(want-SPINV)*Math.min(1,dt*CTRL.spinAcc); SPIN=Math.abs(SPINV)>.5?Math.sign(SPINV):0; }
-  if(Math.abs(SPINV)>.05){ AIMOFF=Math.atan2(Math.sin(AIMOFF-SPINV*dt),Math.cos(AIMOFF-SPINV*dt)); }
+  /* 회전 사격 뒤 원위치: 레버를 누른 채 크게(spinBack 이상) 돌렸으면 놓을 때 다시 줄(목표원) 보는 쪽으로 스르륵. 살짝만 돌렸으면 그 각도 유지 (측면 사격) */
+  if(strafe){ SPINACC+=Math.abs(SPINV)*dt; SPINRET=false; } else if(SPINACC>0){ if(SPINACC>CTRL.spinBack) SPINRET=true; SPINACC=0; }
+  if(SPINRET&&!strafe){ SPINV=0; AIMOFF*=Math.max(0,1-dt*CTRL.spinBackK); if(Math.abs(AIMOFF)<.02){ AIMOFF=0; SPINRET=false; } }
+  else if(Math.abs(SPINV)>.05){ AIMOFF=Math.atan2(Math.sin(AIMOFF-SPINV*dt),Math.cos(AIMOFF-SPINV*dt)); }
   if(backKey&&!strafe){ AIMOFF=0; SPINV=0; }   /* 레버 아래 = 바로 정면으로 */
   if(Math.abs(AIMOFF)>.02&&!TGT){ player.rotation.y-=SPINV*dt; }
   else if(Math.abs(AIMOFF)>.02&&TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, want=Math.atan2(-dx,-dz)+AIMOFF; let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*20); }
