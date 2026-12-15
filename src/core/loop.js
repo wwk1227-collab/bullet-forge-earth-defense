@@ -72,7 +72,7 @@ function simStep(dt,t,now){ checks=0;
     m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.size/10))));
     if(m.trail.length){ for(let i=m.trail.length-1;i>0;i--) m.trail[i].position.lerp(m.trail[i-1].position,.5); m.trail[0].position.copy(m.p); }
     if(Math.hypot(m.p.x,m.p.z)>(BENCH?SPAWN.benchRemove:SPAWN.removeR)){ if(BENCH && m.kickBy===player && BENCH.T>=BENCH.warm) BENCH.hits+=Math.max(0,m.hp); removeMeteor(m); continue; } /* 밀어내서 쫓아낸 운석은 남은 체력만큼 처리한 걸로 침 */ // 밀려서 화면 밖으로 나간 운석은 지우고 새로 뿌림 (안 지우면 운석 수가 꽉 차서 새 운석이 안 옴)
-    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-m.size/10*2); burst(m.p,'#ff4650',14,1.2); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
+    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-m.size/10*2); burst(m.p,'#ff4650',14,1.2); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on&&!GAME.practice) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 

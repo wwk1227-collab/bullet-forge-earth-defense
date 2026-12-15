@@ -23,11 +23,12 @@ function selDraw(){ selEl.innerHTML=`<h1>Select</h1><div class="shapes">${[0,1,2
   <div class="nm"><b>${EN[sel][0]}</b><b>${EN[sel][1]}</b><small>${TYPES[sel].n}</small></div>
   <div class="opt"><span>player</span><div><button data-o="p-">◀</button><b>${NPLAY}</b><button data-o="p+">▶</button></div>
   <span>difficulty</span><div><button data-o="d-">◀</button><b>${DIFF}</b><button data-o="d+">▶</button></div></div>
-  <button class="start">Start</button>`; }
+  <button class="start">Start</button><button class="mixb">mix ›</button>`; }
 selEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.t!==undefined){ PICKED=true; setSel(+b.dataset.t); selDraw(); return; }
   const o=b.dataset.o; if(o==='p-') NPLAY=Math.max(1,NPLAY-1); if(o==='p+') NPLAY=Math.min(8,NPLAY+1);
   if(o==='d-'||o==='d+'){ const i=DIFFS.indexOf(DIFF)+(o==='d+'?1:-1); DIFF=DIFFS[(i+3)%3]; }
+  if(b.classList.contains('mixb')){ mixShow(); return; }
   if(b.classList.contains('start')){ menuHide(); GAME.players=NPLAY; gameStart(); hudShow(); return; }
   selDraw(); });
 // 메뉴 화면에선 카메라를 기본 자리에 고정 (처음 켰을 때와 같은 크기, 제목 아래 가운데에 지구). 게임 시작하면 다시 따라감

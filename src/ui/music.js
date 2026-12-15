@@ -237,18 +237,20 @@ function iosUnlock(){
   unlockEl.play().catch(()=>{});
 }
 /* 게임 상태 → 음악: 내 말 = sel, 주입 = 본체 주입·섞기 수, 부착 = 칸 번호 (방향 = 칸÷4, 층 = 칸%4) */
-let sig='',FB=null,wasIn=false,lastSel=-1;
+let sig='',FB=null,wasIn=false,lastSel=-1,PREV=null,lastPrev=null;
 /* 배경음: 끝 화면에서 '배경음 지정' 하면 그 말의 그 빌드(주입 수·붙인 카드)를 저장, 메뉴에서 그 말 고르면 그 곡이 나옴 */
 let BGM={}; try{ BGM=JSON.parse(localStorage.getItem('uju_bgm')||'{}')||{}; }catch(e){}
 function setBGM(){ BGM[ME]={inj:INJ,att:ATT.map(x=>x.slice())}; try{ localStorage.setItem('uju_bgm',JSON.stringify(BGM)); }catch(e){} return true; }   /* FB = 확인용 부스터 강제 */
 function sync(){
   const ingame=typeof GAME!=='undefined'&&GAME.on&&!GAME.over, build=typeof GAME!=='undefined'&&GAME.on;   /* 끝 화면에서도 그 판 빌드 음악 그대로 */
   ME=sel; INJ=0; ATT.forEach(x=>x.length=0);
-  if(build){ for(const g of GAME.gains){ if(g.mode==='attach'&&g.slot!==undefined){ const k=Math.floor(g.slot/4), j=g.slot%4; ATT[k][j]=g.id; }
+  if(PREV){ ME=PREV.sel; INJ=PREV.inj; PREV.att.forEach((x,k)=>{ ATT[k]=x.slice(); }); }   /* 믹싱 창: 고른 빌드를 들려줌 */
+  else if(build){ for(const g of GAME.gains){ if(g.mode==='attach'&&g.slot!==undefined){ const k=Math.floor(g.slot/4), j=g.slot%4; ATT[k][j]=g.id; }
       else if(g.mode==='merge'||(g.mode==='inject'&&g.id===sel)) INJ++; }
     ATT.forEach((x,k)=>{ ATT[k]=x.filter(v=>v!==undefined); }); }
   else { const bg=BGM[sel]; if(bg){ INJ=bg.inj; bg.att.forEach((x,k)=>{ ATT[k]=x.slice(); }); } }   /* 메뉴: 말 고르면 그 말 곡 (배경음으로 지정한 빌드가 있으면 그 빌드로) */
-  if((ingame&&!wasIn)||(!build&&sel!==lastSel)){ step=0; nextT=ctx.currentTime+.06; SEC=0; }   /* 판 시작·말 바꿈 → 곡 처음(인트로)부터 */ wasIn=ingame; lastSel=sel;
+  const pid=PREV?PREV.id:null; if(pid!==lastPrev&&pid!==null){ step=0; nextT=ctx.currentTime+.06; SEC=0; } lastPrev=pid;   /* 다른 빌드를 누르면 곡 처음부터 */
+  if((ingame&&!wasIn)||(!build&&!PREV&&sel!==lastSel)){ step=0; nextT=ctx.currentTime+.06; SEC=0; }   /* 판 시작·말 바꿈 → 곡 처음(인트로)부터 */ wasIn=ingame; lastSel=sel;
   for(let i=0;i<8;i++) on[i]=i===ME||SONG[SEC].lay.includes(i);
   const b=FB!==null?FB:(typeof BOOSTVIS!=='undefined'&&BOOSTVIS);
   const ns=SEC+'|'+ME+'|'+INJ+'|'+ATT.map(x=>x.join('.')).join('/')+'|'+on.join('');
@@ -266,5 +268,5 @@ function toggle(){ enabled=!enabled; try{ localStorage.setItem('uju_music',enabl
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&enabled&&playing&&ctx&&ctx.state!=='running') ctx.resume(); });
 /* 효과음(sfx.js)이 같은 소리판·화음을 쓰게 */
 function sfxIO(){ if(!ctx||!playing||ctx.state!=='running') return null; return {ctx,master,ch:at(Math.max(0,step-1)).ch,S16,hz,noise,ME}; }
-return {start,stop,toggle,setBGM,sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
+return {start,stop,toggle,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();

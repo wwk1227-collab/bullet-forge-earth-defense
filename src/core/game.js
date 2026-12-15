@@ -25,7 +25,7 @@ function gameStart(){
   for(const m of M) if(!m.dead) removeMeteor(m);
   for(const b of B) kill(b);
   B.length=0; LATER.length=0; PULLS.length=0;
-  Object.assign(GAME,{on:true, over:false, lv:0, xp:0, gains:[], picks:0, inv:GAMECFG.startInvuln, offer:null});
+  Object.assign(GAME,{practice:false, on:true, over:false, lv:0, xp:0, gains:[], picks:0, inv:GAMECFG.startInvuln, offer:null});
   SIMT=0; score=0; shield=100; if(typeof EHITS!=='undefined') EHITS.length=0; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
   player.userData.tank=null; player.userData.cd=0;
   AI.forEach(a=>a.o.visible=false); aiStart(GAME.players);
@@ -39,7 +39,7 @@ function applyGains(){
 }
 // 경험치: 레벨업 몫이 생기면 카드 고르기 대기열에 쌓음
 function gameXp(x){
-  if(!GAME.on||GAME.over) return;
+  if(!GAME.on||GAME.over||GAME.practice) return;   /* 탄 실험: 레벨업 카드 안 뜸 */
   GAME.xp+=x;
   while(GAME.lv+GAME.picks<gameMaxLv() && GAME.xp>=xpNeed(GAME.lv+GAME.picks)){
     GAME.xp-=xpNeed(GAME.lv+GAME.picks); GAME.picks++;
@@ -56,6 +56,7 @@ function gameTake(id,mode,slot){
 // 맞음: 마지막 카드가 빠짐. 카드가 없으면 끝
 function gameHit(m){
   burst(m.p,'#ff6688',12,.9); removeMeteor(m);
+  if(GAME.practice){ GAME.inv=1; return; }   /* 탄 실험: 맞아도 빌드가 안 줄어듦 */
   if(!GAME.gains.length){ gameEnd(false,'말이 부서졌어요'); return; }
   GAME.gains.pop(); GAME.lv--;
   applyGains();
@@ -75,7 +76,7 @@ function gameStep(dt){
     }
   }
   if(GAME.offer && GAME.picks>1) gameTake(sel,'inject');   /* 카드는 다음 레벨업까지 기다림. 그 전에 안 고르고 또 레벨업하면 그때 본체 주입 */
-  if(SIMT>=GAMECFG.round) gameEnd(true,'5분을 버텼어요');
+  if(SIMT>=GAMECFG.round&&!GAME.practice) gameEnd(true,'5분을 버텼어요');   /* 탄 실험(믹싱 창)은 끝나지 않음 */
 }
 function gameEnd(win,why){
   if(GAME.over) return;
@@ -89,7 +90,7 @@ function gameEnd(win,why){
   }
   resultShow(win,why);
 }
-function gameQuit(){ hudHide(); menuShow('title');
+function gameQuit(){ const wasPr=GAME.practice; GAME.practice=false; hudHide(); menuShow('title'); if(wasPr&&typeof mixShow==='function') setTimeout(()=>mixShow(true),0);   /* 탄 실험 끝나면 믹싱 창으로 */
   BOTTEST.active=false; if(SWEEP.active) sweepEnd(); SWEEP.show=false;
   GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
   INJ=0; ATT=0; buildHalo(); buildAtt(); playerBlink(true);

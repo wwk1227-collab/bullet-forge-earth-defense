@@ -36,7 +36,14 @@ function cardsHide(){ cardsEl.hidden=true; cardsEl.innerHTML=''; dragEnd(); popH
 
 /* 빌드 프리셋 저장 (localStorage 'uju_presets', 최근 20개) */
 function loadPresets(){ try{ return JSON.parse(localStorage.getItem('uju_presets')||'[]')||[]; }catch(e){ return []; } }
-function savePreset(){ const L=loadPresets(); L.unshift({sel,name:(typeof CHARNAME!=='undefined'?CHARNAME[sel]:TYPES[sel].n),gains:GAME.gains.map(g=>Object.assign({},g)),lv:GAME.lv,score,t:Date.now()}); try{ localStorage.setItem('uju_presets',JSON.stringify(L.slice(0,20))); }catch(e){} }
+/* 빌드 → 음악용 (주입 수 inj, 방향 8 × 층 att) */
+function buildOf(t,gains){ const att=[[],[],[],[],[],[],[],[]]; let inj=0;
+  for(const g of gains||[]){ if(g.mode==='attach'&&g.slot!==undefined){ const k=Math.floor(g.slot/4), j=g.slot%4; att[k][j]=g.id; } else if(g.mode==='merge'||(g.mode==='inject'&&g.id===t)) inj++; }
+  return {sel:t,inj,att:att.map(x=>x.filter(v=>v!==undefined))}; }
+function savePresets(L){ try{ localStorage.setItem('uju_presets',JSON.stringify(L.slice(0,30))); }catch(e){} }
+/* 팀전이면 같이 뛴 AI 팀원들 빌드도 같이 저장 */
+function savePreset(){ const L=loadPresets(), team=(typeof AI!=='undefined'?AI.slice(0,Math.max(0,(GAME.players||1)-1)):[]).filter(a=>a.gains).map(a=>Object.assign(buildOf(a.t,a.gains),{lv:a.lv}));
+  L.unshift(Object.assign(buildOf(sel,GAME.gains),{id:'p'+Date.now(),gains:GAME.gains.map(g=>Object.assign({},g)),lv:GAME.lv,score,t:Date.now(),team})); savePresets(L); }
 function resultShow(win,why){
   const t=Math.min(GAMECFG.round,SIMT), mm=Math.floor(t/60), ss=String(Math.floor(t%60)).padStart(2,'0');
   resEl.innerHTML=`<div class="rcard"><h2>${win?'클리어!':'끝'}</h2><p>${why}</p>

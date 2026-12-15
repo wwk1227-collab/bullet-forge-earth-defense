@@ -44,6 +44,31 @@ body.menu .top,body.menu #pad,body.menu #bClean,body.menu #cards,body.menu .stre
 #scrSel .nm{display:flex;flex-direction:column;align-items:center;font-size:30px;line-height:1.15}#scrSel .nm b{font-weight:300}#scrSel .nm small{font:12px "Pretendard Variable",Pretendard,sans-serif;color:rgba(243,230,212,.6);margin-top:4px}
 #scrSel .opt{display:grid;grid-template-columns:auto;justify-items:center;gap:2px;font-size:16px}#scrSel .opt span{font-size:14px;opacity:.75;margin-top:6px}
 #scrSel .opt div{display:flex;align-items:center;gap:18px;font-size:20px}#scrSel .opt b{font-weight:300;min-width:64px;text-align:center}#scrSel .opt button{font-size:14px;width:36px;height:36px}
+#mixExit{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);z-index:20;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.7);color:var(--cream);font:300 16px var(--en);letter-spacing:.08em;padding:0 8px 4px}#mixExit[hidden]{display:none}
+#scrSel .mixb{font-size:18px;letter-spacing:.08em;opacity:.8;padding:0 10px 4px;border-bottom:1px solid rgba(243,230,212,.5)}
+/* 믹싱 창: 고르기 화면처럼 가는 글꼴·뚫림 */
+#scrMix{position:fixed;inset:0;z-index:31;overflow-y:auto;color:var(--cream);font-family:var(--en);font-weight:300;background:radial-gradient(ellipse at 50% 35%,rgba(4,10,24,.45),rgba(4,10,24,.9));padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 30px)}
+#scrMix[hidden]{display:none}
+#scrMix button{background:none;border:0;color:var(--cream);font-family:inherit;font-weight:300;cursor:pointer;padding:0}
+#scrMix .mhead{display:flex;justify-content:space-between;align-items:baseline}#scrMix h1{margin:0;font-weight:300;font-size:40px;letter-spacing:.06em}
+#scrMix .mclose{font-size:16px;letter-spacing:.08em;border-bottom:1px solid rgba(243,230,212,.6);padding:0 4px 3px}
+#scrMix .mrow{margin:12px 0 4px}#scrMix .mrow>span{font:300 13px "Pretendard Variable",Pretendard,sans-serif;opacity:.75}
+#scrMix .pal{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:6px}#scrMix .pal button{height:38px;border:1px solid rgba(243,230,212,.18);border-radius:10px;display:grid;place-items:center}
+#scrMix .pal button.on{border-color:var(--cream);background:rgba(243,230,212,.08)}
+#scrMix .ring{position:relative;width:300px;height:300px;margin:14px auto 4px}
+#scrMix .cell{position:absolute;width:66px;height:66px;margin:-33px 0 0 -33px;border:1px solid rgba(243,230,212,.25)!important;border-radius:16px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:none}
+#scrMix .chips{display:flex;gap:3px;min-height:12px}#scrMix .chips i{display:block;width:10px;height:12px;border-radius:3px}
+#scrMix .cell small{font:300 11px "Pretendard Variable",Pretendard,sans-serif;opacity:.6}
+#scrMix .core{position:absolute;left:150px;top:150px;width:124px;height:124px;margin:-62px 0 0 -62px;border:1px solid rgba(243,230,212,.7);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#scrMix .core b{font-weight:300;font-size:14px}#scrMix .inj{display:flex;align-items:center;gap:10px;font:300 13px "Pretendard Variable",Pretendard,sans-serif}#scrMix .inj button{font-size:20px;width:24px}
+#scrMix .hint{font:300 12px "Pretendard Variable",Pretendard,sans-serif;opacity:.6;text-align:center;margin:6px 0}
+#scrMix .mbtn{display:flex;justify-content:center;gap:22px;margin:12px 0 18px}#scrMix .mbtn button{font:300 15px "Pretendard Variable",Pretendard,sans-serif;letter-spacing:.04em;border-bottom:1px solid rgba(243,230,212,.7);padding:0 4px 5px}
+#scrMix h2{font-weight:300;font-size:20px;letter-spacing:.06em;margin:8px 0;border-top:1px solid rgba(243,230,212,.2);padding-top:12px}
+#scrMix .pi{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid rgba(243,230,212,.12)}#scrMix .pi.on{background:rgba(243,230,212,.06)}
+#scrMix .pmain{display:flex;align-items:center;gap:10px;flex:1;text-align:left}#scrMix .pmain span{display:flex;flex-direction:column}#scrMix .pmain b{font-weight:300;font-size:16px}
+#scrMix .pmain small{font:300 11px "Pretendard Variable",Pretendard,sans-serif;opacity:.6}
+#scrMix .team{display:flex;gap:2px}#scrMix .team button{border:1px solid transparent;border-radius:8px;padding:2px}#scrMix .team button.on{border-color:var(--cream)}
+#scrMix .pdel{opacity:.5;font-size:14px;padding:4px 6px}
 #scrSel .start{font-size:48px;letter-spacing:.06em;padding:0 20px;border-bottom:1px solid rgba(243,230,212,.7)}
 #hudG{position:fixed;top:calc(max(10px,env(safe-area-inset-top)));right:max(12px,env(safe-area-inset-right));z-index:6;width:150px}
 body.lh #hudG{right:auto;left:max(12px,env(safe-area-inset-left))}   /* 레벨 배지도 카드 쪽 (조이스틱 반대쪽 위) */
@@ -340,6 +365,7 @@ h1{font-size:16px;margin:0;font-weight:700}
 <script src="src/ui/cards.js"></script>
 <script src="src/ui/dragcards.js"></script>
 <script src="src/ui/hud.js"></script>
+<script src="src/ui/mixer.js"></script>
 <script src="src/core/loop.js"></script>
 </body>
 </html>
