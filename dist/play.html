@@ -599,12 +599,14 @@ const CHARMODEL={};
 /* 뮤직 펄스 (ui/pulse.js): 지구 보호막(반지름 shieldR, 평소 밝기 shieldA, 북 칠 때 밝아짐 shieldPulse·커짐 shieldGrow, 빛 띠 속도 waveSp)
    말 파문(밑 무늬 고리 커짐 haloGrow, 물결 고리 ripR0→ripR1 · ripLife 초 · 진하기 ripA · 내 말 최소 간격 ripGap, 다른 말 ripGapAI · 한꺼번에 최대 ripMax) */
 const PULSE={ on:true, shieldR:7.35, shieldColor:'#7fe0e6', shieldA:.32, shieldPulse:.55, shieldGrow:.025, waveSp:2.6,
-  bump:.9, hop:3.2, spring:90, damp:9, ewR:1.9, ewLife:.9, ewA:.5,   // 비트 들썩(커짐 bump·튀어오름 hop, 스프링 세기·감쇠) · 파동 고리(지구 반지름의 ewR 배까지, ewLife 초, 진하기)
+  bump:.9, hop:3.2, spring:90, damp:9, ewR:1.9, ewLife:.9, ewA:0,   /* 파동 고리(훌라후프)는 뺌 (사용자) */   // 비트 들썩(커짐 bump·튀어오름 hop, 스프링 세기·감쇠) · 파동 고리(지구 반지름의 ewR 배까지, ewLife 초, 진하기)
   haloGrow:.14, ripR0:1.3, ripR1:3.6, ripLife:.75, ripA:.45, ripGap:.3, ripGapAI:.7, ripMax:16 };
 /* 스펙트럼 눈금 (pulse.js 아래쪽): eqN 지구 둘레 막대 수, 길이 eqMin~eqMax, 굵기 eqW, 부드러움 eqSmooth, 색 위 eqHi(청록)→아래 eqLo(보라)
    말 둘레: eqUN 개, 반지름 eqUR, 길이 eqUMin~eqUMax, 굵기 eqUW · 붙인 카드 튀는 높이 cardHop, 빨리 가라앉는 정도 hopK */
-Object.assign(PULSE,{ eq:true, eqN:64, eqMin:.25, eqMax:5.5, eqW:.3, eqSmooth:12, eqHi:'#5eead4', eqLo:'#7b78ff',
-  eqUN:32, eqUR:2.35, eqUMin:.08, eqUMax:2.0, eqUW:.17, cardHop:.55, hopK:7 });
+Object.assign(PULSE,{ eq:true, eqN:64, eqMin:.9, eqMax:3.2, eqW:.13, eqSmooth:16,   /* 평소 높이 eqMin 으로 모두 같음, 음 울리면 eqMax 만큼 더 일어남 */
+  eqLoM:36, eqHiM:96, eqSpeed:1.6, eqWidth:.12, eqDecay:1.6, eqWaveT:1.4,   // 음 높이 범위(MIDI) → 물결 출발 자리, 물결이 아래로 가는 속도·폭·사그라듦
+  eqHi:'#5eead4', eqLo:'#7b78ff',
+  eqUN:32, eqUR:2.35, eqUMin:.35, eqUMax:1.3, eqUW:.08, cardHop:.55, hopK:7 });
 </script>
 <script>
 // 시작: 공용 도우미, 탄 선택 버튼, three.js 확인
@@ -2384,6 +2386,7 @@ function init(){
   tremLFO=ctx.createOscillator();tremLFO.frequency.value=5.2;tremLFO.start();
   lay=L.map((l,i)=>{const g=ctx.createGain();g.gain.value=on[i]?1:0;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=CUT[i];f.Q.value=.7;
     g.connect(f);f.connect(i===7?master:bus);return {g,f};});
+  lay.forEach((x,i)=>{ N2L.set(x.in||x.g,i); });   /* 층 입구 → 층 번호 (음 높이 기록용) */
   supG=ctx.createGain();supG.gain.value=0;supF=ctx.createBiquadFilter();supF.type='lowpass';supF.frequency.value=5200;supG.connect(supF).connect(bus);supF.connect(supMeter);bedMeter=ctx.createAnalyser();bedMeter.fftSize=2048;lay[8].f.connect(bedMeter);applyMix();
   /* 비브라폰 떨림 */
   {const lf=ctx.createOscillator();lf.frequency.value=4.2;lf.start();const d=ctx.createGain();d.gain.value=.28;lf.connect(d);const vg=ctx.createGain();vg.gain.value=.72;d.connect(vg.gain);vg.connect(lay[4].g);lay[4].in=vg;}
@@ -2392,7 +2395,11 @@ function init(){
 }
 const out=i=>lay[i].in||lay[i].g;
 const env=(t,a,dcy,peak)=>{const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dcy);return g;};
-function osc(type,f,t,dur,dest,peak,a=.005){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);const g=env(t,a,dur,peak);o.connect(g).connect(dest);o.start(t);o.stop(t+a+dur+.05);return o;}
+/* 음 높이 기록: 어느 층에서 어떤 높이 음을 언제 쳤는지 (눈금이 음 높이에 맞춰 차례로 일어남) */
+const NT=[[],[],[],[],[],[],[],[],[],[]], N2L=new Map();
+function note(i,t,f){ if(i==null) return; const q=NT[i]; q.push({t,m:69+12*Math.log2(f/440)}); if(q.length>24) q.shift(); }
+function notesSince(i,t0){ if(!ctx||!playing) return []; const now=ctx.currentTime; return NT[i].filter(n=>n.t>t0&&n.t<=now); }
+function osc(type,f,t,dur,dest,peak,a=.005){let li=N2L.get(dest); if(li===undefined&&!N2L.has('ok')){ lay.forEach((x,i)=>{ N2L.set(x.g,i); if(x.in) N2L.set(x.in,i); }); N2L.set('ok',1); li=N2L.get(dest); } note(li,t,f);const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);const g=env(t,a,dur,peak);o.connect(g).connect(dest);o.start(t);o.stop(t+a+dur+.05);return o;}
 function nz(t,dur,dest,peak,type,fr,q=1){const s=ctx.createBufferSource();s.buffer=noise;const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=fr;f.Q.value=q;const g=env(t,.001,dur,peak);s.connect(f).connect(g).connect(dest);s.start(t,Math.random()*.5);s.stop(t+dur+.05);}
 /* 게임에선 반짝임 표시가 없어서 기록 안 함 (쌓이기만 하니까) */
 /* 뮤직 펄스: 악기마다 친 시각을 기억 → 화면(지구 보호막·말 파문)이 음악에 맞춰 움직임 */
@@ -2432,9 +2439,9 @@ function sched(s,t){
    말 → 행성: 오각 해왕성 · 원 지구 · 세모 천왕성 · 수리검 수성 · 별 금성 · 네모 목성 · 팔각 토성 · 육각 화성 */
 const PLANET=['해왕성','지구','천왕성','수성','금성','목성','토성','화성'];
 const BEDG=[1.25,1,1.28,1.1,.87,.7,.95,1.17];   /* 행성별 크기 맞춤 (지구 0.023 기준으로 재서 맞춤, 목성은 낮은 소리라 폰에서 작게 들려 조금 덜 줄임) */
-function bTone(type,m,t,len,pk,att,dest,det=0){const o=ctx.createOscillator();o.type=type;o.frequency.value=hz(m);o.detune.value=det;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+att);g.gain.setValueAtTime(pk,t+len-.25);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);o.stop(t+len+.05);return o;}
+function bTone(type,m,t,len,pk,att,dest,det=0){note(8,t,hz(m));const o=ctx.createOscillator();o.type=type;o.frequency.value=hz(m);o.detune.value=det;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+att);g.gain.setValueAtTime(pk,t+len-.25);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);o.stop(t+len+.05);return o;}
 function bWind(t,len,pk,type,f0,f1,q,dest){const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+len);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.5);g.gain.linearRampToValueAtTime(0,t+len);sN.connect(f).connect(g).connect(dest);sN.start(t,Math.random()*.5);sN.stop(t+len+.05);}
-function bMoon(m,t,len,pk,dest,vr=4.5){const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=vr;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
+function bMoon(m,t,len,pk,dest,vr=4.5){note(8,t,hz(m));const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=vr;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
   const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.55);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);vib.start(t);o.stop(t+len+.05);vib.stop(t+len+.05);}
 const BEDS=[
   /* 해왕성: 깊고 차가운 바다. 근음·5도 사인이 천천히 일렁이고, 어두운 바람, 4마디마다 높은 위성(트리톤) 한 음 */
@@ -2617,7 +2624,7 @@ const SPA={};
 function spec(i){ if(!ctx||!playing||!lay[i]) return null; let a=SPA[i]; if(!a){ const an=ctx.createAnalyser(); an.fftSize=256; an.smoothingTimeConstant=.82; lay[i].f.connect(an); a=SPA[i]={an,d:new Uint8Array(an.frequencyBinCount)}; } a.an.getByteFrequencyData(a.d); return a.d; }
 function hitOf(i){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MK[i]) if(t<=now&&t>b) b=t; return b; }
 function pulse(i,k=8){ const b=hitOf(i); if(b<0||!lay[i]) return 0; return Math.exp(-(ctx.currentTime-b)*k)*Math.min(1,lay[i].g.gain.value*1.5); }   /* 0~1: 방금 쳤으면 1, 점점 0 (그 악기가 안 들리면 0) */
-return {start,stop,toggle,pulse,hitOf,pulseS,spec,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
+return {start,stop,toggle,pulse,hitOf,pulseS,spec,notesSince,now:()=>ctx?ctx.currentTime:0,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();
 </script>
 <script>
@@ -2712,7 +2719,7 @@ const SFX=(function(){
   let wave=9, lastK=-1, sc=1, sv=0, by=0, bv=0;
   /* 비트 파동: 북이 칠 때마다 지구에서 고리가 퍼져 나가고, 보호막이 통통 들썩임 (스프링) */
   const eg=new THREE.RingGeometry(.94,1,96).rotateX(-Math.PI/2), ew=[];
-  for(let i=0;i<4;i++){ const m=new THREE.Mesh(eg,new THREE.MeshBasicMaterial({color:C.shieldColor,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0})); m.visible=false; scene.add(m); ew.push({m,t:9}); }
+  for(let i=0;i<(C.ewA>0?4:0);i++){ const m=new THREE.Mesh(eg,new THREE.MeshBasicMaterial({color:C.shieldColor,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0})); m.visible=false; scene.add(m); ew.push({m,t:9}); }
   /* 파문 고리: 미리 만들어 돌려 씀 */
   const rg=new THREE.RingGeometry(.9,1,48).rotateX(-Math.PI/2), pool=[];
   for(let i=0;i<C.ripMax;i++){ const m=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0})); m.visible=false; scene.add(m); pool.push({m,t:9,u:null}); }
@@ -2724,7 +2731,7 @@ const SFX=(function(){
     /* 지구 보호막 */
     const hp=typeof shield!=='undefined'?Math.max(0,Math.min(1,shield/100)):1;
     let p=0; if(P) p=Math.max(P(7,7),P(5,7)*.75,P(8,2.5)*.35);
-    const k=P&&MUSIC.hitOf?Math.max(MUSIC.hitOf(7),MUSIC.hitOf(5)):-1; if(k>0&&k!==lastK){ lastK=k; wave=-1.1; sv+=C.bump*(.4+.6*hp); bv+=C.hop*(.4+.6*hp); const w=ew.find(w=>w.t>=1)||ew[0]; w.t=0; w.m.visible=true; }   /* 북이 칠 때마다: 빛 띠 + 파동 고리 + 들썩 */
+    const k=P&&MUSIC.hitOf?Math.max(MUSIC.hitOf(7),MUSIC.hitOf(5)):-1; if(k>0&&k!==lastK){ lastK=k; wave=-1.1; sv+=C.bump*(.4+.6*hp); bv+=C.hop*(.4+.6*hp); const w=ew.find(w=>w.t>=1)||ew[0]; if(w){ w.t=0; w.m.visible=true; } }   /* 북이 칠 때마다: 빛 띠 + 파동 고리 + 들썩 */
     sv+=(-C.spring*(sc-1)-C.damp*sv)*dt; sc+=sv*dt; bv+=(-C.spring*by-C.damp*bv)*dt; by+=bv*dt; dome.position.y=by;
     for(const w of ew){ if(w.t>=1){ w.m.visible=false; continue; } w.t+=dt/C.ewLife; const e=1-Math.pow(1-Math.min(1,w.t),2.2); w.m.position.set(earthG.position.x,.35,earthG.position.z); w.m.scale.setScalar(C.shieldR*(1+e*(C.ewR-1))); w.m.material.opacity=(1-w.t)*C.ewA*(.4+.6*hp); }
     wave+=dt*C.waveSp; sh.uniforms.uW.value=wave; sh.uniforms.uP.value=p*C.shieldPulse*(.35+.65*hp); sh.uniforms.uA.value=C.shieldA*(.25+.75*hp);
@@ -2746,17 +2753,24 @@ const SFX=(function(){
   const g=new THREE.PlaneGeometry(1,1).translate(.5,0,0).rotateX(-Math.PI/2);
   function ring(n){ const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending}),n);
     m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3); const c=new THREE.Color(), a=new THREE.Color(C.eqLo), b=new THREE.Color(C.eqHi);
-    for(let i=0;i<n;i++){ const k=Math.min(i,n-i)/(n/2); c.copy(b).lerp(a,k); m.setColorAt(i,c); } m.frustumCulled=false; scene.add(m); return {m,n,len:new Float32Array(n)}; }
+    for(let i=0;i<n;i++){ const k=Math.min(i,n-i)/(n/2); c.copy(b).lerp(a,k); m.setColorAt(i,c); } m.frustumCulled=false; scene.add(m); return {m,n,len:new Float32Array(n),waves:[],last:-1}; }
   const E=ring(C.eqN), U=ring(C.eqUN), d=new THREE.Object3D();
-  function feed(R,data,cx,cz,r0,lmin,lmax,w,dt){ const n=R.n; for(let i=0;i<n;i++){ const f=Math.min(i,n-i)/(n/2);   /* 위가 낮은 칸(f=0) → 아래로 높은 칸 (좌우 대칭) */
-      const bin=data?2+Math.floor(f*(data.length*.45)):0, v=data?data[bin]/255:0, want=lmin+(lmax-lmin)*Math.pow(v,1.3); R.len[i]+=(want-R.len[i])*Math.min(1,dt*C.eqSmooth);
+  /* 음 높이 → 눈금: 평소엔 모두 같은 높이. 음이 울릴 때마다 그 음 높이 자리(위 = 높은 음, 아래 = 낮은 음)에서 물결이 출발해
+     낮은 음 쪽(아래)으로 막대가 차례로 일어났다 돌아옴 (좌우 대칭). 높은 음일수록 물결이 길게 훑음 */
+  function feed(R,notes,cx,cz,r0,base,amp,w,dt,tn){ const n=R.n;
+    for(const nt of notes){ const f0=1-Math.max(0,Math.min(1,(nt.m-C.eqLoM)/(C.eqHiM-C.eqLoM))); R.waves.push({f0,t:tn}); } if(R.waves.length>12) R.waves.splice(0,R.waves.length-12);
+    R.waves=R.waves.filter(v=>tn-v.t<C.eqWaveT);
+    for(let i=0;i<n;i++){ const f=Math.min(i,n-i)/(n/2); let h=0;
+      for(const v of R.waves){ const age=tn-v.t, front=v.f0+age*C.eqSpeed; if(f<v.f0-.02) continue; const g=Math.exp(-Math.pow((f-front)/C.eqWidth,2))*Math.exp(-age*C.eqDecay); if(g>h) h=g; }
+      const want=base+amp*h; R.len[i]+=(want-R.len[i])*Math.min(1,dt*C.eqSmooth);
       const a=-Math.PI/2+i/n*Math.PI*2; d.position.set(cx+Math.cos(a)*r0,.32,cz+Math.sin(a)*r0); d.rotation.set(0,-a,0); d.scale.set(R.len[i],1,w); d.updateMatrix(); R.m.setMatrixAt(i,d.matrix); }
     R.m.instanceMatrix.needsUpdate=true; }
   let prev=performance.now();
-  function step(now){ requestAnimationFrame(step); const dt=Math.min(.05,(now-prev)/1000); prev=now; const M_=typeof MUSIC!=='undefined'?MUSIC:null; if(!M_||!M_.spec){ return; }
+  function step(now){ requestAnimationFrame(step); const dt=Math.min(.05,(now-prev)/1000); prev=now; const M_=typeof MUSIC!=='undefined'?MUSIC:null; if(!M_||!M_.notesSince){ return; }
     const on=PULSE.on; E.m.visible=U.m.visible=on; if(!on) return;
-    feed(E,M_.spec(8),earthG.position.x,earthG.position.z,C.shieldR+.7,C.eqMin,C.eqMax,C.eqW,dt);
-    feed(U,M_.spec(sel),player.position.x,player.position.z,C.eqUR,C.eqUMin,C.eqUMax,C.eqUW,dt);
+    const tn=M_.now(); const ne=M_.notesSince(8,E.last), nu=M_.notesSince(sel,U.last); if(ne.length) E.last=ne[ne.length-1].t; if(nu.length) U.last=nu[nu.length-1].t;
+    feed(E,ne,earthG.position.x,earthG.position.z,C.shieldR+.7,C.eqMin,C.eqMax,C.eqW,dt,tn);
+    feed(U,nu,player.position.x,player.position.z,C.eqUR,C.eqUMin,C.eqUMax,C.eqUW,dt,tn);
     /* 붙인 카드 통통 */
     const at=player.userData.att; if(at&&M_.pulseS) for(const x of at){ if(x.slot===undefined) continue; const k=Math.floor(x.slot/4)%8, p=M_.pulseS(k,C.hopK); x.mesh.position.y=p*C.cardHop; }
   }
