@@ -45,7 +45,7 @@ const SFX=(function(){
   /* 탄 효과음 2차: 착탄(모탄·자탄), 자탄 생성, 장전 완료, 부스터 탄 가득·씀, 무기 뽑음·유지 */
   function onImpact(b){ const kid=!!b.kid, o=io(kid?'impK':'imp',b.p); if(!o) return; const ch=o.ch.t, m=ch[(arp+2)%ch.length];
     if(kid){ tone(o,'sine',m+24,o.t,.05,.03,.001); return; }
-    tone(o,'triangle',m+12,o.t,.09,.06,.002,-2); puff(o,o.t,.05,.04,'lowpass',1200); }
+    tone(o,'triangle',m+12,o.t,.12,.09,.002,-3); tone(o,'sine',m+24,o.t,.05,.03,.001); puff(o,o.t,.03,.07,'bandpass',2200,1.2); puff(o,o.t,.06,.04,'lowpass',900); }   /* 톡+탁: 또렷한 딸깍 + 둥근 몸통 */
   function onSplit(t,p){ const o=io('split',p); if(!o) return; const ch=o.ch.t; [4,2,0].forEach((j,i)=>tone(o,'sine',ch[j]+24,o.t+i*.045,.12,.035-i*.008,.002)); }   /* 반짝이 세 음이 흩어져 내려옴 */
   function onReload(){ const o=io('reload'); if(!o) return; puff(o,o.t,.025,.06,'bandpass',2400,2); puff(o,o.t+.07,.03,.07,'bandpass',1500,2); tone(o,'sine',o.ch.r+36,o.t+.07,.08,.025,.002); }   /* 철-컥 */
   function onBtFull(){ const o=io('btFull'); if(!o) return; const m=o.ch.t[4]+12; tone(o,'sine',m-5,o.t,.25,.04,.004); tone(o,'sine',m,o.t+.09,.45,.045,.004); }
