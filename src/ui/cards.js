@@ -34,14 +34,21 @@ const ghud=document.createElement('div'); ghud.id='ghud'; $('.stats').appendChil
 
 function cardsHide(){ cardsEl.hidden=true; cardsEl.innerHTML=''; dragEnd(); popHide(); }
 
+/* 빌드 프리셋 저장 (localStorage 'uju_presets', 최근 20개) */
+function loadPresets(){ try{ return JSON.parse(localStorage.getItem('uju_presets')||'[]')||[]; }catch(e){ return []; } }
+function savePreset(){ const L=loadPresets(); L.unshift({sel,name:(typeof CHARNAME!=='undefined'?CHARNAME[sel]:TYPES[sel].n),gains:GAME.gains.map(g=>Object.assign({},g)),lv:GAME.lv,score,t:Date.now()}); try{ localStorage.setItem('uju_presets',JSON.stringify(L.slice(0,20))); }catch(e){} }
 function resultShow(win,why){
   const t=Math.min(GAMECFG.round,SIMT), mm=Math.floor(t/60), ss=String(Math.floor(t%60)).padStart(2,'0');
   resEl.innerHTML=`<div class="rcard"><h2>${win?'클리어!':'끝'}</h2><p>${why}</p>
     <p>버틴 시간 <b>${mm}:${ss}</b> · 격추 <b>${score}</b> · 최종 레벨 <b>${GAME.lv}</b> / ${gameMaxLv()}</p>
     ${sweepResultHtml()}${botResultHtml()}
-    <div><button id="rAgain">다시 하기</button><button id="rQuit">나가기</button></div></div>`;
+    <div><button id="rBgm">배경음 지정</button><button id="rPre">프리셋 저장</button><button id="rQuit">나가기</button></div></div>`;
   resEl.hidden=false;
-  $('#rAgain').onclick=()=>gameStart(); $('#rQuit').onclick=()=>gameQuit();
+  /* 배경음 지정: 이 판 빌드 음악을 이 말의 메뉴 음악으로 · 프리셋 저장: 이 판 빌드(카드 순서·자리)를 저장 (나중에 빌드 프리셋 고르기에서 씀) */
+  const done=(b,t)=>{ b.textContent=t; b.disabled=true; };
+  $('#rBgm').onclick=e=>{ if(typeof MUSIC!=='undefined'&&MUSIC.setBGM) MUSIC.setBGM(); done(e.target,'배경음 지정됨 ✓'); };
+  $('#rPre').onclick=e=>{ savePreset(); done(e.target,'저장됨 ✓'); };
+  $('#rQuit').onclick=()=>gameQuit();
   const exportButton=$('#botExport');
   if(exportButton) exportButton.onclick=()=>{
     const file=new Blob([JSON.stringify({strategies:BOT_MODES,types:TYPES.map(t=>t.n),rounds:botHistory,solo:SWEEP.res},null,2)],
