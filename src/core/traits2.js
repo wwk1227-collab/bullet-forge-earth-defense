@@ -35,7 +35,9 @@ function traitStep2(dt,n){
      머리에 맞은 운석은 휘두르는 방향으로 홈런 (한 대 + 멀리 날아가며 다른 운석과 부딪혀 연쇄). 자루에 닿으면 살짝 밀침 */
   if(sel===7 && BOOSTVIS){ hamL=Math.min(T.hamL,hamL+T.hamGrow*dt); hamT=T.hamHold+T.hamHoldPer*n; hamOn=true; } else { hamT=Math.max(0,hamT-dt); if(BT.p<=0) hamOn=false; if(!hamOn) hamL=Math.max(0,hamL-T.hamL*3*dt); }   /* 한 번 꺼내면 부스터 탄 있는 동안 계속 듦 (폭 = 게이지), hamT 는 무적 시간만 */
   if(!hamO){ const g=new THREE.BoxGeometry(1,.14,1); g.translate(0,0,-.5);   /* 납작한 직사각형 자 (눕힘) */
-    hamO=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:TYPES[7].c,roughness:.7,flatShading:true})); scene.add(hamO); }
+    { const pa=g.attributes.position, col=[], c0=new THREE.Color(lighten(TYPES[7].c,.55)), c1=new THREE.Color(darken(TYPES[7].c,.5)), c=new THREE.Color();
+      for(let i=0;i<pa.count;i++){ const f=Math.min(1,Math.max(0,-pa.getZ(i))); c.copy(c0).lerp(c1,f*.9+(pa.getY(i)<0?.1:0)); col.push(c.r,c.g,c.b); } g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); }   /* 그라데이션: 손잡이(말 쪽) 밝게 → 끝으로 갈수록 진하게, 아랫면 조금 더 어둡게 */
+    hamO=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.2,flatShading:true})); scene.add(hamO); }
   hamO.visible=sel===7&&hamL>.3; if(!hamO.visible) hamA=null;
   if(hamO.visible){ const want=((Math.abs(SPINV)>.5||Math.abs(AIMOFF)>.02)?Math.atan2(-Math.cos(player.rotation.y),-Math.sin(player.rotation.y)):pHead)+Math.PI;   /* 돌 땐 몸 따라 방망이가 원을 그림 */ if(hamA===null) hamA=want; const step=Math.atan2(Math.sin(want-hamA),Math.cos(want-hamA)); hamA=want;   /* 유성검처럼 말 뒤에 딱 붙어 같이 돎: 선회하면 그대로 후려침 */
     const om=step/Math.max(dt,1e-3), dsw=om>=0?1:-1, ang=hamA, ax=Math.cos(ang), az=Math.sin(ang), hr=T.hamHead*(1+T.hamHeadPer*n)*Math.min(1,hamL/T.hamL);
