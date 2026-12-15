@@ -45,6 +45,7 @@ function init(){
   tremLFO=ctx.createOscillator();tremLFO.frequency.value=5.2;tremLFO.start();
   lay=L.map((l,i)=>{const g=ctx.createGain();g.gain.value=on[i]?1:0;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=CUT[i];f.Q.value=.7;
     g.connect(f);f.connect(i===7?master:bus);return {g,f};});
+  lay.forEach((x,i)=>{ N2L.set(x.in||x.g,i); });   /* 층 입구 → 층 번호 (음 높이 기록용) */
   supG=ctx.createGain();supG.gain.value=0;supF=ctx.createBiquadFilter();supF.type='lowpass';supF.frequency.value=5200;supG.connect(supF).connect(bus);supF.connect(supMeter);bedMeter=ctx.createAnalyser();bedMeter.fftSize=2048;lay[8].f.connect(bedMeter);applyMix();
   /* 비브라폰 떨림 */
   {const lf=ctx.createOscillator();lf.frequency.value=4.2;lf.start();const d=ctx.createGain();d.gain.value=.28;lf.connect(d);const vg=ctx.createGain();vg.gain.value=.72;d.connect(vg.gain);vg.connect(lay[4].g);lay[4].in=vg;}
@@ -53,7 +54,11 @@ function init(){
 }
 const out=i=>lay[i].in||lay[i].g;
 const env=(t,a,dcy,peak)=>{const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dcy);return g;};
-function osc(type,f,t,dur,dest,peak,a=.005){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);const g=env(t,a,dur,peak);o.connect(g).connect(dest);o.start(t);o.stop(t+a+dur+.05);return o;}
+/* 음 높이 기록: 어느 층에서 어떤 높이 음을 언제 쳤는지 (눈금이 음 높이에 맞춰 차례로 일어남) */
+const NT=[[],[],[],[],[],[],[],[],[],[]], N2L=new Map();
+function note(i,t,f){ if(i==null) return; const q=NT[i]; q.push({t,m:69+12*Math.log2(f/440)}); if(q.length>24) q.shift(); }
+function notesSince(i,t0){ if(!ctx||!playing) return []; const now=ctx.currentTime; return NT[i].filter(n=>n.t>t0&&n.t<=now); }
+function osc(type,f,t,dur,dest,peak,a=.005){let li=N2L.get(dest); if(li===undefined&&!N2L.has('ok')){ lay.forEach((x,i)=>{ N2L.set(x.g,i); if(x.in) N2L.set(x.in,i); }); N2L.set('ok',1); li=N2L.get(dest); } note(li,t,f);const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);const g=env(t,a,dur,peak);o.connect(g).connect(dest);o.start(t);o.stop(t+a+dur+.05);return o;}
 function nz(t,dur,dest,peak,type,fr,q=1){const s=ctx.createBufferSource();s.buffer=noise;const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=fr;f.Q.value=q;const g=env(t,.001,dur,peak);s.connect(f).connect(g).connect(dest);s.start(t,Math.random()*.5);s.stop(t+dur+.05);}
 /* 게임에선 반짝임 표시가 없어서 기록 안 함 (쌓이기만 하니까) */
 /* 뮤직 펄스: 악기마다 친 시각을 기억 → 화면(지구 보호막·말 파문)이 음악에 맞춰 움직임 */
@@ -93,9 +98,9 @@ function sched(s,t){
    말 → 행성: 오각 해왕성 · 원 지구 · 세모 천왕성 · 수리검 수성 · 별 금성 · 네모 목성 · 팔각 토성 · 육각 화성 */
 const PLANET=['해왕성','지구','천왕성','수성','금성','목성','토성','화성'];
 const BEDG=[1.25,1,1.28,1.1,.87,.7,.95,1.17];   /* 행성별 크기 맞춤 (지구 0.023 기준으로 재서 맞춤, 목성은 낮은 소리라 폰에서 작게 들려 조금 덜 줄임) */
-function bTone(type,m,t,len,pk,att,dest,det=0){const o=ctx.createOscillator();o.type=type;o.frequency.value=hz(m);o.detune.value=det;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+att);g.gain.setValueAtTime(pk,t+len-.25);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);o.stop(t+len+.05);return o;}
+function bTone(type,m,t,len,pk,att,dest,det=0){note(8,t,hz(m));const o=ctx.createOscillator();o.type=type;o.frequency.value=hz(m);o.detune.value=det;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+att);g.gain.setValueAtTime(pk,t+len-.25);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);o.stop(t+len+.05);return o;}
 function bWind(t,len,pk,type,f0,f1,q,dest){const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+len);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.5);g.gain.linearRampToValueAtTime(0,t+len);sN.connect(f).connect(g).connect(dest);sN.start(t,Math.random()*.5);sN.stop(t+len+.05);}
-function bMoon(m,t,len,pk,dest,vr=4.5){const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=vr;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
+function bMoon(m,t,len,pk,dest,vr=4.5){note(8,t,hz(m));const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=vr;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
   const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.55);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);vib.start(t);o.stop(t+len+.05);vib.stop(t+len+.05);}
 const BEDS=[
   /* 해왕성: 깊고 차가운 바다. 근음·5도 사인이 천천히 일렁이고, 어두운 바람, 4마디마다 높은 위성(트리톤) 한 음 */
@@ -278,5 +283,5 @@ const SPA={};
 function spec(i){ if(!ctx||!playing||!lay[i]) return null; let a=SPA[i]; if(!a){ const an=ctx.createAnalyser(); an.fftSize=256; an.smoothingTimeConstant=.82; lay[i].f.connect(an); a=SPA[i]={an,d:new Uint8Array(an.frequencyBinCount)}; } a.an.getByteFrequencyData(a.d); return a.d; }
 function hitOf(i){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MK[i]) if(t<=now&&t>b) b=t; return b; }
 function pulse(i,k=8){ const b=hitOf(i); if(b<0||!lay[i]) return 0; return Math.exp(-(ctx.currentTime-b)*k)*Math.min(1,lay[i].g.gain.value*1.5); }   /* 0~1: 방금 쳤으면 1, 점점 0 (그 악기가 안 들리면 0) */
-return {start,stop,toggle,pulse,hitOf,pulseS,spec,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
+return {start,stop,toggle,pulse,hitOf,pulseS,spec,notesSince,now:()=>ctx?ctx.currentTime:0,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();

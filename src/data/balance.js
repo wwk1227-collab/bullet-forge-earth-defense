@@ -250,9 +250,11 @@ const CHARMODEL={};
 /* 뮤직 펄스 (ui/pulse.js): 지구 보호막(반지름 shieldR, 평소 밝기 shieldA, 북 칠 때 밝아짐 shieldPulse·커짐 shieldGrow, 빛 띠 속도 waveSp)
    말 파문(밑 무늬 고리 커짐 haloGrow, 물결 고리 ripR0→ripR1 · ripLife 초 · 진하기 ripA · 내 말 최소 간격 ripGap, 다른 말 ripGapAI · 한꺼번에 최대 ripMax) */
 const PULSE={ on:true, shieldR:7.35, shieldColor:'#7fe0e6', shieldA:.32, shieldPulse:.55, shieldGrow:.025, waveSp:2.6,
-  bump:.9, hop:3.2, spring:90, damp:9, ewR:1.9, ewLife:.9, ewA:.5,   // 비트 들썩(커짐 bump·튀어오름 hop, 스프링 세기·감쇠) · 파동 고리(지구 반지름의 ewR 배까지, ewLife 초, 진하기)
+  bump:.9, hop:3.2, spring:90, damp:9, ewR:1.9, ewLife:.9, ewA:0,   /* 파동 고리(훌라후프)는 뺌 (사용자) */   // 비트 들썩(커짐 bump·튀어오름 hop, 스프링 세기·감쇠) · 파동 고리(지구 반지름의 ewR 배까지, ewLife 초, 진하기)
   haloGrow:.14, ripR0:1.3, ripR1:3.6, ripLife:.75, ripA:.45, ripGap:.3, ripGapAI:.7, ripMax:16 };
 /* 스펙트럼 눈금 (pulse.js 아래쪽): eqN 지구 둘레 막대 수, 길이 eqMin~eqMax, 굵기 eqW, 부드러움 eqSmooth, 색 위 eqHi(청록)→아래 eqLo(보라)
    말 둘레: eqUN 개, 반지름 eqUR, 길이 eqUMin~eqUMax, 굵기 eqUW · 붙인 카드 튀는 높이 cardHop, 빨리 가라앉는 정도 hopK */
-Object.assign(PULSE,{ eq:true, eqN:64, eqMin:.25, eqMax:5.5, eqW:.3, eqSmooth:12, eqHi:'#5eead4', eqLo:'#7b78ff',
-  eqUN:32, eqUR:2.35, eqUMin:.08, eqUMax:2.0, eqUW:.17, cardHop:.55, hopK:7 });
+Object.assign(PULSE,{ eq:true, eqN:64, eqMin:.9, eqMax:3.2, eqW:.13, eqSmooth:16,   /* 평소 높이 eqMin 으로 모두 같음, 음 울리면 eqMax 만큼 더 일어남 */
+  eqLoM:36, eqHiM:96, eqSpeed:1.6, eqWidth:.12, eqDecay:1.6, eqWaveT:1.4,   // 음 높이 범위(MIDI) → 물결 출발 자리, 물결이 아래로 가는 속도·폭·사그라듦
+  eqHi:'#5eead4', eqLo:'#7b78ff',
+  eqUN:32, eqUR:2.35, eqUMin:.35, eqUMax:1.3, eqUW:.08, cardHop:.55, hopK:7 });
