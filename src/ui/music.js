@@ -157,8 +157,9 @@ function overSched(s,t){if(!on[ME]||INJ<PLUCK0||ME===1)return;const v=Math.min(1
 function pluck2(m,t,v){const o=ctx.createOscillator();o.type='square';o.frequency.value=hz(m+24);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(1100,t);lp.frequency.exponentialRampToValueAtTime(260,t+.12);const g=env(t,.004,.15,.16*v);o.connect(lp).connect(g).connect(out(1));o.start(t);o.stop(t+.25);}
 /* ── 보조 악기 (말마다 하나): 부착하면 그 방향 박자에서 울림. k = 한 칸에 겹친 수 → 화음 음 수 ── */
 const SUP=[
-  (m,t,o,k)=>{const f=hz(m+12);for(const [mul,pk,dt] of [[1,.07,0],[1.5,.025,6],[2.01,.018,-4]]){const x=ctx.createOscillator();x.type='sine';x.frequency.value=f*mul;x.detune.value=dt;const lf=ctx.createOscillator();lf.frequency.value=5.5;const lg=ctx.createGain();lg.gain.value=f*mul*.006;lf.connect(lg).connect(x.frequency);
-    const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.09);g.gain.exponentialRampToValueAtTime(.0001,t+1.4);x.connect(g).connect(o);x.start(t);lf.start(t);x.stop(t+1.45);lf.stop(t+1.45);}},   /* 유도 = 신비로운 벨 */
+  /* 은아(오각) = 신비 벨: 살짝 위에서 미끄러져 내려앉고 5도가 은은하게 남음. 떨림(비브라토)은 뺌 — 높은 층(3·4층)에서 뿌음 하는 기계음이 났음. 높은 음일수록 배음 줄임 */
+  (m,t,o,k)=>{const f=hz(m+12),hi=Math.max(0,Math.min(1,(f-500)/700));for(const [mul,pk] of [[1,.07],[1.5,.022*(1-.6*hi)],[2,.01*(1-hi)]]){if(pk<.002)continue;const x=ctx.createOscillator();x.type='sine';x.frequency.setValueAtTime(f*mul*1.01,t);x.frequency.exponentialRampToValueAtTime(f*mul,t+.2);
+    const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.07);g.gain.exponentialRampToValueAtTime(.0001,t+1.3);x.connect(g).connect(o);x.start(t);x.stop(t+1.35);}},
   (m,t,o,k)=>{for(let j=0;j<k;j++){const f=hz(m+12+j*7);osc('sine',f,t,.32,o,.2/Math.sqrt(k),.002);osc('sine',f*3.93,t,.05,o,.04/k,.002);}},
   /* 시아 = 맑은 리드: 떨림 없이 곧게 뻗는 맑은 음 + 숨 한 번 */
   (m,t,o,k)=>{osc('sine',hz(m+24),t,.4,o,.06,.015);osc('sine',hz(m+36),t,.15,o,.008,.01);nz(t,.03,o,.02,'bandpass',hz(m+24)*2,3);},

@@ -147,11 +147,16 @@ body.game:not(.lh) #cards{flex-direction:row-reverse}
 .ghost{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-140%);width:48px;height:48px;display:grid;place-items:center;border-radius:12px;background:rgba(10,20,30,.4);box-shadow:0 0 0 1.5px #fff inset}
 #cards .cmore{text-align:left;font-size:10px;color:#fff;margin-top:2px;padding-left:2px}
 #cards[hidden],#result[hidden]{display:none}
-#result{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,8,25,.55);z-index:8}
-#result .rcard{background:rgba(14,18,46,.95);border:1px solid var(--line);border-radius:18px;padding:20px 22px;text-align:center;max-width:92vw;max-height:90vh;overflow:auto}
+/* 결과창: 타이틀 화면처럼 — 상자 없이 뚫려 보이고(뒤 판이 보임), 가는 글꼴·가는 선 */
+#result{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,rgba(4,10,24,.1),rgba(4,10,24,.72));z-index:8;color:var(--cream);font-family:var(--en);font-weight:300}
+#result .rcard{background:none;border:0;padding:20px 22px;text-align:center;max-width:92vw;max-height:90vh;overflow:auto;text-shadow:0 1px 10px rgba(4,10,24,.9)}
 #result .bench{margin:10px auto;max-width:100%;font-size:12px}
 #result .bench td,#result .bench th{padding:3px 5px}
-#result h2{margin:0 0 6px;font-size:24px}#result p{margin:6px 0;color:#d8def7;font-size:14px}#result b{color:var(--teal)}
+#result h2{margin:0 0 14px;font-weight:300;font-size:46px;letter-spacing:.12em}
+#result p{margin:8px 0;color:var(--cream);font-size:15px;font-weight:300;letter-spacing:.06em;opacity:.85}#result b{color:var(--cream);font-weight:400;opacity:1}
+#result .rcard>div:last-child{display:flex;justify-content:center;flex-wrap:wrap;gap:14px 16px;margin-top:34px}
+#result .rcard>div:last-child button{background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer;box-shadow:none}
+#result .rcard>div:last-child button:disabled{opacity:.55;border-bottom-color:rgba(243,230,212,.35)}
 #result button{margin:10px 5px 0;min-height:40px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:rgba(94,234,212,.18);color:#fff;font-size:14px}
 body.game #bStress{display:none}
 .gbtn{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));z-index:5;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(12,16,40,.6);color:#e8ecff;font-size:15px;place-items:center;padding:0}
