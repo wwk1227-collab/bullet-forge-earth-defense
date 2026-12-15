@@ -506,7 +506,7 @@ const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:
 // 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
 const FLOOR={ bright:1.18, shadow:.5 };
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
-const CORR={ w:1.5, step:.7, life:7, cost:.016, thick:.35, color:'#F3A6CB' };
+const CORR={ w:1.0, step:.7, life:7, cost:.016, thick:.3, color:'#F3A6CB', maxLen:28 };   /* 수리검 통로: 폭 1.5→1.0, 길이 maxLen 까지만 (지구 한 바퀴를 감고도 남아서, 벽 따라 끌려온 운석에 박치기 당했음) */
 // 레이더 (목표원 안): 지구 둘레 R 거리까지 운석을 보여줌, 지구 맞은 불꽃은 flare 초 동안
 // 가운데 지구 고리 반지름 = 큰 원 × ek (e0~e1 px 사이). 이 고리가 곧 조준원
 // hitR = 운석이 지구에 부딪히는 거리 (지구 반지름 6.7). 레이더에선 이 거리가 딱 지구 고리, 그 밖 R 까지는 압축해서 보여줌
@@ -532,7 +532,8 @@ const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.0
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
 const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
 // 유성검: 부스터로 공짜로 뽑음. 휘둘러 맞힐 때마다 탄통 탄을 써서 별 자탄이 터짐 (탄 없으면 맞힌 한 대만). 부스터 끝나고 swordHold(+주입당 swordHoldPer)초 뒤 접힘. 검 들고 있는 동안 내내 무적
-const TRAIT={ bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, bendN:18, bladeLMin:.3, tri:{ L:28, K0:22, K:22, from:0, taper:.97 }, star:{ L:22, K0:400, K:26, from:.65, taper:.97 }, bladeWMax:.9, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.1, bladeWPer:.025, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneShots:3, cloneLife:3 };
+const TRAIT={ triWhip:true,   // 세모 검 = 목표원 쪽 채찍 (false 면 예전처럼 뒤 꼬리)
+  bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, bendN:18, bladeLMin:.3, tri:{ L:28, K0:22, K:22, from:0, taper:.97 }, star:{ L:22, K0:400, K:26, from:.65, taper:.97 }, bladeWMax:.9, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.1, bladeWPer:.025, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneShots:3, cloneLife:3 };
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
 // 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반), 끝나면 shieldShrink 초에 걸쳐 줄어듦. 얇은 선 shieldLayers 겹. 원이 지구(반경 earthR)에 걸리면 말이 밀려남. 원 안 운석을 밀치기 정도로 (batSp 14) batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
@@ -598,6 +599,7 @@ const CHARMODEL={};
 /* 뮤직 펄스 (ui/pulse.js): 지구 보호막(반지름 shieldR, 평소 밝기 shieldA, 북 칠 때 밝아짐 shieldPulse·커짐 shieldGrow, 빛 띠 속도 waveSp)
    말 파문(밑 무늬 고리 커짐 haloGrow, 물결 고리 ripR0→ripR1 · ripLife 초 · 진하기 ripA · 내 말 최소 간격 ripGap, 다른 말 ripGapAI · 한꺼번에 최대 ripMax) */
 const PULSE={ on:true, shieldR:7.35, shieldColor:'#7fe0e6', shieldA:.32, shieldPulse:.55, shieldGrow:.025, waveSp:2.6,
+  bump:.9, hop:3.2, spring:90, damp:9, ewR:1.9, ewLife:.9, ewA:.5,   // 비트 들썩(커짐 bump·튀어오름 hop, 스프링 세기·감쇠) · 파동 고리(지구 반지름의 ewR 배까지, ewLife 초, 진하기)
   haloGrow:.14, ripR0:1.3, ripR1:3.6, ripLife:.75, ripA:.45, ripGap:.3, ripGapAI:.7, ripMax:16 };
 </script>
 <script>
@@ -1645,7 +1647,7 @@ function corridorStep(dt){
   if(drawing){ if(!crRun){ crRun=[]; CRUNS.push(crRun); }
     const L=crRun[crRun.length-1], hx=Math.cos(pHead), hz=Math.sin(pHead);
     if(!L || Math.hypot(P.x-L.x,P.z-L.z)>C.step){ if(L && !BOOSTVIS){ const c=Math.hypot(P.x-L.x,P.z-L.z)*C.cost*btMax(); if(BT.p<c){ crOn=false; crRun=null; } else BT.p-=c; }
-      if(crRun) crRun.push({x:P.x,z:P.z,nx:-hz,nz:hx,t:SIMT}); } }
+      if(crRun){ crRun.push({x:P.x,z:P.z,nx:-hz,nz:hx,t:SIMT}); const mx=Math.ceil(C.maxLen/C.step); if(crRun.length>mx) crRun.splice(0,crRun.length-mx); } } }   /* 길이 제한: 오래된 쪽부터 지움 */
   else crRun=null;
    /* 벽은 다음 부스터 쓸 때까지 남음 (시간으로 안 사라짐) */
   /* 운석: 벽(좌·우 선분)에 닿으면 바깥으로 밀어내 벽을 따라 미끄러지게 */
@@ -1828,7 +1830,9 @@ function traitStep(dt){
     if(BOOSTVIS){ bladeLen=Math.min(Lw,bladeLen+TRAIT.bladeGrow*dt); if(bladeLen>1){ drawn=true; swordT=hold; } }
     else { swordT=Math.max(0,swordT-dt); if(drawn && BT.p<=0) drawn=false; if(drawn) bladeLen+=(Math.min(Lw,Lmax)-bladeLen)*Math.min(1,dt*4); }   /* 한 번 뽑으면 부스터 탄이 남아 있는 동안 계속 들고 있음 (부스터 계속 안 써도 됨). 두께 = 부스터 탄 게이지, 바닥나면 접힘. swordT 는 무적 시간만 */
     if(!drawn && !BOOSTVIS){ bladeLen=Math.max(0,bladeLen-dt*Lmax*3); }
-    if(!bendO) bendO=bendMesh(N); const base=pHead+Math.PI; if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
+    /* 세모 = 채찍: 말 뒤로 끌리던 꼬리 대신 목표원 쪽으로 뻗음 (목표원을 휘두르면 마디마다 늦게 따라와 채찍처럼 휘감김, 길이 전체로 맞음). 별은 예전처럼 뒤로 */
+    const whip=sel===2&&TRAIT.triWhip, tdx=TGT?TGT.x-PL.x:0, tdz=TGT?TGT.z-PL.z:0;
+    if(!bendO) bendO=bendMesh(N); const base=whip?(TGT&&Math.hypot(tdx,tdz)>.5?Math.atan2(tdz,tdx):pHead):pHead+Math.PI; if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
     BA[0]=base; for(let k=1;k<=N;k++){ const f=k/N, K=f<SW.from?SW.K0:SW.K, d=Math.atan2(Math.sin(BA[k-1]-BA[k]),Math.cos(BA[k-1]-BA[k])); BA[k]+=d*(1-Math.exp(-dt*K)); }   /* from 앞쪽은 K0(뻣뻣), 뒤쪽은 K(잘 휨) */
     bendO.visible=bladeLen>.2; bendO.material.color.set(TYPES[sel].c);
     if(bendO.visible){ const fill=btFill(), want=drawn?(.2+.8*fill):.3;
@@ -2694,7 +2698,10 @@ const SFX=(function(){
     vertexShader:'varying vec3 vN,vV; varying float vy; void main(){ vec4 w=modelMatrix*vec4(position,1.); vN=normalize(mat3(modelMatrix)*normal); vV=normalize(cameraPosition-w.xyz); vy=position.y/length(position); gl_Position=projectionMatrix*viewMatrix*w; }',
     fragmentShader:'uniform vec3 uC; uniform float uA,uP,uW; varying vec3 vN,vV; varying float vy; void main(){ float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2); float band=exp(-pow((vy-uW)*7.,2.)); float a=uA*(f*.9+.06)+uP*(f*.6+.08)+band*.35*uA; gl_FragColor=vec4(uC*(1.+uP*.6),a); }'});
   const dome=new THREE.Mesh(new THREE.SphereGeometry(C.shieldR,48,32),sh); dome.renderOrder=3; earthG.add(dome);   /* 지구와 같이 기울고 돎 */
-  let wave=9, lastK=-1, sc=1;
+  let wave=9, lastK=-1, sc=1, sv=0, by=0, bv=0;
+  /* 비트 파동: 북이 칠 때마다 지구에서 고리가 퍼져 나가고, 보호막이 통통 들썩임 (스프링) */
+  const eg=new THREE.RingGeometry(.94,1,96).rotateX(-Math.PI/2), ew=[];
+  for(let i=0;i<4;i++){ const m=new THREE.Mesh(eg,new THREE.MeshBasicMaterial({color:C.shieldColor,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0})); m.visible=false; scene.add(m); ew.push({m,t:9}); }
   /* 파문 고리: 미리 만들어 돌려 씀 */
   const rg=new THREE.RingGeometry(.9,1,48).rotateX(-Math.PI/2), pool=[];
   for(let i=0;i<C.ripMax;i++){ const m=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0})); m.visible=false; scene.add(m); pool.push({m,t:9,u:null}); }
@@ -2706,9 +2713,11 @@ const SFX=(function(){
     /* 지구 보호막 */
     const hp=typeof shield!=='undefined'?Math.max(0,Math.min(1,shield/100)):1;
     let p=0; if(P) p=Math.max(P(7,7),P(5,7)*.75,P(8,2.5)*.35);
-    const k=P&&MUSIC.hitOf?Math.max(MUSIC.hitOf(7),MUSIC.hitOf(5)):-1; if(k>0&&k!==lastK){ lastK=k; wave=-1.1; }   /* 북이 칠 때마다 빛 띠가 아래에서 출발 */
+    const k=P&&MUSIC.hitOf?Math.max(MUSIC.hitOf(7),MUSIC.hitOf(5)):-1; if(k>0&&k!==lastK){ lastK=k; wave=-1.1; sv+=C.bump*(.4+.6*hp); bv+=C.hop*(.4+.6*hp); const w=ew.find(w=>w.t>=1)||ew[0]; w.t=0; w.m.visible=true; }   /* 북이 칠 때마다: 빛 띠 + 파동 고리 + 들썩 */
+    sv+=(-C.spring*(sc-1)-C.damp*sv)*dt; sc+=sv*dt; bv+=(-C.spring*by-C.damp*bv)*dt; by+=bv*dt; dome.position.y=by;
+    for(const w of ew){ if(w.t>=1){ w.m.visible=false; continue; } w.t+=dt/C.ewLife; const e=1-Math.pow(1-Math.min(1,w.t),2.2); w.m.position.set(earthG.position.x,.35,earthG.position.z); w.m.scale.setScalar(C.shieldR*(1+e*(C.ewR-1))); w.m.material.opacity=(1-w.t)*C.ewA*(.4+.6*hp); }
     wave+=dt*C.waveSp; sh.uniforms.uW.value=wave; sh.uniforms.uP.value=p*C.shieldPulse*(.35+.65*hp); sh.uniforms.uA.value=C.shieldA*(.25+.75*hp);
-    sc+=((1+p*C.shieldGrow)-sc)*Math.min(1,dt*18); dome.scale.setScalar(sc);
+    dome.scale.setScalar(sc+p*C.shieldGrow);
     /* 말 파문 */
     const units=[[player,sel,true]]; if(typeof AI!=='undefined') AI.forEach(a=>{ if(a.o&&a.o.visible&&a.game) units.push([a.o,a.t,false]); });
     for(const [u,t,me] of units){ const h=u.userData.halo, v=P?P(t,6):0; if(h) h.scale.setScalar(1.9*(1+C.haloGrow*v));

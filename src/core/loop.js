@@ -196,7 +196,7 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   /* 줄이 말 밑으로 들어가게: 말 자리만 HUD를 지움 (시안처럼 말이 줄 위) */
   /* HUD 가 맨 위 (말·지구 자리를 지우지 않음) */
   // 줄: 한 가닥, 말 색. 부스터 버프 중일 때만 밝게
-  { const lit=BUFF>.05; hg.globalAlpha=fade*(lit?.6+.4*BUFF:.45); hg.strokeStyle=TYPES[sel].c; hg.lineWidth=lit?3:2.5;   /* 줄 = 말 색. 평소 은은하게, 부스터 버프 중이면 불 들어옴 */ hg.lineCap='round';
+  { const lit=BUFF>.05; hg.globalAlpha=fade*(lit?.6+.4*BUFF:.45); hg.strokeStyle=TYPES[sel].c; hg.lineWidth=(lit?3:2.5)*(sel===2&&TRAIT.triWhip?.45:1);   /* 세모: 검이 줄을 따라가니 줄은 가늘게 */   /* 줄 = 말 색. 평소 은은하게, 부스터 버프 중이면 불 들어옴 */ hg.lineCap='round';
     hg.globalCompositeOperation='source-over'; const ex=cw.x-ps.x, ey=cw.y-ps.y, el=Math.hypot(ex,ey)||1, sr=Math.abs(toScreen(player.position.x+1.2,player.position.z,player.position.y).x-ps.x)||10; hg.beginPath(); hg.moveTo(ps.x+ex/el*sr,ps.y+ey/el*sr);   /* HUD 지운 뒤에 그려서 안 끊김. 말 몸통 가장자리에서 시작 */ hg.quadraticCurveTo(cw.x,cw.y,as.x,as.y); hg.stroke(); }
   hg.restore();
 }

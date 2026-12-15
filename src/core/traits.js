@@ -37,11 +37,12 @@ function traitStep(dt){
     /* 세모 = 채찍: 말 뒤로 끌리던 꼬리 대신 목표원 쪽으로 뻗음 (목표원을 휘두르면 마디마다 늦게 따라와 채찍처럼 휘감김, 길이 전체로 맞음). 별은 예전처럼 뒤로 */
     const whip=sel===2&&TRAIT.triWhip, tdx=TGT?TGT.x-PL.x:0, tdz=TGT?TGT.z-PL.z:0;
     if(!bendO) bendO=bendMesh(N); const base=whip?(TGT&&Math.hypot(tdx,tdz)>.5?Math.atan2(tdz,tdx):pHead):pHead+Math.PI; if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
+    if(whip){ for(let k=0;k<=N;k++) BA[k]=base; } else   /* 채찍은 휘지 않고 줄이랑 똑같이 곧게 (출렁이면 혓바닥 같았음) */
     BA[0]=base; for(let k=1;k<=N;k++){ const f=k/N, K=f<SW.from?SW.K0:SW.K, d=Math.atan2(Math.sin(BA[k-1]-BA[k]),Math.cos(BA[k-1]-BA[k])); BA[k]+=d*(1-Math.exp(-dt*K)); }   /* from 앞쪽은 K0(뻣뻣), 뒤쪽은 K(잘 휨) */
     bendO.visible=bladeLen>.2; bendO.material.color.set(TYPES[sel].c);
     if(bendO.visible){ const fill=btFill(), want=drawn?(.2+.8*fill):.3;
       swordW+=(want-swordW)*Math.min(1,dt*(want>swordW?12:4));
-      const seg=bladeLen/N, pa=bendO.geometry.attributes.position, W=Math.max(.15,swordW)*wid*2.4; let x=player.position.x, z=player.position.z; const P=[[x,z]];
+      const bl=whip&&TGT?Math.min(bladeLen,Math.max(2,Math.hypot(tdx,tdz))):bladeLen, seg=bl/N, pa=bendO.geometry.attributes.position, W=Math.max(.15,swordW)*wid*2.4*(whip?TRAIT.whipW:1);   /* 채찍: 길이는 목표원까지(게이지 길이 상한), 조금 더 굵게 */ let x=player.position.x, z=player.position.z; const P=[[x,z]];
       for(let k=1;k<=N;k++){ x+=Math.cos(BA[k])*seg; z+=Math.sin(BA[k])*seg; P.push([x,z]); }
       for(let k=0;k<=N;k++){ const a=BA[Math.max(1,k)], nx=-Math.sin(a), nz=Math.cos(a), w=W*(1-SW.taper*k/N)/2; pa.setXYZ(k*2,P[k][0]+nx*w,1.3,P[k][1]+nz*w); pa.setXYZ(k*2+1,P[k][0]-nx*w,1.3,P[k][1]-nz*w); }
       pa.needsUpdate=true; bendO.geometry.computeBoundingSphere();

@@ -532,7 +532,7 @@ const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.0
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
 const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
 // 유성검: 부스터로 공짜로 뽑음. 휘둘러 맞힐 때마다 탄통 탄을 써서 별 자탄이 터짐 (탄 없으면 맞힌 한 대만). 부스터 끝나고 swordHold(+주입당 swordHoldPer)초 뒤 접힘. 검 들고 있는 동안 내내 무적
-const TRAIT={ triWhip:true,   // 세모 검 = 목표원 쪽 채찍 (false 면 예전처럼 뒤 꼬리)
+const TRAIT={ triWhip:true, whipW:1.5,   // 세모 검 = 목표원 쪽으로 줄과 똑같이 곧게 뻗는 검 (false 면 예전처럼 뒤 꼬리), whipW 굵기 배
   bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:20, bendN:18, bladeLMin:.3, tri:{ L:28, K0:22, K:22, from:0, taper:.97 }, star:{ L:22, K0:400, K:26, from:.65, taper:.97 }, bladeWMax:.9, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.1, bladeWPer:.025, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, clonePerInj:2, cloneMax:6, cloneShots:3, cloneLife:3 };
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
@@ -1833,11 +1833,12 @@ function traitStep(dt){
     /* 세모 = 채찍: 말 뒤로 끌리던 꼬리 대신 목표원 쪽으로 뻗음 (목표원을 휘두르면 마디마다 늦게 따라와 채찍처럼 휘감김, 길이 전체로 맞음). 별은 예전처럼 뒤로 */
     const whip=sel===2&&TRAIT.triWhip, tdx=TGT?TGT.x-PL.x:0, tdz=TGT?TGT.z-PL.z:0;
     if(!bendO) bendO=bendMesh(N); const base=whip?(TGT&&Math.hypot(tdx,tdz)>.5?Math.atan2(tdz,tdx):pHead):pHead+Math.PI; if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
+    if(whip){ for(let k=0;k<=N;k++) BA[k]=base; } else   /* 채찍은 휘지 않고 줄이랑 똑같이 곧게 (출렁이면 혓바닥 같았음) */
     BA[0]=base; for(let k=1;k<=N;k++){ const f=k/N, K=f<SW.from?SW.K0:SW.K, d=Math.atan2(Math.sin(BA[k-1]-BA[k]),Math.cos(BA[k-1]-BA[k])); BA[k]+=d*(1-Math.exp(-dt*K)); }   /* from 앞쪽은 K0(뻣뻣), 뒤쪽은 K(잘 휨) */
     bendO.visible=bladeLen>.2; bendO.material.color.set(TYPES[sel].c);
     if(bendO.visible){ const fill=btFill(), want=drawn?(.2+.8*fill):.3;
       swordW+=(want-swordW)*Math.min(1,dt*(want>swordW?12:4));
-      const seg=bladeLen/N, pa=bendO.geometry.attributes.position, W=Math.max(.15,swordW)*wid*2.4; let x=player.position.x, z=player.position.z; const P=[[x,z]];
+      const bl=whip&&TGT?Math.min(bladeLen,Math.max(2,Math.hypot(tdx,tdz))):bladeLen, seg=bl/N, pa=bendO.geometry.attributes.position, W=Math.max(.15,swordW)*wid*2.4*(whip?TRAIT.whipW:1);   /* 채찍: 길이는 목표원까지(게이지 길이 상한), 조금 더 굵게 */ let x=player.position.x, z=player.position.z; const P=[[x,z]];
       for(let k=1;k<=N;k++){ x+=Math.cos(BA[k])*seg; z+=Math.sin(BA[k])*seg; P.push([x,z]); }
       for(let k=0;k<=N;k++){ const a=BA[Math.max(1,k)], nx=-Math.sin(a), nz=Math.cos(a), w=W*(1-SW.taper*k/N)/2; pa.setXYZ(k*2,P[k][0]+nx*w,1.3,P[k][1]+nz*w); pa.setXYZ(k*2+1,P[k][0]-nx*w,1.3,P[k][1]-nz*w); }
       pa.needsUpdate=true; bendO.geometry.computeBoundingSphere();
@@ -3314,7 +3315,7 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   /* 줄이 말 밑으로 들어가게: 말 자리만 HUD를 지움 (시안처럼 말이 줄 위) */
   /* HUD 가 맨 위 (말·지구 자리를 지우지 않음) */
   // 줄: 한 가닥, 말 색. 부스터 버프 중일 때만 밝게
-  { const lit=BUFF>.05; hg.globalAlpha=fade*(lit?.6+.4*BUFF:.45); hg.strokeStyle=TYPES[sel].c; hg.lineWidth=lit?3:2.5;   /* 줄 = 말 색. 평소 은은하게, 부스터 버프 중이면 불 들어옴 */ hg.lineCap='round';
+  { const lit=BUFF>.05; hg.globalAlpha=fade*(lit?.6+.4*BUFF:.45); hg.strokeStyle=TYPES[sel].c; hg.lineWidth=(lit?3:2.5)*(sel===2&&TRAIT.triWhip?.45:1);   /* 세모: 검이 줄을 따라가니 줄은 가늘게 */   /* 줄 = 말 색. 평소 은은하게, 부스터 버프 중이면 불 들어옴 */ hg.lineCap='round';
     hg.globalCompositeOperation='source-over'; const ex=cw.x-ps.x, ey=cw.y-ps.y, el=Math.hypot(ex,ey)||1, sr=Math.abs(toScreen(player.position.x+1.2,player.position.z,player.position.y).x-ps.x)||10; hg.beginPath(); hg.moveTo(ps.x+ex/el*sr,ps.y+ey/el*sr);   /* HUD 지운 뒤에 그려서 안 끊김. 말 몸통 가장자리에서 시작 */ hg.quadraticCurveTo(cw.x,cw.y,as.x,as.y); hg.stroke(); }
   hg.restore();
 }
