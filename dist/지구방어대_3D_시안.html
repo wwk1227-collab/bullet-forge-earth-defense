@@ -531,6 +531,15 @@ const SFXCFG={ on:true, vol:.55,
    판정 원: judgeDark 탄 색을 얼마나 어둡게, judgeA 진하기, judgeY 높이. 판정 크기는 hitR = 0.45×∛구슬수 (보이는 것보다 큼) */
 const PUCK={ r:.4, rs:[.55,.78,1], rim:.03,   // rim = 맨 아래 테두리 고리 굵기   // 위부터 작은 원 · 중간 원 · 큰 원 (아래로 넓어짐)
    h:.07, gap:.035, vs:.95, judgeDark:.55, judgeA:.55, judgeY:.9 };
+/* 특이 운석 (core/metx.js). unlock = 그 플레이어 수부터 섞여 나옴 (2인 드릴 · 4인 +탱고 · 6인 +스파이럴 · 8인 넷 다, 1인은 없음), chance = 새 운석이 특이 운석일 확률 (해금된 것 중 고름)
+   drill: 곧게 날아옴, 원 밀쳐내기·모든 밀림을 뚫음 · tango: 둘이 손잡고 빙글빙글(강강수월래) 큰 호로 옴, 바깥쪽 금속 등에 맞으면 back 배만 박힘
+   spiral: 둘이 짝, 스크류바처럼 위아래로 감아 돌며 살짝 호로 옴, 둘이 가운데서 겹칠 때(약점) weak 배, 아니면 base 배
+   spike: 부수면 가시 n개가 사방으로 날아감 (적 탄: 말·지구에 맞으면 피해), 가시는 klife 초 뒤 사라짐 */
+const METX={ unlock:{drill:2,tango:4,spiral:6,spike:8}, chance:.22,
+  drill:{size:30,th:1.4,sp:4.6},
+  tango:{size:30,th:1,sp:2.4,sep:1.7,spin:2.4,arc:.85,back:.25},
+  spiral:{size:30,th:1,sp:2.3,sep:1.5,spin:3.2,arc:.35,weak:3,base:.5,weakCos:.35},
+  spike:{size:40,th:1,sp:2.1,n:8,ksp:8,klife:2.2,kr:.45} };
 </script>
 <script>
 // 시작: 공용 도우미, 탄 선택 버튼, three.js 확인
@@ -749,7 +758,7 @@ const crustMat=mat({roughness:1}), trailGeo=new THREE.SphereGeometry(.5,10,8);
 const M=[]; let score=0, shield=100;
 // 운석 레벨 (체력 = 크기÷10 × 두께 × 레벨). 평소엔 한 판(5분) 동안 1분마다 1씩 올라감. 과부하·측정 땐 패널의 운석 레벨
 function metLv(){ return (STRESS||BENCH)?THICK:Math.min(SPAWN.levelMax,1+Math.floor((SIMT%SPAWN.round)/SPAWN.levelEvery)); }
-function spawnMeteor(kind){
+function spawnMeteor(kind,opt={}){
   const k=KINDS[kind], r=.5+k.size*.042, s=Math.random()*6|0;
   const core=mesh(CORES[s], mat({roughness:1,emissive:METLOOK.glowC,emissiveIntensity:METLOOK.glow,map:METEOR_MAP}));
   core.scale.setScalar(r);
@@ -765,16 +774,70 @@ function spawnMeteor(kind){
   const m={o:core,p:core.position,r,size:k.size,sp:k.sp,phase:Math.random()*6.28,stun:band==='near'?SPAWN.stun:0,lv:metLv(),hp:k.size/10*k.th*metLv(),v:to.multiplyScalar(k.sp).add(tan.multiplyScalar(k.sp*.35)),kick:new THREE.Vector3(),spin:new THREE.Vector3(Math.random(),Math.random(),Math.random()).multiplyScalar(1.2),flash:0,trail:[]};
   if(k.th>1){ m.crust=mesh(CRUSTS[s],crustMat); m.crust.scale.setScalar(1.2); core.add(m.crust); }
   if(kind==='comet' && !STRESS){ for(let i=0;i<7;i++){ const t=new THREE.Mesh(trailGeo,new THREE.MeshStandardMaterial({color:'#dbe8f5',roughness:1,transparent:true,opacity:.55-i*.07,depthWrite:false})); t.scale.setScalar(1.1-i*.12); scene.add(t); m.trail.push(t); } }
-  if(band==='near') ringFx(core.position,'#fa8eb6',2.6,.8,'warn');
-  M.push(m);
+  if(band==='near'&&!opt.quiet) ringFx(core.position,'#fa8eb6',2.6,.8,'warn');
+  if(opt.quiet) m.stun=0;
+  M.push(m); return m;
 }
 function removeMeteor(m){ m.dead=true; scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
 function hitMeteor(m){
-  if(m.dead) return; if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++; m.hp--; m.flash=1; burst(m.p,'#8a6447',3,.55);
+  if(m.dead) return; if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++; m.hp-=typeof metXDmg==='function'?metXDmg(m):1; m.flash=1; burst(m.p,'#8a6447',3,.55);
   if(m.crust && m.hp<=m.size/10*m.lv){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
-  if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); removeMeteor(m); }
+  if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); if(m.mx==='spike'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m); removeMeteor(m); }
 }
 
+</script>
+<script>
+// 특이 운석 4종 (숫자는 balance.js 의 METX): 드릴 · 탱고 · 스파이럴 · 스파이크
+// 드릴: 곧게 날아오며 원 밀쳐내기(모든 밀림)를 뚫음, 앞에 금속 드릴이 돎
+// 탱고: 둘이 손잡고 강강수월래처럼 서로 돌며 큰 호를 그리며 옴. 바깥쪽(등)은 금속이라 맞아도 덜 박힘 (안쪽 배를 노려야 함)
+// 스파이럴: 둘이 짝, 스크류바처럼 위아래로 감아 돌며 살짝 호로 옴. 가운데 약점: 둘이 겹쳐 지날 때 맞히면 크게 박힘
+// 스파이크: 가시 돋친 운석, 부수면 가시가 사방으로 날아감 (적 탄: 말·지구에 맞으면 피해)
+let HITB=null;   // 지금 운석을 맞힌 탄 (탱고 등·배 판정용, loop.js 가 넣음)
+const metalMat=new THREE.MeshStandardMaterial({color:'#cfd7e4',metalness:.35,roughness:.32,emissive:'#6a7690',emissiveIntensity:.45})   /* 환경맵이 없어 금속감 높이면 새까매짐 → 밝은 은색 */;
+const coneGeoX=new THREE.ConeGeometry(.62,1.9,10).rotateZ(-Math.PI/2);          // 드릴: +x 쪽을 봄
+const shellGeoX=new THREE.SphereGeometry(1.08,14,10,0,Math.PI);               // 탱고 등: 반구 껍질
+const spikeGeoX=new THREE.ConeGeometry(.26,1.2,6);
+const weakMat=new THREE.MeshBasicMaterial({color:'#ff6b9a',transparent:true,opacity:.8,depthTest:false});
+function metXPick(){ if(!GAME.on||GAME.over||STRESS||BENCH) return false; const C=METX, np=GAME.players||1;   /* 플레이어 수로 정해짐: 2인 드릴, 4인 +탱고, 6인 +스파이럴, 8인 넷 다 */
+  const ok=Object.keys(C.unlock).filter(k=>np>=C.unlock[k]); if(!ok.length||Math.random()>C.chance) return false;
+  const k=ok[Math.random()*ok.length|0]; if(k==='tango'||k==='spiral') metXPair(k); else metXOne(k); return true; }
+function baseX(kind,K,opt){ const m=spawnMeteor('normal',Object.assign({quiet:true},opt)); m.mx=kind; m.size=K.size; m.hp=K.size/10*K.th*m.lv; m.sp=K.sp; return m; }
+function metXOne(kind){ const K=METX[kind], m=baseX(kind,K);
+  if(kind==='drill'){ m.spin.set(0,0,0); const d=new THREE.Mesh(coneGeoX,metalMat); d.position.x=1.25; m.o.add(d); m.drillO=d;
+    const to=new THREE.Vector3(-m.p.x,0,-m.p.z).normalize(); m.v.copy(to).multiplyScalar(K.sp); m.o.rotation.set(0,-Math.atan2(to.z,to.x),0); }
+  if(kind==='spike'){ for(let i=0;i<9;i++){ const c=new THREE.Mesh(spikeGeoX,metalMat), a=i*2.4, y=Math.cos(i*1.7)*.6; const dir=new THREE.Vector3(Math.cos(a),y,Math.sin(a)).normalize();
+    c.position.copy(dir).multiplyScalar(1); c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir); m.o.add(c); } }
+  return m; }
+function metXPair(kind){ const K=METX[kind], a=baseX(kind,K), b=baseX(kind,K,{}); b.p.copy(a.p); b.lv=a.lv; b.hp=a.hp;
+  const c=a.p.clone(), to=new THREE.Vector3(-c.x,0,-c.z).normalize(), side=Math.random()<.5?-1:1;
+  const P={kind,c,y:c.y,to,side,ang:Math.random()*6.28,t:-1,ms:[a,b]};
+  [a,b].forEach((m,i)=>{ m.pair=P; m.pi=i; m.spin.set(0,0,0);
+    if(kind==='tango'){ const sh=new THREE.Mesh(shellGeoX,metalMat); m.o.add(sh); m.shell=sh; } });
+  if(kind==='spiral'){ P.core=new THREE.Mesh(new THREE.SphereGeometry(.55,14,10),weakMat.clone()); P.core.renderOrder=5; scene.add(P.core); }
+  metXPairStep(P,0); }
+function metXPairStep(P,dt){ if(P.t===SIMT) return; P.t=SIMT; const K=METX[P.kind];
+  const alive=P.ms.filter(m=>!m.dead); if(alive.length<2){ if(P.core){ scene.remove(P.core); P.core=null; } alive.forEach(m=>{ m.pair=null; if(m.shell){ m.o.remove(m.shell); m.shell=null; } }); return; }
+  const d=Math.hypot(P.c.x,P.c.z)||1, nx=-P.c.x/d, nz=-P.c.z/d, tx=-nz*P.side, tz=nx*P.side;
+  const kick=new THREE.Vector3(); P.ms.forEach(m=>{ kick.add(m.kick); m.kick.multiplyScalar(Math.exp(-3*dt)); });
+  P.c.x+=((nx+tx*K.arc)*K.sp+kick.x*.5)*dt; P.c.z+=((nz+tz*K.arc)*K.sp+kick.z*.5)*dt; P.ang+=K.spin*dt;
+  const ca=Math.cos(P.ang), sa=Math.sin(P.ang);
+  P.ms.forEach((m,i)=>{ const s=i?1:-1;
+    if(P.kind==='tango'){ m.p.set(P.c.x+ca*K.sep*s,P.y,P.c.z+sa*K.sep*s);   /* 강강수월래: 가운데를 두고 빙글빙글 */
+      if(m.shell){ m.shell.rotation.set(0,-Math.atan2(sa*s,ca*s)+Math.PI/2,0); m.o.rotation.set(0,0,0); } }
+    else { const px=-nz, pz=nx; m.p.set(P.c.x+px*ca*K.sep*s, P.y+sa*K.sep*s*.8, P.c.z+pz*ca*K.sep*s); m.o.rotation.x+=dt*4; }   /* 스크류바: 옆·위아래로 감아 돎 */
+    m.v.set(nx*K.sp,0,nz*K.sp); });
+  if(P.core){ P.core.position.set(P.c.x,P.y,P.c.z); const w=Math.abs(ca)<K.weakCos; P.core.material.opacity=w?.95:.35; P.core.scale.setScalar(w?1.35:1); } }
+function metXMove(m,dt){ const K=METX[m.mx]; if(!K) return false;
+  if(m.pair){ metXPairStep(m.pair,dt); return true; }
+  if(m.mx==='drill'){ m.kick.set(0,0,0); m.p.addScaledVector(m.v,dt); if(m.drillO) m.drillO.rotation.x+=dt*14; return true; }   /* 드릴: 곧게, 밀리지 않음 */
+  if(m.mx==='shard'){ m.p.addScaledVector(m.v,dt); m.ttl-=dt; m.o.rotation.y+=dt*10; if(m.ttl<=0) removeMeteor(m); return true; }
+  return false; }   /* 스파이크·짝 잃은 운석은 보통 운석처럼 */
+function metXDmg(m){ if(m.pair&&m.pair.kind==='spiral'){ const K=METX.spiral; return Math.abs(Math.cos(m.pair.ang))<K.weakCos?K.weak:K.base; }
+  if(m.pair&&m.pair.kind==='tango'&&HITB){ const P=m.pair, ox=m.p.x-P.c.x, oz=m.p.z-P.c.z, hx=HITB.p.x-m.p.x, hz=HITB.p.z-m.p.z; if(ox*hx+oz*hz>0) return METX.tango.back; }   /* 등(바깥쪽)에 맞음 */
+  return 1; }
+function metXSpikeBurst(m){ const K=METX.spike; for(let i=0;i<K.n;i++){ const a=i*Math.PI*2/K.n+Math.random()*.3, s=spawnMeteor('comet',{quiet:true});
+  s.mx='shard'; s.p.set(m.p.x,m.p.y,m.p.z); s.r=K.kr; s.size=5; s.hp=1; s.lv=1; s.ttl=K.klife; s.sp=0; s.v.set(Math.cos(a)*K.ksp,0,Math.sin(a)*K.ksp);
+  s.trail.forEach(t=>{scene.remove(t);t.material.dispose();}); s.trail.length=0; s.o.material.dispose(); s.o.material=metalMat.clone(); s.o.scale.setScalar(K.kr); } }
 </script>
 <script>
 // 화풍: 'dream' = 몽환 우주 (남색 + 노이즈 결 + 파스텔 그라데이션 + 빛 번짐 + 동심원) · 'base' = 예전 그대로
@@ -1569,7 +1632,7 @@ function traitStep2(dt,n){
     scene.add(shieldO); }
   shieldO.visible=sel===1&&shieldR>.3; if(shieldO.visible){ shieldO.position.set(UPP.x,1.1,UPP.z); const gap=T.shieldGap;   /* 겹 간격 고정 (촘촘하게, HUD 호 선처럼) */
     shieldO.children.forEach((c,k)=>{ const r=shieldR-gap*k; c.visible=r>.3; c.scale.setScalar(Math.max(.01,r)); c.material.opacity=(.9-.12*k)*(.85+.15*Math.sin(SIMT*12-k)**2); }); }
-  if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const ox=m.p.x-UPP.x, oz=m.p.z-UPP.z, ol=Math.hypot(ox,oz)||1;
+  if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT||m.mx==='drill') continue;   /* 드릴은 원 밀쳐내기를 뚫음 */ const ox=m.p.x-UPP.x, oz=m.p.z-UPP.z, ol=Math.hypot(ox,oz)||1;
     if(ol<shieldR+m.r*.55){ const pw=btPow(), sp=T.batSp*(1+T.batSpPer*n)*(btUse(BTCFG.shove)?pw:.4); m.kick.set(ox/ol*sp,0,oz/ol*sp); m.p.x=PL.x+ox/ol*(shieldR+m.r*.55); m.p.z=PL.z+oz/ol*(shieldR+m.r*.55);
       m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[1].c,6,.6); } }
   for(const m of M){ if(m.dead||!((m.batT||0)>SIMT)||!(m.batN>0)) continue; const kl=m.kick.length(); if(kl<T.batMin) continue;
@@ -2742,7 +2805,7 @@ function simStep(dt,t,now){ checks=0;
   // 운석 수 유지
   let alive=0; for(const m of M) if(!m.dead) alive++;
   const want=STRESS||BENCH?MCOUNT:Math.round((SPAWN.countStart+SPAWN.countGrow*((SIMT%SPAWN.round)/SPAWN.round))*(GAME.on?GAMECFG.diff[DIFF]:1));   // 평소: 맵이 넓어진 만큼 16개로 시작해 5분 동안 40개까지
-  for(let i=0;i<Math.min(8,want-alive);i++) spawnMeteor(kinds[Math.random()*4|0]);
+  for(let i=0;i<Math.min(8,want-alive);i++){ if(!metXPick()) spawnMeteor(kinds[Math.random()*4|0]); }   /* 특이 운석 (metx.js): 레벨 따라 드릴·탱고·스파이럴·스파이크가 섞여 나옴 */
   buildGrid();
 
   for(const l of LATER){ l.at-=dt; if(l.at<=0){ l.fn(); l.done=true; } }
@@ -2781,8 +2844,9 @@ function simStep(dt,t,now){ checks=0;
   if(FOLLOW && !BENCH) followCam(dt);
 
   for(const m of M){ if(m.dead) continue;
+    if(m.mx&&metXMove(m,dt)){ /* 특이 운석은 자기 길로 */ } else {
     if(m.stun>0){ m.stun-=dt; m.v.set(0,0,0); } else if(m.sp){ const d=Math.hypot(m.p.x,m.p.z)||1, nx=-m.p.x/d, nz=-m.p.z/d, side=Math.sin(SIMT*SPAWN.wobbleSpd+m.phase)*SPAWN.wobble; m.v.set((nx-side*nz)*m.sp,0,(nz+side*nx)*m.sp); }   // 원작: 지구 쪽으로 오며 좌우로 살짝(±20%) 흔들림
-    m.p.addScaledVector(m.v,dt*((m.slowT||0)>SIMT?VORT_SLOW:1)).addScaledVector(m.kick,dt); m.kick.multiplyScalar(Math.exp(-3*dt));
+    m.p.addScaledVector(m.v,dt*((m.slowT||0)>SIMT?VORT_SLOW:1)).addScaledVector(m.kick,dt); m.kick.multiplyScalar(Math.exp(-3*dt)); }
     /* 파편화된 운석: FRAG_STEP 움직일 때마다 한 조각씩 떨어져 나감 (−10) */
     if(m.frag>0){ m.fragD=(m.fragD||0)+m.v.length()*dt;
       if(m.fragD>=FRAG_STEP){ m.fragD-=FRAG_STEP; m.frag--; const ow=CUR; CUR=m.fragOw||player; burst(m.p,'#d9b07a',5,.7); hitMeteor(m); CUR=ow; if(m.dead) continue; } }
@@ -2839,7 +2903,7 @@ function simStep(dt,t,now){ checks=0;
     if(b.o){ b.o.rotation.y=b.rot; if(b.t!==3) b.o.rotation.x=b.rot*.6; }
     if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
     if(!b.stuck) forNear(b.p,m=>{ checks++; if(b.hit.has(m)) return false;
-      if(Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR){ b.hit.add(m); return onHit(b,m); } return false; });
+      if(Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR){ b.hit.add(m); HITB=b; const r_=onHit(b,m); HITB=null; return r_; } return false; });
     if(b.dead) continue;
     if(b.p.x*b.p.x+b.p.z*b.p.z>OFF_R*OFF_R){ kill(b); continue; } // 화면 밖으로 나간 탄은 버림
     b.life+=dt;

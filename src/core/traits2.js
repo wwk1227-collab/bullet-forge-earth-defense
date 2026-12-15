@@ -24,7 +24,7 @@ function traitStep2(dt,n){
     scene.add(shieldO); }
   shieldO.visible=sel===1&&shieldR>.3; if(shieldO.visible){ shieldO.position.set(UPP.x,1.1,UPP.z); const gap=T.shieldGap;   /* 겹 간격 고정 (촘촘하게, HUD 호 선처럼) */
     shieldO.children.forEach((c,k)=>{ const r=shieldR-gap*k; c.visible=r>.3; c.scale.setScalar(Math.max(.01,r)); c.material.opacity=(.9-.12*k)*(.85+.15*Math.sin(SIMT*12-k)**2); }); }
-  if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const ox=m.p.x-UPP.x, oz=m.p.z-UPP.z, ol=Math.hypot(ox,oz)||1;
+  if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT||m.mx==='drill') continue;   /* 드릴은 원 밀쳐내기를 뚫음 */ const ox=m.p.x-UPP.x, oz=m.p.z-UPP.z, ol=Math.hypot(ox,oz)||1;
     if(ol<shieldR+m.r*.55){ const pw=btPow(), sp=T.batSp*(1+T.batSpPer*n)*(btUse(BTCFG.shove)?pw:.4); m.kick.set(ox/ol*sp,0,oz/ol*sp); m.p.x=PL.x+ox/ol*(shieldR+m.r*.55); m.p.z=PL.z+oz/ol*(shieldR+m.r*.55);
       m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[1].c,6,.6); } }
   for(const m of M){ if(m.dead||!((m.batT||0)>SIMT)||!(m.batN>0)) continue; const kl=m.kick.length(); if(kl<T.batMin) continue;

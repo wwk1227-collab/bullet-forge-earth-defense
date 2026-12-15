@@ -225,3 +225,12 @@ const SFXCFG={ on:true, vol:.55,
    판정 원: judgeDark 탄 색을 얼마나 어둡게, judgeA 진하기, judgeY 높이. 판정 크기는 hitR = 0.45×∛구슬수 (보이는 것보다 큼) */
 const PUCK={ r:.4, rs:[.55,.78,1], rim:.03,   // rim = 맨 아래 테두리 고리 굵기   // 위부터 작은 원 · 중간 원 · 큰 원 (아래로 넓어짐)
    h:.07, gap:.035, vs:.95, judgeDark:.55, judgeA:.55, judgeY:.9 };
+/* 특이 운석 (core/metx.js). unlock = 그 플레이어 수부터 섞여 나옴 (2인 드릴 · 4인 +탱고 · 6인 +스파이럴 · 8인 넷 다, 1인은 없음), chance = 새 운석이 특이 운석일 확률 (해금된 것 중 고름)
+   drill: 곧게 날아옴, 원 밀쳐내기·모든 밀림을 뚫음 · tango: 둘이 손잡고 빙글빙글(강강수월래) 큰 호로 옴, 바깥쪽 금속 등에 맞으면 back 배만 박힘
+   spiral: 둘이 짝, 스크류바처럼 위아래로 감아 돌며 살짝 호로 옴, 둘이 가운데서 겹칠 때(약점) weak 배, 아니면 base 배
+   spike: 부수면 가시 n개가 사방으로 날아감 (적 탄: 말·지구에 맞으면 피해), 가시는 klife 초 뒤 사라짐 */
+const METX={ unlock:{drill:2,tango:4,spiral:6,spike:8}, chance:.22,
+  drill:{size:30,th:1.4,sp:4.6},
+  tango:{size:30,th:1,sp:2.4,sep:1.7,spin:2.4,arc:.85,back:.25},
+  spiral:{size:30,th:1,sp:2.3,sep:1.5,spin:3.2,arc:.35,weak:3,base:.5,weakCos:.35},
+  spike:{size:40,th:1,sp:2.1,n:8,ksp:8,klife:2.2,kr:.45} };

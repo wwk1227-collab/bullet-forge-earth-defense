@@ -22,7 +22,7 @@ function simStep(dt,t,now){ checks=0;
   // 운석 수 유지
   let alive=0; for(const m of M) if(!m.dead) alive++;
   const want=STRESS||BENCH?MCOUNT:Math.round((SPAWN.countStart+SPAWN.countGrow*((SIMT%SPAWN.round)/SPAWN.round))*(GAME.on?GAMECFG.diff[DIFF]:1));   // 평소: 맵이 넓어진 만큼 16개로 시작해 5분 동안 40개까지
-  for(let i=0;i<Math.min(8,want-alive);i++) spawnMeteor(kinds[Math.random()*4|0]);
+  for(let i=0;i<Math.min(8,want-alive);i++){ if(!metXPick()) spawnMeteor(kinds[Math.random()*4|0]); }   /* 특이 운석 (metx.js): 레벨 따라 드릴·탱고·스파이럴·스파이크가 섞여 나옴 */
   buildGrid();
 
   for(const l of LATER){ l.at-=dt; if(l.at<=0){ l.fn(); l.done=true; } }
@@ -61,8 +61,9 @@ function simStep(dt,t,now){ checks=0;
   if(FOLLOW && !BENCH) followCam(dt);
 
   for(const m of M){ if(m.dead) continue;
+    if(m.mx&&metXMove(m,dt)){ /* 특이 운석은 자기 길로 */ } else {
     if(m.stun>0){ m.stun-=dt; m.v.set(0,0,0); } else if(m.sp){ const d=Math.hypot(m.p.x,m.p.z)||1, nx=-m.p.x/d, nz=-m.p.z/d, side=Math.sin(SIMT*SPAWN.wobbleSpd+m.phase)*SPAWN.wobble; m.v.set((nx-side*nz)*m.sp,0,(nz+side*nx)*m.sp); }   // 원작: 지구 쪽으로 오며 좌우로 살짝(±20%) 흔들림
-    m.p.addScaledVector(m.v,dt*((m.slowT||0)>SIMT?VORT_SLOW:1)).addScaledVector(m.kick,dt); m.kick.multiplyScalar(Math.exp(-3*dt));
+    m.p.addScaledVector(m.v,dt*((m.slowT||0)>SIMT?VORT_SLOW:1)).addScaledVector(m.kick,dt); m.kick.multiplyScalar(Math.exp(-3*dt)); }
     /* 파편화된 운석: FRAG_STEP 움직일 때마다 한 조각씩 떨어져 나감 (−10) */
     if(m.frag>0){ m.fragD=(m.fragD||0)+m.v.length()*dt;
       if(m.fragD>=FRAG_STEP){ m.fragD-=FRAG_STEP; m.frag--; const ow=CUR; CUR=m.fragOw||player; burst(m.p,'#d9b07a',5,.7); hitMeteor(m); CUR=ow; if(m.dead) continue; } }
@@ -119,7 +120,7 @@ function simStep(dt,t,now){ checks=0;
     if(b.o){ b.o.rotation.y=b.rot; if(b.t!==3) b.o.rotation.x=b.rot*.6; }
     if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
     if(!b.stuck) forNear(b.p,m=>{ checks++; if(b.hit.has(m)) return false;
-      if(Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR){ b.hit.add(m); return onHit(b,m); } return false; });
+      if(Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR){ b.hit.add(m); HITB=b; const r_=onHit(b,m); HITB=null; return r_; } return false; });
     if(b.dead) continue;
     if(b.p.x*b.p.x+b.p.z*b.p.z>OFF_R*OFF_R){ kill(b); continue; } // 화면 밖으로 나간 탄은 버림
     b.life+=dt;
