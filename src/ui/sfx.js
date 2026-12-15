@@ -25,7 +25,7 @@ const SFX=(function(){
   function onFire(t){ const o=io('fire'); if(!o) return; const ch=o.ch.t, m=ch[arp++%ch.length]; SHOT[t]?SHOT[t](o,m,o.t):SHOT[0](o,m,o.t); }
   function onHit(){ const o=io('hit'); if(!o) return; tone(o,'triangle',o.ch.r+24,o.t,.06,.04,.002,-3); puff(o,o.t,.03,.02,'lowpass',900); }
   function onKill(){ const o=io('kill'); if(!o) return; const r=o.ch.r+36; tone(o,'sine',r,o.t,.35,.05,.003); tone(o,'sine',r+7,o.t+.04,.3,.03,.003); puff(o,o.t,.12,.04,'bandpass',1200,.8); }
-  function onBoom(){ const o=io('boom'); if(!o) return; puff(o,o.t,.35,.12,'lowpass',1100,.7); tone(o,'sine',o.ch.r+24,o.t,.25,.12,.002,-7); }
+  function onBoom(){ const o=io('boom'); if(!o) return; puff(o,o.t,.3,.1,'lowpass',800,.7); tone(o,'sine',o.ch.r+24,o.t,.22,.1,.006,-5); tone(o,'sine',o.ch.t[2]+12,o.t+.03,.3,.025,.01); }   /* 펑 대신 둥근 '퐁' + 화음 한 음 */
   function onEarth(){ const o=io('earth'); if(!o) return; tone(o,'sine',o.ch.r+24,o.t,.4,.14,.003,-5); tone(o,'triangle',o.ch.t[0]+12,o.t+.02,.5,.03,.01); tone(o,'triangle',o.ch.t[0]+13,o.t+.02,.5,.025,.01); }
   function onLvUp(){ const o=io('lvup'); if(!o) return; o.ch.t.slice(0,4).forEach((m,i)=>tone(o,'sine',m+12,o.t+i*.07,.5,.05,.004)); }
   function onTake(){ const o=io('take'); if(!o) return; const m=o.ch.t[4]+12; tone(o,'sine',m,o.t,.3,.05,.003); tone(o,'sine',m+5,o.t+.09,.45,.05,.003); }
