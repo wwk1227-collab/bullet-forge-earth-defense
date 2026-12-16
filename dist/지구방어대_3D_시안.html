@@ -1958,7 +1958,10 @@ const PTR=[], SP=[], DRAG=[], BA=[], SWTR=[], SPB={last:0,w:0,b:0,v:0}; let bend
 /* 휘는 검 그림: 마디마다 양옆 점 2개짜리 띠 */
 function bendMesh(N){ const g=new THREE.BufferGeometry(), idx=[]; g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((N+1)*6),3)); for(let k=0;k<N;k++){ const a=k*2; idx.push(a,a+1,a+2, a+1,a+3,a+2); } g.setIndex(idx);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[2].c,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})); m.frustumCulled=false; scene.add(m); return m; }
-const ptrMesh=()=>{ const g=new THREE.ConeGeometry(.6,1.25,3).rotateX(-Math.PI/2), m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[2].c,transparent:true,opacity:.8,depthWrite:false})); m.visible=false; scene.add(m); return m; };
+/* 세모 검 위 세모들: 윈도우 마우스 트레일처럼 — 납작한 밝은 세모가 검 따라 줄지어, 끝으로 갈수록 작고 흐려짐 */
+const ptrGeo=(()=>{ const sh=new THREE.Shape(); sh.moveTo(0,-.75); sh.lineTo(.55,.5); sh.lineTo(-.55,.5); sh.closePath(); return new THREE.ShapeGeometry(sh).rotateX(-Math.PI/2); })();
+const ptrMesh=()=>{ const m=new THREE.Mesh(ptrGeo,new THREE.MeshBasicMaterial({color:lighten(TYPES[2].c,.5),transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide})); m.renderOrder=6;
+  const e=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,.75),new THREE.Vector3(.55,0,-.5),new THREE.Vector3(-.55,0,-.5)]),new THREE.LineBasicMaterial({color:darken(TYPES[2].c,.35),transparent:true,opacity:.9})); m.add(e); m.visible=false; scene.add(m); return m; };
 const CLONES=[]; let cloneDist=0, SGAIM='near';
 const ghostMat=new THREE.MeshBasicMaterial({color:'#9fd3ff',transparent:true,opacity:.45,depthWrite:false});
 function bladeMesh(){ const g=new THREE.ConeGeometry(.22,1,3).rotateX(Math.PI/2).translate(0,0,.5);
@@ -2000,8 +2003,8 @@ function traitStep(dt){
       for(let k=0;k<=N;k++){ const a=BA[Math.max(1,k)], nx=-Math.sin(a), nz=Math.cos(a), w=W*(1-SW.taper*k/N)/2; pa.setXYZ(k*2,P[k][0]+nx*w,1.3,P[k][1]+nz*w); pa.setXYZ(k*2+1,P[k][0]-nx*w,1.3,P[k][1]-nz*w); }
       pa.needsUpdate=true; bendO.geometry.computeBoundingSphere();
       if(drawn){ const tp=P[N]; SWTR.unshift({x:tp[0],z:tp[1],t:SIMT}); } while(SWTR.length&&(SIMT-SWTR[SWTR.length-1].t>TRAIT.swTrail||SWTR.length>60)) SWTR.pop();   /* 휘두른 자리 궤적 (끝이 지나간 길) */
-      for(let i=0;i<TRAIT.ptrMax;i++){ const o=PTR[i]||(PTR[i]=ptrMesh()), k=i+1; if(sel!==2||k>=N){ o.visible=false; continue; }   /* 세모 검: 마디마다 세모 촘촘히 */
-        o.visible=true; o.position.set(P[k][0],1.35,P[k][1]); o.rotation.y=Math.atan2(-(P[k+1][0]-P[k][0]),-(P[k+1][1]-P[k][1])); o.scale.setScalar((.4+.4*Math.max(.15,swordW))*(1-.5*k/N)); }
+      for(let i=0;i<TRAIT.ptrMax;i++){ const o=PTR[i]||(PTR[i]=ptrMesh()), k=1+i*2; if(sel!==2||k>=N){ o.visible=false; continue; }   /* 세모 검: 두 마디마다 세모 하나 (마우스 트레일처럼 줄지어) */
+        const f=k/N; o.visible=true; o.position.set(P[k][0],1.45,P[k][1]); o.rotation.y=Math.atan2(P[k-1][0]-P[k+1][0],P[k-1][1]-P[k+1][1]); o.scale.setScalar((.75+.45*Math.max(.15,swordW))*(1-.55*f)); o.material.opacity=.95-.65*f; o.children[0].material.opacity=.9-.6*f; }
       if(drawn) for(const m of M){ if(m.dead||(m.bladeT||0)>SIMT) continue;
         for(let k=1;k<=N;k++){ const ax=P[k-1][0], az=P[k-1][1], ux=P[k][0]-ax, uz=P[k][1]-az, L2=ux*ux+uz*uz||1, t=Math.max(0,Math.min(1,((m.p.x-ax)*ux+(m.p.z-az)*uz)/L2)), hx=ax+ux*t, hz=az+uz*t;
           if(Math.hypot(m.p.x-hx,m.p.z-hz)<m.r*.55+wid){ m.bladeT=SIMT+TRAIT.bladeTick; const hp=new THREE.Vector3(hx,1.2,hz), ow=CUR; CUR=player; hitMeteor(m); CUR=ow;
