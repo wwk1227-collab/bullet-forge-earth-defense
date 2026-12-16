@@ -55,13 +55,15 @@ function traitStep(dt){
       for(let k=0;k<=N;k++){ const a=BA[Math.max(1,k)], nx=-Math.sin(a), nz=Math.cos(a), w=W*(1-SW.taper*k/N)/2; pa.setXYZ(k*2,P[k][0]+nx*w,1.3,P[k][1]+nz*w); pa.setXYZ(k*2+1,P[k][0]-nx*w,1.3,P[k][1]-nz*w); }
       pa.needsUpdate=true; bendO.geometry.computeBoundingSphere();
       if(drawn){ const tp=P[N]; SWTR.unshift({x:tp[0],z:tp[1],t:SIMT}); } while(SWTR.length&&(SIMT-SWTR[SWTR.length-1].t>TRAIT.swTrail||SWTR.length>60)) SWTR.pop();   /* 휘두른 자리 궤적 (끝이 지나간 길) */
-      for(let i=0;i<TRAIT.ptrMax;i++){ const o=PTR[i]||(PTR[i]=ptrMesh()), k=1+i*2; if(sel!==2||k>=N){ o.visible=false; continue; }   /* 세모 검: 두 마디마다 세모 하나 (마우스 트레일처럼 줄지어) */
+      const triN=Math.min(TRAIT.ptrMax,N-1,TRAIT.triPtr0+Math.floor(TRAIT.triPtrPer*n)); TRIP.length=0;   /* 세모 개수 = 레벨(주입)마다 늘어남 */
+      for(let i=0;i<TRAIT.ptrMax;i++){ const o=PTR[i]||(PTR[i]=ptrMesh()), k=triN>1?Math.round(1+i*(N-2)/(triN-1)):1; if(sel!==2||i>=triN||k>=N){ o.visible=false; continue; }   /* 세모 검: 검 따라 고르게 (마우스 트레일처럼 줄지어) */
+        TRIP.push(k);
         const f=k/N; o.visible=true; o.position.set(P[k][0],1.45,P[k][1]); o.rotation.y=Math.atan2(P[k-1][0]-P[k+1][0],P[k-1][1]-P[k+1][1]); o.scale.setScalar((.75+.45*Math.max(.15,swordW))*(1-.55*f)); o.material.opacity=.95-.65*f; o.children[0].material.opacity=.9-.6*f; }
       if(drawn) for(const m of M){ if(m.dead||(m.bladeT||0)>SIMT) continue;
         for(let k=1;k<=N;k++){ const ax=P[k-1][0], az=P[k-1][1], ux=P[k][0]-ax, uz=P[k][1]-az, L2=ux*ux+uz*uz||1, t=Math.max(0,Math.min(1,((m.p.x-ax)*ux+(m.p.z-az)*uz)/L2)), hx=ax+ux*t, hz=az+uz*t;
           if(Math.hypot(m.p.x-hx,m.p.z-hz)<m.r*.55+wid){ m.bladeT=SIMT+TRAIT.bladeTick; const hp=new THREE.Vector3(hx,1.2,hz), ow=CUR; CUR=player; hitMeteor(m); CUR=ow;
             const kk=Math.max(1,Math.ceil(MAINVOL*TRAIT.swordK*TRAIT.swordHit));
-            const pw=btPow(); if(btUse(BTCFG.sword)){ swordBurst(hp,Math.max(1,Math.round(kk*pw)),Math.atan2(m.p.z-hz,m.p.x-hx),sel); } else burst(hp,TYPES[sel].c,3,.4); break; } } } } }
+            const pw=btPow(); if(btUse(BTCFG.sword)){ if(sel===2&&TRIP.length) triVolley(P,m,Math.max(1,Math.round(kk*pw))); else swordBurst(hp,Math.max(1,Math.round(kk*pw)),Math.atan2(m.p.z-hz,m.p.x-hx),sel); } else burst(hp,TYPES[sel].c,3,.4); break; } } } } }
   else { if(bendO) bendO.visible=false; for(const o of PTR) if(o) o.visible=false; }
   /* 수리검 끌고 오기: 부스터 중 말 가까이 온 운석을 낚아채서, 말이 지나온 길을 줄지어 따라오게 함 (운석 궤적 = 수리검이 지나간 길)
      끌려오는 동안 dragTick 초마다 한 대씩. 부스터 끝나면 그 길 방향으로 휙 놓아줌 */
@@ -89,6 +91,12 @@ function cloneShoot(c,target){ const p=c.o.position; let tg=null;
     c.s--; c.o.scale.setScalar(.55+.45*c.s/TRAIT.cloneShots); if(c.s<=0){ burst(p,'#9fd3ff',6,.5); scene.remove(c.o); CLONES.splice(CLONES.indexOf(c),1); } }
   }   /* 분신 하나당 cloneShots 번 쏘면 흩어짐 → 쏠수록 분신이 하나씩 줄어듦 (쏠 때마다 작아짐) */
 // 닿은 자리에서 별 자탄 k개가 운석 쪽을 중심으로 부채꼴로 터짐
+/* 시아: 검이 운석에 닿으면 검 위 세모들이 한꺼번에 그 운석을 향해 관통탄을 쏨 (세모 하나당 한 발, 운석을 뚫고 지나감) */
+const TRIP=[];
+function triVolley(P,m,k){ const c=TRIP.length, per=Math.max(1,Math.round(k/c)), ow=CUR; CUR=player;
+  TRIP.forEach((kk,i)=>{ const q=P[kk], from=new THREE.Vector3(q[0],1.2,q[1]), d=new THREE.Vector3(m.p.x-q[0],0,m.p.z-q[1]); if(d.lengthSq()<.01) d.set(1,0,0);
+    soon(()=>spawnBullet(2,from,d.normalize(),{kid:true,n:per,kp:TRAIT.triPierce,sp:TRAIT.triVolSp}),.05+i*.012); });
+  burst(m.p,TYPES[2].c,4,.45); CUR=ow; }
 function swordBurst(p,k,ang,t=4){ const bb=bundles(k,bsOf(k)), c=bb.length, ow=CUR; CUR=player;
   bb.forEach((nn,i)=>{ const a=ang+(c===1?0:(-1+2*i/(c-1))*1.1)+(Math.random()-.5)*.3; soon(()=>spawnBullet(t,p,new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,n:nn})); });
   burst(p,TYPES[4].c,5,.5); CUR=ow; }
