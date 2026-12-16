@@ -245,9 +245,10 @@ const PUCK={ r:.4, rs:[.55,.78,1], rim:.03,   // rim = 맨 아래 테두리 고�
    drill: 곧게 날아옴, 원 밀쳐내기·모든 밀림을 뚫음 · tango: 둘이 손잡고 빙글빙글(강강수월래) 큰 호로 옴, 바깥쪽 금속 등에 맞으면 back 배만 박힘
    spiral: 둘이 짝, 스크류바처럼 위아래로 감아 돌며 살짝 호로 옴, 둘이 가운데서 겹칠 때(약점) weak 배, 아니면 base 배
    spike: 부수면 가시 n개가 사방으로 날아감 (적 탄: 말·지구에 맞으면 피해), 가시는 klife 초 뒤 사라짐 */
-const METX={ unlock:{drill:2,tango:4,spiral:6,spike:8}, chance:.22,
+const METX={ unlock:{drill:2,tango:2,spiral:6,spike:8}, chance:.22,
   drill:{size:30,th:1.4,sp:4.6},
-  tango:{size:30,th:1,sp:2.4,sep:1.7,spin:2.4,arc:.85,back:.25},
+  tango:{size:30,th:1,sp:2.4,sep:1.7,spin:2.4,arc:.85,back:.25,   /* (예전 짝 탱고 값, 지금은 안 씀) */
+    first:30, every:40, hp:60, scale:[1.8,3.2], R0:[80,115], minR:9, inSp:[.35,.7], orbW:[.08,.16], spin:[.8,2.6], field:2.4, gapCos:.42 },   /* 보스 탱고: every 초마다 하나까지, hp×크기×레벨, 시작 궤도 R0 에서 inSp/초로 나선 접근, 자전 spin rad/s, 자기장 반지름 = 핵×field, 틈 = 껍질 축과 각이 gapCos 보다 작게 벌어진 탄만 통과 */
   spiral:{size:30,th:1,sp:2.3,sep:1.5,spin:3.2,arc:.35,weak:3,base:.5,weakCos:.35},
   spike:{size:40,th:1,sp:2.1,n:8,ksp:8,klife:2.2,kr:.45} };
 /* 스튜디오 캐릭터 모델 (ui/toon.js · mixer.js): 캐릭터 번호(말 순서) → {url GLB, scale, x·y·z 말 옆 자리, ry 돌림, anim 춤 이름, head 머리 뼈 이름(얼굴 SDF용),

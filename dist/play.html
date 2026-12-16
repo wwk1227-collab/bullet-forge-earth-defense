@@ -2565,7 +2565,7 @@ const PLANET=['명왕성','지구','천왕성','수성','금성','목성','토�
 const BEDG=[1.15,1,1.15,1.25,.87,.7,1.05,1.1];   /* 행성별 크기 맞춤 (지구 0.023 기준으로 재서 맞춤, 목성은 낮은 소리라 폰에서 작게 들려 조금 덜 줄임) */
 function bTone(type,m,t,len,pk,att,dest,det=0){note(8,t,hz(m));const o=ctx.createOscillator();o.type=type;o.frequency.value=hz(m);o.detune.value=det;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+att);g.gain.setValueAtTime(pk,t+len-.25);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);o.stop(t+len+.05);return o;}
 let AIRBUS=null, TONEBUS=null;   /* 바탕 안에서: 공기(바람·숨) 소리는 AIRBUS 로, 음 소리는 TONEBUS 로 → 따로 크기 조절 */
-function bWind(t,len,pk,type,f0,f1,q,dest){ if(dest&&dest===TONEBUS&&AIRBUS) dest=AIRBUS;const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+len);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.5);g.gain.linearRampToValueAtTime(0,t+len);sN.connect(f).connect(g).connect(dest);sN.start(t,Math.random()*.5);sN.stop(t+len+.05);}
+function bWind(t,len,pk,type,f0,f1,q,dest){ if(BEDNOWIND) return; if(dest&&dest===TONEBUS&&AIRBUS) dest=AIRBUS;const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+len);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.5);g.gain.linearRampToValueAtTime(0,t+len);sN.connect(f).connect(g).connect(dest);sN.start(t,Math.random()*.5);sN.stop(t+len+.05);}
 function bMoon(m,t,len,pk,dest,vr=4.5){note(8,t,hz(m));const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=vr;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
   const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.55);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);vib.start(t);o.stop(t+len+.05);vib.stop(t+len+.05);}
 const BEDS=[
@@ -2629,9 +2629,34 @@ const BEDX=[
     if(bar%4===0){ bWind(t,B*.5,.016,'bandpass',600,1800,3,o); bWind(t+B*.5,B*.5,.016,'bandpass',1800,600,3,o); } }
 ];
 let BEDAIR=2.2, BEDTONE=.55, BEDALL=1, SPACEK=1;   /* 바탕: 공기 소리 ×2.2, 음 ×0.55 */
+/* 행성 질감 (바람 대신 행성마다 다른 소리 재료). 지구만 바람·파도. 공기 소리 밀대(BEDAIR)로 크기 */
+let BEDNOWIND=false;
+const R_=Math.random;
+const TEX=[
+  /* 명왕성: 얼음 하트가 멀리서 두근두근 (높고 맑은 종으로, 2마디마다) + 질소 눈송이 오르골이 똑 똑 */
+  (ch,t,B,bar,o)=>{ if(bar%2===0) for(const [k,pk] of [[0,.016],[3,.011]]){ const tt=t+S16*k, m=ch.t[0]+24; osc('sine',hz(m),tt,.5,o,pk,.004); osc('sine',hz(m)*2.01,tt,.25,o,pk*.3,.003); note(8,tt,hz(m)); }
+    for(let i=0;i<3;i++){ const tt=t+S16*(R_()*16), m=ch.t[R_()*ch.t.length|0]+36; osc('sine',hz(m),tt,.7,o,.006,.002); osc('triangle',hz(m)*3,tt,.08,o,.002,.001); } },
+  null,
+  /* 천왕성: 얼음이 쩌억 갈라짐 (4마디에 한두 번) + 잔금 가는 소리 */
+  (ch,t,B,bar,o)=>{ if(bar%2===1){ const tt=t+S16*(4+R_()*8); const s=ctx.createBufferSource(); s.buffer=noise; const f=ctx.createBiquadFilter(); f.type='bandpass'; f.Q.value=6; f.frequency.setValueAtTime(5200,tt); f.frequency.exponentialRampToValueAtTime(900,tt+.35); const g=env(tt,.002,.45,.05); s.connect(f).connect(g).connect(o); s.start(tt); s.stop(tt+.5);
+      for(let i=0;i<7;i++) nz(tt+.02+i*.03+R_()*.02,.012,o,.03*(1-i/8),'highpass',4000+R_()*3000,2); } },
+  /* 수성: 타닥타닥 불타는 소리 (작은 불꽃 튐) + 낮게 일렁이는 불길 */
+  (ch,t,B,bar,o)=>{ const n=14+(R_()*8|0); for(let i=0;i<n;i++) nz(t+R_()*B,.006+R_()*.012,o,.02+R_()*.035,'bandpass',1800+R_()*2600,1.5);
+    { const s=ctx.createBufferSource(); s.buffer=noise; s.loop=true; const f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=520; f.Q.value=.9; const g=ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.012,t+B*.3); g.gain.linearRampToValueAtTime(.007,t+B*.7); g.gain.linearRampToValueAtTime(0,t+B+.2); s.connect(f).connect(g).connect(o); s.start(t); s.stop(t+B+.3); } },
+  /* 금성: 지글지글 끓는 소리 (자잘한 거품) + 산성비 방울 */
+  (ch,t,B,bar,o)=>{ for(let i=0;i<40;i++) nz(t+R_()*B,.004,o,.012+R_()*.012,'highpass',6500+R_()*2500,1);
+    for(let i=0;i<5;i++){ const tt=t+R_()*B, f=1400+R_()*1200; const x=ctx.createOscillator(); x.frequency.setValueAtTime(f,tt); x.frequency.exponentialRampToValueAtTime(f*1.8,tt+.05); const g=env(tt,.001,.07,.012); x.connect(g).connect(o); x.start(tt); x.stop(tt+.1); } },
+  /* 목성: 멀리서 우르릉 천둥 (2마디마다) + 거대한 엔진 웅 (계속, 가운데 높이라 폰에서도 들림) */
+  (ch,t,B,bar,o)=>{ { const x=ctx.createOscillator(); x.type='sawtooth'; x.frequency.value=hz(ch.r+24); const f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=420; const g=ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.01,t+.4); g.gain.setValueAtTime(.01,t+B-.2); g.gain.linearRampToValueAtTime(0,t+B+.2); x.connect(f).connect(g).connect(o); x.start(t); x.stop(t+B+.3); }
+    if(bar%2===1){ const tt=t+S16*(2+R_()*6); for(let i=0;i<5;i++) nz(tt+i*.11+R_()*.06,.35+R_()*.3,o,.03*(1-i/6),'lowpass',380+R_()*200,.7); } },
+  /* 토성: 고리 얼음 알갱이가 짤랑짤랑 부딪힘 (금속 같은 높은 알갱이가 무리 지어) */
+  (ch,t,B,bar,o)=>{ for(let c=0;c<3;c++){ const t0=t+R_()*B; for(let i=0;i<6;i++){ const tt=t0+i*.035+R_()*.03, f=3200+R_()*3800; osc('sine',f,tt,.09,o,.006,.001); osc('sine',f*1.47,tt,.06,o,.003,.001); } } },
+  /* 화성: 모래가 사각사각 쓸림 (16분마다 크기 들쭉날쭉한 모래 소리, 마디 따라 밀려왔다 빠짐) */
+  (ch,t,B,bar,o)=>{ for(let i=0;i<16;i++){ const sw=.5+.5*Math.sin((i/16+bar*.25)*Math.PI*2); nz(t+i*S16+R_()*.02,.05+R_()*.04,o,(.012+R_()*.018)*sw,'bandpass',3400+R_()*1800,1.2); } }
+];
 let BEDI=1;
 function bed(s,t){const P_=at(s),bar=P_.lb,st=s%16,ch=P_.ch,B=S16*16;if(st!==0)return;
-  BEDI=typeof ME==='number'?ME:1; const g=ctx.createGain();g.gain.value=BEDG[BEDI];g.connect(out(8)); g.gain.value*=BEDALL; const tb=ctx.createGain(),ab=ctx.createGain(); tb.gain.value=BEDTONE; ab.gain.value=BEDAIR; tb.connect(g); ab.connect(g); TONEBUS=tb; AIRBUS=ab;   /* 공기 크게, 음 작게 */ BEDS[BEDI](ch,t,B,bar,tb); if(BEDX[BEDI]) BEDX[BEDI](ch,t,B,bar,tb); if(typeof SPACEG==='undefined'||SPACEG>0) { const sp=ctx.createGain(); sp.gain.value=SPACEK; sp.connect(g); TONEBUS=sp; AIRBUS=sp; bedSpace(ch,t,B,bar,sp); }
+  BEDI=typeof ME==='number'?ME:1; const g=ctx.createGain();g.gain.value=BEDG[BEDI];g.connect(out(8)); g.gain.value*=BEDALL; const tb=ctx.createGain(),ab=ctx.createGain(); tb.gain.value=BEDTONE; ab.gain.value=BEDAIR; tb.connect(g); ab.connect(g); TONEBUS=tb; AIRBUS=ab;   /* 공기 크게, 음 작게 */ BEDNOWIND=BEDI!==1; BEDS[BEDI](ch,t,B,bar,tb); if(BEDX[BEDI]) BEDX[BEDI](ch,t,B,bar,tb); if(TEX[BEDI]) TEX[BEDI](ch,t,B,bar,ab); if(typeof SPACEG==='undefined'||SPACEG>0) { const sp=ctx.createGain(); sp.gain.value=SPACEK; sp.connect(g); TONEBUS=sp; AIRBUS=sp; BEDNOWIND=true; bedSpace(ch,t,B,bar,sp); BEDNOWIND=false; }
   setTimeout(()=>{try{g.disconnect();}catch(e){}},(t-ctx.currentTime+B*2.2)*1000); mark(8,t); mark(9,t+B*.5);}
 function petals(ch,t,n,pk,dest,spread){for(let i=0;i<n;i++){const tt=t+Math.random()*spread,m=ch.t[Math.floor(Math.random()*ch.t.length)]+24,x=ctx.createOscillator();x.type='sine';x.frequency.value=hz(m)*(1+(Math.random()-.5)*.003);
   const g=ctx.createGain();g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(pk*(.5+Math.random()*.5),tt+.01);g.gain.exponentialRampToValueAtTime(.0001,tt+.5+Math.random()*.4);x.connect(g).connect(dest);x.start(tt);x.stop(tt+1);}}   /* 꽃잎 흩날림: 화음 음 중 아무거나, 아무 때나 작게 톡톡 */

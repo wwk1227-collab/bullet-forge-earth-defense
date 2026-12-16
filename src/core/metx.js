@@ -11,7 +11,36 @@ const spikeGeoX=new THREE.ConeGeometry(.26,1.2,6);
 const weakMat=new THREE.MeshBasicMaterial({color:'#ff6b9a',transparent:true,opacity:.8,depthTest:false});
 function metXPick(){ if(!GAME.on||GAME.over||STRESS||BENCH) return false; const C=METX, np=GAME.players||1;   /* 플레이어 수로 정해짐: 2인 드릴, 4인 +탱고, 6인 +스파이럴, 8인 넷 다 */
   const ok=Object.keys(C.unlock).filter(k=>np>=C.unlock[k]); if(!ok.length||Math.random()>C.chance) return false;
-  const k=ok[Math.random()*ok.length|0]; if(k==='tango'||k==='spiral') metXPair(k); else metXOne(k); return true; }
+  const k=ok[Math.random()*ok.length|0]; if(k==='tango'){ return metXBoss(); } if(k==='spiral') metXPair(k); else metXOne(k); return true; }
+/* ── 보스 탱고: 쇳덩이 껍질 둘이 가운데 핵을 끼고 빙글빙글 (자기장). 지구 둘레를 나선으로 천천히 감아 들어옴.
+   껍질 쪽으로 오는 탄은 자기장에 밀려 옆으로 흘러감. 껍질 사이 틈(핵이 드러난 쪽)으로 들어오는 탄만 핵에 박힘
+   → 보스가 도는 빠르기에 맞춰 말이 따라 돌아야 틈으로 계속 넣을 수 있음. 나올 때마다 크기·자전·궤도가 랜덤 */
+const BOSSES=[]; let bossT=-1e9;
+const rnd=(r)=>r[0]+Math.random()*(r[1]-r[0]);
+const fieldMat=new THREE.MeshBasicMaterial({color:'#8fd3ff',transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});
+function metXBoss(){ const K=METX.tango; if(BOSSES.some(m=>!m.dead)||SIMT-bossT<K.every||SIMT-(GAME.t0||0)<K.first) return false; bossT=SIMT;
+  const sc=rnd(K.scale), m=spawnMeteor('normal',{quiet:true}); m.mx='tangoB'; m.spin.set(0,0,0);
+  m.r*=sc; m.o.scale.multiplyScalar(sc); m.size=K.size*sc; m.hp=K.hp*sc*m.lv; m.hpMax=m.hp; m.sp=0;
+  const B={R:rnd(K.R0),a:Math.random()*Math.PI*2,dir:Math.random()<.5?-1:1,w:rnd(K.orbW),inSp:rnd(K.inSp),spin:rnd(K.spin)*(Math.random()<.5?-1:1),ang:0,sc,fR:m.r*K.field};
+  m.boss=B; B.shells=[0,1].map(()=>{ const sh=new THREE.Mesh(shellGeoX,metalMat); sh.scale.setScalar(m.r*1.25); scene.add(sh); return sh; });
+  B.ring=new THREE.Mesh(new THREE.RingGeometry(B.fR*.96,B.fR,64).rotateX(-Math.PI/2),fieldMat.clone()); scene.add(B.ring);
+  BOSSES.push(m); metXBossStep(m,0); return true; }
+function metXBossStep(m,dt){ const B=m.boss, K=METX.tango;
+  if(m.dead){ B.shells.forEach(x=>scene.remove(x)); scene.remove(B.ring); return; }
+  B.R=Math.max(K.minR,B.R-B.inSp*dt); B.a+=B.dir*B.w*dt*(40/Math.max(20,B.R)); B.ang+=B.spin*dt;   /* 나선: 반지름 천천히 줄고, 가까울수록 조금 빨리 돎 */
+  m.kick.multiplyScalar(Math.exp(-3*dt)); m.p.set(Math.cos(B.a)*B.R+m.kick.x*.02,m.p.y,Math.sin(B.a)*B.R+m.kick.z*.02); m.v.set(0,0,0);
+  const ax=Math.cos(B.ang), az=Math.sin(B.ang), sep=m.r*K.sep;
+  B.shells.forEach((sh,i)=>{ const s=i?1:-1; sh.position.set(m.p.x+ax*sep*s,m.p.y,m.p.z+az*sep*s); sh.rotation.set(0,-Math.atan2(az*s,ax*s)+Math.PI/2,0); });
+  B.ring.position.set(m.p.x,.15,m.p.z); B.ring.material.opacity=.12+.1*Math.abs(Math.sin(SIMT*3)); }
+/* 자기장: 탄마다 한 번 판정. 틈으로 오면 통과, 아니면 옆으로 흘려보냄 (그 보스엔 안 박힘) */
+function metXBossGC(){ for(let i=BOSSES.length-1;i>=0;i--){ const m=BOSSES[i]; if(m.dead){ m.boss.shells.forEach(x=>scene.remove(x)); scene.remove(m.boss.ring); BOSSES.splice(i,1); } } }
+function metXField(b){ for(const m of BOSSES){ if(m.dead||b.hit.has(m)) continue; const B=m.boss, dx=b.p.x-m.p.x, dz=b.p.z-m.p.z, d=Math.hypot(dx,dz); if(d>B.fR||d<1e-3) continue;
+    if(b.gapOK===m) continue; const sp=Math.hypot(b.v.x,b.v.z)||1, ux=b.v.x/sp, uz=b.v.z/sp, nx=dx/d, nz=dz/d;
+    if(ux*nx+uz*nz>0) continue;   /* 멀어지는 탄은 상관없음 */
+    const al=Math.abs(ux*Math.cos(B.ang)+uz*Math.sin(B.ang));
+    if(al<METX.tango.gapCos){ b.gapOK=m; continue; }   /* 껍질 사이 틈으로 들어옴 → 핵까지 감 */
+    b.hit.add(m); const tx=-nz, tz=nx, sgn=(ux*tx+uz*tz)>=0?1:-1; b.v.x=tx*sgn*sp; b.v.z=tz*sgn*sp; b.p.x=m.p.x+nx*B.fR*1.02; b.p.z=m.p.z+nz*B.fR*1.02;   /* 옆으로 흐름 */
+    burst(b.p,'#8fd3ff',1,.25); } }
 function baseX(kind,K,opt){ const m=spawnMeteor('normal',Object.assign({quiet:true},opt)); m.mx=kind; m.size=K.size; m.hp=K.size/10*K.th*m.lv; m.sp=K.sp; return m; }
 function metXOne(kind){ const K=METX[kind], m=baseX(kind,K);
   if(kind==='drill'){ m.spin.set(0,0,0); const d=new THREE.Mesh(coneGeoX,metalMat); d.position.x=1.25; m.o.add(d); m.drillO=d;
@@ -38,7 +67,7 @@ function metXPairStep(P,dt){ if(P.t===SIMT) return; P.t=SIMT; const K=METX[P.kin
     else { const px=-nz, pz=nx; m.p.set(P.c.x+px*ca*K.sep*s, P.y+sa*K.sep*s*.8, P.c.z+pz*ca*K.sep*s); m.o.rotation.x+=dt*4; }   /* 스크류바: 옆·위아래로 감아 돎 */
     m.v.set(nx*K.sp,0,nz*K.sp); });
   if(P.core){ P.core.position.set(P.c.x,P.y,P.c.z); const w=Math.abs(ca)<K.weakCos; P.core.material.opacity=w?.95:.35; P.core.scale.setScalar(w?1.35:1); } }
-function metXMove(m,dt){ const K=METX[m.mx]; if(!K) return false;
+function metXMove(m,dt){ if(m.boss){ metXBossStep(m,dt); return true; } const K=METX[m.mx]; if(!K) return false;
   if(m.pair){ metXPairStep(m.pair,dt); return true; }
   if(m.mx==='drill'){ m.kick.set(0,0,0); m.p.addScaledVector(m.v,dt); if(m.drillO) m.drillO.rotation.x+=dt*14; return true; }   /* 드릴: 곧게, 밀리지 않음 */
   if(m.mx==='shard'){ m.p.addScaledVector(m.v,dt); m.ttl-=dt; m.o.rotation.y+=dt*10; if(m.ttl<=0) removeMeteor(m); return true; }

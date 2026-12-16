@@ -86,6 +86,7 @@ function simStep(dt,t,now){ checks=0;
   for(let i=PULLS.length-1;i>=0;i--) if(PULLS[i].life<=0) PULLS.splice(i,1);
 
   let kids=0;
+  if(BOSSES.length) metXBossGC();
   for(const b of B){ if(b.dead) continue; CUR=b.owner;
     if(b.kid) kids++;
     /* 집속 지뢰 달려듦: 가까이 온 운석이 갈 자리를 앞질러 겨눠 딱 한 번 직선으로 (휘지 않음, 오각 유도와 구분). 빗나가면 끝 */
@@ -119,6 +120,7 @@ function simStep(dt,t,now){ checks=0;
     b.rot+=dt*(b.t===3?14:2.2);
     if(b.o){ b.o.rotation.y=b.rot; if(b.t!==3) b.o.rotation.x=b.rot*.6; }
     if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
+    if(!b.stuck&&BOSSES.length) metXField(b);   /* 보스 탱고 자기장 */
     if(!b.stuck) forNear(b.p,m=>{ checks++; if(b.hit.has(m)) return false;
       if(Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR){ b.hit.add(m); HITB=b; const r_=onHit(b,m); HITB=null; return r_; } return false; });
     if(b.dead) continue;
