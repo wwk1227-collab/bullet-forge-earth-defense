@@ -152,7 +152,8 @@ body.game #pad .whsvg{display:block;position:absolute;inset:-14px;width:calc(100
 #pad .whsvg .rv{stroke:#3a8fe6;stroke-width:1.7}
 #pad .whsvg .hd{fill:none;stroke:#e6dcbf;stroke-width:1.5}
 #pad .whsvg .hl,#pad .whsvg .hw{stroke:#e6dcbf;stroke-width:1.5;opacity:.9}
-#pad.wa .whsvg .ac,#pad.wa .whsvg .rv{stroke-width:2.6;filter:brightness(1.35)}
+#pad.wa .whsvg .ac,#pad.wa .whsvg .rv{stroke-width:2.2;filter:brightness(1.2)}
+#pad.wu .whsvg .ac,#pad.wd .whsvg .rv{stroke-width:3;filter:brightness(1.6) drop-shadow(0 0 3px currentColor)}
 #pad.wh:not(.wa) .whsvg .hd,#pad.wh:not(.wa) .whsvg .hl,#pad.wh:not(.wa) .whsvg .hw{stroke:#fff}
 body.game #pad #knob,body.game.lh #pad #knob{width:62px;height:62px;margin:-31px 0 0 -31px;background:radial-gradient(circle,#1f6466 0 18%,#2a7f7e 18% 38%,#33938f 38% 62%,#3ea8a2 62% 100%)!important;box-shadow:0 0 18px rgba(86,201,189,.45),0 0 0 1.5px rgba(160,240,228,.35) inset!important}
 body.game #pad.held:not(.wh) #knob{background:radial-gradient(circle,#7a2427 0 18%,#9a2f31 18% 38%,#b53a3a 38% 62%,#cf4744 62% 100%)!important;box-shadow:0 0 18px rgba(240,96,90,.5),0 0 0 1.5px rgba(255,170,160,.35) inset!important}
@@ -454,7 +455,7 @@ const CTRL={
   speedBase:105, speedPer:8,    // 최고 이동 속도 = (105 + 이동속도×8) × unit
   accelBase:300, accelPer:38,   // 가속 = (300 + 가속×38) × unit
   decel:69,                     // 감속 (공통)
-  spin:false, spinRate:9, spinAcc:10, spinBack:4.2, spinBackK:9, spinKeep:1.75, spinBackMin:3, wheel:true, wheelAim:true, wheelK:1, wheelMove:false, wheelDead:14, wheelPull:26, wheelSp:9, wheelSide:1, wheelBackK:7, wheelBackMin:4,   // wheel: 레버 양옆 손잡이 = 스티어링 휠 (잡고 돌린 만큼 말도 돎, 놓으면 휠·말 정면 복귀)
+  spin:false, spinRate:9, spinAcc:10, spinBack:4.2, spinBackK:9, spinKeep:1.75, spinBackMin:3, wheel:true, wheelAim:true, wheelGo:true, wheelK:1, wheelMove:false, wheelDead:14, wheelPull:26, wheelSp:9, wheelSide:1, wheelBackK:7, wheelBackMin:4,   // wheel: 레버 양옆 손잡이 = 스티어링 휠 (잡고 돌린 만큼 말도 돎, 놓으면 휠·말 정면 복귀)
     // spinBack: 한 번 누르고 이만큼(라디안, 약 240°) 넘게 돌리면 회전 사격으로 보고 놓을 때 정면으로 되돌림 (spinBackK 빠르기)   // 레버 좌우 = 제자리 회전 (rad/초, 붙는 빠르기). false 면 예전 옆걸음
   turnBase:7.2, turnPer:.42,    // 선회(rad/초) = 7.2 + 선회×0.42 (예전 4 + ×0.65: 세모·별처럼 선회 낮은 말이 너무 둔했음, 레이싱 게임이 아니니 바닥을 올림. 원은 거의 그대로)
   boostMax:2, boostSpan:.5,     // 부스터 배율 = 2 − (이동속도−1)/9 × 0.5
@@ -1558,11 +1559,11 @@ function padXY(e){ const r=pad.getBoundingClientRect(); return [e.clientX-(r.lef
 function onHandle(e){ if(!CTRL.wheel) return false; const [x,y,R]=padXY(e), r=Math.hypot(x,y); if(r>R*1.35) return false;
   if(Math.abs(x)>R*.52&&Math.abs(y)<R*.8) return 'spin'; if(r>R*.58&&CTRL.wheelAim) return 'aim'; return false; }
 function lvDownF(e){ lvPid=e.pointerId; pad.classList.add('held'); lastInput=performance.now();
-  const hm=onHandle(e); if(hm){ const [x,y]=padXY(e); WHEEL.on=true; WHEEL.aim=hm==='aim'; pad.classList.toggle('wa',WHEEL.aim); WHEEL.last=Math.atan2(y,x); WHEEL.r0=Math.hypot(x,y); WHEEL.side=Math.cos(WHEEL.last-WHEEL.a)>=0?1:-1; WHEEL.mv=0; pad.classList.add('wh'); return; }
+  const hm=onHandle(e); if(hm){ const [x,y]=padXY(e); WHEEL.on=true; WHEEL.aim=hm==='aim'; pad.classList.toggle('wa',WHEEL.aim); if(WHEEL.aim&&CTRL.wheelGo){ WHEEL.go=y<0?1:-1; boostKey=y<0; backKey=y>=0; pad.classList.toggle('wu',y<0); pad.classList.toggle('wd',y>=0); }   /* 빨강 잡으면 앞으로(엑셀), 파랑 잡으면 뒤로 — 잡은 채 돌리면 몸 방향도 */ WHEEL.last=Math.atan2(y,x); WHEEL.r0=Math.hypot(x,y); WHEEL.side=Math.cos(WHEEL.last-WHEEL.a)>=0?1:-1; WHEEL.mv=0; pad.classList.add('wh'); return; }
   leverAt(e); }
 function lvMoveF(e){ if(e.pointerId===lvPid){ lastInput=performance.now(); if(WHEEL.on){ const [x,y]=padXY(e), an=Math.atan2(y,x), dr=Math.hypot(x,y)-WHEEL.r0, dz=CTRL.wheelDead; WHEEL.a+=wrapA(an-WHEEL.last); WHEEL.last=an;
     WHEEL.mv=Math.abs(dr)>dz?WHEEL.side*Math.sign(dr)*Math.min(1,(Math.abs(dr)-dz)/CTRL.wheelPull):0; return; }   /* 손잡이를 바깥으로 당기면 그 손잡이 쪽, 안으로 밀면 반대쪽으로 옆걸음 (휠 기준 = 몸 기준 옆) */ leverAt(e); } }
-function lvUpF(e){ if(e.pointerId!==lvPid) return; lvPid=null; pad.classList.remove('held','wh'); if(WHEEL.on){ WHEEL.on=false; WHEEL.mv=0; WHEEL.a=wrapA(WHEEL.a); return; } lever(0,0); }
+function lvUpF(e){ if(e.pointerId!==lvPid) return; lvPid=null; pad.classList.remove('held','wh'); if(WHEEL.on){ WHEEL.on=false; WHEEL.mv=0; if(WHEEL.go){ WHEEL.go=0; boostKey=false; backKey=false; pad.classList.remove('wu','wd'); } WHEEL.a=wrapA(WHEEL.a); return; } lever(0,0); }
 pad.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') return; e.preventDefault(); e.stopPropagation(); try{pad.setPointerCapture(e.pointerId);}catch(_){} lvDownF(e); });
 pad.addEventListener('pointermove',e=>{ if(e.pointerType!=='touch') lvMoveF(e); });
 ['pointerup','pointercancel'].forEach(n=>pad.addEventListener(n,e=>{ if(e.pointerType!=='touch') lvUpF(e); }));
@@ -1632,7 +1633,7 @@ function movePlayer(dt){
     if(!WHEEL.on){ let a=WHEEL.a*Math.max(0,1-dt*CTRL.wheelBackK); const st=CTRL.wheelBackMin*dt; WHEEL.a=Math.abs(a)>st?a-Math.sign(a)*st:0; }
     AIMOFF=wrapA(-WHEEL.a*CTRL.wheelK); SPINV=dt>0?-wrapA(AIMOFF-prev)/dt:0; SPINRET=false; SPINACC=0; if(!WHEEL.on&&WHEEL.a===0){ AIMOFF=0; SPINV=0; WHEEL.aim=false; pad.classList.remove('wa'); } }
   if(WHG) WHG.style.transform=`rotate(${WHEEL.a}rad)`;
-  if(backKey&&!strafe){ AIMOFF=0; SPINV=0; }   /* 레버 아래 = 바로 정면으로 */
+  if(backKey&&!strafe&&!WHEEL.on){ AIMOFF=0; SPINV=0; }   /* 레버 아래 = 바로 정면으로 */
   if(Math.abs(AIMOFF)>.02&&!TGT){ player.rotation.y-=SPINV*dt; }
   else if(Math.abs(AIMOFF)>.02&&TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, want=Math.atan2(-dx,-dz)+AIMOFF; let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*20); }
   else if(FACE_FIX){ if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z; if(dx*dx+dz*dz>1){ const want=Math.atan2(-dx,-dz); let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*12); } } }

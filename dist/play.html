@@ -152,7 +152,8 @@ body.game #pad .whsvg{display:block;position:absolute;inset:-14px;width:calc(100
 #pad .whsvg .rv{stroke:#3a8fe6;stroke-width:1.7}
 #pad .whsvg .hd{fill:none;stroke:#e6dcbf;stroke-width:1.5}
 #pad .whsvg .hl,#pad .whsvg .hw{stroke:#e6dcbf;stroke-width:1.5;opacity:.9}
-#pad.wh .whsvg .hd,#pad.wh .whsvg .hl,#pad.wh .whsvg .hw{stroke:#fff}
+#pad.wa .whsvg .ac,#pad.wa .whsvg .rv{stroke-width:2.6;filter:brightness(1.35)}
+#pad.wh:not(.wa) .whsvg .hd,#pad.wh:not(.wa) .whsvg .hl,#pad.wh:not(.wa) .whsvg .hw{stroke:#fff}
 body.game #pad #knob,body.game.lh #pad #knob{width:62px;height:62px;margin:-31px 0 0 -31px;background:radial-gradient(circle,#1f6466 0 18%,#2a7f7e 18% 38%,#33938f 38% 62%,#3ea8a2 62% 100%)!important;box-shadow:0 0 18px rgba(86,201,189,.45),0 0 0 1.5px rgba(160,240,228,.35) inset!important}
 body.game #pad.held:not(.wh) #knob{background:radial-gradient(circle,#7a2427 0 18%,#9a2f31 18% 38%,#b53a3a 38% 62%,#cf4744 62% 100%)!important;box-shadow:0 0 18px rgba(240,96,90,.5),0 0 0 1.5px rgba(255,170,160,.35) inset!important}
 body.game #knob,body.game.lh #knob{background:transparent}
@@ -459,7 +460,7 @@ const CTRL={
   speedBase:105, speedPer:8,    // 최고 이동 속도 = (105 + 이동속도×8) × unit
   accelBase:300, accelPer:38,   // 가속 = (300 + 가속×38) × unit
   decel:69,                     // 감속 (공통)
-  spin:false, spinRate:9, spinAcc:10, spinBack:4.2, spinBackK:9, spinKeep:1.75, spinBackMin:3, wheel:true, wheelK:1, wheelMove:false, wheelDead:14, wheelPull:26, wheelSp:9, wheelSide:1, wheelBackK:7, wheelBackMin:4,   // wheel: 레버 양옆 손잡이 = 스티어링 휠 (잡고 돌린 만큼 말도 돎, 놓으면 휠·말 정면 복귀)
+  spin:false, spinRate:9, spinAcc:10, spinBack:4.2, spinBackK:9, spinKeep:1.75, spinBackMin:3, wheel:true, wheelAim:true, wheelK:1, wheelMove:false, wheelDead:14, wheelPull:26, wheelSp:9, wheelSide:1, wheelBackK:7, wheelBackMin:4,   // wheel: 레버 양옆 손잡이 = 스티어링 휠 (잡고 돌린 만큼 말도 돎, 놓으면 휠·말 정면 복귀)
     // spinBack: 한 번 누르고 이만큼(라디안, 약 240°) 넘게 돌리면 회전 사격으로 보고 놓을 때 정면으로 되돌림 (spinBackK 빠르기)   // 레버 좌우 = 제자리 회전 (rad/초, 붙는 빠르기). false 면 예전 옆걸음
   turnBase:7.2, turnPer:.42,    // 선회(rad/초) = 7.2 + 선회×0.42 (예전 4 + ×0.65: 세모·별처럼 선회 낮은 말이 너무 둔했음, 레이싱 게임이 아니니 바닥을 올림. 원은 거의 그대로)
   boostMax:2, boostSpan:.5,     // 부스터 배율 = 2 − (이동속도−1)/9 × 0.5
@@ -1297,10 +1298,10 @@ const clSp=()=>CLSHAPE==='line'?26:CLSHAPE==='sweep'?30+Math.random()*8:22+Math.
 // 산탄 펠릿 옵션: 팍 나갔다 빨리 멈춤 (숫자는 balance.js SG_*)
 const sgOpt=n=>({kid:true,sp:SG_SP,life:SG_LIFE,drag:SG_DRAG,n});
 function fire(t,target,unit,vs=1){ const MV=(unit&&unit!==player&&unit.userData&&unit.userData.vol||MAINVOL)*vs; if(unit===player){ lastShotT=performance.now(); traitOnFire(t,target); }
-  const spinning=unit===player&&typeof AIMOFF!=='undefined'&&(Math.abs(AIMOFF)>.02||Math.abs(SPINV)>.5);   /* 돌고 있으면 몸이 보는 쪽으로 쏨 (회전 사격, 사방으로 흩뿌림) */
+  const spinning=unit===player&&typeof AIMOFF!=='undefined'&&(Math.abs(AIMOFF)>.02||Math.abs(SPINV)>.5)&&!(typeof WHEEL!=='undefined'&&WHEEL.aim);   /* 돌고 있으면 몸이 보는 쪽으로 쏨 (회전 사격, 사방으로 흩뿌림). 휠 위·아래 잡고 돌릴 땐(aim) 몸만 돌고 사격은 목표원 */
   const dir=spinning?new THREE.Vector3(-Math.sin(unit.rotation.y),0,-Math.cos(unit.rotation.y)):new THREE.Vector3(target.x-unit.position.x,0,target.z-unit.position.z); if(dir.lengthSq()<.01) dir.set(0,0,-1); dir.normalize();
   if(spinning){ const d=Math.hypot(target.x-unit.position.x,target.z-unit.position.z)||10; target={x:unit.position.x+dir.x*d,z:unit.position.z+dir.z*d,y:target.y}; }
-  if(!(FACE_FIX&&unit===player)&&!spinning) unit.rotation.y=Math.atan2(-dir.x,-dir.z);
+  if(!(FACE_FIX&&unit===player)&&!spinning&&!(unit===player&&typeof WHEEL!=='undefined'&&WHEEL.aim)) unit.rotation.y=Math.atan2(-dir.x,-dir.z);
   const from=unit.position.clone().addScaledVector(dir,1.5);
   // 반동: 부피가 클수록 뒤로 더 밀림
   const u=unit.userData; CUR=unit; u.kv=(u.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(4,REC*MV));
@@ -1559,9 +1560,11 @@ function leverAt(e){ const r=pad.getBoundingClientRect(); lever((e.clientX-(r.le
 const WHEEL={on:false,a:0,last:0,r0:0,side:1,mv:0};   /* r0 잡은 반지름, side 오른손잡이(+1)/왼손잡이(-1) 손잡이, mv 옆걸음 세기 -1~1 */
 const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function padXY(e){ const r=pad.getBoundingClientRect(); return [e.clientX-(r.left+r.width/2), e.clientY-(r.top+r.height/2), r.width/2]; }
-function onHandle(e){ if(!CTRL.wheel) return false; const [x,y,R]=padXY(e); return Math.abs(x)>R*.52&&Math.abs(y)<R*.8&&Math.hypot(x,y)<R*1.35; }
+/* 잡은 곳: 양옆 손잡이 = 'spin' (몸이 휠 따라 돌고 사격도 몸 방향 → 제자리 휠윈드), 위 빨강·아래 파랑 = 'aim' (몸만 휠 방향, 사격은 목표원). 가운데 = 레버 */
+function onHandle(e){ if(!CTRL.wheel) return false; const [x,y,R]=padXY(e), r=Math.hypot(x,y); if(r>R*1.35) return false;
+  if(Math.abs(x)>R*.52&&Math.abs(y)<R*.8) return 'spin'; if(r>R*.58&&CTRL.wheelAim) return 'aim'; return false; }
 function lvDownF(e){ lvPid=e.pointerId; pad.classList.add('held'); lastInput=performance.now();
-  if(onHandle(e)){ const [x,y]=padXY(e); WHEEL.on=true; WHEEL.last=Math.atan2(y,x); WHEEL.r0=Math.hypot(x,y); WHEEL.side=Math.cos(WHEEL.last-WHEEL.a)>=0?1:-1; WHEEL.mv=0; pad.classList.add('wh'); return; }
+  const hm=onHandle(e); if(hm){ const [x,y]=padXY(e); WHEEL.on=true; WHEEL.aim=hm==='aim'; pad.classList.toggle('wa',WHEEL.aim); WHEEL.last=Math.atan2(y,x); WHEEL.r0=Math.hypot(x,y); WHEEL.side=Math.cos(WHEEL.last-WHEEL.a)>=0?1:-1; WHEEL.mv=0; pad.classList.add('wh'); return; }
   leverAt(e); }
 function lvMoveF(e){ if(e.pointerId===lvPid){ lastInput=performance.now(); if(WHEEL.on){ const [x,y]=padXY(e), an=Math.atan2(y,x), dr=Math.hypot(x,y)-WHEEL.r0, dz=CTRL.wheelDead; WHEEL.a+=wrapA(an-WHEEL.last); WHEEL.last=an;
     WHEEL.mv=Math.abs(dr)>dz?WHEEL.side*Math.sign(dr)*Math.min(1,(Math.abs(dr)-dz)/CTRL.wheelPull):0; return; }   /* 손잡이를 바깥으로 당기면 그 손잡이 쪽, 안으로 밀면 반대쪽으로 옆걸음 (휠 기준 = 몸 기준 옆) */ leverAt(e); } }
@@ -1633,7 +1636,7 @@ function movePlayer(dt){
   /* 휠: 잡고 있으면 휠 각도 = 몸 각도 (시계 방향으로 돌리면 화면에서도 시계 방향). 놓으면 휠이 스르륵 0 으로 → 말도 정면 */
   if(WHEEL.on||WHEEL.a!==0){ const prev=AIMOFF;
     if(!WHEEL.on){ let a=WHEEL.a*Math.max(0,1-dt*CTRL.wheelBackK); const st=CTRL.wheelBackMin*dt; WHEEL.a=Math.abs(a)>st?a-Math.sign(a)*st:0; }
-    AIMOFF=wrapA(-WHEEL.a*CTRL.wheelK); SPINV=dt>0?-wrapA(AIMOFF-prev)/dt:0; SPINRET=false; SPINACC=0; if(!WHEEL.on&&WHEEL.a===0){ AIMOFF=0; SPINV=0; } }
+    AIMOFF=wrapA(-WHEEL.a*CTRL.wheelK); SPINV=dt>0?-wrapA(AIMOFF-prev)/dt:0; SPINRET=false; SPINACC=0; if(!WHEEL.on&&WHEEL.a===0){ AIMOFF=0; SPINV=0; WHEEL.aim=false; pad.classList.remove('wa'); } }
   if(WHG) WHG.style.transform=`rotate(${WHEEL.a}rad)`;
   if(backKey&&!strafe){ AIMOFF=0; SPINV=0; }   /* 레버 아래 = 바로 정면으로 */
   if(Math.abs(AIMOFF)>.02&&!TGT){ player.rotation.y-=SPINV*dt; }
