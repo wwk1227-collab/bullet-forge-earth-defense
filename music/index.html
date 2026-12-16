@@ -134,7 +134,7 @@ const L=[
  {n:'유노 · 네모 산탄',c:'#F7A56A',cd:.42,ins:'카혼 (나무 상자 북)',why:'유노 = 네모난 나무 상자 북 카혼. 2·4박 손바닥 탁 + 쿵 나무 울림으로 모두를 춤추게 하는 그루브. 붙이면 우드블록 톡, 쌓이면 셰이커',shape:'sq'},
  {n:'태을 · 팔각 집속',c:'#7FDCCB',cd:.50,ins:'로즈 + 울림 종',why:'태을 = 하늘 가장 높은 별: 따뜻한 근음이 받치는 로즈 화음. 붙이면 웅장한 울림 종, 쌓이면 고리처럼 감싸는 높은 울림',shape:'oct'},
  {n:'우리 · 육각 폭발',c:'#F28B82',cd:.60,ins:'킥 + 심장 박동',why:'우리 = 함께: 다 같이 쿵. 붙이면 북에 손뼉 여럿, 쌓이면 쿵-쿵 심장 박동',shape:'hex'},
- {n:'바탕 · 지구',c:'#7fb3e0',cd:null,ins:'내 말 행성의 바탕 (지구·달 합침)',why:'늘 가운데 있는 지구 = 늘 깔리는 바닥. 화음 근음·5도를 낮게 계속 울리고, 2마디마다 낮은 파도 숨이 밀려옴',shape:'earth'},
+ {n:'바탕 · 지구',c:'#7fb3e0',cd:null,ins:'내 말 행성의 바탕 + 우주 바탕 (아래에서 직접 고를 수 있음)',why:'늘 가운데 있는 지구 = 늘 깔리는 바닥. 화음 근음·5도를 낮게 계속 울리고, 2마디마다 낮은 파도 숨이 밀려옴',shape:'earth'},
  {n:'달',c:'#e6e0d2',cd:null,ins:'높은 숨결 + 떠 있는 한 음',why:'지구 옆을 조용히 도는 달 = 위에서 은은하게 떠 있는 높은 음과 바람 같은 숨. 마디마다 천천히 차올랐다 사라짐',shape:'moon'}
 ];
 const poly=(n,r,rot=-Math.PI/2)=>Array.from({length:n},(_,i)=>{const a=rot+i*2*Math.PI/n;return (20+Math.cos(a)*r).toFixed(1)+','+(20+Math.sin(a)*r).toFixed(1)}).join(' ');
@@ -296,9 +296,9 @@ const BEDX=[
   (ch,t,B,bar,o)=>{ if(bar%2===1){ osc('triangle',hz(ch.t[4]+12),t+S16*6,.4,o,.012,.004); osc('triangle',hz(ch.t[2]+12),t+S16*10,.5,o,.012,.004); note(8,t+S16*6,hz(ch.t[4]+12)); }
     if(bar%4===0){ bWind(t,B*.5,.016,'bandpass',600,1800,3,o); bWind(t+B*.5,B*.5,.016,'bandpass',1800,600,3,o); } }
 ];
-let BEDI=1;
+let BEDI=1, BEDPICK=null;   /* 데모: 바탕 직접 고르기 (null = 내 말 따라) */
 function bed(s,t){const P_=at(s),bar=P_.lb,st=s%16,ch=P_.ch,B=S16*16;if(st!==0)return;
-  BEDI=typeof ME==='number'?ME:1; const g=ctx.createGain();g.gain.value=BEDG[BEDI];g.connect(out(8)); BEDS[BEDI](ch,t,B,bar,g); if(BEDX[BEDI]) BEDX[BEDI](ch,t,B,bar,g); if(typeof SPACEG==='undefined'||SPACEG>0) bedSpace(ch,t,B,bar,g);if(typeof tiles!=='undefined'&&tiles.children[8]){const tb=tiles.children[8];tb.querySelector('b').textContent='바탕 · '+PLANET[BEDI];}
+  BEDI=BEDPICK===null?(typeof ME==='number'?ME:1):BEDPICK; const g=ctx.createGain();g.connect(out(8)); if(BEDI==='nep'){g.gain.value=1.25;BED_NEPTUNE(ch,t,B,bar,g);} else if(BEDI!=='space'){g.gain.value=BEDG[BEDI]; BEDS[BEDI](ch,t,B,bar,g); if(BEDX[BEDI]) BEDX[BEDI](ch,t,B,bar,g);} else g.gain.value=1; if(typeof SPACEG==='undefined'||SPACEG>0) bedSpace(ch,t,B,bar,g);if(typeof tiles!=='undefined'&&tiles.children[8]){const tb=tiles.children[8];tb.querySelector('b').textContent='바탕 · '+(BEDI==='nep'?'해왕성':BEDI==='space'?'우주만':PLANET[BEDI]);}
   setTimeout(()=>{try{g.disconnect();}catch(e){}},(t-ctx.currentTime+B*2.2)*1000); mark(8,t); mark(9,t+B*.5);}
 function petals(ch,t,n,pk,dest,spread){for(let i=0;i<n;i++){const tt=t+Math.random()*spread,m=ch.t[Math.floor(Math.random()*ch.t.length)]+24,x=ctx.createOscillator();x.type='sine';x.frequency.value=hz(m)*(1+(Math.random()-.5)*.003);
   const g=ctx.createGain();g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(pk*(.5+Math.random()*.5),tt+.01);g.gain.exponentialRampToValueAtTime(.0001,tt+.5+Math.random()*.4);x.connect(g).connect(dest);x.start(tt);x.stop(tt+1);}}   /* 꽃잎 흩날림: 화음 음 중 아무거나, 아무 때나 작게 톡톡 */
@@ -435,6 +435,11 @@ document.getElementById('all').addEventListener('click',()=>L.forEach((_,i)=>set
 document.getElementById('none').addEventListener('click',()=>L.forEach((_,i)=>setOn(i,false)));
 const bv=document.getElementById('bv');bv.insertAdjacentHTML('beforeend',BASSN.map((n,i)=>`<button data-v="${i}" class="${i===bassV?'on':''}">${n}</button>`).join(''));
 bv.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;bassV=+b.dataset.v;bv.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));setOn(1,true);if(!playing)play();});
+/* 바탕 고르기: 자동(내 말 행성) 또는 행성 바로 골라 듣기 */
+{ const row=document.createElement('div'); row.className='bv'; row.setAttribute('role','group'); row.setAttribute('aria-label','바탕 고르기');
+  const opts=[['자동',null],['명왕성',0],['지구',1],['천왕성',2],['수성',3],['금성',4],['목성',5],['토성',6],['화성',7],['해왕성','nep'],['우주만','space']];
+  row.innerHTML='<span>바탕 고르기</span>'+opts.map(([n,v],i)=>`<button data-i="${i}" class="${i===0?'on':''}">${n}</button>`).join('');
+  bv.after(row); row.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;BEDPICK=opts[+b.dataset.i][1];row.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));setOn(8,true);if(!playing)play();}); }
 /* ── 내 말 강화 UI ── */
 const $=id=>document.getElementById(id);
 const chip=(i,cls)=>`<button data-u="${i}" class="${cls?'on':''}" style="--c:${L[i].c}" aria-label="${L[i].n}">${icon(L[i])}</button>`;
