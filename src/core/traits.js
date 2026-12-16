@@ -6,7 +6,7 @@
 // 산탄(네모) = 부스터 중 지나온 자리에 분신을 남김. 내가 쏠 때 분신도 한 번 같이 쏘고 사라짐
 const mainInj=()=>GAME.on?GAME.gains.filter(g=>g.mode==='inject'&&g.id===sel).length:INJ;
 let blade=null, bladeLen=0, swordT=0, drawn=false, swordW=1;
-const PTR=[], SP=[], DRAG=[], BA=[], SWTR=[]; let bendO=null;
+const PTR=[], SP=[], DRAG=[], BA=[], SWTR=[], SPB={last:0,w:0,b:0,v:0}; let bendO=null;
 /* 휘는 검 그림: 마디마다 양옆 점 2개짜리 띠 */
 function bendMesh(N){ const g=new THREE.BufferGeometry(), idx=[]; g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((N+1)*6),3)); for(let k=0;k<N;k++){ const a=k*2; idx.push(a,a+1,a+2, a+1,a+3,a+2); } g.setIndex(idx);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[2].c,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})); m.frustumCulled=false; scene.add(m); return m; }
@@ -38,7 +38,12 @@ function traitStep(dt){
     const whip=sel===2&&TRAIT.triWhip, tdx=TGT?TGT.x-PL.x:0, tdz=TGT?TGT.z-PL.z:0;
     if(!bendO) bendO=bendMesh(N); const bodyH=(Math.abs(SPINV)>.5||Math.abs(AIMOFF)>.02)?Math.atan2(-Math.cos(player.rotation.y),-Math.sin(player.rotation.y)):pHead;   /* 돌 땐 몸 방향 기준 (꼬리 검이 몸 따라 원을 그리며 휩쓸음) */ const base=whip?(TGT&&Math.hypot(tdx,tdz)>.5?Math.atan2(tdz,tdx):pHead):bodyH+Math.PI; if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
     if(whip){ for(let k=0;k<=N;k++) BA[k]=base; } else   /* 채찍은 휘지 않고 줄이랑 똑같이 곧게 (출렁이면 혓바닥 같았음) */
-    BA[0]=base; for(let k=1;k<=N;k++){ const f=k/N, K=f<SW.from?SW.K0:SW.K, d=Math.atan2(Math.sin(BA[k-1]-BA[k]),Math.cos(BA[k-1]-BA[k])); BA[k]+=d*(1-Math.exp(-dt*K)); }   /* from 앞쪽은 K0(뻣뻣), 뒤쪽은 K(잘 휨) */
+    if(SW.spK){   /* 스프링 검: 돌면 각속도만큼 뒤로 휘고(spLag), 멈추면 반동으로 반대편까지 휘둘렀다 곧게 펴짐. 휘는 모양 = 끝으로 갈수록 많이 */
+      const w=dt>0?Math.atan2(Math.sin(base-SPB.last),Math.cos(base-SPB.last))/dt:0; SPB.last=base; SPB.w+=(w-SPB.w)*Math.min(1,dt*12);
+      const tgt=Math.max(-SW.spMax,Math.min(SW.spMax,-SPB.w*SW.spLag)), h=Math.min(dt,.05)/4;
+      for(let q=0;q<4;q++){ SPB.v+=(SW.spK*(tgt-SPB.b)-SW.spC*SPB.v)*h; SPB.b+=SPB.v*h; }
+      for(let k=0;k<=N;k++) BA[k]=base+SPB.b*Math.pow(k/N,SW.spPow); }
+    else { BA[0]=base; for(let k=1;k<=N;k++){ const f=k/N, K=f<SW.from?SW.K0:SW.K, d=Math.atan2(Math.sin(BA[k-1]-BA[k]),Math.cos(BA[k-1]-BA[k])); BA[k]+=d*(1-Math.exp(-dt*K)); } }   /* from 앞쪽은 K0(뻣뻣), 뒤쪽은 K(잘 휨) */
     bendO.visible=bladeLen>.2; bendO.material.color.set(TYPES[sel].c);
     if(bendO.visible){ const fill=btFill(), want=drawn?(.2+.8*fill):.3;
       swordW+=(want-swordW)*Math.min(1,dt*(want>swordW?12:4));
