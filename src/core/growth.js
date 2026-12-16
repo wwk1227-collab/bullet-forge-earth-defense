@@ -35,6 +35,8 @@ function bundles(k,bs){ const a=[]; bs=Math.max(1,bs|0); while(k>0){ const n=Mat
 // 자탄 생성 흩어짐: 조금씩 늦게, 각도·속도 제각각 → 삐죽삐죽
 function soon(fn,jit=KJIT){ const ow=CUR; if(jit<=0) return fn(); LATER.push({at:Math.random()*jit,fn:()=>{ CUR=ow; fn(); }}); }
 const bsOf=k=>Math.max(1,Math.round(GROUP*k));
+/* 산탄(네모)은 퍼지는 게 힘이라 묶음을 덜 함: 알갱이 최소 SG_PEL 개 (예전엔 묶음이 25%라 몇 발이든 4알만 퍼져서 빈틈투성이 → 힘없어 보였음) */
+const sgBs=k=>Math.max(1,Math.ceil(k/SG_PEL));
 const PULLS=[]; // 가벼운 흡입 (그림 없이): 범위 안 운석을 중심으로 천천히, 가장자리일수록 빠르게 끌어옴
 function shed(b,k){ k=Math.min(k,b.budget); b.budget-=k; for(let i=0;i<k;i++) shrink(b); return k; }           // 효율 배수: 높을수록 한 발에 구슬이 덜 듦 (자동 밸런스가 조정)
 const unitGuns=u=>u===player||!GAME.on||!AI.some(a=>a.o===u&&a.game)?INJ+ATT:(u.userData.gains||[]).length;

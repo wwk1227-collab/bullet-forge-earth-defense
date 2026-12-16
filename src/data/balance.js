@@ -43,7 +43,7 @@ let PUMP0=5;
 // 집속 지뢰 달려듦 (MINESEEK): 반경 R×뭉침배수 안에 운석이 오면 앞질러 겨눠 sp 속도로 한 번만 직선 (life 초 뒤 끝)
 const MINEDASH={ R:8, sp:18, life:1 };
 const CLUSTER={ drop:.5, direct:true, endSpit:true };
-let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=.25, MINESEEK=true, KID2=true;
+let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=.25, SG_PEL=10, MINESEEK=true, KID2=true;
 let PROB=.1, TRIG='gauge', SHED=.5, HSHED=.3, HSEG=3, HVEER=40;
 // 복합탄 자탄 형질 물려받기: 'all' = 섞인 종류 형질을 전부 · 'share' = 그 종류 주입 비율만큼의 확률로 · 'off'
 let INHERIT='share';

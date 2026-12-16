@@ -12,7 +12,7 @@ const _wp=new THREE.Vector3(), _up=new THREE.Vector3(), _yAx=new THREE.Vector3(0
 function fireAtt(u,x){ x.mesh.getWorldPosition(_wp); u.getWorldPosition(_up); const fd=x.mesh.userData.fdir, dir=fd?fd.clone().applyAxisAngle(_yAx,u.rotation.y).setY(0).normalize():new THREE.Vector3(_wp.x-_up.x,0,_wp.z-_up.z).normalize();
   const from=_wp.clone().addScaledVector(dir,.6); CUR=u;
   const ud=u.userData; ud.kv=(ud.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(4,REC*x.vol));
-  if(x.t===5){ const N=Math.max(1,Math.floor(x.vol)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
+  if(x.t===5){ const N=Math.max(1,Math.floor(x.vol)), bb=bundles(N,sgBs(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
   else spawnBullet(x.t,from,dir,{att:true,vol:x.vol}); }
 function unitHalos(){ for(const u of [player,...AI.map(a=>a.o)]){ if(u.userData.halo){ u.remove(u.userData.halo); u.userData.halo=null; } if(haloGeo){ const h=new THREE.Mesh(haloGeo,unitHaloMat); h.scale.setScalar(1.9); h.position.y=-.06;   /* 말 바로 밑에 붙임 (낮으면 비스듬한 카메라에서 아래로 밀려 보임) */ u.add(h); u.userData.halo=h; } } }
 function spawnBullet(t,p,dir,o={}){
@@ -77,9 +77,9 @@ function fire(t,target,unit,vs=1){ const MV=(unit&&unit!==player&&unit.userData&
   // 반동: 부피가 클수록 뒤로 더 밀림
   const u=unit.userData; CUR=unit; u.kv=(u.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(4,REC*MV));
   { const mi=unit===player?mixInfo():GAME.on?aiMixInfo(unit):null; if(mi){ const det=mi.cnt[3]>0||mi.cnt[7]>0, b=spawnBullet(t,from,dir,{vol:MV,mix:mi,to:det?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0});   // 복합탄: 모탄 한 발 + 발사 순간 산탄 몫 펠릿
-      if(b&&b.mix.bud[5]>0){ const k=b.mix.bud[5], bb=bundles(k,b.bs), an=shotgunAngles(bb.length,k); bb.forEach((n,i)=>soon(()=>mixKid(5,from,rotY(dir,an[i]),n,b),SG_JIT)); mixShed(b,5,k); }
+      if(b&&b.mix.bud[5]>0){ const k=b.mix.bud[5], bb=bundles(k,sgBs(k)), an=shotgunAngles(bb.length,k); bb.forEach((n,i)=>soon(()=>mixKid(5,from,rotY(dir,an[i]),n,b),SG_JIT)); mixShed(b,5,k); }
       return; } }
-  if(t===5){ const N=Math.max(1,Math.floor(MV)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
+  if(t===5){ const N=Math.max(1,Math.floor(MV)), bb=bundles(N,sgBs(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
   else spawnBullet(t,from,dir,{vol:MV,to:(t===3||t===7)?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0}); // 나선·폭발은 조준점에서 터짐 (사거리가 더 길어도)
 }
 let FIRE=1, ATT=0, ATTM='same', ATTS=[];

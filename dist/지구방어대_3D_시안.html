@@ -416,7 +416,7 @@ let PUMP0=5;
 // 집속 지뢰 달려듦 (MINESEEK): 반경 R×뭉침배수 안에 운석이 오면 앞질러 겨눠 sp 속도로 한 번만 직선 (life 초 뒤 끝)
 const MINEDASH={ R:8, sp:18, life:1 };
 const CLUSTER={ drop:.5, direct:true, endSpit:true };
-let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=.25, MINESEEK=true, KID2=true;
+let RG_CAP=55, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=.25, SG_PEL=10, MINESEEK=true, KID2=true;
 let PROB=.1, TRIG='gauge', SHED=.5, HSHED=.3, HSEG=3, HVEER=40;
 // 복합탄 자탄 형질 물려받기: 'all' = 섞인 종류 형질을 전부 · 'share' = 그 종류 주입 비율만큼의 확률로 · 'off'
 let INHERIT='share';
@@ -1178,6 +1178,8 @@ function bundles(k,bs){ const a=[]; bs=Math.max(1,bs|0); while(k>0){ const n=Mat
 // 자탄 생성 흩어짐: 조금씩 늦게, 각도·속도 제각각 → 삐죽삐죽
 function soon(fn,jit=KJIT){ const ow=CUR; if(jit<=0) return fn(); LATER.push({at:Math.random()*jit,fn:()=>{ CUR=ow; fn(); }}); }
 const bsOf=k=>Math.max(1,Math.round(GROUP*k));
+/* 산탄(네모)은 퍼지는 게 힘이라 묶음을 덜 함: 알갱이 최소 SG_PEL 개 (예전엔 묶음이 25%라 몇 발이든 4알만 퍼져서 빈틈투성이 → 힘없어 보였음) */
+const sgBs=k=>Math.max(1,Math.ceil(k/SG_PEL));
 const PULLS=[]; // 가벼운 흡입 (그림 없이): 범위 안 운석을 중심으로 천천히, 가장자리일수록 빠르게 끌어옴
 function shed(b,k){ k=Math.min(k,b.budget); b.budget-=k; for(let i=0;i<k;i++) shrink(b); return k; }           // 효율 배수: 높을수록 한 발에 구슬이 덜 듦 (자동 밸런스가 조정)
 const unitGuns=u=>u===player||!GAME.on||!AI.some(a=>a.o===u&&a.game)?INJ+ATT:(u.userData.gains||[]).length;
@@ -1267,7 +1269,7 @@ const _wp=new THREE.Vector3(), _up=new THREE.Vector3(), _yAx=new THREE.Vector3(0
 function fireAtt(u,x){ x.mesh.getWorldPosition(_wp); u.getWorldPosition(_up); const fd=x.mesh.userData.fdir, dir=fd?fd.clone().applyAxisAngle(_yAx,u.rotation.y).setY(0).normalize():new THREE.Vector3(_wp.x-_up.x,0,_wp.z-_up.z).normalize();
   const from=_wp.clone().addScaledVector(dir,.6); CUR=u;
   const ud=u.userData; ud.kv=(ud.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(4,REC*x.vol));
-  if(x.t===5){ const N=Math.max(1,Math.floor(x.vol)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
+  if(x.t===5){ const N=Math.max(1,Math.floor(x.vol)), bb=bundles(N,sgBs(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
   else spawnBullet(x.t,from,dir,{att:true,vol:x.vol}); }
 function unitHalos(){ for(const u of [player,...AI.map(a=>a.o)]){ if(u.userData.halo){ u.remove(u.userData.halo); u.userData.halo=null; } if(haloGeo){ const h=new THREE.Mesh(haloGeo,unitHaloMat); h.scale.setScalar(1.9); h.position.y=-.06;   /* 말 바로 밑에 붙임 (낮으면 비스듬한 카메라에서 아래로 밀려 보임) */ u.add(h); u.userData.halo=h; } } }
 function spawnBullet(t,p,dir,o={}){
@@ -1332,9 +1334,9 @@ function fire(t,target,unit,vs=1){ const MV=(unit&&unit!==player&&unit.userData&
   // 반동: 부피가 클수록 뒤로 더 밀림
   const u=unit.userData; CUR=unit; u.kv=(u.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(4,REC*MV));
   { const mi=unit===player?mixInfo():GAME.on?aiMixInfo(unit):null; if(mi){ const det=mi.cnt[3]>0||mi.cnt[7]>0, b=spawnBullet(t,from,dir,{vol:MV,mix:mi,to:det?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0});   // 복합탄: 모탄 한 발 + 발사 순간 산탄 몫 펠릿
-      if(b&&b.mix.bud[5]>0){ const k=b.mix.bud[5], bb=bundles(k,b.bs), an=shotgunAngles(bb.length,k); bb.forEach((n,i)=>soon(()=>mixKid(5,from,rotY(dir,an[i]),n,b),SG_JIT)); mixShed(b,5,k); }
+      if(b&&b.mix.bud[5]>0){ const k=b.mix.bud[5], bb=bundles(k,sgBs(k)), an=shotgunAngles(bb.length,k); bb.forEach((n,i)=>soon(()=>mixKid(5,from,rotY(dir,an[i]),n,b),SG_JIT)); mixShed(b,5,k); }
       return; } }
-  if(t===5){ const N=Math.max(1,Math.floor(MV)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
+  if(t===5){ const N=Math.max(1,Math.floor(MV)), bb=bundles(N,sgBs(N)), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
   else spawnBullet(t,from,dir,{vol:MV,to:(t===3||t===7)?Math.max(4,Math.hypot(target.x-from.x,target.z-from.z)):0}); // 나선·폭발은 조준점에서 터짐 (사거리가 더 길어도)
 }
 let FIRE=1, ATT=0, ATTM='same', ATTS=[];
