@@ -542,7 +542,8 @@ const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:
 // 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
 const FLOOR={ bright:1.18, shadow:.5 };
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
-const CORR={ w:1.0, step:.7, life:7, cost:.016, thick:.3, color:'#F3A6CB', maxLen:28, upkeep:.12, dmgK:4, dmgCap:12 };   /* 수리검 통로: 폭 1.5→1.0, 길이 maxLen 까지만 (지구 한 바퀴를 감고도 남아서, 벽 따라 끌려온 운석에 박치기 당했음) */
+const HANUI={ on:true, every:.12, cost:.06, o0:4, oPer:.5, max:14, r:3.4, rPer:.15, w:7, size:.5, hitR:.7, tick:.25, kid0:2, kidPer:.6, kidBT:20, sp:18, life:1.3, curl:2.6, out:1.1 };   /* 하늬 부스터: 나선탄이 휘감고 돌다 놓으면 퍼짐. cost = 하나당 부스터 탄 비율, out = 퍼질 때 바깥쪽에서 비틀린 각(나선) */
+const CORR={ on:false, w:1.0, step:.7, life:7, cost:.016, thick:.3, color:'#F3A6CB', maxLen:28, upkeep:.12, dmgK:4, dmgCap:12 };   /* 수리검 통로: 폭 1.5→1.0, 길이 maxLen 까지만 (지구 한 바퀴를 감고도 남아서, 벽 따라 끌려온 운석에 박치기 당했음) */
 // 레이더 (목표원 안): 지구 둘레 R 거리까지 운석을 보여줌, 지구 맞은 불꽃은 flare 초 동안
 // 가운데 지구 고리 반지름 = 큰 원 × ek (e0~e1 px 사이). 이 고리가 곧 조준원
 // hitR = 운석이 지구에 부딪히는 거리 (지구 반지름 6.7). 레이더에선 이 거리가 딱 지구 고리, 그 밖 R 까지는 압축해서 보여줌
@@ -1810,6 +1811,28 @@ function corridorBreak(){ const C=CORR, ow=CUR; CUR=player;
 function corridorReset(){ CRUNS.length=0; crRun=null; crOn=false; for(const m of M) m.crT=0; }
 </script>
 <script>
+// 하늬(수리검) 부스터: 나선탄이 말 둘레를 휘감고 돌다가, 부스터를 놓으면 사방으로 퍼짐 (남은 부스터 탄을 전부 써서)
+// 부스터 중: HANUI.every 초마다 나선탄 하나가 붙어 말 둘레를 돎 (하나에 부스터 탄 cost 씀, 최대 개수는 주입 따라). 도는 나선탄에 닿은 운석은 맞음
+// 놓으면: 도는 나선탄들이 바깥으로 비스듬히(나선) 퍼져 날아감. 남은 부스터 탄은 전부 이 퍼지는 탄에 실림 (많이 모았을수록 굵게)
+const HORB=[]; let hnT=0, hnWas=false;
+function hanuiStep(dt,n){ const H=HANUI;
+  if(sel!==3||!H.on){ if(HORB.length) hanuiClear(); hnWas=false; return; }
+  const max=Math.min(H.max,H.o0+Math.floor(n*H.oPer)), cost=H.cost*btMax();
+  if(BOOSTVIS){ hnT+=dt; while(hnT>=H.every&&HORB.length<max&&BT.p>=cost){ hnT-=H.every; BT.p-=cost; const o=shuriken(); o.scale.setScalar(H.size); scene.add(o); HORB.push({o,a:(HORB.length?HORB[HORB.length-1].a:0)+Math.PI*2/Math.max(3,max)+.3}); } if(HORB.length>=max) hnT=0; }
+  else if(hnWas&&HORB.length) hanuiRelease(n);
+  hnWas=BOOSTVIS;
+  const R=H.r+H.rPer*HORB.length;
+  for(const q of HORB){ q.a+=H.w*dt; const x=PL.x+Math.cos(q.a)*R, z=PL.z+Math.sin(q.a)*R; q.o.position.set(x,1.25,z); q.o.rotation.y+=dt*18;
+    for(const m of M){ if(m.dead||(m.hnT||0)>SIMT) continue; if(Math.hypot(m.p.x-x,m.p.z-z)<m.r*.55+H.hitR){ m.hnT=SIMT+H.tick; const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[3].c,2,.3); } } } }
+function hanuiRelease(n){ const H=HANUI, c=HORB.length, extra=BT.p/btMax(); BT.p=0;   /* 남은 부스터 탄 전부 */
+  const k=Math.max(1,Math.round(H.kid0+n*H.kidPer+extra*H.kidBT/c)), R=H.r+H.rPer*c, ow=CUR; CUR=player;
+  HORB.forEach((q,i)=>{ const x=PL.x+Math.cos(q.a)*R, z=PL.z+Math.sin(q.a)*R, a=q.a+H.out;
+    soon(()=>spawnBullet(3,new THREE.Vector3(x,1.2,z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,n:k,sp:H.sp,life:H.life,curl:H.curl}),i*.015);
+    burst(q.o.position,TYPES[3].c,4,.4); scene.remove(q.o); });
+  HORB.length=0; CUR=ow; }
+function hanuiClear(){ for(const q of HORB) scene.remove(q.o); HORB.length=0; hnT=0; }
+</script>
+<script>
 // 본체 특성 2: 원(탱탱볼) · 육각(폭발) · 팔각(집속) · 오각(유도). 숫자는 balance.js 의 TRAIT2. 모두 부스터 중 무적 (traits.js traitInvuln)
 // 원 = 보호막: 부스터 중 말 둘레에 원이 퍼지고, 닿은 운석을 바깥으로 밀쳐냄 (홈런은 육각 망치 몫). 날아가는 운석은 탱탱볼처럼 다른 운석에 부딪혀 둘 다 한 대씩, 맞은 운석도 튕겨 날아감 (연쇄 횟수 제한)
 // 육각 = 방망이 (납작한 직사각형 자): 부스터 중 방망이가 유성검처럼 말 뒤에 딱 붙어 같이 돎. 선회하면 꼬리치기처럼 후려침. 굵은 끝 1/3에 맞으면 홈런 (멀리 날아가 연쇄), 손잡이 쪽은 살짝 밀침. 부스터 끝나도 잠깐 더 듦 (무적)
@@ -1988,7 +2011,7 @@ function btUse(f){ const c=f*btMax(); if(BT.p>=c){ BT.p-=c; return true; } retur
 const btPow=()=>BTCFG.low+(1-BTCFG.low)*btFill();
 function traitStep(dt){
   const n=mainInj(); { const mx=btMax(); if(BOOSTVIS && !(sel===6&&MAGCFG.on)) BT.p=Math.min(mx,BT.p+mx/BTCFG.fillT*dt);   /* 팔각(자성체)은 부스터로 안 차고 자탄을 모아야 참 */ if(BT.p>mx) BT.p=mx; }
-  traitStep2(dt,n); corridorStep(dt); if(MAGCFG.on) magStep(dt,n);
+  traitStep2(dt,n); if(CORR.on!==false) corridorStep(dt); hanuiStep(dt,n); if(MAGCFG.on) magStep(dt,n);
   /* 세모 검 (시험): 유성검과 똑같이 부스터로 뽑고, 닿으면 한 대 + 탄통 탄으로 세모 자탄이 터짐. 다른 점은 색(세모 색)과 휘는 검:
      마디 bendN 개로 이어진 검이 선회하면 끝 쪽이 살짝 늦게 따라와 부드럽게 휨 (bendK 클수록 뻣뻣, 유성검은 안 휨). 관성 출렁임은 없음 */
   /* 검 (세모·별 공통): 부스터로 뽑음 (공짜), 부스터 끝나도 swordHold 초 더 듦 (무적). 닿으면 한 대 + 부스터 탄으로 자탄 터짐. 두께 = 부스터 탄 찬 정도
@@ -2066,7 +2089,7 @@ function swordBurst(p,k,ang,t=4){ const bb=bundles(k,bsOf(k)), c=bb.length, ow=C
 function traitOnFire(t,target){ if(sel===5) for(const c of CLONES.slice()) cloneShoot(c,target); }
 // 부스터 능력이 켜져 있으면 무적 (관통 꼬리 · 산탄 분신). 유성검은 부스터 끝나도 검을 들고 있는 동안 무적
 function traitInvuln(){ return false; }   /* 부스터·검·방망이 무적은 뺌 (뽑은 게 안 사라지니 무적 없이도 됨). 쉬움 모드 무적·맞은 뒤 깜빡임 무적은 그대로 */
-function traitsReset(){ BT.p=0; magReset(); corridorReset(); traits2Reset(); for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; BA.length=0; if(bendO) bendO.visible=false; for(const m of DRAG) m.held=false; DRAG.length=0; SP.length=0; PTR.forEach(o=>o.visible=false); }
+function traitsReset(){ BT.p=0; magReset(); corridorReset(); hanuiClear(); traits2Reset(); for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; BA.length=0; if(bendO) bendO.visible=false; for(const m of DRAG) m.held=false; DRAG.length=0; SP.length=0; PTR.forEach(o=>o.visible=false); }
 </script>
 <script>
 // AI 카드 선택 규칙. 모든 전략은 실제 카드 세 장과 열린 부착 칸만 사용한다.
