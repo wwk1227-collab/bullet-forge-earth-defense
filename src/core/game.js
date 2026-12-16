@@ -75,7 +75,8 @@ function gameStep(dt){
       if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+GAMECFG.hitR){ gameHit(m); break; }
     }
   }
-  if(GAME.offer && GAME.picks>1) gameTake(sel,'inject');   /* 카드는 다음 레벨업까지 기다림. 그 전에 안 고르고 또 레벨업하면 그때 본체 주입 */
+  if(GAME.offer && typeof cardsTick==='function') cardsTick(dt);   /* 고르는 시간(pickTime) 지나면 랜덤 주입 */
+  else if(GAME.offer && GAME.picks>1) gameTake(sel,'inject');   /* 카드는 다음 레벨업까지 기다림. 그 전에 안 고르고 또 레벨업하면 그때 본체 주입 */
   if(SIMT>=GAMECFG.round&&!GAME.practice) gameEnd(true,'5분을 버텼어요');   /* 탄 실험(믹싱 창)은 끝나지 않음 */
 }
 function gameEnd(win,why){

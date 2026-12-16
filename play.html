@@ -143,6 +143,13 @@ body.game #cards:not([hidden]){display:flex;gap:6px;width:auto}
 body.game #cards .cbar{width:3px;height:auto;margin:0;border-radius:2px;display:flex;align-items:flex-end;overflow:hidden}
 body.game #cards .cbar i{width:100%!important;border-radius:2px}
 body.game:not(.lh) #cards{flex-direction:row-reverse}
+/* 업글 카드: 화면 아래 (양손 엄지 닿는 곳). 레버 반대편 아래, 가로 줄. 막대 = 고르는 시간 */
+body.game #cards{top:auto!important;bottom:calc(26px + env(safe-area-inset-bottom));left:auto;right:max(14px,env(safe-area-inset-right));flex-direction:column!important;align-items:stretch}
+body.game.lh #cards{right:auto;left:max(14px,env(safe-area-inset-left))}
+body.game #cards .crow{grid-template-columns:repeat(3,58px);gap:10px}
+body.game #cards .card1{width:58px;height:58px}
+body.game #cards .cbar{width:auto;height:3px;margin:0 0 8px;display:block}
+body.game #cards .cbar i{height:100%!important;display:block;transition:width .1s linear}
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
@@ -484,7 +491,7 @@ const SPAWN={
 // 주입 나눠 갖기: 같은 탄 총이 N개면 각자 주입 ÷ N^SPLIT_EXP 만큼 큼. 1 = N빵, 0.5 = √N빵, 0 = 나누지 않음
 let SPLIT_EXP=.5;
 const GAMECFG={ round:300, maxLv:[25,25,25,25,25,25,25,25], xpBase:6, xpGrow:3,
-  invuln:.9, startInvuln:2, diff:{easy:.8,normal:1,hard:1.3}, pickTime:5, hitR:1.3, attMax:32 };
+  invuln:.9, startInvuln:2, diff:{easy:.8,normal:1,hard:1.3}, pickTime:6, pickRand:true, hitR:1.3, attMax:32 };
 // 벌집 부착 칸 (게임 모드): 말 둘레 8방향(정면부터 시계 방향 45°씩), 육각 칸을 동그랗게 돌려 배치. 한 방향에 최대 4칸 = 4연발. 1칸째는 늘 열림, 붙이면 2칸째가 열리고, 2칸째에 붙이면 바깥 2칸이 열림
 // h = 칸 간격(월드). 한 방향에 붙은 총은 모두 그 방향으로 나란히 쏨
 // 칸 배치는 칸 크기 1 기준: r1·r2·r3 고리 반지름, sp 바깥 2칸 벌어짐. w = 말에 붙을 때 칸 하나 크기(월드), px = 업글창에서 칸 크기(CSS px, 카드와 비슷하게)
@@ -2302,7 +2309,8 @@ function gameStep(dt){
       if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+GAMECFG.hitR){ gameHit(m); break; }
     }
   }
-  if(GAME.offer && GAME.picks>1) gameTake(sel,'inject');   /* 카드는 다음 레벨업까지 기다림. 그 전에 안 고르고 또 레벨업하면 그때 본체 주입 */
+  if(GAME.offer && typeof cardsTick==='function') cardsTick(dt);   /* 고르는 시간(pickTime) 지나면 랜덤 주입 */
+  else if(GAME.offer && GAME.picks>1) gameTake(sel,'inject');   /* 카드는 다음 레벨업까지 기다림. 그 전에 안 고르고 또 레벨업하면 그때 본체 주입 */
   if(SIMT>=GAMECFG.round&&!GAME.practice) gameEnd(true,'5분을 버텼어요');   /* 탄 실험(믹싱 창)은 끝나지 않음 */
 }
 function gameEnd(win,why){
@@ -2875,7 +2883,7 @@ function gameHudDraw(){ hudDraw();
   const max=gameMaxLv(), need=xpNeed(GAME.lv+GAME.picks), pct=GAME.lv+GAME.picks>=max?100:Math.min(100,GAME.xp/need*100);
   const run=BOTTEST.active?`AI 비교 ${BOTTEST.done+1}/${BOTTEST.total} · `:'';
   ghud.innerHTML=`${run}Lv <b>${GAME.lv}</b>/${max} · 체력 <b>${GAME.gains.length}</b> · <b>${mm}:${ss}</b><div class="xp"><i style="width:${pct}%"></i></div>`;
-  if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=Math.max(0,100-pct)+'%'; bar.style.width=f; bar.style.height=f; } }   /* 막대 = 다음 레벨업까지 남은 경험치 (다 차면 본체 주입) */
+  if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=Math.max(0,Math.min(100,GAME.cardT/GAMECFG.pickTime*100))+'%'; bar.style.width=f; bar.style.height='100%'; } }   /* 막대 = 고르는 시간 남은 만큼 (다 줄면 랜덤 주입) */
 }
 </script>
 <script>
@@ -2920,8 +2928,8 @@ function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="
 /* 업글창 자리: 카드 줄 옆 빈 공간에 고정, 말 정면이 위 (돌지 않음). 카드는 조이스틱 반대쪽: 카드가 오른쪽이면 업글창은 카드 왼쪽, 카드가 왼쪽이면 카드 오른쪽 */
 function hexPlace(){ if(hexEl.hidden) return; const cr=cardsEl.getBoundingClientRect(), lh=!document.body.classList.contains('lh');
   let vr=HEX.r1; hexEl.querySelectorAll('.slot[data-s]:not(.locked)').forEach(el=>{ const sd=+el.dataset.s; if(sd>=0) vr=Math.max(vr,[HEX.r1,HEX.r2,HEX.r3,HEX.r3][sd%4]); });
-  const avail=(lh?cr.left-12:innerWidth-cr.right-12)/2, k=Math.max(HEX.px,Math.min(HEX.pxMax,avail/(vr+.6))), half=(vr+.6)*k;   /* 칸 크기: 열린 칸만 화면에 꽉 차게 (처음엔 큼직, 칸이 늘면 맞춰 작아짐) */
-  let cx=lh?cr.left-8-half:cr.right+8+half; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(cr.top+half,cr.top+cr.height/2), size=k;   /* 화면 밖으로 안 나가게 */
+  const avail=Math.min(innerWidth-16,(cr.top-16))/2, k=Math.max(HEX.px*.8,Math.min(HEX.pxMax,avail/(vr+.6))), half=(vr+.6)*k;   /* 카드가 화면 아래 → 업글창은 카드 바로 위 */   /* 칸 크기: 열린 칸만 화면에 꽉 차게 (처음엔 큼직, 칸이 늘면 맞춰 작아짐) */
+  let cx=cr.left+cr.width/2; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(half+8,cr.top-14-half), size=k;   /* 화면 밖으로 안 나가게 */
   hexEl.querySelectorAll('.slot').forEach(el=>{ const sd=+el.dataset.s; let x=0,z=0,ca=0; if(sd>=0){ const q=hexPosU(sd); x=q[0]; z=q[1]; ca=hexAt(sd); }
     el.style.left=(cx+x*k)+'px'; el.style.top=(cy+z*k)+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${ca}rad)`; });
   /* ▲ 는 보이는 칸 바로 위 */
@@ -2947,6 +2955,14 @@ cardsEl.addEventListener('pointerup',e=>{ if(dragT===null||e.pointerId!==dragSta
 cardsEl.addEventListener('pointercancel',()=>{ dragEnd(); if(pickT!==null) popShow(pickT); else popHide(); });
 // 탭으로 고른 카드가 있으면 칸을 탭해서 놓기
 document.addEventListener('click',e=>{ const sl=e.target.closest('#hex .slot[data-s]'); if(!sl||pickT===null||!GAME.offer) return; dropOn(pickT,sl); });
+
+/* 고르는 시간: pickTime 초 안에 안 고르면 세 카드 중 하나를 랜덤으로, 놓을 수 있는 칸 중 랜덤 자리에 넣음 (랜덤 빌드). 카드를 잡고 있거나 칸 고르는 중엔 시간 멈춤 */
+function cardsAuto(){ if(!GAME.offer) return; const t=GAME.offer[Math.random()*GAME.offer.length|0], opt=[];
+  for(let s=-1;s<32;s++){ const a=dropAct(t,s); if(a) opt.push(a); }
+  const a=opt.length?opt[Math.random()*opt.length|0]:(t===sel?['inject',-1]:['merge',-1]);
+  popHide(); dragEnd(); pickT=null; gameTake(t,a[0],a[1]>=0?a[1]:undefined); if(typeof hudGrid==='function') hudGrid(); }
+function cardsTick(dt){ if(!GAME.offer||GAME.practice) return; if(dragT!==null||pickT!==null) return;
+  GAME.cardT-=dt; if(GAME.cardT<=0){ if(GAMECFG.pickRand) cardsAuto(); else gameTake(sel,'inject'); } }
 </script>
 <script>
 // 화면 UI (시안 따라): 첫 화면(제목 Uriui / Uri / UJU + 우리의 우리 우주) → 고르기 화면 → 게임 HUD (모서리 버튼 3개 · 말 칸 3×3 · 경험치 줄 · 남은 시간 · 레버)

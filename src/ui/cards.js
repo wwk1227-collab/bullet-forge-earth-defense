@@ -76,5 +76,5 @@ function gameHudDraw(){ hudDraw();
   const max=gameMaxLv(), need=xpNeed(GAME.lv+GAME.picks), pct=GAME.lv+GAME.picks>=max?100:Math.min(100,GAME.xp/need*100);
   const run=BOTTEST.active?`AI 비교 ${BOTTEST.done+1}/${BOTTEST.total} · `:'';
   ghud.innerHTML=`${run}Lv <b>${GAME.lv}</b>/${max} · 체력 <b>${GAME.gains.length}</b> · <b>${mm}:${ss}</b><div class="xp"><i style="width:${pct}%"></i></div>`;
-  if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=Math.max(0,100-pct)+'%'; bar.style.width=f; bar.style.height=f; } }   /* 막대 = 다음 레벨업까지 남은 경험치 (다 차면 본체 주입) */
+  if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=Math.max(0,Math.min(100,GAME.cardT/GAMECFG.pickTime*100))+'%'; bar.style.width=f; bar.style.height='100%'; } }   /* 막대 = 고르는 시간 남은 만큼 (다 줄면 랜덤 주입) */
 }

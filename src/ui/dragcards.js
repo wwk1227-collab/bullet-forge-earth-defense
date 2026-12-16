@@ -39,8 +39,8 @@ function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="
 /* 업글창 자리: 카드 줄 옆 빈 공간에 고정, 말 정면이 위 (돌지 않음). 카드는 조이스틱 반대쪽: 카드가 오른쪽이면 업글창은 카드 왼쪽, 카드가 왼쪽이면 카드 오른쪽 */
 function hexPlace(){ if(hexEl.hidden) return; const cr=cardsEl.getBoundingClientRect(), lh=!document.body.classList.contains('lh');
   let vr=HEX.r1; hexEl.querySelectorAll('.slot[data-s]:not(.locked)').forEach(el=>{ const sd=+el.dataset.s; if(sd>=0) vr=Math.max(vr,[HEX.r1,HEX.r2,HEX.r3,HEX.r3][sd%4]); });
-  const avail=(lh?cr.left-12:innerWidth-cr.right-12)/2, k=Math.max(HEX.px,Math.min(HEX.pxMax,avail/(vr+.6))), half=(vr+.6)*k;   /* 칸 크기: 열린 칸만 화면에 꽉 차게 (처음엔 큼직, 칸이 늘면 맞춰 작아짐) */
-  let cx=lh?cr.left-8-half:cr.right+8+half; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(cr.top+half,cr.top+cr.height/2), size=k;   /* 화면 밖으로 안 나가게 */
+  const avail=Math.min(innerWidth-16,(cr.top-16))/2, k=Math.max(HEX.px*.8,Math.min(HEX.pxMax,avail/(vr+.6))), half=(vr+.6)*k;   /* 카드가 화면 아래 → 업글창은 카드 바로 위 */   /* 칸 크기: 열린 칸만 화면에 꽉 차게 (처음엔 큼직, 칸이 늘면 맞춰 작아짐) */
+  let cx=cr.left+cr.width/2; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(half+8,cr.top-14-half), size=k;   /* 화면 밖으로 안 나가게 */
   hexEl.querySelectorAll('.slot').forEach(el=>{ const sd=+el.dataset.s; let x=0,z=0,ca=0; if(sd>=0){ const q=hexPosU(sd); x=q[0]; z=q[1]; ca=hexAt(sd); }
     el.style.left=(cx+x*k)+'px'; el.style.top=(cy+z*k)+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${ca}rad)`; });
   /* ▲ 는 보이는 칸 바로 위 */
@@ -66,3 +66,11 @@ cardsEl.addEventListener('pointerup',e=>{ if(dragT===null||e.pointerId!==dragSta
 cardsEl.addEventListener('pointercancel',()=>{ dragEnd(); if(pickT!==null) popShow(pickT); else popHide(); });
 // 탭으로 고른 카드가 있으면 칸을 탭해서 놓기
 document.addEventListener('click',e=>{ const sl=e.target.closest('#hex .slot[data-s]'); if(!sl||pickT===null||!GAME.offer) return; dropOn(pickT,sl); });
+
+/* 고르는 시간: pickTime 초 안에 안 고르면 세 카드 중 하나를 랜덤으로, 놓을 수 있는 칸 중 랜덤 자리에 넣음 (랜덤 빌드). 카드를 잡고 있거나 칸 고르는 중엔 시간 멈춤 */
+function cardsAuto(){ if(!GAME.offer) return; const t=GAME.offer[Math.random()*GAME.offer.length|0], opt=[];
+  for(let s=-1;s<32;s++){ const a=dropAct(t,s); if(a) opt.push(a); }
+  const a=opt.length?opt[Math.random()*opt.length|0]:(t===sel?['inject',-1]:['merge',-1]);
+  popHide(); dragEnd(); pickT=null; gameTake(t,a[0],a[1]>=0?a[1]:undefined); if(typeof hudGrid==='function') hudGrid(); }
+function cardsTick(dt){ if(!GAME.offer||GAME.practice) return; if(dragT!==null||pickT!==null) return;
+  GAME.cardT-=dt; if(GAME.cardT<=0){ if(GAMECFG.pickRand) cardsAuto(); else gameTake(sel,'inject'); } }
