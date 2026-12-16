@@ -82,7 +82,8 @@ const CTRL={
   speedBase:105, speedPer:8,    // 최고 이동 속도 = (105 + 이동속도×8) × unit
   accelBase:300, accelPer:38,   // 가속 = (300 + 가속×38) × unit
   decel:69,                     // 감속 (공통)
-  spin:false, spinRate:9, spinAcc:10, spinBack:4.2, spinBackK:9, spinKeep:1.75, spinBackMin:3, wheel:true, wheelAim:true, wheelWorld:true, wheelSteer:true, steerK:1.8, steerMax:1.6, strafeBoost:1.6, wheelGo:true, goBack:.85, wheelK:1, wheelMove:false, wheelDead:14, wheelPull:26, wheelSp:9, wheelSide:1, wheelBackK:7, wheelBackMin:4,   // wheel: 레버 양옆 손잡이 = 스티어링 휠 (잡고 돌린 만큼 말도 돎, 놓으면 휠·말 정면 복귀)
+  spin:false, spinRate:9, spinAcc:10, spinBack:4.2, spinBackK:9, spinKeep:1.75, spinBackMin:3, wheel:true, wheelAim:true, wheelWorld:true, wheelSteer:false, steerK:1.8, steerMax:1.6, strafeBoost:1.6, backRev:true, backFar:220, backNear:80, backMax:.85,   /* 레버 아래 = 후진: 줄(말~목표원)이 화면 backFar px 보다 길면 정지, 짧아질수록 세게 후진 (backNear 이하면 최대 = 일반 속도×backMax) */
+  wheelGo:false, goBack:.85, wheelK:1, wheelMove:false, wheelDead:14, wheelPull:26, wheelSp:9, wheelSide:1, wheelBackK:7, wheelBackMin:4,   // wheel: 레버 양옆 손잡이 = 스티어링 휠 (잡고 돌린 만큼 말도 돎, 놓으면 휠·말 정면 복귀)
     // spinBack: 한 번 누르고 이만큼(라디안, 약 240°) 넘게 돌리면 회전 사격으로 보고 놓을 때 정면으로 되돌림 (spinBackK 빠르기)   // 레버 좌우 = 제자리 회전 (rad/초, 붙는 빠르기). false 면 예전 옆걸음
   turnBase:7.2, turnPer:.42,    // 선회(rad/초) = 7.2 + 선회×0.42 (예전 4 + ×0.65: 세모·별처럼 선회 낮은 말이 너무 둔했음, 레이싱 게임이 아니니 바닥을 올림. 원은 거의 그대로)
   boostMax:2, boostSpan:.5,     // 부스터 배율 = 2 − (이동속도−1)/9 × 0.5

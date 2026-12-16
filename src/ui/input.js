@@ -141,6 +141,7 @@ function movePlayer(dt){
   if(TGT && !dragging){ let bd=aimR(); const rg=rangeOfMain(); for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-TGT.x,m.p.z-TGT.z)-m.r*.5; if(d<bd && Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<=rg+m.r){ bd=d; LOCK=m; } } }
   /* 이동 모드(기본): 조준원에 운석이 있어도 안 멈추고 목표원으로 가며 쏨. 사격 모드(▼)면 앞으로는 안 감 */
   if(backKey && !boosting) req=0;
+  let bRev=0; if(CTRL.backRev&&backKey&&!boosting&&TGT){ const d=Math.hypot(TGT.x-PL.x,TGT.z-PL.z); const px=d/pxWorld(); bRev=Math.max(0,Math.min(1,(CTRL.backFar-px)/(CTRL.backFar-CTRL.backNear))); }
   if(wGo){ req=(boosting?TOP*BM:TOP)*(wGo<0?CTRL.goBack:1); want=aroundEarth(Math.atan2(wF[1]*wGo,wF[0]*wGo),CTRL.maxR*2); }   /* 휠 파랑: 몸 정면 반대쪽으로 일반 속도 × goBack 후진 */
   if(wGo) pHead=want;   /* 휠로 갈 땐 몸 방향 그대로 바로 (선회 지연 없음) */
   let dA=Math.atan2(Math.sin(want-pHead),Math.cos(want-pHead)); const turn=(CTRL.turnBase+mo.t*CTRL.turnPer)*dt; /* 선회: 탄마다 다름. 남은 각도에 비례해서 부드럽게 (최대 선회력까지) → 지구 둘레에서 좌우로 떨지 않음 */ pHead+=Math.max(-turn,Math.min(turn,dA*Math.min(1,dt*CTRL.turnSmooth)));
@@ -148,7 +149,8 @@ function movePlayer(dt){
   PL.x+=Math.cos(pHead)*pSpd*dt; PL.z+=Math.sin(pHead)*pSpd*dt;
   /* ▼ 사격 모드: 큰 원 안에서 쏘는 운석이 사거리×keep 보다 가까우면 그 운석 반대쪽으로 물러나며 쏨 (거리 두기)
      쏠 운석이 없으면 제자리에서 조준원 쪽으로 쏨 */
-  if(backKey && !boosting && SHOTM && !SHOTM.dead && TGT){
+  if(bRev>0){ const d=Math.hypot(TGT.x-PL.x,TGT.z-PL.z)||1; let [bx,bz]=slideEarth((PL.x-TGT.x)/d,(PL.z-TGT.z)/d); const v=TOP*CTRL.backMax*bRev; PL.x+=bx*v*dt; PL.z+=bz*v*dt; }   /* 후진 (목표원 반대쪽). 대각선이면 옆걸음이랑 같이 */
+  if(!CTRL.backRev&&backKey && !boosting && SHOTM && !SHOTM.dead && TGT){
     const R=gripR(), inM=Math.hypot(SHOTM.p.x-TGT.x,SHOTM.p.z-TGT.z)<=R+SHOTM.r, gap=rangeOfMain()*CTRL.keep+SHOTM.r-Math.hypot(PL.x-SHOTM.p.x,PL.z-SHOTM.p.z), near=gap>0;
     /* 주차하듯 천천히: 최고 속도 × keepSpd, 지켜야 할 거리에 가까워질수록 더 느려짐 */
     const ks=TOP*CTRL.keepSpd*Math.max(.3,Math.min(1,gap/CTRL.keepEase));
