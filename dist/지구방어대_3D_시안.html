@@ -2755,10 +2755,11 @@ function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=Math.min(1,(INJ+1)/
 const DIRT=[0,1,2,1,0,1,2,1];
 /* ── 내 빌드 선율: 본체에 넣은 카드 순서(ORD)가 그대로 짧은 선율이 됨 ──
    2마디마다 한 번, 넣은 순서대로 (최근 8장) 8분음표로 그 카드의 악기가 한 음씩. 음 높이 = 카드 종류 + 순서 자리 → 같은 카드라도 순서가 다르면 다른 선율.
-   섞은 카드(다른 말)도 자기 악기로 끼어들어서, 랜덤 주입 판도 뭐가 어떤 순서로 들어갔냐에 따라 음악 색이 달라짐 */
+   내 말을 주입한 자리는 쉼표(소리 없이 박자만), 섞은 카드(다른 말)만 자기 악기로 울려서, 랜덤 주입 판도 뭐가 어떤 순서로 들어갔냐에 따라 음악 색이 달라짐 */
 const ORD=[], ORDG=.55;
 function ordSched(s,t){ if(!ORD.length||s%32!==8) return; const ch=at(s).ch, L=ORD.slice(-8), g=ctx.createGain(); g.gain.value=ORDG*Math.min(1,.5+ORD.length/12); g.connect(bus);
-  L.forEach((u,i)=>{ const ix=(u*3+i*2)%ch.t.length, m=ch.t[ix]+(i%4===3?12:0)-12, gg=ctx.createGain(); gg.gain.value=SUPG[u]*.6; gg.connect(g); SUP[u](m,t+i*S16*2,gg,1); });
+  if(!L.some(u=>u!==ME)) return;   /* 내 말만 주입했으면 선율 없음 (주입은 이미 내 악기가 커지는 걸로 들림) */
+  L.forEach((u,i)=>{ if(u===ME) return;   /* 내 말 = 쉼표: 순서(박자 자리)만 만들고 소리는 안 냄 → 삐이익 리코더 없음 */ const ix=(u*3+i*2)%ch.t.length, m=ch.t[ix]+(i%4===3?12:0)-12, gg=ctx.createGain(); gg.gain.value=SUPG[u]*.6; gg.connect(g); SUP[u](m,t+i*S16*2,gg,1); });
   setTimeout(()=>{try{g.disconnect();}catch(e){}},(t-ctx.currentTime+L.length*S16*2+2)*1000); }
 function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=ATT[k8];if(!st.length)return;
   const p=ctx.createStereoPanner();p.pan.value=Math.sin(k8*Math.PI/4)*.2;   /* 좌우는 살짝만 (한쪽만 나오는 헤드셋·폰 스피커에서도 다 들리게) */p.connect(supG);
