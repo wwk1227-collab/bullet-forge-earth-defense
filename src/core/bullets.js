@@ -69,10 +69,10 @@ const clSp=()=>CLSHAPE==='line'?26:CLSHAPE==='sweep'?30+Math.random()*8:22+Math.
 // 산탄 펠릿 옵션: 팍 나갔다 빨리 멈춤 (숫자는 balance.js SG_*)
 const sgOpt=n=>({kid:true,sp:SG_SP,life:SG_LIFE,drag:SG_DRAG,n});
 function fire(t,target,unit,vs=1){ const MV=(unit&&unit!==player&&unit.userData&&unit.userData.vol||MAINVOL)*vs; if(unit===player){ lastShotT=performance.now(); traitOnFire(t,target); }
-  const spinning=unit===player&&typeof AIMOFF!=='undefined'&&(Math.abs(AIMOFF)>.02||Math.abs(SPINV)>.5);   /* 돌고 있으면 몸이 보는 쪽으로 쏨 (회전 사격, 사방으로 흩뿌림) */
+  const spinning=unit===player&&typeof AIMOFF!=='undefined'&&(Math.abs(AIMOFF)>.02||Math.abs(SPINV)>.5)&&!(typeof WHEEL!=='undefined'&&WHEEL.aim);   /* 돌고 있으면 몸이 보는 쪽으로 쏨 (회전 사격, 사방으로 흩뿌림). 휠 위·아래 잡고 돌릴 땐(aim) 몸만 돌고 사격은 목표원 */
   const dir=spinning?new THREE.Vector3(-Math.sin(unit.rotation.y),0,-Math.cos(unit.rotation.y)):new THREE.Vector3(target.x-unit.position.x,0,target.z-unit.position.z); if(dir.lengthSq()<.01) dir.set(0,0,-1); dir.normalize();
   if(spinning){ const d=Math.hypot(target.x-unit.position.x,target.z-unit.position.z)||10; target={x:unit.position.x+dir.x*d,z:unit.position.z+dir.z*d,y:target.y}; }
-  if(!(FACE_FIX&&unit===player)&&!spinning) unit.rotation.y=Math.atan2(-dir.x,-dir.z);
+  if(!(FACE_FIX&&unit===player)&&!spinning&&!(unit===player&&typeof WHEEL!=='undefined'&&WHEEL.aim)) unit.rotation.y=Math.atan2(-dir.x,-dir.z);
   const from=unit.position.clone().addScaledVector(dir,1.5);
   // 반동: 부피가 클수록 뒤로 더 밀림
   const u=unit.userData; CUR=unit; u.kv=(u.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(4,REC*MV));

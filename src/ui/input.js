@@ -90,9 +90,11 @@ function leverAt(e){ const r=pad.getBoundingClientRect(); lever((e.clientX-(r.le
 const WHEEL={on:false,a:0,last:0,r0:0,side:1,mv:0};   /* r0 잡은 반지름, side 오른손잡이(+1)/왼손잡이(-1) 손잡이, mv 옆걸음 세기 -1~1 */
 const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function padXY(e){ const r=pad.getBoundingClientRect(); return [e.clientX-(r.left+r.width/2), e.clientY-(r.top+r.height/2), r.width/2]; }
-function onHandle(e){ if(!CTRL.wheel) return false; const [x,y,R]=padXY(e); return Math.abs(x)>R*.52&&Math.abs(y)<R*.8&&Math.hypot(x,y)<R*1.35; }
+/* 잡은 곳: 양옆 손잡이 = 'spin' (몸이 휠 따라 돌고 사격도 몸 방향 → 제자리 휠윈드), 위 빨강·아래 파랑 = 'aim' (몸만 휠 방향, 사격은 목표원). 가운데 = 레버 */
+function onHandle(e){ if(!CTRL.wheel) return false; const [x,y,R]=padXY(e), r=Math.hypot(x,y); if(r>R*1.35) return false;
+  if(Math.abs(x)>R*.52&&Math.abs(y)<R*.8) return 'spin'; if(r>R*.58&&CTRL.wheelAim) return 'aim'; return false; }
 function lvDownF(e){ lvPid=e.pointerId; pad.classList.add('held'); lastInput=performance.now();
-  if(onHandle(e)){ const [x,y]=padXY(e); WHEEL.on=true; WHEEL.last=Math.atan2(y,x); WHEEL.r0=Math.hypot(x,y); WHEEL.side=Math.cos(WHEEL.last-WHEEL.a)>=0?1:-1; WHEEL.mv=0; pad.classList.add('wh'); return; }
+  const hm=onHandle(e); if(hm){ const [x,y]=padXY(e); WHEEL.on=true; WHEEL.aim=hm==='aim'; pad.classList.toggle('wa',WHEEL.aim); WHEEL.last=Math.atan2(y,x); WHEEL.r0=Math.hypot(x,y); WHEEL.side=Math.cos(WHEEL.last-WHEEL.a)>=0?1:-1; WHEEL.mv=0; pad.classList.add('wh'); return; }
   leverAt(e); }
 function lvMoveF(e){ if(e.pointerId===lvPid){ lastInput=performance.now(); if(WHEEL.on){ const [x,y]=padXY(e), an=Math.atan2(y,x), dr=Math.hypot(x,y)-WHEEL.r0, dz=CTRL.wheelDead; WHEEL.a+=wrapA(an-WHEEL.last); WHEEL.last=an;
     WHEEL.mv=Math.abs(dr)>dz?WHEEL.side*Math.sign(dr)*Math.min(1,(Math.abs(dr)-dz)/CTRL.wheelPull):0; return; }   /* 손잡이를 바깥으로 당기면 그 손잡이 쪽, 안으로 밀면 반대쪽으로 옆걸음 (휠 기준 = 몸 기준 옆) */ leverAt(e); } }
@@ -164,7 +166,7 @@ function movePlayer(dt){
   /* 휠: 잡고 있으면 휠 각도 = 몸 각도 (시계 방향으로 돌리면 화면에서도 시계 방향). 놓으면 휠이 스르륵 0 으로 → 말도 정면 */
   if(WHEEL.on||WHEEL.a!==0){ const prev=AIMOFF;
     if(!WHEEL.on){ let a=WHEEL.a*Math.max(0,1-dt*CTRL.wheelBackK); const st=CTRL.wheelBackMin*dt; WHEEL.a=Math.abs(a)>st?a-Math.sign(a)*st:0; }
-    AIMOFF=wrapA(-WHEEL.a*CTRL.wheelK); SPINV=dt>0?-wrapA(AIMOFF-prev)/dt:0; SPINRET=false; SPINACC=0; if(!WHEEL.on&&WHEEL.a===0){ AIMOFF=0; SPINV=0; } }
+    AIMOFF=wrapA(-WHEEL.a*CTRL.wheelK); SPINV=dt>0?-wrapA(AIMOFF-prev)/dt:0; SPINRET=false; SPINACC=0; if(!WHEEL.on&&WHEEL.a===0){ AIMOFF=0; SPINV=0; WHEEL.aim=false; pad.classList.remove('wa'); } }
   if(WHG) WHG.style.transform=`rotate(${WHEEL.a}rad)`;
   if(backKey&&!strafe){ AIMOFF=0; SPINV=0; }   /* 레버 아래 = 바로 정면으로 */
   if(Math.abs(AIMOFF)>.02&&!TGT){ player.rotation.y-=SPINV*dt; }
