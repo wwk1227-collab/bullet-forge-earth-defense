@@ -64,14 +64,32 @@ cv.addEventListener('touchmove',e=>{ e.preventDefault(); for(const t of e.change
 // 레버: 손잡이를 밀어서 위 = 부스터, 왼쪽·오른쪽 = 제자리 좌·우 회전 (CTRL.spin, 예전 옆걸음), 아래 = 제자리 사격 (아래로 톡 튕기면 가벼운 탄 한 발). 대각선은 둘 다
 const T2P=t=>({clientX:t.clientX,clientY:t.clientY,pointerId:'t'+t.identifier,pointerType:'touch'});
 const pad=$('#pad'), knob=$('#knob'); let lvPid=null, lvDown=false;
+/* 휠 그림: 위 빨강 = 엑셀(부스터), 아래 파랑 = 후진, 양옆 회색 = 손잡이 (잡고 돌림). 가운데 레버는 그대로 */
+const WHG=(()=>{ const P=(r,a)=>[(r*Math.cos(a)).toFixed(1),(r*Math.sin(a)).toFixed(1)].join(' '), D=Math.PI/180;
+  const hand=s=>{ const a0=(s<0?180:0)-38, a1=(s<0?180:0)+30, o=86, i=70, m=(a)=>s<0?(180-((a)-180)):a;   /* 위에서 아래로 휜 띠, 아래 끝은 안쪽 화살촉 */
+    const A=(d)=>s<0?(180-d)*D:d*D;
+    return `<path class="hd" d="M ${P(o,A(-38))} A ${o} ${o} 0 0 ${s<0?0:1} ${P(o,A(26))} L ${P(o+9,A(25))} L ${P(74,A(50))} L ${P(i-10,A(27))} L ${P(i,A(24))} A ${i} ${i} 0 0 ${s<0?1:0} ${P(i,A(-34))} Z"/>`; };
+  const g=`<svg class="whsvg" viewBox="-100 -100 200 200"><g class="whg">
+    <path class="ac" d="M ${P(84,-122*D)} L ${P(78,-124*D)} M ${P(84,-122*D)} A 84 84 0 0 1 ${P(84,-58*D)} L ${P(78,-56*D)} M -9 -83.5 L 0 -93 L 9 -83.5"/>
+    ${hand(1)}${hand(-1)}
+    <path class="rv" d="M -30 52 L -22 60 L -22 70 Q -22 80 -30 84 M 30 52 L 22 60 L 22 70 Q 22 80 30 84 M -12 54 L -6 62 L -6 78 M 12 54 L 6 62 L 6 78"/>
+  </g></svg>`;
+  pad.insertAdjacentHTML('afterbegin',g); return pad.querySelector('.whg'); })();
 function lever(x,y){ const r=Math.hypot(x,y), m=Math.min(1,r); const nx=r?x/r*m:0, ny=r?y/r*m:0; knob.style.transform=`translate(${nx*44}px,${ny*44}px)`;
   /* 위 = 부스터, 아래 = 사격 모드 (쏘는 운석에서 거리 벌리기), 옆 = 옆걸음 (어느 모드든) */
   boostKey=ny<-.45; strafe=nx<-.45?-1:nx>.45?1:0; const down=ny>.45; backKey=down; lvDown=down;
   pad.querySelector('.u').classList.toggle('on',boostKey); pad.querySelector('.d').classList.toggle('on',down); pad.querySelector('.l').classList.toggle('on',strafe<0); pad.querySelector('.r').classList.toggle('on',strafe>0); }
 function leverAt(e){ const r=pad.getBoundingClientRect(); lever((e.clientX-(r.left+r.width/2))/50,(e.clientY-(r.top+r.height/2))/50); }
-function lvDownF(e){ lvPid=e.pointerId; pad.classList.add('held'); lastInput=performance.now(); leverAt(e); }
-function lvMoveF(e){ if(e.pointerId===lvPid){ leverAt(e); lastInput=performance.now(); } }
-function lvUpF(e){ if(e.pointerId!==lvPid) return; lvPid=null; pad.classList.remove('held'); lever(0,0); }
+/* 스티어링 휠: 레버 양옆 손잡이를 잡으면 휠 모드 (잡은 손가락이 패드 중심 둘레로 돈 각도만큼 휠·말이 돎). 놓으면 휠이 원래대로 풀리고 말도 정면으로 */
+const WHEEL={on:false,a:0,last:0};
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function padXY(e){ const r=pad.getBoundingClientRect(); return [e.clientX-(r.left+r.width/2), e.clientY-(r.top+r.height/2), r.width/2]; }
+function onHandle(e){ if(!CTRL.wheel) return false; const [x,y,R]=padXY(e); return Math.abs(x)>R*.52&&Math.abs(y)<R*.8&&Math.hypot(x,y)<R*1.35; }
+function lvDownF(e){ lvPid=e.pointerId; pad.classList.add('held'); lastInput=performance.now();
+  if(onHandle(e)){ const [x,y]=padXY(e); WHEEL.on=true; WHEEL.last=Math.atan2(y,x); pad.classList.add('wh'); return; }
+  leverAt(e); }
+function lvMoveF(e){ if(e.pointerId===lvPid){ lastInput=performance.now(); if(WHEEL.on){ const [x,y]=padXY(e), an=Math.atan2(y,x); WHEEL.a+=wrapA(an-WHEEL.last); WHEEL.last=an; return; } leverAt(e); } }
+function lvUpF(e){ if(e.pointerId!==lvPid) return; lvPid=null; pad.classList.remove('held','wh'); if(WHEEL.on){ WHEEL.on=false; WHEEL.a=wrapA(WHEEL.a); return; } lever(0,0); }
 pad.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') return; e.preventDefault(); e.stopPropagation(); try{pad.setPointerCapture(e.pointerId);}catch(_){} lvDownF(e); });
 pad.addEventListener('pointermove',e=>{ if(e.pointerType!=='touch') lvMoveF(e); });
 ['pointerup','pointercancel'].forEach(n=>pad.addEventListener(n,e=>{ if(e.pointerType!=='touch') lvUpF(e); }));
@@ -134,6 +152,11 @@ function movePlayer(dt){
   if(strafe){ SPINACC+=Math.abs(SPINV)*dt; SPINRET=false; } else if(SPINACC>0&&Math.abs(SPINV)<.5){ if(SPINACC>CTRL.spinBack||Math.abs(AIMOFF)>(CTRL.spinKeep||1.75)) SPINRET=true; SPINACC=0; }   /* 놓은 뒤 관성으로 더 도는 것까지 멈추고 나서 판단 */   /* 많이 돌았거나, 옆(약 100°)보다 더 뒤를 보고 멈췄으면 복귀 */
   if(SPINRET&&!strafe){ SPINV=0; const a0=AIMOFF; AIMOFF*=Math.max(0,1-dt*CTRL.spinBackK); const st=CTRL.spinBackMin*dt; if(Math.abs(AIMOFF)>st) AIMOFF-=Math.sign(AIMOFF)*st; else AIMOFF=0; if(!TGT) player.rotation.y+=AIMOFF-a0; if(Math.abs(AIMOFF)<.02){ AIMOFF=0; SPINRET=false; } }
   else if(Math.abs(SPINV)>.05){ AIMOFF=Math.atan2(Math.sin(AIMOFF-SPINV*dt),Math.cos(AIMOFF-SPINV*dt)); }
+  /* 휠: 잡고 있으면 휠 각도 = 몸 각도 (시계 방향으로 돌리면 화면에서도 시계 방향). 놓으면 휠이 스르륵 0 으로 → 말도 정면 */
+  if(WHEEL.on||WHEEL.a!==0){ const prev=AIMOFF;
+    if(!WHEEL.on){ let a=WHEEL.a*Math.max(0,1-dt*CTRL.wheelBackK); const st=CTRL.wheelBackMin*dt; WHEEL.a=Math.abs(a)>st?a-Math.sign(a)*st:0; }
+    AIMOFF=wrapA(-WHEEL.a*CTRL.wheelK); SPINV=dt>0?-wrapA(AIMOFF-prev)/dt:0; SPINRET=false; SPINACC=0; if(!WHEEL.on&&WHEEL.a===0){ AIMOFF=0; SPINV=0; } }
+  if(WHG) WHG.style.transform=`rotate(${WHEEL.a}rad)`;
   if(backKey&&!strafe){ AIMOFF=0; SPINV=0; }   /* 레버 아래 = 바로 정면으로 */
   if(Math.abs(AIMOFF)>.02&&!TGT){ player.rotation.y-=SPINV*dt; }
   else if(Math.abs(AIMOFF)>.02&&TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, want=Math.atan2(-dx,-dz)+AIMOFF; let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*20); }

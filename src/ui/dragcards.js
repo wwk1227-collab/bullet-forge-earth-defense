@@ -37,10 +37,10 @@ function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="
     h+=`<div class="slot ${st}" data-s="${s}">${HEXSVG}${full?`<i class="ico">${gradShape(sm[s],14)}</i>`:''}${(st==='ok'||st==='no')&&!full?chev(k,st):''}</div>`; }
   hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }   /* 카드 옆에 고정 */
 /* 업글창 자리: 카드 줄 옆 빈 공간에 고정, 말 정면이 위 (돌지 않음). 카드는 조이스틱 반대쪽: 카드가 오른쪽이면 업글창은 카드 왼쪽, 카드가 왼쪽이면 카드 오른쪽 */
-function hexPlace(){ if(hexEl.hidden) return; const cr=cardsEl.getBoundingClientRect(), lh=!document.body.classList.contains('lh');
+function hexPlace(){ if(hexEl.hidden) return; const cr=document.getElementById('pad').getBoundingClientRect(), lh=!document.body.classList.contains('lh');   /* 배치판 = 레버(휠) 바로 위 */
   let vr=HEX.r1; hexEl.querySelectorAll('.slot[data-s]:not(.locked)').forEach(el=>{ const sd=+el.dataset.s; if(sd>=0) vr=Math.max(vr,[HEX.r1,HEX.r2,HEX.r3,HEX.r3][sd%4]); });
-  const avail=Math.min(innerWidth-16,(cr.top-16))/2, k=Math.max(HEX.px*.8,Math.min(HEX.pxMax,avail/(vr+.6))), half=(vr+.6)*k;   /* 카드가 화면 아래 → 업글창은 카드 바로 위 */   /* 칸 크기: 열린 칸만 화면에 꽉 차게 (처음엔 큼직, 칸이 늘면 맞춰 작아짐) */
-  let cx=cr.left+cr.width/2; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(half+8,cr.top-14-half), size=k;   /* 화면 밖으로 안 나가게 */
+  const avail=Math.min(innerWidth*.62,(cr.top-30))/2, k=Math.max(HEX.px*.8,Math.min(HEX.pxMax,avail/(vr+.6))), half=(vr+.6)*k;   /* 카드가 화면 아래 → 업글창은 카드 바로 위 */   /* 칸 크기: 열린 칸만 화면에 꽉 차게 (처음엔 큼직, 칸이 늘면 맞춰 작아짐) */
+  let cx=cr.left+cr.width/2; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(half+8,cr.top-26-half), size=k;   /* 화면 밖으로 안 나가게 */
   hexEl.querySelectorAll('.slot').forEach(el=>{ const sd=+el.dataset.s; let x=0,z=0,ca=0; if(sd>=0){ const q=hexPosU(sd); x=q[0]; z=q[1]; ca=hexAt(sd); }
     el.style.left=(cx+x*k)+'px'; el.style.top=(cy+z*k)+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${ca}rad)`; });
   /* ▲ 는 보이는 칸 바로 위 */
