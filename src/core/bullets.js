@@ -32,6 +32,9 @@ function spawnBullet(t,p,dir,o={}){
     /* 묶음 자탄은 납작 원반 3층으로 그림 (loop.js, scene.js 의 INSTP). 예전 흩뿌린 사면체(offs)는 뺌 */ }
   if(!o.kid && haloGeo){ b.halo=new THREE.Mesh(haloGeo,haloMat); b.halo.scale.setScalar(b.hs); b.halo.position.set(p.x,.95,p.z); scene.add(b.halo); } // 부착 말 탄도 테두리. 크기는 본체 대비 부피 비율
   if(!o.kid){ sizeObj(b); applyCl(b); }
+  /* 탄 가속 (빠른 말 특기): 달리는 빠르기 × 말 속도 스탯 만큼 탄이 빨라짐. 시아(속도 10) 최고속으로 앞을 향해 쏘면 +50%, 부스터면 더. 유노(속도 1)는 거의 없음. 사거리(거리)는 그대로 */
+  if(!o.kid&&owner===player&&CTRL.inheritK&&typeof pSpd!=='undefined'&&pSpd>0){ const mo=MOT[sel], top=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, dn=b.v.clone().normalize(), fw=Math.max(0,Math.cos(pHead)*dn.x+Math.sin(pHead)*dn.z);
+    const mul=1+CTRL.inheritK*(mo.s/10)*Math.min(2,pSpd/top)*fw; if(mul>1.001){ b.max/=mul; b.s*=mul; b.v.multiplyScalar(mul); } }
   if(o.mix && !o.kid) makeMix(b,Math.max(0,VN-1),o.mix);   // 복합탄: 자탄 몫을 종류별로 나눔
   B.push(b); return b;
 }
