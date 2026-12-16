@@ -14,7 +14,7 @@ function bendMesh(N){ const g=new THREE.BufferGeometry(), idx=[]; g.setAttribute
 const ptrGeo=(()=>{ const sh=new THREE.Shape(); sh.moveTo(0,-.75); sh.lineTo(.55,.5); sh.lineTo(-.55,.5); sh.closePath(); return new THREE.ShapeGeometry(sh).rotateX(-Math.PI/2); })();
 const ptrMesh=()=>{ const m=new THREE.Mesh(ptrGeo,new THREE.MeshBasicMaterial({color:lighten(TYPES[2].c,.5),transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide})); m.renderOrder=6;
   const e=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,.75),new THREE.Vector3(.55,0,-.5),new THREE.Vector3(-.55,0,-.5)]),new THREE.LineBasicMaterial({color:darken(TYPES[2].c,.35),transparent:true,opacity:.9})); m.add(e); m.visible=false; scene.add(m); return m; };
-const CLONES=[]; let cloneDist=0, SGAIM='near';
+const CLONES=[], CPATH=[]; let cloneDist=0, SGAIM='near';
 const ghostMat=new THREE.MeshBasicMaterial({color:'#9fd3ff',transparent:true,opacity:.45,depthWrite:false});
 function bladeMesh(){ const g=new THREE.ConeGeometry(.22,1,3).rotateX(Math.PI/2).translate(0,0,.5);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[4].c,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false})); m.position.y=.1; player.add(m); return m; }
@@ -75,13 +75,15 @@ function traitStep(dt){
       if(SIMT>=m.holdT){ m.holdT=SIMT+TRAIT.dragTick; const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; } } }
   else if(DRAG.length){ for(const m of DRAG){ if(m.dead) continue; m.held=false; const k=DRAG.indexOf(m), a=SP[Math.min(SP.length-1,TRAIT.dragGap*k)], b=SP[Math.min(SP.length-1,TRAIT.dragGap*(k+1))];
       if(a&&b){ const dx=a.x-b.x, dz=a.z-b.z, d=Math.hypot(dx,dz)||1; m.kick.set(dx/d*TRAIT.dragFling,0,dz/d*TRAIT.dragFling); } m.stun=0; } DRAG.length=0; SP.length=0; }
-  /* 산탄 분신: 부스터 중 일정 거리마다 하나, 최대 개수는 주입 수에 따라 */
-  if(sel===5 && BOOSTVIS){ cloneDist+=pSpd*dt; const max=Math.min(TRAIT.cloneMax,1+Math.floor(n/TRAIT.clonePerInj));
-    if(cloneDist>=TRAIT.cloneGap){ cloneDist=0; if(CLONES.length>=max){ const c=CLONES.shift(); scene.remove(c.o); }   /* 꽉 차면 제일 오래된 분신을 새 자리로 */
-      const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o); CLONES.push({o,t:TRAIT.cloneLife,s:TRAIT.cloneShots}); } }   /* 지나간 자리에 놓고 그 자리에 머묾 */
-  { const max=Math.min(TRAIT.cloneMax,1+Math.floor(n/TRAIT.clonePerInj)), keep=Math.ceil(max*btFill()-1e-6);   /* 분신은 안 사라지고 계속 따라다님. 개수 = 부스터 탄 게이지만큼 (줄면 하나씩 흩어짐) */
+  /* 산탄 분신: 말 뒤로 줄지어 따라다님 (기차처럼, 말이 지나간 길 위에 cloneFol 간격). 부스터 켜면 바로 하나씩 붙고, 최대 개수 = 주입 수, 남는 개수 = 부스터 탄 게이지 */
+  if(sel===5){ const L=CPATH[0]; if(!L||Math.hypot(PL.x-L.x,PL.z-L.z)>.25){ CPATH.unshift({x:PL.x,z:PL.z}); if(CPATH.length>400) CPATH.length=400; } }
+  if(sel===5 && BOOSTVIS){ cloneDist+=dt; const max=Math.min(TRAIT.cloneMax,1+Math.floor(n/TRAIT.clonePerInj));
+    if(cloneDist>=TRAIT.cloneEvery && CLONES.length<max){ cloneDist=0; const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o); CLONES.push({o,t:TRAIT.cloneLife,s:TRAIT.cloneShots}); } }
+  { const max=Math.min(TRAIT.cloneMax,1+Math.floor(n/TRAIT.clonePerInj)), keep=Math.ceil(max*btFill()-1e-6);
     while(CLONES.length>keep){ const c=CLONES.pop(); burst(c.o.position,'#9fd3ff',6,.5); scene.remove(c.o); }
-    CLONES.forEach(c=>{ c.o.rotation.y+=dt*1.5; }); }   /* 놓인 자리에 머묾 (따라다니지 않음) */
+    CLONES.forEach((c,i)=>{ c.o.rotation.y+=dt*1.5; const want=(i+1)*TRAIT.cloneFol; let acc=0, q=CPATH[CPATH.length-1]||PL;   /* 지나간 길 따라 거리 재서 자리 잡기 */
+      for(let k=1;k<CPATH.length;k++){ acc+=Math.hypot(CPATH[k].x-CPATH[k-1].x,CPATH[k].z-CPATH[k-1].z); if(acc>=want){ q=CPATH[k]; break; } }
+      c.o.position.x+=(q.x-c.o.position.x)*Math.min(1,dt*10); c.o.position.z+=(q.z-c.o.position.z)*Math.min(1,dt*10); }); }
 }
 // 분신 한 번 쏘고 사라짐. 겨눌 곳: 'mine' 내가 쏜 곳 · 'near' 분신에서 가장 가까운 운석
 function cloneShoot(c,target){ const p=c.o.position; let tg=null;
