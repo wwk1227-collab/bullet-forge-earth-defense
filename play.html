@@ -134,6 +134,14 @@ body.game.lh #knob{background:rgba(94,234,212,.08);box-shadow:0 0 0 2px #5eead4 
 body.game #pad{transition:opacity .25s ease}body.game:not(.tgt) #pad{opacity:0;pointer-events:none}
 /* 조이스틱이 말을 가리지 않게: 뒤를 흐리게 하던 블러·채움 없앰 (테두리 고리만) */
 body.game #pad{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:transparent!important}
+/* 게임 중 볼륨 */
+#bVol{display:none}
+body.game #bVol{display:grid;place-items:center;position:fixed;z-index:8;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 34px);width:30px;height:30px;border-radius:50%;padding:0;border:1px solid rgba(243,230,212,.45);background:rgba(10,20,30,.25);color:rgba(243,230,212,.9);font:300 14px var(--en)}
+#volP{position:fixed;z-index:8;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 72px);padding:10px 12px;border-radius:12px;background:rgba(8,14,30,.55);box-shadow:0 0 0 1px rgba(243,230,212,.35) inset;display:flex;flex-direction:column;gap:8px;touch-action:auto}
+#volP[hidden]{display:none}
+#volP label{display:flex;align-items:center;gap:8px;font:300 11px var(--kr,inherit);color:rgba(243,230,212,.9)}
+#volP input{width:120px;accent-color:#e6dcbf;-webkit-user-select:auto;user-select:auto}
+body:not(.game) #volP{display:none}
 /* 스티어링 휠 */
 #pad .whsvg{display:none}
 body.game #pad{box-shadow:none!important;overflow:visible}
@@ -564,7 +572,8 @@ const TRAIT={ triWhip:false, whipW:1.5, swTrail:.35,   // 세모 검: 다시 꼬
 // 육각 방망이 (납작한 직사각형 자, 눕혀서): 부스터 중 hamGrow/초로 자라 길이 hamL (유성검과 같은 22), 폭 hamWid. 끝 쪽 hamSweet 넘는 부분이 홈런 구간. 끝나도 hamHold + hamHoldPer×n 초 더 듦 (무적). 유성검처럼 말 뒤에 딱 붙어 같이 돎. 끝이 초당 hamSwing 넘게 휘둘릴 때만 홈런. 머리 반경 hamHead(×(1+hamHeadPer×n)) 에 맞으면 hrSp(×(1+hrSpPer×n)) 로 홈런 + 두 대, 연쇄 +1. 자루는 batSp 로 살짝 밀침
 // 팔각 터렛: 부스터 중 mineGap 거리마다 터렛 (최대 mineMax + minePer×n, 공짜). 말 뒤 꼬리를 tailGap 간격으로 줄줄이 따라옴 (빗자루). 꼬리 길이(터렛 수) = 부스터 탄 게이지만큼 (줄면 끝부터 떨어짐). 빨아들이는 동안 터렛 하나당 초당 suck, 먹을 때 자탄 하나당 eat, 쏠 때 turret 만큼 부스터 탄 씀. 반경 turPull 안 내 자탄을 빨아들이고 turEat 안이면 먹음. 반경 turR 안 운석에 turCd 초마다 먹은 자탄을 mineK + mineKPer×n 묶음으로 발사 탄창 turCap0 + turCapPer×n 개 (가득 차면 안 빨아들임). 먹은 걸 다 쏘면 사라짐, 하나도 못 먹으면 turLife 초 뒤 사라짐
 // 오각 호위탄 (모탄 모양 오각을 escScale 크기로): 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n, 주입 2번마다 1개 늘고 escCap 5개까지, 공짜), 반경 escR 로 공전. 부딪히면 한 대 + 유도 자탄 escK + escKPer×n 개 (부스터 탄 escort 씀). 부스터 탄이 바닥나면 사라짐
-const TRAIT2={ shieldR:11, shieldShrink:3, shieldLayers:4, shieldGap:.35, shieldLineW:.012, earthR:6.5, earthPush:5, batSp:14, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
+const TRAIT2={ dent:true, dentT:.16, dentMax:2.2, dentMin:.3, dentW:1.6, dentK:260, dentC:9, dentSnap:14, dentBoost:.35,   /* 원 장막: 닿으면 dentT 초 동안 최대 dentMax 만큼 움푹 → 확 펴지며 밀어냄 (깊이만큼 dentBoost 더 세게). 스프링 dentK·dentC, 너비 = 운석 크기×dentW */
+  shieldR:11, shieldShrink:3, shieldLayers:4, shieldGap:.35, shieldLineW:.012, earthR:6.5, earthPush:5, batSp:14, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
   hamL:22, hamGrow:30, hamWid:1.4, hamSweet:.66, hamHold:1.5, hamHoldPer:.1, hamSwing:12, hamHead:1.3, hamHeadPer:.06, hrSp:70, hrSpPer:.05,
   turretOn:false,   /* 팔각 터렛은 자성체로 바뀌며 끔 */
   mineGap:4, mineMax:4, minePer:.5, mineSeek:40, mineK:3, mineKPer:.5, turR:16, turCd:.6, turLife:8, turLifeMax:16, turEat:1.4, turPull:9, turPullK:14, turEatLife:.4, tailGap:2.6, turCap0:8, turCapPer:2, tailPts:120, tailK:12,
@@ -1746,6 +1755,10 @@ function corridorReset(){ CRUNS.length=0; crRun=null; crOn=false; }
 // 팔각 = 터렛: 부스터 중 지나간 자리에 모탄 터렛을 떨굼 (공짜). 근처에 적이 오면 부스터 탄으로 쏘고, 근처 내 자탄을 먹어 쏘며 오래 버팀
 // 오각 = 호위탄: 부스터 중 말 둘레를 공전하는 유도탄이 생김 (공짜). 부딪힐 때마다 유도 자탄이 터져 나와 딜 (부스터 탄 사용), 부스터 탄 바닥나면 사라짐
 const UPP=player.position;   /* 말이 실제로 그려진 자리 (반동 포함): 무기·보호막·호위탄은 여기 기준 (어긋남 방지) */
+const DENTS=[];   /* 원 보호막 움푹 자리 */
+/* 원 보호막이 운석을 밀어냄 (부스터 탄 씀). dep = 얼마나 눌렸다 튕겼나 → 깊을수록 세게 */
+function shieldFire(m,ux,uz,dep,n){ const T=TRAIT2, pw=btPow(), sp=T.batSp*(1+T.batSpPer*n)*(btUse(BTCFG.shove)?pw:.4)*(1+T.dentBoost*Math.min(1,dep/Math.max(.1,T.dentMax)));
+  m.kick.set(ux*sp,0,uz*sp); m.dentOn=false; m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; if(!m.dead) burst(m.p,TYPES[1].c,6,.6); }
 let mineD=0, escT=0, wasBoost=false, shieldOn=false, shieldR=0, shieldO=null, hamL=0, hamT=0, hamO=null, hamA=null, hamOn=false;
 const MINES=[], ESC=[];
 /* 호위탄은 모탄 모양(오각) 그대로 작게 */
@@ -1761,14 +1774,31 @@ function traitStep2(dt,n){
   if(sel===1 && BOOSTVIS){ shieldOn=true; shieldR=Math.min(T.shieldR,shieldR+TRAIT.bladeGrow*dt); } else { if(BT.p<=0) shieldOn=false; const want=shieldOn?T.shieldR*(.35+.65*btFill()):0; shieldR+=(want-shieldR)*Math.min(1,dt*3); if(shieldR<.05) shieldR=0; }   /* 한 번 펼치면 부스터 탄 있는 동안 유지, 크기 = 게이지 */
   if(sel===1 && shieldR>.3){ const r=Math.hypot(PL.x,PL.z)||1, need=shieldR+T.earthR; if(r<need){ const nr=r+Math.min(need-r,(need-r)*Math.min(1,dt*T.earthPush)+1e-9); PL.x*=nr/r; PL.z*=nr/r; } }   /* 원이 지구에 걸림 → 말이 지구에서 밀려남 (순간이동 말고 스프링처럼 부드럽게: 겹친 만큼 × earthPush /초) */
   /* 보호막 겹: 1픽셀 선은 폰 고해상도에서 거의 안 보여서, 얇은 띠(면)로 그림 (반경 1 기준 폭 shieldLineW, 반경만큼 커짐) */
-  if(!shieldO){ const g=new THREE.RingGeometry(1-T.shieldLineW,1,160).rotateX(-Math.PI/2); shieldO=new THREE.Group();
-    for(let k=0;k<T.shieldLayers;k++){ const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[1].c,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=5; shieldO.add(o); }
+  /* 보호막 겹: 고무 장막처럼 그림 (겹마다 링 정점을 매 프레임 직접 계산 → 운석 닿은 곳이 안으로 움푹 → 튕겨 펴지며 밀어냄) */
+  const SEG=160;
+  if(!shieldO){ shieldO=new THREE.Group();
+    for(let k=0;k<T.shieldLayers;k++){ const g=new THREE.BufferGeometry(), pos=new Float32Array((SEG+1)*2*3), idx=[];
+      for(let q=0;q<SEG;q++){ const a=q*2, b=a+1, c=a+2, d=a+3; idx.push(a,c,b, b,c,d); }
+      g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setIndex(idx);
+      const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[1].c,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=5; o.frustumCulled=false; shieldO.add(o); }
     scene.add(shieldO); }
+  /* 움푹 들어간 자리들: 스프링 (d>0 안으로, d<0 바깥으로 부풂) */
+  for(let q=DENTS.length-1;q>=0;q--){ const D=DENTS[q];
+    if(D.m&&!D.m.dead&&D.hold>0){ D.hold-=dt; const m=D.m, ox=m.p.x-UPP.x, oz=m.p.z-UPP.z, ol=Math.hypot(ox,oz)||1, edge=shieldR+m.r*.55, maxD=Math.min(T.dentMax,shieldR*.45);
+      D.a=Math.atan2(oz,ox); let dep=edge-ol; if(dep>maxD){ dep=maxD; m.p.x=UPP.x+ox/ol*(edge-maxD); m.p.z=UPP.z+oz/ol*(edge-maxD); }
+      if(m.kick) m.kick.multiplyScalar(Math.max(0,1-dt*8)); D.d=Math.max(D.d,dep,T.dentMin); D.v=0;
+      if(D.hold<=0||dep>=maxD*.98){ D.hold=0; shieldFire(m,ox/ol,oz/ol,D.d,n); D.v=-T.dentSnap*D.d; D.m=null; } }   /* 다 눌렸거나 시간 다 되면 → 확 펴지며 밀어냄 */
+    else { D.m=null; D.hold=0; D.v+=(-T.dentK*D.d-T.dentC*D.v)*dt; D.d+=D.v*dt; if(Math.abs(D.d)<.01&&Math.abs(D.v)<.1) DENTS.splice(q,1); } }
   shieldO.visible=sel===1&&shieldR>.3; if(shieldO.visible){ shieldO.position.set(UPP.x,1.1,UPP.z); const gap=T.shieldGap;   /* 겹 간격 고정 (촘촘하게, HUD 호 선처럼) */
-    shieldO.children.forEach((c,k)=>{ const r=shieldR-gap*k; c.visible=r>.3; c.scale.setScalar(Math.max(.01,r)); c.material.opacity=(.9-.12*k)*(.85+.15*Math.sin(SIMT*12-k)**2); }); }
-  if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT||m.mx==='drill') continue;   /* 드릴은 원 밀쳐내기를 뚫음 */ const ox=m.p.x-UPP.x, oz=m.p.z-UPP.z, ol=Math.hypot(ox,oz)||1;
-    if(ol<shieldR+m.r*.55){ const pw=btPow(), sp=T.batSp*(1+T.batSpPer*n)*(btUse(BTCFG.shove)?pw:.4); m.kick.set(ox/ol*sp,0,oz/ol*sp); m.p.x=PL.x+ox/ol*(shieldR+m.r*.55); m.p.z=PL.z+oz/ol*(shieldR+m.r*.55);
-      m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[1].c,6,.6); } }
+    shieldO.children.forEach((c,k)=>{ const r=shieldR-gap*k; c.visible=r>.3; if(!c.visible) return; c.material.opacity=(.9-.12*k)*(.85+.15*Math.sin(SIMT*12-k)**2);
+      const P=c.geometry.attributes.position.array, w=Math.max(.04,T.shieldLineW*r*1.4), lag=1-k*.12;   /* 안쪽 겹은 덜 움푹 (겹이 따로 출렁이는 느낌) */
+      for(let q=0;q<=SEG;q++){ const a=q/SEG*Math.PI*2; let off=0;
+        for(const D of DENTS){ let da=a-D.a; da=Math.atan2(Math.sin(da),Math.cos(da)); const wd=D.w/Math.max(1,shieldR); off+=D.d*lag*Math.exp(-(da*da)/(wd*wd)); }
+        const ro=Math.max(.05,r-off), ri=Math.max(.02,ro-w), cs=Math.cos(a), sn=Math.sin(a), b=q*6;
+        P[b]=ri*cs; P[b+1]=0; P[b+2]=ri*sn; P[b+3]=ro*cs; P[b+4]=0; P[b+5]=ro*sn; }
+      c.geometry.attributes.position.needsUpdate=true; }); }
+  if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT||m.mx==='drill'||m.dentOn) continue;   /* 드릴은 원 밀쳐내기를 뚫음 */ const ox=m.p.x-UPP.x, oz=m.p.z-UPP.z, ol=Math.hypot(ox,oz)||1;
+    if(ol<shieldR+m.r*.55){ if(T.dent){ m.dentOn=true; DENTS.push({m,a:Math.atan2(oz,ox),d:0,v:0,hold:T.dentT,w:m.r*T.dentW+1}); } else shieldFire(m,ox/ol,oz/ol,0,n); } }
   for(const m of M){ if(m.dead||!((m.batT||0)>SIMT)||!(m.batN>0)) continue; const kl=m.kick.length(); if(kl<T.batMin) continue;
     for(const o of M){ if(o===m||o.dead) continue; if(Math.hypot(o.p.x-m.p.x,o.p.z-m.p.z)<(m.r+o.r)*T.batHitK){ const dx=o.p.x-m.p.x, dz=o.p.z-m.p.z, d=Math.hypot(dx,dz)||1, ow=CUR; CUR=player;
       o.kick.set(dx/d*kl*.85,0,dz/d*kl*.85); o.batT=SIMT+T.batFly; o.batN=m.batN-1; m.batN--; m.kick.set(-dx/d*kl*.6,0,-dz/d*kl*.6);
@@ -1819,7 +1849,7 @@ function traitStep2(dt,n){
       CUR=ow; burst(m.p,TYPES[0].c,4,.5); } } });
   if(ESC.length && (BT.p<=0 || sel!==0)){ for(const e of ESC){ burst(e.o.position,TYPES[0].c,5,.5); scene.remove(e.o); } ESC.length=0; }
 }
-function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; TPATH.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; mineD=escT=0; hamL=hamT=0; hamA=null; hamOn=false; shieldOn=false; if(hamO) hamO.visible=false; wasBoost=false; shieldR=0; if(shieldO) shieldO.visible=false; }
+function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; TPATH.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; mineD=escT=0; hamL=hamT=0; hamA=null; hamOn=false; shieldOn=false; if(hamO) hamO.visible=false; wasBoost=false; shieldR=0; DENTS.length=0; if(shieldO) shieldO.visible=false; }
 </script>
 <script>
 // 팔각 = 자성체 (터렛 대신): 부스터 중 주변 내 자탄을 끌어당겨 말 둘레에 돌림 (모으기는 공짜)
@@ -2695,7 +2725,7 @@ const SPA={};
 function spec(i){ if(!ctx||!playing||!lay[i]) return null; let a=SPA[i]; if(!a){ const an=ctx.createAnalyser(); an.fftSize=256; an.smoothingTimeConstant=.82; lay[i].f.connect(an); a=SPA[i]={an,d:new Uint8Array(an.frequencyBinCount)}; } a.an.getByteFrequencyData(a.d); return a.d; }
 function hitOf(i){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MK[i]) if(t<=now&&t>b) b=t; return b; }
 function pulse(i,k=8){ const b=hitOf(i); if(b<0||!lay[i]) return 0; return Math.exp(-(ctx.currentTime-b)*k)*Math.min(1,lay[i].g.gain.value*1.5); }   /* 0~1: 방금 쳤으면 1, 점점 0 (그 악기가 안 들리면 0) */
-return {start,stop,toggle,pulse,hitOf,pulseS,spec,notesSince,now:()=>ctx?ctx.currentTime:0,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
+return {setVol:v=>{ SFXCFG.musicVol=v; if(master) master.gain.setTargetAtTime(v,ctx.currentTime,.03); },start,stop,toggle,pulse,hitOf,pulseS,spec,notesSince,now:()=>ctx?ctx.currentTime:0,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();
 </script>
 <script>
@@ -3074,6 +3104,17 @@ function hudDraw(){ if(hudEl.hidden) return;
 { const q=document.createElement('button'); q.id='bQuit'; q.className='gonly'; q.textContent='■ 끝내기'; $('.tg').prepend(q); q.onclick=()=>{ if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); }; }
 { const g=$('#bGame'); if(g){ const n=g.cloneNode(true); n.textContent='▶ 고르기 화면'; g.replaceWith(n); n.onclick=()=>{ if(GAME.on) gameQuit(); else menuShow('sel'); }; } }
 menuShow('title');
+
+/* 게임 중 볼륨: ♪ 누르면 배경음·효과음 밀대 두 개 (저장됨) */
+{ try{ const v=JSON.parse(localStorage.getItem('uju_vol')||'null'); if(v){ if(v.m!=null) SFXCFG.musicVol=v.m; if(v.s!=null) SFXCFG.vol=v.s; } }catch(e){}
+  const b=document.createElement('button'); b.id='bVol'; b.textContent='♪'; b.setAttribute('aria-label','볼륨'); document.body.appendChild(b);
+  const p=document.createElement('div'); p.id='volP'; p.hidden=true;
+  p.innerHTML=`<label>배경음<input type="range" id="vM" min="0" max="1.2" step=".05"></label><label>효과음<input type="range" id="vS" min="0" max="1.4" step=".05"></label>`;
+  document.body.appendChild(p); const vm=p.querySelector('#vM'), vs=p.querySelector('#vS'); vm.value=SFXCFG.musicVol; vs.value=SFXCFG.vol;
+  const save=()=>{ try{ localStorage.setItem('uju_vol',JSON.stringify({m:SFXCFG.musicVol,s:SFXCFG.vol})); }catch(e){} };
+  vm.addEventListener('input',()=>{ MUSIC.setVol(+vm.value); save(); }); vs.addEventListener('input',()=>{ SFXCFG.vol=+vs.value; save(); });
+  for(const el of [b,p]){ ['pointerdown','touchstart'].forEach(n=>el.addEventListener(n,e=>e.stopPropagation(),{passive:true})); }
+  b.addEventListener('click',e=>{ e.stopPropagation(); p.hidden=!p.hidden; }); }
 </script>
 <script>
 // 서브컬처 툰 셰이더 (원신·명조 같은 느낌, 외곽선 없음) — 스튜디오(믹싱 확대)의 캐릭터용

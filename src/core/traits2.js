@@ -4,6 +4,10 @@
 // 팔각 = 터렛: 부스터 중 지나간 자리에 모탄 터렛을 떨굼 (공짜). 근처에 적이 오면 부스터 탄으로 쏘고, 근처 내 자탄을 먹어 쏘며 오래 버팀
 // 오각 = 호위탄: 부스터 중 말 둘레를 공전하는 유도탄이 생김 (공짜). 부딪힐 때마다 유도 자탄이 터져 나와 딜 (부스터 탄 사용), 부스터 탄 바닥나면 사라짐
 const UPP=player.position;   /* 말이 실제로 그려진 자리 (반동 포함): 무기·보호막·호위탄은 여기 기준 (어긋남 방지) */
+const DENTS=[];   /* 원 보호막 움푹 자리 */
+/* 원 보호막이 운석을 밀어냄 (부스터 탄 씀). dep = 얼마나 눌렸다 튕겼나 → 깊을수록 세게 */
+function shieldFire(m,ux,uz,dep,n){ const T=TRAIT2, pw=btPow(), sp=T.batSp*(1+T.batSpPer*n)*(btUse(BTCFG.shove)?pw:.4)*(1+T.dentBoost*Math.min(1,dep/Math.max(.1,T.dentMax)));
+  m.kick.set(ux*sp,0,uz*sp); m.dentOn=false; m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; if(!m.dead) burst(m.p,TYPES[1].c,6,.6); }
 let mineD=0, escT=0, wasBoost=false, shieldOn=false, shieldR=0, shieldO=null, hamL=0, hamT=0, hamO=null, hamA=null, hamOn=false;
 const MINES=[], ESC=[];
 /* 호위탄은 모탄 모양(오각) 그대로 작게 */
@@ -19,14 +23,31 @@ function traitStep2(dt,n){
   if(sel===1 && BOOSTVIS){ shieldOn=true; shieldR=Math.min(T.shieldR,shieldR+TRAIT.bladeGrow*dt); } else { if(BT.p<=0) shieldOn=false; const want=shieldOn?T.shieldR*(.35+.65*btFill()):0; shieldR+=(want-shieldR)*Math.min(1,dt*3); if(shieldR<.05) shieldR=0; }   /* 한 번 펼치면 부스터 탄 있는 동안 유지, 크기 = 게이지 */
   if(sel===1 && shieldR>.3){ const r=Math.hypot(PL.x,PL.z)||1, need=shieldR+T.earthR; if(r<need){ const nr=r+Math.min(need-r,(need-r)*Math.min(1,dt*T.earthPush)+1e-9); PL.x*=nr/r; PL.z*=nr/r; } }   /* 원이 지구에 걸림 → 말이 지구에서 밀려남 (순간이동 말고 스프링처럼 부드럽게: 겹친 만큼 × earthPush /초) */
   /* 보호막 겹: 1픽셀 선은 폰 고해상도에서 거의 안 보여서, 얇은 띠(면)로 그림 (반경 1 기준 폭 shieldLineW, 반경만큼 커짐) */
-  if(!shieldO){ const g=new THREE.RingGeometry(1-T.shieldLineW,1,160).rotateX(-Math.PI/2); shieldO=new THREE.Group();
-    for(let k=0;k<T.shieldLayers;k++){ const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[1].c,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=5; shieldO.add(o); }
+  /* 보호막 겹: 고무 장막처럼 그림 (겹마다 링 정점을 매 프레임 직접 계산 → 운석 닿은 곳이 안으로 움푹 → 튕겨 펴지며 밀어냄) */
+  const SEG=160;
+  if(!shieldO){ shieldO=new THREE.Group();
+    for(let k=0;k<T.shieldLayers;k++){ const g=new THREE.BufferGeometry(), pos=new Float32Array((SEG+1)*2*3), idx=[];
+      for(let q=0;q<SEG;q++){ const a=q*2, b=a+1, c=a+2, d=a+3; idx.push(a,c,b, b,c,d); }
+      g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setIndex(idx);
+      const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[1].c,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=5; o.frustumCulled=false; shieldO.add(o); }
     scene.add(shieldO); }
+  /* 움푹 들어간 자리들: 스프링 (d>0 안으로, d<0 바깥으로 부풂) */
+  for(let q=DENTS.length-1;q>=0;q--){ const D=DENTS[q];
+    if(D.m&&!D.m.dead&&D.hold>0){ D.hold-=dt; const m=D.m, ox=m.p.x-UPP.x, oz=m.p.z-UPP.z, ol=Math.hypot(ox,oz)||1, edge=shieldR+m.r*.55, maxD=Math.min(T.dentMax,shieldR*.45);
+      D.a=Math.atan2(oz,ox); let dep=edge-ol; if(dep>maxD){ dep=maxD; m.p.x=UPP.x+ox/ol*(edge-maxD); m.p.z=UPP.z+oz/ol*(edge-maxD); }
+      if(m.kick) m.kick.multiplyScalar(Math.max(0,1-dt*8)); D.d=Math.max(D.d,dep,T.dentMin); D.v=0;
+      if(D.hold<=0||dep>=maxD*.98){ D.hold=0; shieldFire(m,ox/ol,oz/ol,D.d,n); D.v=-T.dentSnap*D.d; D.m=null; } }   /* 다 눌렸거나 시간 다 되면 → 확 펴지며 밀어냄 */
+    else { D.m=null; D.hold=0; D.v+=(-T.dentK*D.d-T.dentC*D.v)*dt; D.d+=D.v*dt; if(Math.abs(D.d)<.01&&Math.abs(D.v)<.1) DENTS.splice(q,1); } }
   shieldO.visible=sel===1&&shieldR>.3; if(shieldO.visible){ shieldO.position.set(UPP.x,1.1,UPP.z); const gap=T.shieldGap;   /* 겹 간격 고정 (촘촘하게, HUD 호 선처럼) */
-    shieldO.children.forEach((c,k)=>{ const r=shieldR-gap*k; c.visible=r>.3; c.scale.setScalar(Math.max(.01,r)); c.material.opacity=(.9-.12*k)*(.85+.15*Math.sin(SIMT*12-k)**2); }); }
-  if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT||m.mx==='drill') continue;   /* 드릴은 원 밀쳐내기를 뚫음 */ const ox=m.p.x-UPP.x, oz=m.p.z-UPP.z, ol=Math.hypot(ox,oz)||1;
-    if(ol<shieldR+m.r*.55){ const pw=btPow(), sp=T.batSp*(1+T.batSpPer*n)*(btUse(BTCFG.shove)?pw:.4); m.kick.set(ox/ol*sp,0,oz/ol*sp); m.p.x=PL.x+ox/ol*(shieldR+m.r*.55); m.p.z=PL.z+oz/ol*(shieldR+m.r*.55);
-      m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; burst(m.p,TYPES[1].c,6,.6); } }
+    shieldO.children.forEach((c,k)=>{ const r=shieldR-gap*k; c.visible=r>.3; if(!c.visible) return; c.material.opacity=(.9-.12*k)*(.85+.15*Math.sin(SIMT*12-k)**2);
+      const P=c.geometry.attributes.position.array, w=Math.max(.04,T.shieldLineW*r*1.4), lag=1-k*.12;   /* 안쪽 겹은 덜 움푹 (겹이 따로 출렁이는 느낌) */
+      for(let q=0;q<=SEG;q++){ const a=q/SEG*Math.PI*2; let off=0;
+        for(const D of DENTS){ let da=a-D.a; da=Math.atan2(Math.sin(da),Math.cos(da)); const wd=D.w/Math.max(1,shieldR); off+=D.d*lag*Math.exp(-(da*da)/(wd*wd)); }
+        const ro=Math.max(.05,r-off), ri=Math.max(.02,ro-w), cs=Math.cos(a), sn=Math.sin(a), b=q*6;
+        P[b]=ri*cs; P[b+1]=0; P[b+2]=ri*sn; P[b+3]=ro*cs; P[b+4]=0; P[b+5]=ro*sn; }
+      c.geometry.attributes.position.needsUpdate=true; }); }
+  if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT||m.mx==='drill'||m.dentOn) continue;   /* 드릴은 원 밀쳐내기를 뚫음 */ const ox=m.p.x-UPP.x, oz=m.p.z-UPP.z, ol=Math.hypot(ox,oz)||1;
+    if(ol<shieldR+m.r*.55){ if(T.dent){ m.dentOn=true; DENTS.push({m,a:Math.atan2(oz,ox),d:0,v:0,hold:T.dentT,w:m.r*T.dentW+1}); } else shieldFire(m,ox/ol,oz/ol,0,n); } }
   for(const m of M){ if(m.dead||!((m.batT||0)>SIMT)||!(m.batN>0)) continue; const kl=m.kick.length(); if(kl<T.batMin) continue;
     for(const o of M){ if(o===m||o.dead) continue; if(Math.hypot(o.p.x-m.p.x,o.p.z-m.p.z)<(m.r+o.r)*T.batHitK){ const dx=o.p.x-m.p.x, dz=o.p.z-m.p.z, d=Math.hypot(dx,dz)||1, ow=CUR; CUR=player;
       o.kick.set(dx/d*kl*.85,0,dz/d*kl*.85); o.batT=SIMT+T.batFly; o.batN=m.batN-1; m.batN--; m.kick.set(-dx/d*kl*.6,0,-dz/d*kl*.6);
@@ -77,4 +98,4 @@ function traitStep2(dt,n){
       CUR=ow; burst(m.p,TYPES[0].c,4,.5); } } });
   if(ESC.length && (BT.p<=0 || sel!==0)){ for(const e of ESC){ burst(e.o.position,TYPES[0].c,5,.5); scene.remove(e.o); } ESC.length=0; }
 }
-function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; TPATH.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; mineD=escT=0; hamL=hamT=0; hamA=null; hamOn=false; shieldOn=false; if(hamO) hamO.visible=false; wasBoost=false; shieldR=0; if(shieldO) shieldO.visible=false; }
+function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; TPATH.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; mineD=escT=0; hamL=hamT=0; hamA=null; hamOn=false; shieldOn=false; if(hamO) hamO.visible=false; wasBoost=false; shieldR=0; DENTS.length=0; if(shieldO) shieldO.visible=false; }

@@ -64,3 +64,14 @@ function hudDraw(){ if(hudEl.hidden) return;
 { const q=document.createElement('button'); q.id='bQuit'; q.className='gonly'; q.textContent='■ 끝내기'; $('.tg').prepend(q); q.onclick=()=>{ if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); }; }
 { const g=$('#bGame'); if(g){ const n=g.cloneNode(true); n.textContent='▶ 고르기 화면'; g.replaceWith(n); n.onclick=()=>{ if(GAME.on) gameQuit(); else menuShow('sel'); }; } }
 menuShow('title');
+
+/* 게임 중 볼륨: ♪ 누르면 배경음·효과음 밀대 두 개 (저장됨) */
+{ try{ const v=JSON.parse(localStorage.getItem('uju_vol')||'null'); if(v){ if(v.m!=null) SFXCFG.musicVol=v.m; if(v.s!=null) SFXCFG.vol=v.s; } }catch(e){}
+  const b=document.createElement('button'); b.id='bVol'; b.textContent='♪'; b.setAttribute('aria-label','볼륨'); document.body.appendChild(b);
+  const p=document.createElement('div'); p.id='volP'; p.hidden=true;
+  p.innerHTML=`<label>배경음<input type="range" id="vM" min="0" max="1.2" step=".05"></label><label>효과음<input type="range" id="vS" min="0" max="1.4" step=".05"></label>`;
+  document.body.appendChild(p); const vm=p.querySelector('#vM'), vs=p.querySelector('#vS'); vm.value=SFXCFG.musicVol; vs.value=SFXCFG.vol;
+  const save=()=>{ try{ localStorage.setItem('uju_vol',JSON.stringify({m:SFXCFG.musicVol,s:SFXCFG.vol})); }catch(e){} };
+  vm.addEventListener('input',()=>{ MUSIC.setVol(+vm.value); save(); }); vs.addEventListener('input',()=>{ SFXCFG.vol=+vs.value; save(); });
+  for(const el of [b,p]){ ['pointerdown','touchstart'].forEach(n=>el.addEventListener(n,e=>e.stopPropagation(),{passive:true})); }
+  b.addEventListener('click',e=>{ e.stopPropagation(); p.hidden=!p.hidden; }); }
