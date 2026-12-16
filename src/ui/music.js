@@ -6,7 +6,7 @@ let meter=null,supMeter=null,bedMeter=null;
 const rms=a=>{if(!a)return 0;const d=new Float32Array(a.fftSize);a.getFloatTimeDomainData(d);let s=0;for(const v of d)s+=v*v;return Math.sqrt(s/d.length);};
 const L=new Array(10).fill(0), on=L.map((_,i)=>i>=8);
 /* ── 소리 ── */
-let supG=null,supF=null,ctx=null,master,bus,duck,lay=[],noise,tremLFO,playing=false,timer=null,step=0,nextT=0,boosting=false;
+let supG=null,supF=null,ctx=null,master,sfxOut,bus,duck,lay=[],noise,tremLFO,playing=false,timer=null,step=0,nextT=0,boosting=false;
 const BPM=88,S16=60/BPM/4,SWING=.56,LOOK=.9;   /* 넉넉히 미리 예약 (부스터 때 화면이 무거워 타이머가 늦으면 음이 빠졌음. PC 에서 부스터 때 부스터 소리만 남던 것 → .3 에서 .9초로) */
 const CH=[{r:38,t:[62,65,69,72,76]},{r:43,t:[59,65,69,71,76]},{r:34,t:[58,62,65,69,72]},{r:33,t:[57,62,64,67,71]}];
 const HOOK=[[0,0,74],[0,3,77],[0,6,76],[0,10,72],[0,13,74],[2,0,81],[2,3,79],[2,6,77],[2,8,76],[2,11,74],[3,0,72],[3,6,74]];
@@ -34,10 +34,11 @@ const CUT=[9000,2200,1900,1400,3800,4200,2600,8000,700,3500];
 const hz=m=>440*Math.pow(2,(m-69)/12);
 function init(){
   ctx=new (window.AudioContext||window.webkitAudioContext)();
-  master=ctx.createGain();master.gain.value=.85;   /* 꼭대기 찌그러짐 막기 */
+  sfxOut=ctx.createGain();sfxOut.gain.value=.85;   /* 꼭대기 찌그러짐 막기. 효과음은 여기로 바로 */
+  master=ctx.createGain();master.gain.value=(typeof SFXCFG!=='undefined'&&SFXCFG.musicVol)||.7;master.connect(sfxOut);   /* 배경음 전체 볼륨 */
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;
   const lowCut=ctx.createBiquadFilter();lowCut.type='lowshelf';lowCut.frequency.value=160;lowCut.gain.value=-7;   /* 폰 스피커는 낮은 소리를 못 내고 크면 찌그러져 갈리는 소리가 남 → 낮은 쪽 줄임 */
-  master.connect(lowCut).connect(comp).connect(ctx.destination);
+  sfxOut.connect(lowCut).connect(comp).connect(ctx.destination);
   /* 확인용 측정기 (MUSIC.state().rms) */
   meter=ctx.createAnalyser();meter.fftSize=2048;comp.connect(meter);supMeter=ctx.createAnalyser();supMeter.fftSize=2048;
   duck=ctx.createGain();duck.connect(master);bus=duck;
@@ -275,7 +276,7 @@ function toggle(){ enabled=!enabled; try{ localStorage.setItem('uju_music',enabl
 ['touchend','click','pointerup','keydown','touchstart','pointerdown'].forEach(k=>addEventListener(k,()=>{ if(enabled&&(!playing||(ctx&&ctx.state!=='running'))) start(); },{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&enabled&&playing&&ctx&&ctx.state!=='running') ctx.resume(); });
 /* 효과음(sfx.js)이 같은 소리판·화음을 쓰게 */
-function sfxIO(){ if(!ctx||!playing||ctx.state!=='running') return null; return {ctx,master,ch:at(Math.max(0,step-1)).ch,S16,hz,noise,ME}; }
+function sfxIO(){ if(!ctx||!playing||ctx.state!=='running') return null; return {ctx,master:sfxOut,ch:at(Math.max(0,step-1)).ch,S16,hz,noise,ME}; }
 function hitS(k){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MSK[k]) if(t<=now&&t>b) b=t; return b; }
 function pulseS(k,kk=7){ const b=hitS(k); return b<0?0:Math.exp(-(ctx.currentTime-b)*kk); }
 /* 스펙트럼: 악기(층)마다 소리 높낮이별 크기 (눈금 막대가 스르륵 움직이게). 처음 부를 때 분석기를 붙임 */
