@@ -140,12 +140,13 @@ body.game #pad{box-shadow:none!important;overflow:visible}
 body.game #pad .whsvg{display:block;position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);pointer-events:none;overflow:visible}
 #pad .whg{transform-origin:0 0;transform-box:view-box}
 #pad .whsvg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-#pad .whsvg .ac{stroke:#e8553f;stroke-width:4.5}
-#pad .whsvg .rv{stroke:#2f86e0;stroke-width:4.5}
-#pad .whsvg .hd{fill:rgba(20,40,44,.55);stroke:#cfc8b2;stroke-width:3}
-#pad.wh .whsvg .hd{stroke:#fff;fill:rgba(243,230,212,.18)}
-body.game #pad #knob,body.game.lh #pad #knob{width:62px;height:62px;margin:-31px 0 0 -31px;background:radial-gradient(circle at 50% 45%,#56c9bd,#2a8c86 55%,#1d5f63 100%)!important;box-shadow:0 0 18px rgba(86,201,189,.45),0 0 0 1.5px rgba(160,240,228,.35) inset!important}
-body.game #pad.held:not(.wh) #knob{background:radial-gradient(circle at 50% 45%,#f0605a,#c43a3a 55%,#7d2026 100%)!important;box-shadow:0 0 18px rgba(240,96,90,.5),0 0 0 1.5px rgba(255,170,160,.35) inset!important}
+#pad .whsvg .ac{stroke:#ec5a3c;stroke-width:1.7}
+#pad .whsvg .rv{stroke:#3a8fe6;stroke-width:1.7}
+#pad .whsvg .hd{fill:none;stroke:#e6dcbf;stroke-width:1.5}
+#pad .whsvg .hl,#pad .whsvg .hw{stroke:#e6dcbf;stroke-width:1.5;opacity:.9}
+#pad.wh .whsvg .hd,#pad.wh .whsvg .hl,#pad.wh .whsvg .hw{stroke:#fff}
+body.game #pad #knob,body.game.lh #pad #knob{width:62px;height:62px;margin:-31px 0 0 -31px;background:radial-gradient(circle,#1f6466 0 18%,#2a7f7e 18% 38%,#33938f 38% 62%,#3ea8a2 62% 100%)!important;box-shadow:0 0 18px rgba(86,201,189,.45),0 0 0 1.5px rgba(160,240,228,.35) inset!important}
+body.game #pad.held:not(.wh) #knob{background:radial-gradient(circle,#7a2427 0 18%,#9a2f31 18% 38%,#b53a3a 38% 62%,#cf4744 62% 100%)!important;box-shadow:0 0 18px rgba(240,96,90,.5),0 0 0 1.5px rgba(255,170,160,.35) inset!important}
 body.game #knob,body.game.lh #knob{background:transparent}
 /* 시간·지구%·경험치는 목표원 둘레로 옮김 → 위쪽 구석 시간과 맨 위 경험치 바는 숨김 (레벨 배지 = 설정 버튼은 남김) */
 body.game #hTime{display:none}
