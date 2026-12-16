@@ -24,9 +24,10 @@ function gravity(p,g=G(),F=1){ const k=Math.pow(g/7.25,RANGE_EXP); ringFx(p,'#F3
 
 
 // 나선 소용돌이: 도착 지점에서 돌며 끌어오고, 정해진 횟수로 나눠 범위 안 운석을 때림. 자탄 몫 kids 를 나눠 씀
-function vortex(p,g,F,kids,bs,owner){ const k=Math.pow(Math.max(1,g)/7.25,RANGE_EXP); ringFx(p,'#F3A6CB',R25_GRAV*k,VORT_DUR,'grav');
-  const f=FX[FX.length-1]; f.pull=5*F; f.vort={left:kids,done:0,owner,bs}; const sh=shuriken(); sh.position.set(p.x,1.2,p.z); sh.scale.setScalar(.6+Math.cbrt(Math.max(1,g))*.25); scene.add(sh); f.sh=sh; }
-function vortexStep(f,dt){ const V=f.vort, q=1-f.life/f.max; if(f.sh) f.sh.rotation.y+=dt*16;
+/* sp = 나선탄이 날아오던 속도: 빠를수록 팽이처럼 오래 돎 (장판 지속시간 × (sp/VORT_REFSP)^VORT_SPEXP, 0.8~2.5배). 피해 횟수는 같고 오래 붙잡음 */
+function vortex(p,g,F,kids,bs,owner,sp){ const k=Math.pow(Math.max(1,g)/7.25,RANGE_EXP), dur=VORT_DUR*(sp?Math.max(.8,Math.min(2.5,Math.pow(sp/VORT_REFSP,VORT_SPEXP))):1); ringFx(p,'#F3A6CB',R25_GRAV*k,dur,'grav');
+  const f=FX[FX.length-1]; f.pull=5*F; f.vort={left:kids,done:0,owner,bs}; f.spin=16*(sp?Math.max(.8,Math.min(2.5,sp/VORT_REFSP)):1); const sh=shuriken(); sh.position.set(p.x,1.2,p.z); sh.scale.setScalar(.6+Math.cbrt(Math.max(1,g))*.25); scene.add(sh); f.sh=sh; }
+function vortexStep(f,dt){ const V=f.vort, q=1-f.life/f.max; if(f.sh) f.sh.rotation.y+=dt*(f.spin||16)*(.35+.65*f.life/f.max);   /* 팽이: 빨리 온 탄일수록 빨리 돌고, 끝날수록 느려짐 */
   const tick=Math.min(VORT_TICKS,Math.floor(q*VORT_TICKS+1e-6));
   while(V.done<tick){ V.done++; const last=V.done>=VORT_TICKS; let budget=last?V.left:Math.ceil(V.left/(VORT_TICKS-V.done+1));
     const ins=M.filter(m=>!m.dead&&Math.hypot(m.p.x-f.p.x,m.p.z-f.p.z)<f.R+m.r).sort((a,b)=>Math.hypot(a.p.x-f.p.x,a.p.z-f.p.z)-Math.hypot(b.p.x-f.p.x,b.p.z-f.p.z));
