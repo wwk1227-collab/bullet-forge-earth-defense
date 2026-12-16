@@ -239,3 +239,4 @@
 - 휠 빨강·파랑 앞뒤 이동 끔 (wheelGo false, wheelSteer false). 휠은 조향만: 양옆 = 빙글빙글 난사, 위아래 = 몸만 돌리고 사격은 목표원.
 - 레버 아래 = 후진 (CTRL.backRev): 줄 화면 길이 backFar 220px 넘으면 정지, 짧아질수록 세게 목표원 반대로 후진 (backNear 80px 이하 최대 = 일반×backMax .85). 대각선 = 후진+옆걸음. 예전 정지사격(운석과 거리두기)은 backRev false 면 복귀.
 - 세모 검 스프링 (TRAIT.tri.spK 등): 돌면 각속도×spLag 만큼 뒤로 휨 (끝으로 갈수록, spPow), 멈추면 스프링(spK 60, spC 4)으로 반대편까지 휘둘렀다 곧게. 최대 spMax 2.2rad. 예전 마디별 지수 따라가기는 spK 없으면 그대로.
+- 범위 맞춤: 여울 보호막 11, 태을 포탑 16 에 맞춰 세모 검 tri.L 28→15, 육각 방망이 hamL 22→14.
