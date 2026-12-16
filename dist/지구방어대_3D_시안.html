@@ -148,6 +148,7 @@ body.game #pad{box-shadow:none!important;overflow:visible}
 body.game #pad .whsvg{display:block;position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);pointer-events:none;overflow:visible}
 #pad .whg{transform-origin:0 0;transform-box:view-box}
 #pad .whsvg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#pad .whsvg .ac,#pad .whsvg .rv{display:none}   /* 앞(빨강)·뒤(파랑)는 레버가 하므로 뺌 */
 #pad .whsvg .ac{stroke:#ec5a3c;stroke-width:1.7}
 #pad .whsvg .rv{stroke:#3a8fe6;stroke-width:1.7}
 #pad .whsvg .hd{fill:none;stroke:#e6dcbf;stroke-width:3.2;stroke-linecap:round}
@@ -456,7 +457,7 @@ const CTRL={
   speedBase:105, speedPer:8,    // 최고 이동 속도 = (105 + 이동속도×8) × unit
   accelBase:300, accelPer:38,   // 가속 = (300 + 가속×38) × unit
   decel:69,                     // 감속 (공통)
-  spin:false, spinRate:9, spinAcc:10, spinBack:4.2, spinBackK:9, spinKeep:1.75, spinBackMin:3, wheel:true, wheelAim:true, wheelWorld:true, wheelSteer:false, steerK:1.8, steerMax:1.6, strafeBoost:1.6, backRev:true, backFar:220, backNear:80, backMax:.85,   /* 레버 아래 = 후진: 줄(말~목표원)이 화면 backFar px 보다 길면 정지, 짧아질수록 세게 후진 (backNear 이하면 최대 = 일반 속도×backMax) */
+  spin:false, spinRate:9, spinAcc:10, spinBack:4.2, spinBackK:9, spinKeep:1.75, spinBackMin:3, wheel:true, wheelAim:false, wheelWorld:true, wheelSteer:false, steerK:1.8, steerMax:1.6, strafeBoost:1.6, backRev:true, backFar:220, backNear:80, backMax:.85,   /* 레버 아래 = 후진: 줄(말~목표원)이 화면 backFar px 보다 길면 정지, 짧아질수록 세게 후진 (backNear 이하면 최대 = 일반 속도×backMax) */
   wheelGo:false, goBack:.85, wheelK:1, wheelMove:false, wheelDead:14, wheelPull:26, wheelSp:9, wheelSide:1, wheelBackK:7, wheelBackMin:4,   // wheel: 레버 양옆 손잡이 = 스티어링 휠 (잡고 돌린 만큼 말도 돎, 놓으면 휠·말 정면 복귀)
     // spinBack: 한 번 누르고 이만큼(라디안, 약 240°) 넘게 돌리면 회전 사격으로 보고 놓을 때 정면으로 되돌림 (spinBackK 빠르기)   // 레버 좌우 = 제자리 회전 (rad/초, 붙는 빠르기). false 면 예전 옆걸음
   turnBase:7.2, turnPer:.42,    // 선회(rad/초) = 7.2 + 선회×0.42 (예전 4 + ×0.65: 세모·별처럼 선회 낮은 말이 너무 둔했음, 레이싱 게임이 아니니 바닥을 올림. 원은 거의 그대로)
@@ -1567,9 +1568,9 @@ const pad=$('#pad'), knob=$('#knob'); let lvPid=null, lvDown=false;
 const WHG=(()=>{ const D=Math.PI/180, f=v=>v.toFixed(1), P=(r,a)=>f(r*Math.cos(a*D))+' '+f(r*Math.sin(a*D));
   const arc=(r,a0,a1)=>`M ${P(r,a0)} A ${r} ${r} 0 0 1 ${P(r,a1)}`;
   /* 손잡이 (오른쪽 기준, 왼쪽은 좌우 뒤집음): 위로 뾰족한 화살촉 → 바깥으로 휜 띠 → 아래쪽 갈고리 → 안쪽 끝. 안에는 세로 물결선 (가운데로 갈수록 짧게) */
-  /* 손잡이: 굵은 호 5겹이 위에서 모여 바깥 아래로 부채처럼 펼쳐짐 (바깥 겹일수록 길게) + 뒤에 어두운 날개 그림자 */
+  /* 손잡이: 굵은 호 3겹이 위에서 모여 바깥 아래로 부채처럼 펼쳐짐 (바깥 겹일수록 길게) + 뒤에 어두운 날개 그림자 */
   const hand=m=>{ const A=a=>m>0?a:180-a, sw=m>0?1:0, arcs=[];
-    for(let i=0;i<5;i++){ const r=64+i*5, a0=-58+i*2, a1=10+i*7; arcs.push(`M ${P(r,A(a0))} A ${r} ${r} 0 0 ${sw} ${P(r,A(a1))}`); }
+    for(let i=0;i<3;i++){ const r=66+i*6, a0=-58+i*3, a1=12+i*10; arcs.push(`M ${P(r,A(a0))} A ${r} ${r} 0 0 ${sw} ${P(r,A(a1))}`); }
     const wing=`M ${P(60,A(-60))} A 60 60 0 0 ${sw} ${P(60,A(8))} L ${P(42,A(20))} A 42 42 0 0 ${1-sw} ${P(42,A(-35))} Z`;
     return `<path class="hwing" d="${wing}"/><path class="hd" d="${arcs.join(' ')}"/>`; };
   const tri=(a0,a1)=>[80,84,88].map(r=>arc(r,a0,a1)).join(' ');

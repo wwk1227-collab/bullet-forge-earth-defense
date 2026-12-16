@@ -150,7 +150,8 @@ body.game #pad .whsvg{display:block;position:absolute;inset:-14px;width:calc(100
 #pad .whsvg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 #pad .whsvg .ac{stroke:#ec5a3c;stroke-width:1.7}
 #pad .whsvg .rv{stroke:#3a8fe6;stroke-width:1.7}
-#pad .whsvg .hd{fill:none;stroke:#e6dcbf;stroke-width:1.5}
+#pad .whsvg .hd{fill:none;stroke:#e6dcbf;stroke-width:3.2;stroke-linecap:round}
+#pad .whsvg .hwing{fill:rgba(0,0,0,.28);stroke:none}
 #pad .whsvg .hl,#pad .whsvg .hw{stroke:#e6dcbf;stroke-width:1.5;opacity:.9}
 #pad.wa .whsvg .ac,#pad.wa .whsvg .rv{stroke-width:2.2;filter:brightness(1.2)}
 #pad.wu .whsvg .ac,#pad.wd .whsvg .rv{stroke-width:3;filter:brightness(1.6) drop-shadow(0 0 3px currentColor)}
@@ -169,8 +170,8 @@ body.game:not(.lh) #cards{flex-direction:row-reverse}
 /* 업글 카드: 화면 아래 (양손 엄지 닿는 곳). 레버 반대편 아래, 가로 줄. 막대 = 고르는 시간 */
 body.game #cards{top:auto!important;bottom:calc(26px + env(safe-area-inset-bottom));left:auto;right:max(14px,env(safe-area-inset-right));flex-direction:column!important;align-items:stretch}
 body.game.lh #cards{right:auto;left:max(14px,env(safe-area-inset-left))}
-body.game #cards .crow{grid-template-columns:repeat(3,58px);gap:10px}
-body.game #cards .card1{width:58px;height:58px}
+body.game #cards .crow{grid-template-columns:repeat(3,48px);gap:8px}
+body.game #cards .card1{width:48px;height:48px}
 body.game #cards .cbar{width:auto;height:3px;margin:0 0 8px;display:block}
 body.game #cards .cbar i{height:100%!important;display:block;transition:width .1s linear}
 .ghost{font-family:var(--en)}
@@ -1572,12 +1573,11 @@ const pad=$('#pad'), knob=$('#knob'); let lvPid=null, lvDown=false;
 const WHG=(()=>{ const D=Math.PI/180, f=v=>v.toFixed(1), P=(r,a)=>f(r*Math.cos(a*D))+' '+f(r*Math.sin(a*D));
   const arc=(r,a0,a1)=>`M ${P(r,a0)} A ${r} ${r} 0 0 1 ${P(r,a1)}`;
   /* 손잡이 (오른쪽 기준, 왼쪽은 좌우 뒤집음): 위로 뾰족한 화살촉 → 바깥으로 휜 띠 → 아래쪽 갈고리 → 안쪽 끝. 안에는 세로 물결선 (가운데로 갈수록 짧게) */
-  const hand=m=>{ const X=x=>f(x*m);
-    const out=`M ${X(70)} -66 Q ${X(94)} -22 ${X(89)} 16 Q ${X(87)} 34 ${X(86)} 50 L ${X(74)} 42 Q ${X(66)} 62 ${X(50)} 78 L ${X(47)} 74 Q ${X(62)} 54 ${X(66)} 30 Q ${X(72)} -8 ${X(64)} -46 Z`;
-    const inn=`M ${X(68)} -50 Q ${X(85)} -18 ${X(81)} 16 Q ${X(79)} 30 ${X(78)} 40 M ${X(71)} 46 Q ${X(64)} 60 ${X(53)} 72`;
-    let w=''; [[44,12],[50,18],[56,26],[62,34]].forEach(([r,len])=>{ const h=len/r/D/2, c=m>0?-4:184; w+=m>0?arc(r,c-h,c+h)+' ':`M ${P(r,c+h)} A ${r} ${r} 0 0 0 ${P(r,c-h)} `; });
-    const cx=f(76*m), st=[1,.9,.8].map((k,i)=>`<path class="hd${i?' hl':''}" d="${out}" transform="translate(${cx} 6) scale(${k}) translate(${f(-76*m)} -6)"/>`).join('');   /* 같은 외곽선을 3겹 안으로 겹쳐 쌓음 */
-    return st+`<path class="hw" d="${w}"/>`; };
+  /* 손잡이: 굵은 호 5겹이 위에서 모여 바깥 아래로 부채처럼 펼쳐짐 (바깥 겹일수록 길게) + 뒤에 어두운 날개 그림자 */
+  const hand=m=>{ const A=a=>m>0?a:180-a, sw=m>0?1:0, arcs=[];
+    for(let i=0;i<5;i++){ const r=64+i*5, a0=-58+i*2, a1=10+i*7; arcs.push(`M ${P(r,A(a0))} A ${r} ${r} 0 0 ${sw} ${P(r,A(a1))}`); }
+    const wing=`M ${P(60,A(-60))} A 60 60 0 0 ${sw} ${P(60,A(8))} L ${P(42,A(20))} A 42 42 0 0 ${1-sw} ${P(42,A(-35))} Z`;
+    return `<path class="hwing" d="${wing}"/><path class="hd" d="${arcs.join(' ')}"/>`; };
   const tri=(a0,a1)=>[80,84,88].map(r=>arc(r,a0,a1)).join(' ');
   const g=`<svg class="whsvg" viewBox="-100 -100 200 200"><g class="whg">
     <path class="ac" d="${tri(-126,-54)} M -7 -88 Q -1 -89 0 -99 Q 1 -89 7 -88"/>

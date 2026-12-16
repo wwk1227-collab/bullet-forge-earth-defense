@@ -68,9 +68,9 @@ const pad=$('#pad'), knob=$('#knob'); let lvPid=null, lvDown=false;
 const WHG=(()=>{ const D=Math.PI/180, f=v=>v.toFixed(1), P=(r,a)=>f(r*Math.cos(a*D))+' '+f(r*Math.sin(a*D));
   const arc=(r,a0,a1)=>`M ${P(r,a0)} A ${r} ${r} 0 0 1 ${P(r,a1)}`;
   /* 손잡이 (오른쪽 기준, 왼쪽은 좌우 뒤집음): 위로 뾰족한 화살촉 → 바깥으로 휜 띠 → 아래쪽 갈고리 → 안쪽 끝. 안에는 세로 물결선 (가운데로 갈수록 짧게) */
-  /* 손잡이: 굵은 호 5겹이 위에서 모여 바깥 아래로 부채처럼 펼쳐짐 (바깥 겹일수록 길게) + 뒤에 어두운 날개 그림자 */
+  /* 손잡이: 굵은 호 3겹이 위에서 모여 바깥 아래로 부채처럼 펼쳐짐 (바깥 겹일수록 길게) + 뒤에 어두운 날개 그림자 */
   const hand=m=>{ const A=a=>m>0?a:180-a, sw=m>0?1:0, arcs=[];
-    for(let i=0;i<5;i++){ const r=64+i*5, a0=-58+i*2, a1=10+i*7; arcs.push(`M ${P(r,A(a0))} A ${r} ${r} 0 0 ${sw} ${P(r,A(a1))}`); }
+    for(let i=0;i<3;i++){ const r=66+i*6, a0=-58+i*3, a1=12+i*10; arcs.push(`M ${P(r,A(a0))} A ${r} ${r} 0 0 ${sw} ${P(r,A(a1))}`); }
     const wing=`M ${P(60,A(-60))} A 60 60 0 0 ${sw} ${P(60,A(8))} L ${P(42,A(20))} A 42 42 0 0 ${1-sw} ${P(42,A(-35))} Z`;
     return `<path class="hwing" d="${wing}"/><path class="hd" d="${arcs.join(' ')}"/>`; };
   const tri=(a0,a1)=>[80,84,88].map(r=>arc(r,a0,a1)).join(' ');
