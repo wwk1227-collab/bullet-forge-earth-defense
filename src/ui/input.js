@@ -94,11 +94,11 @@ function padXY(e){ const r=pad.getBoundingClientRect(); return [e.clientX-(r.lef
 function onHandle(e){ if(!CTRL.wheel) return false; const [x,y,R]=padXY(e), r=Math.hypot(x,y); if(r>R*1.35) return false;
   if(Math.abs(x)>R*.52&&Math.abs(y)<R*.8) return 'spin'; if(r>R*.58&&CTRL.wheelAim) return 'aim'; return false; }
 function lvDownF(e){ lvPid=e.pointerId; pad.classList.add('held'); lastInput=performance.now();
-  const hm=onHandle(e); if(hm){ const [x,y]=padXY(e); WHEEL.on=true; WHEEL.aim=hm==='aim'; pad.classList.toggle('wa',WHEEL.aim); if(WHEEL.aim&&CTRL.wheelGo){ WHEEL.go=y<0?1:-1; pad.classList.toggle('wu',y<0); pad.classList.toggle('wd',y>=0); }   /* 빨강 잡으면 앞으로(엑셀), 파랑 잡으면 뒤로 — 잡은 채 돌리면 몸 방향도 */ WHEEL.last=Math.atan2(y,x); WHEEL.r0=Math.hypot(x,y); WHEEL.side=Math.cos(WHEEL.last-WHEEL.a)>=0?1:-1; WHEEL.mv=0; pad.classList.add('wh'); return; }
+  const hm=onHandle(e); if(hm){ const [x,y]=padXY(e); WHEEL.on=true; WHEEL.aim=hm==='aim'; pad.classList.toggle('wa',WHEEL.aim); WHEEL.base=WHEEL.aim&&CTRL.wheelWorld?(TGT?Math.atan2(-(TGT.x-PL.x),-(TGT.z-PL.z)):player.rotation.y)+AIMOFF+WHEEL.a*CTRL.wheelK:null; if(WHEEL.aim&&CTRL.wheelGo){ WHEEL.go=y<0?1:-1; pad.classList.toggle('wu',y<0); pad.classList.toggle('wd',y>=0); }   /* 빨강 잡으면 앞으로(엑셀), 파랑 잡으면 뒤로 — 잡은 채 돌리면 몸 방향도 */ WHEEL.last=Math.atan2(y,x); WHEEL.r0=Math.hypot(x,y); WHEEL.side=Math.cos(WHEEL.last-WHEEL.a)>=0?1:-1; WHEEL.mv=0; pad.classList.add('wh'); return; }
   leverAt(e); }
 function lvMoveF(e){ if(e.pointerId===lvPid){ lastInput=performance.now(); if(WHEEL.on){ const [x,y]=padXY(e), an=Math.atan2(y,x), dr=Math.hypot(x,y)-WHEEL.r0, dz=CTRL.wheelDead; WHEEL.a+=wrapA(an-WHEEL.last); WHEEL.last=an;
     WHEEL.mv=Math.abs(dr)>dz?WHEEL.side*Math.sign(dr)*Math.min(1,(Math.abs(dr)-dz)/CTRL.wheelPull):0; return; }   /* 손잡이를 바깥으로 당기면 그 손잡이 쪽, 안으로 밀면 반대쪽으로 옆걸음 (휠 기준 = 몸 기준 옆) */ leverAt(e); } }
-function lvUpF(e){ if(e.pointerId!==lvPid) return; lvPid=null; pad.classList.remove('held','wh'); if(WHEEL.on){ WHEEL.on=false; WHEEL.mv=0; if(WHEEL.go){ WHEEL.go=0; boostKey=false; backKey=false; pad.classList.remove('wu','wd'); } WHEEL.a=wrapA(WHEEL.a); return; } lever(0,0); }
+function lvUpF(e){ if(e.pointerId!==lvPid) return; lvPid=null; pad.classList.remove('held','wh'); if(WHEEL.on){ WHEEL.on=false; WHEEL.mv=0; if(WHEEL.base!=null){ WHEEL.a=-AIMOFF/CTRL.wheelK; WHEEL.base=null; }   /* 놓으면 지금 목표원 기준 각도로 바꿔서 정면 복귀 */ if(WHEEL.go){ WHEEL.go=0; boostKey=false; backKey=false; pad.classList.remove('wu','wd'); } WHEEL.a=wrapA(WHEEL.a); return; } lever(0,0); }
 pad.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') return; e.preventDefault(); e.stopPropagation(); try{pad.setPointerCapture(e.pointerId);}catch(_){} lvDownF(e); });
 pad.addEventListener('pointermove',e=>{ if(e.pointerType!=='touch') lvMoveF(e); });
 ['pointerup','pointercancel'].forEach(n=>pad.addEventListener(n,e=>{ if(e.pointerType!=='touch') lvUpF(e); }));
@@ -172,7 +172,7 @@ function movePlayer(dt){
   /* 휠: 잡고 있으면 휠 각도 = 몸 각도 (시계 방향으로 돌리면 화면에서도 시계 방향). 놓으면 휠이 스르륵 0 으로 → 말도 정면 */
   if(WHEEL.on||WHEEL.a!==0){ const prev=AIMOFF;
     if(!WHEEL.on){ let a=WHEEL.a*Math.max(0,1-dt*CTRL.wheelBackK); const st=CTRL.wheelBackMin*dt; WHEEL.a=Math.abs(a)>st?a-Math.sign(a)*st:0; }
-    AIMOFF=wrapA(-WHEEL.a*CTRL.wheelK); SPINV=dt>0?-wrapA(AIMOFF-prev)/dt:0; SPINRET=false; SPINACC=0; if(!WHEEL.on&&WHEEL.a===0){ AIMOFF=0; SPINV=0; WHEEL.aim=false; pad.classList.remove('wa'); } }
+    AIMOFF=wrapA(WHEEL.base!=null?WHEEL.base-WHEEL.a*CTRL.wheelK-(TGT?Math.atan2(-(TGT.x-PL.x),-(TGT.z-PL.z)):player.rotation.y):-WHEEL.a*CTRL.wheelK);   /* 빨강·파랑 잡는 동안은 잡은 순간 방향 기준(월드)으로 고정 → 옆으로 달려도 목표원 따라 몸이 휘지 않음 (짐벌락처럼 원 그리던 것) */ SPINV=dt>0?-wrapA(AIMOFF-prev)/dt:0; SPINRET=false; SPINACC=0; if(!WHEEL.on&&WHEEL.a===0){ AIMOFF=0; SPINV=0; WHEEL.aim=false; pad.classList.remove('wa'); } }
   if(WHG) WHG.style.transform=`rotate(${WHEEL.a}rad)`;
   if(backKey&&!strafe&&!WHEEL.on){ AIMOFF=0; SPINV=0; }   /* 레버 아래 = 바로 정면으로 */
   if(Math.abs(AIMOFF)>.02&&!TGT){ player.rotation.y-=SPINV*dt; }
