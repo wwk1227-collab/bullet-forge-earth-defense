@@ -129,9 +129,9 @@ function movePlayer(dt){
   const boosting=boostKey && !exhausted && fuel>0 && !!TGT; BOOSTVIS=boosting&&pSpd>2;
   BUFF=buffStep(BUFF,boosting,BPOST,sel,dt);   /* 부스터 버프 (탄통·회복·연사): 이동형은 부스터 중, 도착형은 부스터 끝난 뒤 */
   if(boosting){ fuel=Math.max(0,fuel-dt*CTRL.boostDrain); if(fuel===0) exhausted=true; } else if(!boostKey){ fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; }   // 원작: 초당 0.42 닳고 0.36 참. 바닥나면 손을 떼야 다시 씀
-  const mo=MOT[sel], BM=CTRL.boostMax-(mo.s-1)/9*CTRL.boostSpan, TOP=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, stop=STOP_PX*pxWorld();   // 원작: 목표원 중심에서 화면 약 64px(원작 월드 72) 떨어진 곳에서 멈춤. 바짝 붙지 않고 조준원 바깥쯤에 섬
+  const mo=MOT[sel], BM=CTRL.boostMax-(mo.s-1)/9*CTRL.boostSpan, TOP=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, stop=Math.min(STOP_PX,gripPx()*.5)*pxWorld();   // 원작: 목표원 중심에서 화면 약 64px(원작 월드 72) 떨어진 곳에서 멈춤. 바짝 붙지 않고 조준원 바깥쯤에 섬
   let req=0, want=pHead;
-  if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5) want=Math.atan2(dz,dx); req=boosting?TOP*BM:(d<stop?0:Math.min(TOP,(d-stop)*1.5));
+  if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5) want=Math.atan2(dz,dx); req=boosting?TOP*BM:(d<stop?0:Math.min(TOP,(d-stop)*TOP/Math.max(.5,gripR()-stop)));   /* 큰 원 테두리에서 최고속 (예전 ×1.5 는 큰 원 밖 한참 가야 최고속) */
     /* 부스터 돌진: 목표원 가까이에서 부스터면 되돌아서지 않고 앞으로 */
     if(boosting && d<stop*CTRL.boostThru) want=aroundEarth(pHead,CTRL.maxR*2);
     else want=aroundEarth(want,d); }   // 부스터 배율: 느린 탄일수록 큼 (1.5~2배)
