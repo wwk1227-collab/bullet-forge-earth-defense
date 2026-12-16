@@ -150,7 +150,8 @@ body.game #pad .whsvg{display:block;position:absolute;inset:-14px;width:calc(100
 #pad .whsvg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 #pad .whsvg .ac{stroke:#ec5a3c;stroke-width:1.7}
 #pad .whsvg .rv{stroke:#3a8fe6;stroke-width:1.7}
-#pad .whsvg .hd{fill:none;stroke:#e6dcbf;stroke-width:1.5}
+#pad .whsvg .hd{fill:none;stroke:#e6dcbf;stroke-width:3.2;stroke-linecap:round}
+#pad .whsvg .hwing{fill:rgba(0,0,0,.28);stroke:none}
 #pad .whsvg .hl,#pad .whsvg .hw{stroke:#e6dcbf;stroke-width:1.5;opacity:.9}
 #pad.wa .whsvg .ac,#pad.wa .whsvg .rv{stroke-width:2.2;filter:brightness(1.2)}
 #pad.wu .whsvg .ac,#pad.wd .whsvg .rv{stroke-width:3;filter:brightness(1.6) drop-shadow(0 0 3px currentColor)}
@@ -169,8 +170,8 @@ body.game:not(.lh) #cards{flex-direction:row-reverse}
 /* 업글 카드: 화면 아래 (양손 엄지 닿는 곳). 레버 반대편 아래, 가로 줄. 막대 = 고르는 시간 */
 body.game #cards{top:auto!important;bottom:calc(26px + env(safe-area-inset-bottom));left:auto;right:max(14px,env(safe-area-inset-right));flex-direction:column!important;align-items:stretch}
 body.game.lh #cards{right:auto;left:max(14px,env(safe-area-inset-left))}
-body.game #cards .crow{grid-template-columns:repeat(3,58px);gap:10px}
-body.game #cards .card1{width:58px;height:58px}
+body.game #cards .crow{grid-template-columns:repeat(3,48px);gap:8px}
+body.game #cards .card1{width:48px;height:48px}
 body.game #cards .cbar{width:auto;height:3px;margin:0 0 8px;display:block}
 body.game #cards .cbar i{height:100%!important;display:block;transition:width .1s linear}
 .ghost{font-family:var(--en)}
