@@ -2950,10 +2950,9 @@ cardsEl.addEventListener('pointercancel',()=>{ dragEnd(); if(pickT!==null) popSh
 // 탭으로 고른 카드가 있으면 칸을 탭해서 놓기
 document.addEventListener('click',e=>{ const sl=e.target.closest('#hex .slot[data-s]'); if(!sl||pickT===null||!GAME.offer) return; dropOn(pickT,sl); });
 
-/* 고르는 시간: pickTime 초 안에 안 고르면 세 카드 중 하나를 랜덤으로, 놓을 수 있는 칸 중 랜덤 자리에 넣음 (랜덤 빌드). 카드를 잡고 있거나 칸 고르는 중엔 시간 멈춤 */
+/* 고르는 시간: pickTime 초 안에 안 고르면 세 카드 중 하나를 랜덤으로 본체에 넣음 (랜덤 빌드). 카드를 잡고 있거나 칸 고르는 중엔 시간 멈춤 */
 function cardsAuto(){ if(!GAME.offer) return; const t=GAME.offer[Math.random()*GAME.offer.length|0], opt=[];
-  for(let s=-1;s<32;s++){ const a=dropAct(t,s); if(a) opt.push(a); }
-  const a=opt.length?opt[Math.random()*opt.length|0]:(t===sel?['inject',-1]:['merge',-1]);
+  const a=dropAct(t,-1)||(t===sel?['inject',-1]:['merge',-1]);   /* 랜덤 카드는 본체에만 (본탄 = 주입, 다른 탄 = 섞기) */
   popHide(); dragEnd(); pickT=null; gameTake(t,a[0],a[1]>=0?a[1]:undefined); if(typeof hudGrid==='function') hudGrid(); }
 function cardsTick(dt){ if(!GAME.offer||GAME.practice) return; if(dragT!==null||pickT!==null) return;
   GAME.cardT-=dt; if(GAME.cardT<=0){ if(GAMECFG.pickRand) cardsAuto(); else gameTake(sel,'inject'); } }
