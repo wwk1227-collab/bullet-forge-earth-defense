@@ -124,7 +124,7 @@ function movePlayer(dt){
   { const show=!!TGT||lvPid!==null; if(show!==document.body.classList.contains('tgt')) document.body.classList.toggle('tgt',show); }   /* 레버는 목표원이 있을 때만 보임 (목표원 없이 레버만 만지면 안 움직여서 헷갈렸음) */   // 손 뗀 뒤 잠시 남았다가 사라짐
   /* 휠 빨강·파랑: 목표원 말고 몸 정면 기준으로 앞·뒤. 사격은 목표원 (aim 모드) */
   const wGo=WHEEL.on&&WHEEL.go&&TGT?WHEEL.go:0, wD=TGT?Math.hypot(TGT.x-PL.x,TGT.z-PL.z):0;
-  if(wGo===1) boostKey=true;   /* 빨강 = 부스터, 말이 보는 쪽(몸 정면)으로 */
+  if(wGo) boostKey=true;   /* 빨강·파랑 = 부스터 (빨강 몸 정면으로, 파랑 몸 뒤로) */
   const wF=[-Math.sin(player.rotation.y),-Math.cos(player.rotation.y)];   /* 몸 정면 (x,z) */
   const boosting=boostKey && !exhausted && fuel>0 && !!TGT; BOOSTVIS=boosting&&pSpd>2;
   BUFF=buffStep(BUFF,boosting,BPOST,sel,dt);   /* 부스터 버프 (탄통·회복·연사): 이동형은 부스터 중, 도착형은 부스터 끝난 뒤 */
@@ -141,12 +141,11 @@ function movePlayer(dt){
   if(TGT && !dragging){ let bd=aimR(); const rg=rangeOfMain(); for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-TGT.x,m.p.z-TGT.z)-m.r*.5; if(d<bd && Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<=rg+m.r){ bd=d; LOCK=m; } } }
   /* 이동 모드(기본): 조준원에 운석이 있어도 안 멈추고 목표원으로 가며 쏨. 사격 모드(▼)면 앞으로는 안 감 */
   if(backKey && !boosting) req=0;
-  if(wGo===1){ req=boosting?TOP*BM:TOP; want=aroundEarth(Math.atan2(wF[1],wF[0]),CTRL.maxR*2); }
-  if(wGo===-1) req=0;   /* 휠 파랑: 몸 정면 반대쪽으로 일반 속도 × goBack 후진 */
+  if(wGo){ req=(boosting?TOP*BM:TOP)*(wGo<0?CTRL.goBack:1); want=aroundEarth(Math.atan2(wF[1]*wGo,wF[0]*wGo),CTRL.maxR*2); }   /* 휠 파랑: 몸 정면 반대쪽으로 일반 속도 × goBack 후진 */
+  if(wGo) pHead=want;   /* 휠로 갈 땐 몸 방향 그대로 바로 (선회 지연 없음) */
   let dA=Math.atan2(Math.sin(want-pHead),Math.cos(want-pHead)); const turn=(CTRL.turnBase+mo.t*CTRL.turnPer)*dt; /* 선회: 탄마다 다름. 남은 각도에 비례해서 부드럽게 (최대 선회력까지) → 지구 둘레에서 좌우로 떨지 않음 */ pHead+=Math.max(-turn,Math.min(turn,dA*Math.min(1,dt*CTRL.turnSmooth)));
   const step=(req>pSpd?(CTRL.accelBase+mo.a*CTRL.accelPer)*CTRL.unit:CTRL.decel)*dt*(boosting?2:1); /* 가속: 탄마다 다름, 감속은 공통 */ pSpd+=Math.max(-step,Math.min(step,req-pSpd)); if(req===0&&TGT&&!boosting&&Math.hypot(TGT.x-PL.x,TGT.z-PL.z)<stop) pSpd=0;   // 원작 가속·감속, 작은 원 안이면 바로 멈춤
   PL.x+=Math.cos(pHead)*pSpd*dt; PL.z+=Math.sin(pHead)*pSpd*dt;
-  if(wGo===-1){ let [bx,bz]=slideEarth(-wF[0],-wF[1]); const v=TOP*CTRL.goBack; PL.x+=bx*v*dt; PL.z+=bz*v*dt; }
   /* ▼ 사격 모드: 큰 원 안에서 쏘는 운석이 사거리×keep 보다 가까우면 그 운석 반대쪽으로 물러나며 쏨 (거리 두기)
      쏠 운석이 없으면 제자리에서 조준원 쪽으로 쏨 */
   if(backKey && !boosting && SHOTM && !SHOTM.dead && TGT){
