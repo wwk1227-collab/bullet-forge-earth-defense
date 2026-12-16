@@ -2586,8 +2586,8 @@ function sched(s,t){
   if(lb%8===7&&st===12&&P_.sec.lay.includes(7)){const o=ctx.createOscillator();o.frequency.setValueAtTime(hz(38),t);o.frequency.exponentialRampToValueAtTime(hz(31),t+.9);const g=env(t,.004,1.3,.7);o.connect(g).connect(out(7));o.start(t);o.stop(t+1.5);mark(7,t);}
 }
 /* 8 바탕음: 지구·달을 하나로 합친 바탕을 기본으로, 고른 말의 행성마다 바탕이 바뀜 (모두 화음 따라 마디마다 바뀌고, 귀에 편하게 작게)
-   말 → 행성: 오각 명왕성(은아 = 숨은 꽃잎) · 원 지구(여울, 지구+달) · 모두 밑에 우주 바탕이 늘 깔림 · 세모 천왕성 · 수리검 수성 · 별 금성 · 네모 목성 · 팔각 토성 · 육각 화성 */
-const PLANET=['명왕성','지구','천왕성','수성','금성','목성','토성','화성'];
+   말 → 행성: 오각 해왕성(은아 = 숨은 꽃잎, 소리는 꽃잎·얼음 하트 그대로) · 원 지구(여울, 지구+달) · 모두 밑에 우주 바탕이 늘 깔림 · 세모 천왕성 · 수리검 수성 · 별 금성 · 네모 목성 · 팔각 토성 · 육각 화성 */
+const PLANET=['해왕성','지구','천왕성','수성','금성','목성','토성','화성'];
 const BEDG=[1.15,1,1.15,1.25,.87,.7,1.05,1.1];   /* 행성별 크기 맞춤 (지구 0.023 기준으로 재서 맞춤, 목성은 낮은 소리라 폰에서 작게 들려 조금 덜 줄임) */
 function bTone(type,m,t,len,pk,att,dest,det=0){note(8,t,hz(m));const o=ctx.createOscillator();o.type=type;o.frequency.value=hz(m);o.detune.value=det;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+att);g.gain.setValueAtTime(pk,t+len-.25);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);o.stop(t+len+.05);return o;}
 let AIRBUS=null, TONEBUS=null;   /* 바탕 안에서: 공기(바람·숨) 소리는 AIRBUS 로, 음 소리는 TONEBUS 로 → 따로 크기 조절 */
@@ -3231,10 +3231,10 @@ menuShow('title');
 <script>
 // 캐릭 선택 화면: 말 8개가 자기 행성 자리에서 지구 둘레를 실제 공전 속도 비율로 돎
 // 크기는 지구 앞 선택 말보다 작게, 골라도 안 커짐 (궤도 선만 밝아짐). 여울은 가운데 지구 자체라 궤도 말 없음
-// 안쪽부터 행성 순서 (수성 하늬 · 금성 윤슬 · 지구 여울 · 화성 우리 · 목성 유노 · 토성 태을 · 천왕성 시아 · 명왕성 은아)
-// 속도는 실제 공전 속도(km/s) 비율: 수성 47.4 … 명왕성 4.7 → 수성은 몇 초에 한 바퀴, 명왕성은 몇 분에 한 바퀴
+// 안쪽부터 행성 순서 (수성 하늬 · 금성 윤슬 · 지구 여울 · 화성 우리 · 목성 유노 · 토성 태을 · 천왕성 시아 · 해왕성 은아)
+// 속도는 실제 공전 속도(km/s) 비율: 수성 47.4 … 해왕성 5.4 → 수성은 몇 초에 한 바퀴, 해왕성은 몇 분에 한 바퀴
 const ORB={ on:true, k:.15, r0:10, dr:3.6, size:1,
-  order:[3,4,1,7,5,6,2,0], kms:[47.4,35.0,29.8,24.1,13.1,9.7,6.8,4.7] };
+  order:[3,4,1,7,5,6,2,0], kms:[47.4,35.0,29.8,24.1,13.1,9.7,6.8,5.4] };
 const orbG=new THREE.Group(); orbG.visible=false; scene.add(orbG);
 const orbU=ORB.order.map((u,i)=>{ if(u===1) return null; const r=ORB.r0+ORB.dr*i;   /* 여울 = 가운데 지구 그 자체라 궤도에 안 띄움 (지구 궤도 자리는 비워 둠) */
   const ring=new THREE.Mesh(new THREE.RingGeometry(r-.05,r+.05,128).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:TYPES[u].c,transparent:true,opacity:.3,depthWrite:false}));

@@ -97,8 +97,8 @@ function sched(s,t){
   if(lb%8===7&&st===12&&P_.sec.lay.includes(7)){const o=ctx.createOscillator();o.frequency.setValueAtTime(hz(38),t);o.frequency.exponentialRampToValueAtTime(hz(31),t+.9);const g=env(t,.004,1.3,.7);o.connect(g).connect(out(7));o.start(t);o.stop(t+1.5);mark(7,t);}
 }
 /* 8 바탕음: 지구·달을 하나로 합친 바탕을 기본으로, 고른 말의 행성마다 바탕이 바뀜 (모두 화음 따라 마디마다 바뀌고, 귀에 편하게 작게)
-   말 → 행성: 오각 명왕성(은아 = 숨은 꽃잎) · 원 지구(여울, 지구+달) · 모두 밑에 우주 바탕이 늘 깔림 · 세모 천왕성 · 수리검 수성 · 별 금성 · 네모 목성 · 팔각 토성 · 육각 화성 */
-const PLANET=['명왕성','지구','천왕성','수성','금성','목성','토성','화성'];
+   말 → 행성: 오각 해왕성(은아 = 숨은 꽃잎, 소리는 꽃잎·얼음 하트 그대로) · 원 지구(여울, 지구+달) · 모두 밑에 우주 바탕이 늘 깔림 · 세모 천왕성 · 수리검 수성 · 별 금성 · 네모 목성 · 팔각 토성 · 육각 화성 */
+const PLANET=['해왕성','지구','천왕성','수성','금성','목성','토성','화성'];
 const BEDG=[1.15,1,1.15,1.25,.87,.7,1.05,1.1];   /* 행성별 크기 맞춤 (지구 0.023 기준으로 재서 맞춤, 목성은 낮은 소리라 폰에서 작게 들려 조금 덜 줄임) */
 function bTone(type,m,t,len,pk,att,dest,det=0){note(8,t,hz(m));const o=ctx.createOscillator();o.type=type;o.frequency.value=hz(m);o.detune.value=det;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+att);g.gain.setValueAtTime(pk,t+len-.25);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);o.stop(t+len+.05);return o;}
 let AIRBUS=null, TONEBUS=null;   /* 바탕 안에서: 공기(바람·숨) 소리는 AIRBUS 로, 음 소리는 TONEBUS 로 → 따로 크기 조절 */
