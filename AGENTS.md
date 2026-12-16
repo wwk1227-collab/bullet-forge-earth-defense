@@ -228,3 +228,4 @@
 - 볼륨: 배경음 전체 SFXCFG.musicVol .7 (music.js master = 배경음 버스, 효과음은 sfxOut 으로 따로), 효과음 SFXCFG.vol .45→.7.
 - 원 보호막 고무 장막 (TRAIT2.dent): 운석이 닿으면 dentT 0.16초 동안 그 자리가 움푹 들어가고(최대 dentMax, 운석 느려짐) → 확 펴지며 밀어냄 (눌린 깊이만큼 dentBoost 더 세게, 부스터 탄 shove 씀 그대로). 펴질 때 스프링(dentK·dentC)으로 바깥으로 살짝 부풀었다 돌아옴. 안쪽 겹은 덜 움푹. 링은 매 프레임 정점 직접 계산. 드릴은 그대로 뚫음.\n- 게임 중 볼륨: 오른쪽 위 ♪ → 배경음·효과음 밀대 (localStorage uju_vol 저장). MUSIC.setVol.
 - 휠 옆걸음: 손잡이 잡은 채 바깥으로 당기면 그 손잡이 쪽, 안으로 밀면 반대쪽으로 말 몸 기준 옆걸음 (wheelDead 14px 데드존, wheelPull 26px 에서 최대, wheelSp 9). 90° 돌린 상태면 화면에선 위아래로 움직임.
+- 레버 좌우 = 다시 옆걸음 (CTRL.spin false). 회전은 휠 손잡이로만. 휠 손잡이 당기기 옆걸음은 꺼둠 (wheelMove false, 잘 안 됨).

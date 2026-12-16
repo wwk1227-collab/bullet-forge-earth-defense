@@ -147,7 +147,7 @@ function movePlayer(dt){
     if(inM && near){ let bx=PL.x-SHOTM.p.x, bz=PL.z-SHOTM.p.z; const bl=Math.hypot(bx,bz)||1; bx/=bl; bz/=bl;
       [bx,bz]=slideEarth(bx,bz); PL.x+=bx*ks*dt; PL.z+=bz*ks*dt; } }
   /* ◀▶ 옆걸음: 목표원 방향 기준 (없으면 진행 방향) */
-  if(WHEEL.on&&WHEEL.mv){ const r=player.rotation.y, fx=-Math.sin(r), fz=-Math.cos(r), k=WHEEL.mv*CTRL.wheelSide;   /* 휠 옆걸음: 말 몸 기준 옆으로 (90° 돌렸으면 화면에선 앞뒤) */
+  if(CTRL.wheelMove&&WHEEL.on&&WHEEL.mv){ const r=player.rotation.y, fx=-Math.sin(r), fz=-Math.cos(r), k=WHEEL.mv*CTRL.wheelSide;   /* 휠 옆걸음: 말 몸 기준 옆으로 (90° 돌렸으면 화면에선 앞뒤) */
     let [sx,sz]=slideEarth(-fz*k,fx*k); PL.x+=sx*CTRL.wheelSp*dt; PL.z+=sz*CTRL.wheelSp*dt; }
   if(strafe&&!CTRL.spin){ let fx=Math.cos(pHead), fz=Math.sin(pHead); if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5){ fx=dx/d; fz=dz/d; } }
     let [sx,sz]=slideEarth(-fz*strafe,fx*strafe); PL.x+=sx*9*dt; PL.z+=sz*9*dt; }
