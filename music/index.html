@@ -235,6 +235,7 @@ function bTone(type,m,t,len,pk,att,dest,det=0){const o=ctx.createOscillator();o.
 function bWind(t,len,pk,type,f0,f1,q,dest){const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+len);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.5);g.gain.linearRampToValueAtTime(0,t+len);sN.connect(f).connect(g).connect(dest);sN.start(t,Math.random()*.5);sN.stop(t+len+.05);}
 function bMoon(m,t,len,pk,dest,vr=4.5){const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=vr;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
   const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.55);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);vib.start(t);o.stop(t+len+.05);vib.stop(t+len+.05);}
+function note(){}   /* 데모엔 음 높이 기록이 없음 (게임 바탕 코드와 같이 쓰려고 빈 함수) */
 const BEDS=[
   /* 명왕성 (은아, 숨은 꽃잎): 멀고 작은 빛. 아주 작은 높은 사인이 느리게 번지고, 2마디마다 꽃잎 세 장이 높은 데서 내려앉음 (한 박 뒤 메아리처럼 반만 한 번 더) + 4마디마다 얼음 숨 */
   (ch,t,B,bar,o)=>{bTone('sine',ch.r+12,t,B+.3,.022,.9,o); bTone('sine',ch.r+24,t,B+.3,.009,1.4,o,4);
