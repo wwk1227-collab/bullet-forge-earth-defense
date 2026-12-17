@@ -145,6 +145,7 @@ body:not(.game) #volP{display:none}
 /* 스티어링 휠 */
 #pad .whsvg{display:none}
 body.game #pad{box-shadow:none!important;overflow:visible}
+body.game #pad .padHit{position:absolute;inset:-36px;border-radius:50%;background:transparent}   /* 손잡이 테가 패드 바깥까지 나가 있어서 터치 받는 자리를 넓힘 */
 body.game #pad .whsvg{display:block;position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);pointer-events:none;overflow:visible}
 #pad .whg{transform-origin:0 0;transform-box:view-box}
 #pad .whsvg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -169,8 +170,8 @@ body.game #cards .cbar{width:3px;height:auto;margin:0;border-radius:2px;display:
 body.game #cards .cbar i{width:100%!important;border-radius:2px}
 body.game:not(.lh) #cards{flex-direction:row-reverse}
 /* 업글 카드: 화면 아래 (양손 엄지 닿는 곳). 레버 반대편 아래, 가로 줄. 막대 = 고르는 시간 */
-body.game #cards{top:auto!important;bottom:calc(26px + env(safe-area-inset-bottom));left:auto;right:max(14px,env(safe-area-inset-right));flex-direction:column!important;align-items:stretch}
-body.game.lh #cards{right:auto;left:max(14px,env(safe-area-inset-left))}
+body.game #cards{top:auto!important;bottom:calc(206px + env(safe-area-inset-bottom));right:auto;left:calc(max(16px,env(safe-area-inset-left)) + 9px);flex-direction:column!important;align-items:stretch}   /* 업글 카드: 왼쪽 레버(휠) 바로 위 (오른손 엄지에 안 가리게) */
+body.game.lh #cards{left:auto;right:calc(max(16px,env(safe-area-inset-right)) + 9px)}
 body.game #cards .crow{grid-template-columns:repeat(3,40px);gap:6px}
 body.game #cards .card1{width:40px;height:40px}
 body.game #cards .cbar{width:auto;height:3px;margin:0 0 8px;display:block}
@@ -1596,7 +1597,7 @@ const WHG=(()=>{ const D=Math.PI/180, f=v=>v.toFixed(1), P=(r,a)=>f(r*Math.cos(a
     ${hand(1)}${hand(-1)}
     <path class="rv" d="${[80,84,88].map(r=>`M ${P(r,124)} A ${r} ${r} 0 0 0 ${P(r,56)}`).join(' ')} M -2.5 90 L -2.5 70 Q -2.5 60 -10 47 M 2.5 90 L 2.5 70 Q 2.5 60 10 47 M -7.5 82 L -7.5 70 Q -7.5 63 -16 51 M 7.5 82 L 7.5 70 Q 7.5 63 16 51"/>
   </g></svg>`;
-  pad.insertAdjacentHTML('afterbegin',g); return pad.querySelector('.whg'); })();
+  pad.insertAdjacentHTML('afterbegin','<div class="padHit"></div>'+g); return pad.querySelector('.whg'); })();
 function lever(x,y){ const r=Math.hypot(x,y), m=Math.min(1,r); const nx=r?x/r*m:0, ny=r?y/r*m:0; knob.style.transform=`translate(${nx*44}px,${ny*44}px)`;
   /* 위 = 부스터, 아래 = 사격 모드 (쏘는 운석에서 거리 벌리기), 옆 = 옆걸음 (어느 모드든) */
   boostKey=ny<-.38; strafe=nx<-.38?-1:nx>.38?1:0;   /* 대각선 = 엑셀+옆걸음 동시 (범위 조금 넓힘) */ const down=ny>.45; backKey=down; lvDown=down;
@@ -1607,8 +1608,8 @@ const WHEEL={on:false,a:0,last:0,r0:0,side:1,mv:0};   /* r0 잡은 반지름, si
 const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function padXY(e){ const r=pad.getBoundingClientRect(); return [e.clientX-(r.left+r.width/2), e.clientY-(r.top+r.height/2), r.width/2]; }
 /* 잡은 곳: 양옆 손잡이 = 'spin' (몸이 휠 따라 돌고 사격도 몸 방향 → 제자리 휠윈드), 위 빨강·아래 파랑 = 'aim' (몸만 휠 방향, 사격은 목표원). 가운데 = 레버 */
-function onHandle(e){ if(!CTRL.wheel) return false; const [x,y,R]=padXY(e), r=Math.hypot(x,y); if(r>R*1.35) return false;
-  if(Math.abs(x)>R*.52&&Math.abs(y)<R*.8) return 'spin'; if(r>R*.58&&CTRL.wheelAim) return 'aim'; return false; }
+function onHandle(e){ if(!CTRL.wheel) return false; const [x,y,R]=padXY(e), r=Math.hypot(x,y); if(r>R*1.6) return false;
+  if(Math.abs(x)>R*.5&&Math.abs(y)<R*1.05&&r<R*1.6) return 'spin';   /* 손잡이 잡는 범위 넓힘 (테 바깥까지) */ if(r>R*.58&&CTRL.wheelAim) return 'aim'; return false; }
 function lvDownF(e){ lvPid=e.pointerId; pad.classList.add('held'); lastInput=performance.now();
   const hm=onHandle(e); if(hm){ const [x,y]=padXY(e); WHEEL.on=true; WHEEL.aim=hm==='aim'; pad.classList.toggle('wa',WHEEL.aim); WHEEL.base=WHEEL.aim&&CTRL.wheelWorld?(TGT?Math.atan2(-(TGT.x-PL.x),-(TGT.z-PL.z)):player.rotation.y)+AIMOFF:null; if(WHEEL.base!=null&&CTRL.wheelSteer) WHEEL.a=0;   /* 빨강·파랑: 자동차 핸들 (휠 각도 = 몸 기준 꺾는 정도 → 계속 돎) */ if(WHEEL.aim&&CTRL.wheelGo){ WHEEL.go=y<0?1:-1; pad.classList.toggle('wu',y<0); pad.classList.toggle('wd',y>=0); }   /* 빨강 잡으면 앞으로(엑셀), 파랑 잡으면 뒤로 — 잡은 채 돌리면 몸 방향도 */ WHEEL.last=Math.atan2(y,x); WHEEL.r0=Math.hypot(x,y); WHEEL.side=Math.cos(WHEEL.last-WHEEL.a)>=0?1:-1; WHEEL.mv=0; pad.classList.add('wh'); return; }
   leverAt(e); }
@@ -3221,7 +3222,7 @@ function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="
     h+=`<div class="slot ${st}" data-s="${s}">${HEXSVG}${full?`<i class="ico">${gradShape(sm[s],14)}</i>`:''}${(st==='ok'||st==='no')&&!full?chev(k,st):''}</div>`; }
   hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }   /* 카드 옆에 고정 */
 /* 업글창 자리: 카드 줄 옆 빈 공간에 고정, 말 정면이 위 (돌지 않음). 카드는 조이스틱 반대쪽: 카드가 오른쪽이면 업글창은 카드 왼쪽, 카드가 왼쪽이면 카드 오른쪽 */
-function hexPlace(){ if(hexEl.hidden) return; const cr=document.getElementById('pad').getBoundingClientRect(), lh=!document.body.classList.contains('lh');   /* 배치판 = 레버(휠) 바로 위 */
+function hexPlace(){ if(hexEl.hidden) return; const cr=cardsEl.getBoundingClientRect(), lh=!document.body.classList.contains('lh');   /* 배치판 = 카드(레버 위) 바로 위 */
   let vr=HEX.r1; hexEl.querySelectorAll('.slot[data-s]:not(.locked)').forEach(el=>{ const sd=+el.dataset.s; if(sd>=0) vr=Math.max(vr,[HEX.r1,HEX.r2,HEX.r3,HEX.r3][sd%4]); });
   const avail=Math.min(innerWidth*.62,(cr.top-30))/2, k=Math.max(HEX.px*.8,Math.min(HEX.pxMax,avail/(vr+.6))), half=(vr+.6)*k;   /* 카드가 화면 아래 → 업글창은 카드 바로 위 */   /* 칸 크기: 열린 칸만 화면에 꽉 차게 (처음엔 큼직, 칸이 늘면 맞춰 작아짐) */
   let cx=cr.left+cr.width/2; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(half+8,cr.top-26-half), size=k;   /* 화면 밖으로 안 나가게 */

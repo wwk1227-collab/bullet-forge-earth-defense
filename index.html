@@ -145,6 +145,7 @@ body:not(.game) #volP{display:none}
 /* 스티어링 휠 */
 #pad .whsvg{display:none}
 body.game #pad{box-shadow:none!important;overflow:visible}
+body.game #pad .padHit{position:absolute;inset:-36px;border-radius:50%;background:transparent}   /* 손잡이 테가 패드 바깥까지 나가 있어서 터치 받는 자리를 넓힘 */
 body.game #pad .whsvg{display:block;position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);pointer-events:none;overflow:visible}
 #pad .whg{transform-origin:0 0;transform-box:view-box}
 #pad .whsvg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -169,8 +170,8 @@ body.game #cards .cbar{width:3px;height:auto;margin:0;border-radius:2px;display:
 body.game #cards .cbar i{width:100%!important;border-radius:2px}
 body.game:not(.lh) #cards{flex-direction:row-reverse}
 /* 업글 카드: 화면 아래 (양손 엄지 닿는 곳). 레버 반대편 아래, 가로 줄. 막대 = 고르는 시간 */
-body.game #cards{top:auto!important;bottom:calc(26px + env(safe-area-inset-bottom));left:auto;right:max(14px,env(safe-area-inset-right));flex-direction:column!important;align-items:stretch}
-body.game.lh #cards{right:auto;left:max(14px,env(safe-area-inset-left))}
+body.game #cards{top:auto!important;bottom:calc(206px + env(safe-area-inset-bottom));right:auto;left:calc(max(16px,env(safe-area-inset-left)) + 9px);flex-direction:column!important;align-items:stretch}   /* 업글 카드: 왼쪽 레버(휠) 바로 위 (오른손 엄지에 안 가리게) */
+body.game.lh #cards{left:auto;right:calc(max(16px,env(safe-area-inset-right)) + 9px)}
 body.game #cards .crow{grid-template-columns:repeat(3,40px);gap:6px}
 body.game #cards .card1{width:40px;height:40px}
 body.game #cards .cbar{width:auto;height:3px;margin:0 0 8px;display:block}

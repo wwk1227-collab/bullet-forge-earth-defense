@@ -79,7 +79,7 @@ const WHG=(()=>{ const D=Math.PI/180, f=v=>v.toFixed(1), P=(r,a)=>f(r*Math.cos(a
     ${hand(1)}${hand(-1)}
     <path class="rv" d="${[80,84,88].map(r=>`M ${P(r,124)} A ${r} ${r} 0 0 0 ${P(r,56)}`).join(' ')} M -2.5 90 L -2.5 70 Q -2.5 60 -10 47 M 2.5 90 L 2.5 70 Q 2.5 60 10 47 M -7.5 82 L -7.5 70 Q -7.5 63 -16 51 M 7.5 82 L 7.5 70 Q 7.5 63 16 51"/>
   </g></svg>`;
-  pad.insertAdjacentHTML('afterbegin',g); return pad.querySelector('.whg'); })();
+  pad.insertAdjacentHTML('afterbegin','<div class="padHit"></div>'+g); return pad.querySelector('.whg'); })();
 function lever(x,y){ const r=Math.hypot(x,y), m=Math.min(1,r); const nx=r?x/r*m:0, ny=r?y/r*m:0; knob.style.transform=`translate(${nx*44}px,${ny*44}px)`;
   /* 위 = 부스터, 아래 = 사격 모드 (쏘는 운석에서 거리 벌리기), 옆 = 옆걸음 (어느 모드든) */
   boostKey=ny<-.38; strafe=nx<-.38?-1:nx>.38?1:0;   /* 대각선 = 엑셀+옆걸음 동시 (범위 조금 넓힘) */ const down=ny>.45; backKey=down; lvDown=down;
@@ -90,8 +90,8 @@ const WHEEL={on:false,a:0,last:0,r0:0,side:1,mv:0};   /* r0 잡은 반지름, si
 const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function padXY(e){ const r=pad.getBoundingClientRect(); return [e.clientX-(r.left+r.width/2), e.clientY-(r.top+r.height/2), r.width/2]; }
 /* 잡은 곳: 양옆 손잡이 = 'spin' (몸이 휠 따라 돌고 사격도 몸 방향 → 제자리 휠윈드), 위 빨강·아래 파랑 = 'aim' (몸만 휠 방향, 사격은 목표원). 가운데 = 레버 */
-function onHandle(e){ if(!CTRL.wheel) return false; const [x,y,R]=padXY(e), r=Math.hypot(x,y); if(r>R*1.35) return false;
-  if(Math.abs(x)>R*.52&&Math.abs(y)<R*.8) return 'spin'; if(r>R*.58&&CTRL.wheelAim) return 'aim'; return false; }
+function onHandle(e){ if(!CTRL.wheel) return false; const [x,y,R]=padXY(e), r=Math.hypot(x,y); if(r>R*1.6) return false;
+  if(Math.abs(x)>R*.5&&Math.abs(y)<R*1.05&&r<R*1.6) return 'spin';   /* 손잡이 잡는 범위 넓힘 (테 바깥까지) */ if(r>R*.58&&CTRL.wheelAim) return 'aim'; return false; }
 function lvDownF(e){ lvPid=e.pointerId; pad.classList.add('held'); lastInput=performance.now();
   const hm=onHandle(e); if(hm){ const [x,y]=padXY(e); WHEEL.on=true; WHEEL.aim=hm==='aim'; pad.classList.toggle('wa',WHEEL.aim); WHEEL.base=WHEEL.aim&&CTRL.wheelWorld?(TGT?Math.atan2(-(TGT.x-PL.x),-(TGT.z-PL.z)):player.rotation.y)+AIMOFF:null; if(WHEEL.base!=null&&CTRL.wheelSteer) WHEEL.a=0;   /* 빨강·파랑: 자동차 핸들 (휠 각도 = 몸 기준 꺾는 정도 → 계속 돎) */ if(WHEEL.aim&&CTRL.wheelGo){ WHEEL.go=y<0?1:-1; pad.classList.toggle('wu',y<0); pad.classList.toggle('wd',y>=0); }   /* 빨강 잡으면 앞으로(엑셀), 파랑 잡으면 뒤로 — 잡은 채 돌리면 몸 방향도 */ WHEEL.last=Math.atan2(y,x); WHEEL.r0=Math.hypot(x,y); WHEEL.side=Math.cos(WHEEL.last-WHEEL.a)>=0?1:-1; WHEEL.mv=0; pad.classList.add('wh'); return; }
   leverAt(e); }
