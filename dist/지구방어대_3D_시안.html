@@ -1985,23 +1985,24 @@ function traitStep2(dt,n){
      부스터 탄이 바닥나면 호위탄은 흩어져 사라짐 */
   if(CHG.on) escStep2(dt,n,ending);
   else { if(sel===0 && BOOSTVIS){ escT-=dt; const max=Math.min(T.escCap,T.escMax+Math.floor(T.escPer*n)); if(escT<=0 && ESC.length<max){ escT=T.escGap; ESC.push({o:escMesh(),a:ESC.length*2.4}); } }
-  { const max=Math.min(T.escCap,T.escMax+Math.floor(T.escPer*n)), keep=Math.ceil(max*btFill()-1e-6); while(ESC.length>keep){ const e=ESC.pop(); burst(e.o.position,TYPES[0].c,5,.5); scene.remove(e.o); } }   /* 호위탄 개수 = 부스터 탄 게이지만큼 */
+  { const max=Math.min(T.escCap,T.escMax+Math.floor(T.escPer*n)), keep=Math.ceil(max*btFill()-1e-6); while(ESC.length>keep){ const e=ESC.pop(); burst(e.o.position,TYPES[0].c,5,.5); rmC(e); } }   /* 호위탄 개수 = 부스터 탄 게이지만큼 */
   ESC.forEach((e,i)=>{ e.a+=dt*T.escSpin; const r=T.escR, x=UPP.x+Math.cos(e.a)*r, z=UPP.z+Math.sin(e.a)*r; e.o.position.set(x,1.2,z); e.o.rotation.y+=dt*6;
     for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; if(Math.hypot(m.p.x-x,m.p.z-z)<m.r*.55+.6){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m);
       const epw=btPow(); if(btUse(BTCFG.escort)){ const k=Math.max(1,Math.round((T.escK+Math.floor(T.escKPer*n))*epw)), bb=bundles(k,bsOf(k)), a0=Math.atan2(m.p.z-z,m.p.x-x); bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*.5; spawnBullet(0,new THREE.Vector3(x,1.2,z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:nn,sp:26,life:1.2}); }); }
       CUR=ow; burst(m.p,TYPES[0].c,4,.5); } } });
-  if(ESC.length && (BT.p<=0 || sel!==0)){ for(const e of ESC){ burst(e.o.position,TYPES[0].c,5,.5); scene.remove(e.o); } ESC.length=0; } }
+  if(ESC.length && (BT.p<=0 || sel!==0)){ for(const e of ESC){ burst(e.o.position,TYPES[0].c,5,.5); rmC(e); } ESC.length=0; } }
 }
 /* 은아 호위무사: 게이지 가득 + 근처 적일 때 부스터 멈추면 하나 생김 (게이지를 담음, 최대 escMax). 다 차 있으면 escLow 이하로 닳은 무사를 터트리고 새로
    평소엔 은아 둘레를 돌다가 가까운 운석에 몸통박치기 → 한 대 + 유도 자탄 (무사 충전 escCost 씀) → 제자리로 복귀. 충전 바닥나면 자탄으로 흩어짐 */
-function escBreak(e){ chgScatter(0,[[e.o.position.x,e.o.position.z]],e.c); scene.remove(e.o); const i=ESC.indexOf(e); if(i>=0) ESC.splice(i,1); }
+function escBreak(e){ chgScatter(0,[[e.o.position.x,e.o.position.z]],e.c); rmC(e); const i=ESC.indexOf(e); if(i>=0) ESC.splice(i,1); }
 function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
-  if(sel!==0){ if(ESC.length){ ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; } return; }
+  if(sel!==0){ if(ESC.length){ ESC.forEach(e=>rmC(e)); ESC.length=0; } return; }
   if(ending&&BT.p>=mx*WPNCFG.full&&M.some(m=>!m.dead&&Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)<WPNCFG.near+m.r)){ let ok=ESC.length<C.escMax;
     if(!ok){ let w=null; for(const e of ESC) if(e.c<=e.c0*C.escLow&&(!w||e.c/e.c0<w.c/w.c0)) w=e; if(w){ escBreak(w); ok=true; } }
-    if(ok){ const o=escMesh(); o.position.set(UPP.x,1.2,UPP.z); ESC.push({o,a:(ESC.length?ESC[ESC.length-1].a:0)+Math.PI*2/C.escMax,c:BT.p,c0:BT.p,st:0,tg:null,cd:.2}); BT.p=0; burst(UPP,TYPES[0].c,10,.7); } }
+    if(ok){ const o=escMesh(); o.position.set(UPP.x,1.2,UPP.z); ESC.push({o,a:(ESC.length?ESC[ESC.length-1].a:0)+Math.PI*2/C.escMax,c:BT.p,c0:BT.p,st:0,tg:null,cd:.2,g:miniG(TYPES[0].c)}); BT.p=0; burst(UPP,TYPES[0].c,10,.7); } }
   const cost=C.escCost*mx, r=T.escR;
   for(const e of ESC.slice()){ e.a+=dt*T.escSpin*.5; e.cd-=dt; e.o.rotation.y+=dt*6; e.o.scale.setScalar(T2ESC()*(.7+.6*Math.min(1,e.c/mx)));
+    if(e.g) miniGSet(e.g,e.o.position.x,e.o.position.z,.95,.18,e.c/mx);
     const hx=UPP.x+Math.cos(e.a)*r, hz=UPP.z+Math.sin(e.a)*r, P=e.o.position;
     if(e.st===0){ P.set(hx,1.2,hz);
       if(e.cd<=0){ let best=null, bd=C.escSeek; for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; const d=Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)-m.r; if(d<bd&&!ESC.some(o=>o!==e&&o.tg===m)){ bd=d; best=m; } } if(best){ e.tg=best; e.st=1; } } }
@@ -2011,7 +2012,7 @@ function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
           bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*.5; spawnBullet(0,new THREE.Vector3(P.x,1.2,P.z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:nn,sp:26,life:1.2}); }); }
         CUR=ow; burst(m.p,TYPES[0].c,6,.6); e.st=2; e.tg=null; if(e.c<cost){ escBreak(e); continue; } } }
     else { const dx=hx-P.x, dz=hz-P.z, d=Math.hypot(dx,dz)||1, st=Math.min(d,C.escBack*dt); P.x+=dx/d*st; P.z+=dz/d*st; if(d<=st+.6){ e.st=0; e.cd=C.escCd; } } } }
-function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; TPATH.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; mineD=escT=0; hamL=hamT=0; hamA=null; hamOn=false; shieldOn=false; if(hamO) hamO.visible=false; wasBoost=false; shieldR=0; DENTS.length=0; if(shieldO) shieldO.visible=false; if(shieldG) shieldG.forEach(o=>o.visible=false); }
+function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; TPATH.length=0; ESC.forEach(e=>rmC(e)); ESC.length=0; mineD=escT=0; hamL=hamT=0; hamA=null; hamOn=false; shieldOn=false; if(hamO) hamO.visible=false; wasBoost=false; shieldR=0; DENTS.length=0; if(shieldO) shieldO.visible=false; if(shieldG) shieldG.forEach(o=>o.visible=false); }
 </script>
 <script>
 // 팔각 = 자성체 (터렛 대신): 부스터 중 주변 내 자탄을 끌어당겨 말 둘레에 돌림 (모으기는 공짜)
@@ -2174,27 +2175,34 @@ function traitStep(dt){
   else if(sel===5 && BOOSTVIS){ cloneDist+=dt; const max=Math.min(TRAIT.cloneMax,1+Math.floor(n/TRAIT.clonePerInj));
     if(cloneDist>=TRAIT.cloneEvery && CLONES.length<max){ cloneDist=0; const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o); CLONES.push({o,t:TRAIT.cloneLife,s:TRAIT.cloneShots}); } }
   if(!CHG.on){ const max=Math.min(TRAIT.cloneMax,1+Math.floor(n/TRAIT.clonePerInj)), keep=Math.ceil(max*btFill()-1e-6);
-    while(CLONES.length>keep){ const c=CLONES.pop(); burst(c.o.position,'#9fd3ff',6,.5); scene.remove(c.o); }
+    while(CLONES.length>keep){ const c=CLONES.pop(); burst(c.o.position,'#9fd3ff',6,.5); rmC(c); }
     CLONES.forEach((c,i)=>{ c.o.rotation.y+=dt*1.5; const want=(i+1)*TRAIT.cloneFol; let acc=0, q=CPATH[CPATH.length-1]||PL;   /* 지나간 길 따라 거리 재서 자리 잡기 */
       for(let k=1;k<CPATH.length;k++){ acc+=Math.hypot(CPATH[k].x-CPATH[k-1].x,CPATH[k].z-CPATH[k-1].z); if(acc>=want){ q=CPATH[k]; break; } }
       c.o.position.x+=(q.x-c.o.position.x)*Math.min(1,dt*10); c.o.position.z+=(q.z-c.o.position.z)*Math.min(1,dt*10); }); }
 }
 /* 유노 충전 분신: 부스터 멈추면 그때 게이지를 담은 분신 하나 (게이지 0). 최대면 게이지 그대로, 단 30% 이하 분신 있으면 터트리고 새로 */
 let cloneWas=false;
-function cloneBreak(c){ const p=c.o.position; chgScatter(5,[[p.x,p.z]],c.c); scene.remove(c.o); const i=CLONES.indexOf(c); if(i>=0) CLONES.splice(i,1); }
+/* 분신·호위무사 남은 충전 띠: 둘레에 어두운 원 + 남은 만큼 밝은 호 (12시부터). 여울 방패 게이지 띠와 같은 모양 */
+function miniG(col){ const g=new THREE.Group(); [0,1].forEach(k=>{ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(41*2*3),3)); const idx=[]; for(let q=0;q<40;q++){ const a=q*2; idx.push(a,a+2,a+1, a+1,a+2,a+3); } geo.setIndex(idx);
+    const o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:k?'#ffffff':col,transparent:true,opacity:k?.95:.3,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=6; o.frustumCulled=false; g.add(o); }); scene.add(g); g.userData.f=-1; return g; }
+function miniGSet(g,x,z,r,w,f){ f=Math.max(0,Math.min(1,f)); g.position.set(x,1.3,z); if(g.userData.f===f&&g.userData.r===r) return; g.userData.f=f; g.userData.r=r;
+  g.children.forEach((o,k)=>{ const ff=k?f:1, P=o.geometry.attributes.position.array; for(let q=0;q<=40;q++){ const a=-Math.PI/2+q/40*Math.PI*2*ff, cs=Math.cos(a), sn=Math.sin(a), b=q*6; P[b]=r*cs; P[b+1]=0; P[b+2]=r*sn; P[b+3]=(r+w)*cs; P[b+4]=0; P[b+5]=(r+w)*sn; } o.geometry.attributes.position.needsUpdate=true; }); }
+function rmC(c){ scene.remove(c.o); if(c.g) scene.remove(c.g); }
+function cloneBreak(c){ const p=c.o.position; chgScatter(5,[[p.x,p.z]],c.c); rmC(c); const i=CLONES.indexOf(c); if(i>=0) CLONES.splice(i,1); }
 function cloneDive(c){ const m=nearest(c.o.position,CHG.diveR,null); if(m){ c.dive=true; c.tg=m; } }   /* 근처 운석 없으면 기차에 남아 기다림 */
 function cloneStep2(dt,n){ const max=Math.min(CHG.cloneMax,1+Math.floor(n/TRAIT.clonePerInj)), mx=btMax();
-  if(sel!==5){ if(CLONES.length){ for(const c of CLONES) scene.remove(c.o); CLONES.length=0; } cloneWas=BOOSTVIS; return; }
+  if(sel!==5){ if(CLONES.length){ for(const c of CLONES) rmC(c); CLONES.length=0; } cloneWas=BOOSTVIS; return; }
   const TR=CLONES.filter(c=>!c.dive);   /* 기차에 남은 분신 (자폭하러 간 애는 빠짐) */
   if(!BOOSTVIS&&cloneWas&&BT.p>=mx*CHG.cloneMin){ const ok=TR.length<max;   /* 최대면 게이지 안 씀 */
     if(ok){ const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o);
-      CLONES.push({o,c:BT.p,c0:BT.p,s:1}); BT.p=0; burst(o.position,'#9fd3ff',8,.6); } }
+      CLONES.push({o,c:BT.p,c0:BT.p,s:1,g:miniG('#9fd3ff')}); BT.p=0; burst(o.position,'#9fd3ff',8,.6); } }
   cloneWas=BOOSTVIS;
   while(TR.length>max) cloneBreak(TR.pop());
   for(const c of CLONES.slice()){ if(!c.dive) continue; c.o.rotation.y+=dt*12; const p=c.o.position; let m=c.tg;   /* 자폭 돌진 */
     if(!m||m.dead){ m=c.tg=nearest(p,CHG.diveR,null); if(!m){ c.dive=false; continue; } }
     const dx=m.p.x-p.x, dz=m.p.z-p.z, d=Math.hypot(dx,dz)||1, st=Math.min(d,CHG.diveSp*dt); p.x+=dx/d*st; p.z+=dz/d*st;
     if(d<m.r*.55+.8){ const ow=CUR; CUR=player; for(let k=0;k<CHG.diveHit&&!m.dead;k++) hitMeteor(m); CUR=ow; burst(p,'#9fd3ff',14,1); cloneBreak(c); } }
+  for(const c of CLONES) if(c.g) miniGSet(c.g,c.o.position.x,c.o.position.z,1.5,.22,c.c/mx);
   CLONES.filter(c=>!c.dive).forEach((c,i)=>{ c.o.rotation.y+=dt*1.5; c.o.scale.setScalar(.55+.45*Math.min(1,c.c/mx)); const want=(i+1)*TRAIT.cloneFol; let acc=0, q=CPATH[CPATH.length-1]||PL;
     for(let k=1;k<CPATH.length;k++){ acc+=Math.hypot(CPATH[k].x-CPATH[k-1].x,CPATH[k].z-CPATH[k-1].z); if(acc>=want){ q=CPATH[k]; break; } }
     c.o.position.x+=(q.x-c.o.position.x)*Math.min(1,dt*10); c.o.position.z+=(q.z-c.o.position.z)*Math.min(1,dt*10); }); }
@@ -2206,7 +2214,7 @@ function cloneShoot(c,target){ const p=c.o.position; let tg=null;
     bb.forEach((nn,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); CUR=ow; if(c.c<=CHG.cloneLow*btMax()) cloneDive(c); return; }
   const pw=btPow(); if(tg && btUse(BTCFG.clone)){ const dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(),   /* 분신 만들기는 공짜, 분신이 쏘는 탄은 부스터 탄에서 (게이지 따라 탄 수 줄어듦) */ N=Math.max(1,Math.floor(MAINVOL*pw)), bb=bundles(N,bsOf(N)), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
     bb.forEach((nn,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); CUR=ow;
-    c.s--; c.o.scale.setScalar(.55+.45*c.s/TRAIT.cloneShots); if(c.s<=0){ burst(p,'#9fd3ff',6,.5); scene.remove(c.o); CLONES.splice(CLONES.indexOf(c),1); } }
+    c.s--; c.o.scale.setScalar(.55+.45*c.s/TRAIT.cloneShots); if(c.s<=0){ burst(p,'#9fd3ff',6,.5); rmC(c); CLONES.splice(CLONES.indexOf(c),1); } }
   }   /* 분신 하나당 cloneShots 번 쏘면 흩어짐 → 쏠수록 분신이 하나씩 줄어듦 (쏠 때마다 작아짐) */
 // 닿은 자리에서 별 자탄 k개가 운석 쪽을 중심으로 부채꼴로 터짐
 /* 시아: 검이 운석에 닿으면 검 위 세모들이 한꺼번에 그 운석을 향해 관통탄을 쏨 (세모 하나당 한 발, 운석을 뚫고 지나감) */
@@ -2221,7 +2229,7 @@ function swordBurst(p,k,ang,t=4){ const bb=bundles(k,bsOf(k)), c=bb.length, ow=C
 function traitOnFire(t,target){ if(sel===5) for(const c of CLONES.slice()) cloneShoot(c,target); }
 // 부스터 능력이 켜져 있으면 무적 (관통 꼬리 · 산탄 분신). 유성검은 부스터 끝나도 검을 들고 있는 동안 무적
 function traitInvuln(){ return false; }   /* 부스터·검·방망이 무적은 뺌 (뽑은 게 안 사라지니 무적 없이도 됨). 쉬움 모드 무적·맞은 뒤 깜빡임 무적은 그대로 */
-function traitsReset(){ BT.p=0; magReset(); corridorReset(); hanuiClear(); traits2Reset(); for(const c of CLONES.slice()){ scene.remove(c.o); } CLONES.length=0; cloneWas=false; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; BA.length=0; if(bendO) bendO.visible=false; for(const m of DRAG) m.held=false; DRAG.length=0; SP.length=0; PTR.forEach(o=>o.visible=false); }
+function traitsReset(){ BT.p=0; magReset(); corridorReset(); hanuiClear(); traits2Reset(); for(const c of CLONES.slice()){ rmC(c); } CLONES.length=0; cloneWas=false; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; BA.length=0; if(bendO) bendO.visible=false; for(const m of DRAG) m.held=false; DRAG.length=0; SP.length=0; PTR.forEach(o=>o.visible=false); }
 </script>
 <script>
 // AI 카드 선택 규칙. 모든 전략은 실제 카드 세 장과 열린 부착 칸만 사용한다.

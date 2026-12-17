@@ -107,23 +107,24 @@ function traitStep2(dt,n){
      부스터 탄이 바닥나면 호위탄은 흩어져 사라짐 */
   if(CHG.on) escStep2(dt,n,ending);
   else { if(sel===0 && BOOSTVIS){ escT-=dt; const max=Math.min(T.escCap,T.escMax+Math.floor(T.escPer*n)); if(escT<=0 && ESC.length<max){ escT=T.escGap; ESC.push({o:escMesh(),a:ESC.length*2.4}); } }
-  { const max=Math.min(T.escCap,T.escMax+Math.floor(T.escPer*n)), keep=Math.ceil(max*btFill()-1e-6); while(ESC.length>keep){ const e=ESC.pop(); burst(e.o.position,TYPES[0].c,5,.5); scene.remove(e.o); } }   /* 호위탄 개수 = 부스터 탄 게이지만큼 */
+  { const max=Math.min(T.escCap,T.escMax+Math.floor(T.escPer*n)), keep=Math.ceil(max*btFill()-1e-6); while(ESC.length>keep){ const e=ESC.pop(); burst(e.o.position,TYPES[0].c,5,.5); rmC(e); } }   /* 호위탄 개수 = 부스터 탄 게이지만큼 */
   ESC.forEach((e,i)=>{ e.a+=dt*T.escSpin; const r=T.escR, x=UPP.x+Math.cos(e.a)*r, z=UPP.z+Math.sin(e.a)*r; e.o.position.set(x,1.2,z); e.o.rotation.y+=dt*6;
     for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; if(Math.hypot(m.p.x-x,m.p.z-z)<m.r*.55+.6){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m);
       const epw=btPow(); if(btUse(BTCFG.escort)){ const k=Math.max(1,Math.round((T.escK+Math.floor(T.escKPer*n))*epw)), bb=bundles(k,bsOf(k)), a0=Math.atan2(m.p.z-z,m.p.x-x); bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*.5; spawnBullet(0,new THREE.Vector3(x,1.2,z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:nn,sp:26,life:1.2}); }); }
       CUR=ow; burst(m.p,TYPES[0].c,4,.5); } } });
-  if(ESC.length && (BT.p<=0 || sel!==0)){ for(const e of ESC){ burst(e.o.position,TYPES[0].c,5,.5); scene.remove(e.o); } ESC.length=0; } }
+  if(ESC.length && (BT.p<=0 || sel!==0)){ for(const e of ESC){ burst(e.o.position,TYPES[0].c,5,.5); rmC(e); } ESC.length=0; } }
 }
 /* 은아 호위무사: 게이지 가득 + 근처 적일 때 부스터 멈추면 하나 생김 (게이지를 담음, 최대 escMax). 다 차 있으면 escLow 이하로 닳은 무사를 터트리고 새로
    평소엔 은아 둘레를 돌다가 가까운 운석에 몸통박치기 → 한 대 + 유도 자탄 (무사 충전 escCost 씀) → 제자리로 복귀. 충전 바닥나면 자탄으로 흩어짐 */
-function escBreak(e){ chgScatter(0,[[e.o.position.x,e.o.position.z]],e.c); scene.remove(e.o); const i=ESC.indexOf(e); if(i>=0) ESC.splice(i,1); }
+function escBreak(e){ chgScatter(0,[[e.o.position.x,e.o.position.z]],e.c); rmC(e); const i=ESC.indexOf(e); if(i>=0) ESC.splice(i,1); }
 function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
-  if(sel!==0){ if(ESC.length){ ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; } return; }
+  if(sel!==0){ if(ESC.length){ ESC.forEach(e=>rmC(e)); ESC.length=0; } return; }
   if(ending&&BT.p>=mx*WPNCFG.full&&M.some(m=>!m.dead&&Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)<WPNCFG.near+m.r)){ let ok=ESC.length<C.escMax;
     if(!ok){ let w=null; for(const e of ESC) if(e.c<=e.c0*C.escLow&&(!w||e.c/e.c0<w.c/w.c0)) w=e; if(w){ escBreak(w); ok=true; } }
-    if(ok){ const o=escMesh(); o.position.set(UPP.x,1.2,UPP.z); ESC.push({o,a:(ESC.length?ESC[ESC.length-1].a:0)+Math.PI*2/C.escMax,c:BT.p,c0:BT.p,st:0,tg:null,cd:.2}); BT.p=0; burst(UPP,TYPES[0].c,10,.7); } }
+    if(ok){ const o=escMesh(); o.position.set(UPP.x,1.2,UPP.z); ESC.push({o,a:(ESC.length?ESC[ESC.length-1].a:0)+Math.PI*2/C.escMax,c:BT.p,c0:BT.p,st:0,tg:null,cd:.2,g:miniG(TYPES[0].c)}); BT.p=0; burst(UPP,TYPES[0].c,10,.7); } }
   const cost=C.escCost*mx, r=T.escR;
   for(const e of ESC.slice()){ e.a+=dt*T.escSpin*.5; e.cd-=dt; e.o.rotation.y+=dt*6; e.o.scale.setScalar(T2ESC()*(.7+.6*Math.min(1,e.c/mx)));
+    if(e.g) miniGSet(e.g,e.o.position.x,e.o.position.z,.95,.18,e.c/mx);
     const hx=UPP.x+Math.cos(e.a)*r, hz=UPP.z+Math.sin(e.a)*r, P=e.o.position;
     if(e.st===0){ P.set(hx,1.2,hz);
       if(e.cd<=0){ let best=null, bd=C.escSeek; for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; const d=Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)-m.r; if(d<bd&&!ESC.some(o=>o!==e&&o.tg===m)){ bd=d; best=m; } } if(best){ e.tg=best; e.st=1; } } }
@@ -133,4 +134,4 @@ function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
           bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*.5; spawnBullet(0,new THREE.Vector3(P.x,1.2,P.z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:nn,sp:26,life:1.2}); }); }
         CUR=ow; burst(m.p,TYPES[0].c,6,.6); e.st=2; e.tg=null; if(e.c<cost){ escBreak(e); continue; } } }
     else { const dx=hx-P.x, dz=hz-P.z, d=Math.hypot(dx,dz)||1, st=Math.min(d,C.escBack*dt); P.x+=dx/d*st; P.z+=dz/d*st; if(d<=st+.6){ e.st=0; e.cd=C.escCd; } } } }
-function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; TPATH.length=0; ESC.forEach(e=>scene.remove(e.o)); ESC.length=0; mineD=escT=0; hamL=hamT=0; hamA=null; hamOn=false; shieldOn=false; if(hamO) hamO.visible=false; wasBoost=false; shieldR=0; DENTS.length=0; if(shieldO) shieldO.visible=false; if(shieldG) shieldG.forEach(o=>o.visible=false); }
+function traits2Reset(){ MINES.forEach(q=>scene.remove(q.o)); MINES.length=0; TPATH.length=0; ESC.forEach(e=>rmC(e)); ESC.length=0; mineD=escT=0; hamL=hamT=0; hamA=null; hamOn=false; shieldOn=false; if(hamO) hamO.visible=false; wasBoost=false; shieldR=0; DENTS.length=0; if(shieldO) shieldO.visible=false; if(shieldG) shieldG.forEach(o=>o.visible=false); }
