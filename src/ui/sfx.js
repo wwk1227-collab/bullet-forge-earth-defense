@@ -35,10 +35,10 @@ const SFX=(function(){
   ];
   function onFire(t){ const o=io('fire'); if(!o) return; const ch=o.ch.t, m=ch[arp++%ch.length]; SHOT[t]?SHOT[t](o,m,o.t):SHOT[0](o,m,o.t); }
   function onHit(){ const o=io('hit'); if(!o) return; tone(o,'triangle',o.ch.r+24,o.t,.06,.04,.002,-3); puff(o,o.t,.03,.02,'lowpass',900); }
-  function onKill(p){ const o=io('kill',p); if(!o) return; const recent=performance.now()-LH.at<60, S=recent?Math.min(3,LH.s):1, v=Math.min(2,.7+.3*S), r=o.ch.r+36-(S>1.5?5:0);   /* 격파음도 마지막 타격 세기 따라 */
+  function onKill(p){ const o=io('kill',p); if(!o) return; const recent=performance.now()-LH.at<60, S=recent?Math.min(3,LH.s):1, v=Math.min(1.1,.92+.08*S), r=o.ch.r+36-(S>1.5?5:0);   /* 격파음도 마지막 타격 세기 따라 */
     tone(o,'sine',r,o.t,.35+.08*S,.05*v,.003); tone(o,'sine',r+7,o.t+.04,.3,.03*v,.003); puff(o,o.t,.12+.04*S,.04*v,'bandpass',1200-120*Math.min(2,S-1),.8);
     if(recent&&LH.fresh) [12,19].forEach((d,i)=>tone(o,'sine',r+d,o.t+.03+i*.04,.18,.022,.002));   /* 갓 태어난 자탄으로 깨면 반짝 두 음 */
-    if(S>1.8) puff(o,o.t,.25,.05*(S-1.4),'lowpass',500,.7); }
+    if(S>1.8) puff(o,o.t,.25,.018*Math.min(1.5,S-1.4),'lowpass',500,.7); }
   function onBoom(p){ const o=io('boom',p); if(!o) return; puff(o,o.t,.3,.1,'lowpass',800,.7); tone(o,'sine',o.ch.r+24,o.t,.22,.1,.006,-5); tone(o,'sine',o.ch.t[2]+12,o.t+.03,.3,.025,.01); }   /* 펑 대신 둥근 '퐁' + 화음 한 음 */
   function onEarth(){ const o=io('earth'); if(!o) return; tone(o,'sine',o.ch.r+24,o.t,.4,.14,.003,-5); tone(o,'triangle',o.ch.t[0]+12,o.t+.02,.5,.03,.01); tone(o,'triangle',o.ch.t[0]+13,o.t+.02,.5,.025,.01); }
   function onLvUp(){ const o=io('lvup'); if(!o) return; o.ch.t.slice(0,4).forEach((m,i)=>tone(o,'sine',m+12,o.t+i*.07,.5,.05,.004)); }
@@ -52,10 +52,10 @@ const SFX=(function(){
     const r=typeof spdR==='function'?spdR(b):1; return {s:Math.cbrt(Math.max(1,b.g||1))*r,acc:r,fresh:false}; }
   function onImpact(b){ const kid=!!b.kid, H=hitPow(b); LH={s:H.s,fresh:H.fresh,at:performance.now()}; const o=io(kid?'impK':'imp',b.p); if(!o) return; const ch=o.ch.t, m=ch[(arp+2)%ch.length];
     if(kid){ if(H.fresh){ tone(o,'sine',m+24,o.t,.07,.05,.001); tone(o,'sine',m+31,o.t+.025,.09,.035,.001); puff(o,o.t,.02,.05,'highpass',5000,1); } else tone(o,'sine',m+24,o.t,.05,.03,.001); return; }
-    const S=Math.min(3,H.s), v=Math.min(2.2,.65+.35*S), dn=-Math.round(Math.min(7,(S-1)*3));   /* 셀수록 크고 낮게 */
+    const S=Math.min(3,H.s), v=Math.min(1.12,.92+.08*S),   /* 세기는 음색(낮은 몸통·쿵·착)으로, 크기는 최대 +1dB 까지만 (튀지 않게: 다른 효과음 최고 -20dB 안팎에 맞춤) */ dn=-Math.round(Math.min(7,(S-1)*3));   /* 셀수록 크고 낮게 */
     tone(o,'triangle',m+12+dn,o.t,.12+.03*S,.09*v,.002,-3); tone(o,'sine',m+24,o.t,.05,.03*v,.001); puff(o,o.t,.03,.07*v,'bandpass',2200,1.2); puff(o,o.t,.06+.02*S,.04*v,'lowpass',900-60*S);
-    if(S>1.6) tone(o,'sine',o.ch.r+12+dn,o.t,.18,.05*(S-1.2),.004,-6);   /* 큰 모탄: 묵직한 쿵 */
-    if(H.acc>1.2) puff(o,o.t,.025,.06*Math.min(2,H.acc-1),'highpass',4200,2); }   /* 가속 붙은 모탄: 공기 가르는 '착' */
+    if(S>1.6) tone(o,'sine',o.ch.r+12+dn,o.t,.18,.02*Math.min(1.5,S-1.2),.004,-6);   /* 큰 모탄: 묵직한 쿵 */
+    if(H.acc>1.2) puff(o,o.t,.025,.022*Math.min(1.5,H.acc-1),'highpass',4200,2); }   /* 가속 붙은 모탄: 공기 가르는 '착' */
   function onSplit(t,p){ const o=io('split',p); if(!o) return; const ch=o.ch.t; [4,2,0].forEach((j,i)=>tone(o,'sine',ch[j]+24,o.t+i*.045,.12,.035-i*.008,.002)); }   /* 반짝이 세 음이 흩어져 내려옴 */
   function onReload(){ const o=io('reload'); if(!o) return; puff(o,o.t,.025,.06,'bandpass',2400,2); puff(o,o.t+.07,.03,.07,'bandpass',1500,2); tone(o,'sine',o.ch.r+36,o.t+.07,.08,.025,.002); }   /* 철-컥 */
   function onBtFull(){ const o=io('btFull'); if(!o) return; const m=o.ch.t[4]+12; tone(o,'sine',m-5,o.t,.25,.04,.004); tone(o,'sine',m,o.t+.09,.45,.045,.004); }
