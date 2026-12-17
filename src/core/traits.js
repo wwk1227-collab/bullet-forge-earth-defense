@@ -110,10 +110,10 @@ function traitStep(dt){
 /* 유노 충전 분신: 부스터 멈추면 그때 게이지를 담은 분신 하나 (게이지 0). 최대면 게이지 그대로, 단 30% 이하 분신 있으면 터트리고 새로 */
 let cloneWas=false;
 /* 분신·호위무사 남은 충전 띠: 둘레에 어두운 원 + 남은 만큼 밝은 호 (12시부터). 여울 방패 게이지 띠와 같은 모양 */
-function miniG(col){ const g=new THREE.Group(); [0,1].forEach(k=>{ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(41*2*3),3)); const idx=[]; for(let q=0;q<40;q++){ const a=q*2; idx.push(a,a+2,a+1, a+1,a+2,a+3); } geo.setIndex(idx);
-    const o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:k?'#ffffff':col,transparent:true,opacity:k?.95:.3,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=6; o.frustumCulled=false; g.add(o); }); scene.add(g); g.userData.f=-1; return g; }
-function miniGSet(g,x,z,r,w,f){ f=Math.max(0,Math.min(1,f)); g.position.set(x,1.3,z); if(g.userData.f===f&&g.userData.r===r) return; g.userData.f=f; g.userData.r=r;
-  g.children.forEach((o,k)=>{ const ff=k?f:1, P=o.geometry.attributes.position.array; for(let q=0;q<=40;q++){ const a=-Math.PI/2+q/40*Math.PI*2*ff, cs=Math.cos(a), sn=Math.sin(a), b=q*6; P[b]=r*cs; P[b+1]=0; P[b+2]=r*sn; P[b+3]=(r+w)*cs; P[b+4]=0; P[b+5]=(r+w)*sn; } o.geometry.attributes.position.needsUpdate=true; }); }
+function miniG(col,hi='#ffffff'){ const g=new THREE.Group(); [0,1].forEach(k=>{ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(41*2*3),3)); const idx=[]; for(let q=0;q<40;q++){ const a=q*2; idx.push(a,a+2,a+1, a+1,a+2,a+3); } geo.setIndex(idx);
+    const o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:k?hi:col,transparent:true,opacity:k?.95:.3,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=6; o.frustumCulled=false; g.add(o); }); scene.add(g); g.userData.f=-1; return g; }
+function miniGSet(g,x,z,r,w,f,ac){ f=Math.max(0,Math.min(1,f)); g.position.set(x,1.3,z); const hasA=typeof ac==='number'; if(hasA) g.rotation.y=-ac; if(g.userData.f===f&&g.userData.r===r) return; g.userData.f=f; g.userData.r=r;   /* ac 있으면: 앞(ac)을 가운데로 양쪽 대칭 호 → 닳으면 뒤쪽부터 깎임 */
+  g.children.forEach((o,k)=>{ const ff=k?f:1, P=o.geometry.attributes.position.array; for(let q=0;q<=40;q++){ const a=hasA?(q/40-.5)*Math.PI*2*ff:-Math.PI/2+q/40*Math.PI*2*ff, cs=Math.cos(a), sn=Math.sin(a), b=q*6; P[b]=r*cs; P[b+1]=0; P[b+2]=r*sn; P[b+3]=(r+w)*cs; P[b+4]=0; P[b+5]=(r+w)*sn; } o.geometry.attributes.position.needsUpdate=true; }); }
 function rmC(c){ scene.remove(c.o); if(c.g) scene.remove(c.g); }
 function cloneBreak(c){ const p=c.o.position; chgScatter(5,[[p.x,p.z]],c.c); rmC(c); const i=CLONES.indexOf(c); if(i>=0) CLONES.splice(i,1); }
 function cloneDive(c){ const m=nearest(c.o.position,CHG.diveR,null); if(m){ c.dive=true; c.tg=m; } }   /* 근처 운석 없으면 기차에 남아 기다림 */
