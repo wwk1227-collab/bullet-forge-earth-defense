@@ -63,7 +63,7 @@ let SG_SP=40, SG_DRAG=1.2, SG_LIFE=.8, SG_JIT=.15;
 // 나선 소용돌이 (원작 방식): 조준점에 도착하면 VORT_DUR 초 동안 돌며 끌어오고, VORT_TICKS 번 나눠 범위 안 운석을 때림 (자탄 몫을 나눠 씀). 남은 몫은 마지막에 흩뿌림
 // 집속 뿌리는 모양 CLSHAPE: 'side' 옆 55~110° 들쭉날쭉(지붕 모양) · 'line' 정확히 90° (두 줄 ㅣㅣ) · 'sweep' 앞쪽 V (원작처럼 앞으로 퍼짐)
 // 수리검+폭파 연계: 소용돌이는 한 점으로 모으지 않고 범위 안 운석을 VORT_SLOW 배속으로 느리게 + VORT_PULL 로 살살 끌어옴. 범위(R25_GRAV 9)는 폭파(R25_BOOM 7)보다 살짝 넓음
-let SPD_TRIG=1, SPD_DMG=1.5;   /* 가속 배율 r(=지금 속도/처음 기본 탄속): 관통·튕김 확률 × r^SPD_TRIG, 명중 때 추가 타격 (r-1)×SPD_DMG 회 */
+let SPD_TRIG=1, SPD_DMG=1.5, KID_FRESH=.4, KID_FRESHK=1;   /* 자탄: 태어난 지 KID_FRESH 초 안에 맞으면 추가 타격 (처음 +100% → 0) */   /* 가속 배율 r(=지금 속도/처음 기본 탄속): 관통·튕김 확률 × r^SPD_TRIG, 명중 때 추가 타격 (r-1)×SPD_DMG 회 */
 let VORT_DUR=1.6, VORT_REFSP=14, VORT_SPEXP=.8, VORT_TICKS=4, VORT_SLOW=.35, VORT_PULL=1.6, CLSHAPE='side';
 // 단계 떨굼 (퍼퍼펑~ 콰아앙): 모탄이 사거리 at 지점마다 처음 자탄의 frac 만큼 떨굼 (10·20·30%, 간격 점점 넓게), 남은 40% 는 맞으면 그 자리, 안 맞으면 사거리 끝에서 한 번에 터짐
 // 사거리는 처음 정한 거리로 고정 (떨굴 때 가속이 붙어도 늘지 않고, 작아져도 줄지 않음). on=false 면 예전 방식 (집속 7번 고르게 · 나머지 절반 지점 30%)

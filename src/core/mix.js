@@ -62,6 +62,7 @@ function onHit(b,m){
   if(b.mag) kidBoom(b.p,b.n0);
   hitMeteor(m);
   if(!b.kid&&SPD_DMG>0){ const x=(spdR(b)-1)*SPD_DMG; let e=Math.floor(x)+(Math.random()<x%1?1:0); while(e-->0&&!m.dead) hitMeteor(m); }   /* 가속 붙은 만큼 더 세게 (빠를수록 추가 타격) */
+  if(b.kid&&KID_FRESH>0){ const fr=Math.max(0,1-(SIMT-(b.t0??SIMT))/KID_FRESH)*KID_FRESHK; let e=Math.round((b.n||1)*fr); while(e-->0&&!m.dead) hitMeteor(m); }   /* 자탄은 갓 태어났을 때 제일 셈: 나오자마자 맞으면 2배, KID_FRESH 초에 걸쳐 1배로 (근거리 한 방) */
   if(b.kid){ let n=(b.n||1)-1; while(n>0 && !m.dead){ hitMeteor(m); n--; }   // 묶음: 처음 맞은 운석에 몰아서 때림
     if(n>0){ b.n=n; b.ks=Math.cbrt(n); b.hitR=.45*b.ks; if(b.o) b.o.scale.setScalar(b.ks); return false; }  // 운석이 먼저 부서지면 남은 묶음은 계속 날아감
     b.n=1;
