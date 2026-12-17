@@ -53,7 +53,9 @@ let INHERIT='share';
 let HSEEK=30, FRAG_PER=2, FRAG_STEP=2;
 // 산탄 펠릿: 폭발 에너지로 팍 나갔다가 빨리 멈추며 사라짐. 탄속 SG_SP, 감속 SG_DRAG, 수명 SG_LIFE (사거리 ≈ 예전 16×1.3)
 // 펠릿 나가는 시간 흩어짐은 산탄만 SG_JIT 초 (다른 탄은 KJIT)
-let SG_SP=40, SG_DRAG=1.2, SG_LIFE=.8, SG_JIT=.15;
+let SG_SP=40, SG_DRAG=1.2, SG_LIFE=.8, SG_JIT=.03;   /* 퐉 하고 한 번에 터지게 (예전 .15 는 줄줄 나가 화염방사기 같았음) */
+/* 산탄 주입 맛: 주입할수록 탄각이 벌어지고(w0 × 배수^e, 최대 max°) 알이 풀려 늘어남 (pel0 + pelPer×(배수−1), 최대 pelMax 알 = 주입마다 +2알). 배수 = 산탄 부피 ÷ 기본 부피. 총 피해량은 같음 */
+const SGW={ on:true, w0:62, e:.45, max:160, pel0:10, pelPer:8, pelMax:30 };
 // 폭발·중력장: 25회 주입했을 때 이 크기, 그 아래는 제곱근으로 줄어듦
 // ── 모탄 움직임 (core/parent.js) ──
 // 탄속 = 기본 탄속 × 크기배수^SP_EXP (거거익모탄: 클수록 빠름. 0이면 예전처럼 고정)

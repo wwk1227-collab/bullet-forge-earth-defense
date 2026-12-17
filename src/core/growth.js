@@ -38,7 +38,10 @@ function bundles(k,bs){ const a=[]; bs=Math.max(1,bs|0); while(k>0){ const n=Mat
 function soon(fn,jit=KJIT){ const ow=CUR; if(jit<=0) return fn(); LATER.push({at:Math.random()*jit,fn:()=>{ CUR=ow; fn(); }}); }
 const bsOf=k=>Math.max(1,Math.round(GROUP*k));
 /* 산탄(네모)은 퍼지는 게 힘이라 묶음을 덜 함: 알갱이 최소 SG_PEL 개 (예전엔 묶음이 25%라 몇 발이든 4알만 퍼져서 빈틈투성이 → 힘없어 보였음) */
-const sgBs=k=>Math.max(1,Math.ceil(k/SG_PEL));
+const sgPel=k=>SGW.on?Math.min(SGW.pelMax,Math.round(SGW.pel0+SGW.pelPer*Math.max(0,k/BASE_V[5]-1))):SG_PEL;
+/* 산탄 알 나누기: 알 수 = sgPel, 자탄을 알마다 고르게 (몇 알은 하나 더) */
+function sgBundles(k){ k=Math.max(1,k|0); const c=Math.min(k,sgPel(k)), per=Math.floor(k/c), rest=k-per*c, a=[]; for(let i=0;i<c;i++) a.push(per+(i<rest?1:0)); return a; }
+const sgBs=k=>{ const pel=SGW.on?Math.min(SGW.pelMax,Math.round(SGW.pel0+SGW.pelPer*Math.max(0,k/BASE_V[5]-1))):SG_PEL; return Math.max(1,Math.ceil(k/pel)); };   /* 주입할수록 알 풀림 */
 const PULLS=[]; // 가벼운 흡입 (그림 없이): 범위 안 운석을 중심으로 천천히, 가장자리일수록 빠르게 끌어옴
 function shed(b,k){ k=Math.min(k,b.budget); b.budget-=k; for(let i=0;i<k;i++) shrink(b); return k; }           // 효율 배수: 높을수록 한 발에 구슬이 덜 듦 (자동 밸런스가 조정)
 const unitGuns=u=>u===player||!GAME.on||!AI.some(a=>a.o===u&&a.game)?INJ+ATT:(u.userData.gains||[]).length;
