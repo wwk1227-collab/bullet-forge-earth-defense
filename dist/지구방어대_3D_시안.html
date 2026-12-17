@@ -549,6 +549,9 @@ const WPNCFG={ on:true, full:.98, near:24, breakAt:.5, kidK:2, kidSp:18, kidLife
    은아 무사: 오각이라 다섯 명이 다섯 번씩 (escCost .2)
    (바뀜) 유노: 최대 4, 한 발 cloneCost(게이지의 1/4 → 가득이면 3발 + 자폭). 충전 cloneLow(30%) 이하가 되면 기차에서 빠져 가까운 운석(diveR 안)에 자폭 돌진 → diveHit 대 + 남은 충전만큼 자탄
    은아 호위무사: 게이지 가득 + 근처(WPNCFG.near) 적일 때 하나 (최대 escMax). 다 차 있으면 escLow(50%) 이하인 무사 터트리고 새로. 둘레를 돌다 escSeek 안 운석에 몸통박치기(escGo 속도) 후 복귀 (한 번 escCost) */
+/* 뭉친 자탄 풀기: 바닥에 떨어진(떠서 기다리는) 자탄 묶음은 floorMax 조각까지 흩어져 낱개로 깔림 (반경 floorR). 팔각이 부스터로 끌어모은 묶음도 띠 빈자리만큼 낱개로 풀림.
+   쏠 땐 그대로 묶음: 팔각이 놓을 때 같은 운석으로 가는 자탄은 다시 한 묶음으로 뭉쳐 날아감. 자탄 한도(kidLimit) 넘으면 안 풂 */
+const SPLIT={ on:true, floorMax:8, floorR:1.3, mag:true, magRe:true };
 const CHG={ shoveRef:1.76, shoveMin:.04, shoveMax:.3, gaugeW:.35, gaugeGap:.8, on:true, cloneMin:.2, cloneLow:.3, cloneMax:4, cloneCost:.25, diveSp:40, diveR:30, diveHit:3, escMax:5, escLow:.5, escSeek:16, escGo:44, escBack:34, escCd:.35, escCost:.2, escGC:'#b79cff', escGHi:'#e6dbff', escPush:9 };   /* 검·채찍·방망이: 부스터 멈추면 채운 게이지만큼 무기 생김(게이지 0). 휘둘러 때리면 닳고, breakAt(절반)까지 닳거나 다시 부스터 쓰면 남은 만큼 자탄 뿌리며 사라짐 (갓 태어난 자탄) */
 const HANUI={ on:true, mode:'drop', dSend:0, dR0:3, dRK:14, dRMax:16, dDrain:.5, dDur0:1.5, dDurK:6, dLvK:.05, dPull:9, dSlow:2.5, dTick:.35, dHitPer:.34,   /* 회오리 투하: 처음 반지름 3, 쓴 부스터 탄(가득=1)당 +14 (최대 16), 초당 가득의 50% 먹음, 놓은 뒤 1.5초 + 쓴 양×6초(레벨 따라 조금 더) 돎. 끌어당김·느리게·.35초마다 때림 (1 + 주입/3 대) */
    every:.12, cost:.06, o0:4, oPer:.5, max:14, r:3.4, rPer:.15, w:7, size:.5, hitR:.7, tick:.25, kid0:2, kidPer:.6, kidBT:20, sp:18, life:1.3, curl:2.6, out:1.1 };   /* 하늬 부스터: 나선탄이 휘감고 돌다 놓으면 퍼짐. cost = 하나당 부스터 탄 비율, out = 퍼질 때 바깥쪽에서 비틀린 각(나선) */
@@ -1324,6 +1327,14 @@ function shrink(b){ const ov=b.vol; b.vol=Math.max(1,b.vol-1); if(b.vol<ov){ con
   const r=b.vol/BASE_V[b.t]; b.hitR=.45*Math.cbrt(Math.max(r,.12)); sizeObj(b); applyCl(b);
   if(b.halo){ if(r<=1) b.halo.visible=false; else b.halo.scale.setScalar(b.hs*Math.cbrt(r)/Math.cbrt(b.g)); } }
 function sizeObj(b){ if(b.o) b.o.scale.setScalar(b.vs*Math.max(.42,Math.min(1,Math.cbrt(b.vol/BASE_V[b.t])))); }
+/* 자탄 묶음 크기 바꾸기 (판정·크기 같이) */
+function kidSetN(b,n){ b.n=n; b.ks=Math.cbrt(n); b.hitR=.45*b.ks; if(b.o) b.o.scale.setScalar(n>1?PUCK.vs:b.ks); }
+/* 묶음 b 를 k 조각으로 풂: 새 조각들 돌려줌 (b 는 남은 몫). 조각은 b 의 성질을 그대로 (갓 태어남 아님) */
+function kidSplit(b,k,r){ k=Math.min(k,b.n); if(k<2) return []; const per=Math.floor(b.n/k), rest=b.n-per*k, out=[], ow=CUR; CUR=b.owner;
+  let given=0; for(let i=1;i<k;i++){ const sh=per+(i<=rest?1:0), a=Math.random()*Math.PI*2, rr=r*(.35+.65*Math.random()), p=new THREE.Vector3(b.p.x+Math.cos(a)*rr,1.2,b.p.z+Math.sin(a)*rr);
+    const nb=spawnBullet(b.t,p,new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:sh,owner:b.owner,mine:b.mine,mseek:b.mseek,home:b.home,boom:b.boom,suck:b.suck,kp:b.kp,kb:b.kb,curl:b.curl,mf:b.mf});
+    if(!nb) break; KR[b.t]-=sh; given+=sh; nb.t0=b.t0; nb.hover=b.hover; nb.dashed=b.dashed; nb.drag=0; nb.v.set(0,0,0); nb.life=b.life; nb.max=b.max; out.push(nb); }
+  kidSetN(b,b.n-given); CUR=ow; return out; }
 function kill(b){ if(b.dead) return; if(b.kid&&b.owner) b.owner.userData.kids--; b.dead=true; if(b.o) scene.remove(b.o); if(b.halo) scene.remove(b.halo); }
 const UP=new THREE.Vector3(0,1,0), X1=new THREE.Vector3(1,0,0), rotY=(v,deg)=>v.clone().applyAxisAngle(UP,deg*Math.PI/180);
 // 산탄: 펠릿이 뭉칠수록 퍼짐이 좁아짐. 퍼짐 = 90° ÷ 배수
@@ -2043,6 +2054,7 @@ function magStep(dt,n){
     if(!b.pulling){ if(!BOOSTVIS) continue; if(C.R>0 && d>C.R) continue;
       if(C.idleOnly && !((b.hover&&!b.dashed)||b.v.length()<C.idleV)) continue; b.pulling=true; }
     if(d<C.grab && MAG.length<cap){ b.pulling=false; b.mag=true; b.hover=false; b.dashed=true; b.drag=0; b.v.set(0,0,0); MAG.push(b);
+      if(SPLIT.on&&SPLIT.mag&&b.n>1&&MAG.length<cap) for(const nb of kidSplit(b,cap-MAG.length+1,.6)){ nb.mag=true; nb.hover=false; nb.dashed=true; nb.drag=0; MAG.push(nb); }   /* 띠 빈자리만큼 낱개로 풀림 */
       continue; }
     /* 띠가 꽉 차면 끌려오던 자탄은 그 자리에 멈춰 다시 놂 (말을 지나 날아가 버리지 않게) */
     if(MAG.length>=cap){ if(b.pulling){ b.pulling=false; b.v.set(0,0,0); b.hover=true; b.dashed=false; b.life=0; b.max=1.6*(b.mf||1); } continue; }
@@ -2052,7 +2064,9 @@ function magStep(dt,n){
   /* 부스터 멈추면: 띠에 모은 자탄을 근처 운석들에 n빵으로 나눠 날림 (매그니토). 뿌릴 때 '새로 태어난' 걸로 쳐서 갓 태어난 자탄 피해(최대 2배)를 받음 */
   if(magWas&&!BOOSTVIS&&MAG.length&&C.release&&MAG.length>=Math.max(1,Math.ceil(cap*C.relMin))&&M.some(m=>!m.dead&&Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)<C.relNear+m.r)){   /* + 근처(relNear)에 운석이 있을 때만 */   /* 띠가 relMin 만큼 찼을 때만 터뜨림 → 짧게 자주 써도 계속 모임 */ const ow=CUR; CUR=player;
     const near=M.filter(m=>!m.dead&&Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)<C.relNear+m.r).sort((p,q)=>Math.hypot(p.p.x-UPP.x,p.p.z-UPP.z)-Math.hypot(q.p.x-UPP.x,q.p.z-UPP.z));
-    let ki=0; for(const b of MAG){ if(b.dead) continue; const T=near[ki++%near.length];   /* 근처 운석들에 n빵: 차례로 하나씩 나눠 날아감 */
+    let ki=0; const car=new Map();
+    if(SPLIT.on&&SPLIT.magRe) for(const b of MAG){ if(b.dead) continue; const T=near[ki++%near.length], c=car.get(T); if(!c){ car.set(T,b); b.relT=T; } else { kidSetN(c,c.n+b.n); b.mag=false; kill(b); } }   /* 쏠 땐 다시 뭉침: 같은 운석으로 가는 자탄은 한 묶음 */
+    ki=0; for(const b of MAG){ if(b.dead) continue; const T=car.size?b.relT:near[ki++%near.length]; if(!T) continue;   /* 근처 운석들에 n빵: 차례로 하나씩 나눠 날아감 */
       const t=Math.hypot(T.p.x-b.p.x,T.p.z-b.p.z)/C.relSp, tx=T.p.x+(T.v.x+T.kick.x)*t, tz=T.p.z+(T.v.z+T.kick.z)*t, dx=tx-b.p.x, dz=tz-b.p.z, d=Math.hypot(dx,dz)||1, tw=0, ux=dx/d, uz=dz/d;
       b.mag=false; b.pulling=false; b.hover=false; b.dashed=true; b.t0=SIMT; b.life=0; b.max=C.relLife; b.hit.clear(); b.p.y=1.2;
       b.v.set((ux*Math.cos(tw)-uz*Math.sin(tw))*C.relSp,0,(ux*Math.sin(tw)+uz*Math.cos(tw))*C.relSp); }
@@ -3761,7 +3775,7 @@ function simStep(dt,t,now){ checks=0;
     if(b.dead) continue;
     if(b.p.x*b.p.x+b.p.z*b.p.z>OFF_R*OFF_R){ kill(b); continue; } // 화면 밖으로 나간 탄은 버림
     b.life+=dt;
-    if(b.life>=b.max){ if(b.mine&&!b.hover&&!b.dashed){ b.hover=true; b.drag=0; b.v.set(0,0,0); b.life=0; b.max=1.6*b.mf; } else ending(b); }
+    if(b.life>=b.max){ if(b.mine&&!b.hover&&!b.dashed){ b.hover=true; b.drag=0; b.v.set(0,0,0); b.life=0; b.max=1.6*b.mf; if(SPLIT.on&&b.kid&&b.n>1) kidSplit(b,SPLIT.floorMax,SPLIT.floorR); }   /* 바닥에 떨어지면 묶음 풀어 낱개로 깔림 */ else ending(b); }
   }
   for(let i=B.length-1;i>=0;i--) if(B[i].dead) B.splice(i,1);
   peakKids=Math.max(peakKids,kids); LASTKIDS=kids;

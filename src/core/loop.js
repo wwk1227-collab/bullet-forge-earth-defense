@@ -126,7 +126,7 @@ function simStep(dt,t,now){ checks=0;
     if(b.dead) continue;
     if(b.p.x*b.p.x+b.p.z*b.p.z>OFF_R*OFF_R){ kill(b); continue; } // 화면 밖으로 나간 탄은 버림
     b.life+=dt;
-    if(b.life>=b.max){ if(b.mine&&!b.hover&&!b.dashed){ b.hover=true; b.drag=0; b.v.set(0,0,0); b.life=0; b.max=1.6*b.mf; } else ending(b); }
+    if(b.life>=b.max){ if(b.mine&&!b.hover&&!b.dashed){ b.hover=true; b.drag=0; b.v.set(0,0,0); b.life=0; b.max=1.6*b.mf; if(SPLIT.on&&b.kid&&b.n>1) kidSplit(b,SPLIT.floorMax,SPLIT.floorR); }   /* 바닥에 떨어지면 묶음 풀어 낱개로 깔림 */ else ending(b); }
   }
   for(let i=B.length-1;i>=0;i--) if(B[i].dead) B.splice(i,1);
   peakKids=Math.max(peakKids,kids); LASTKIDS=kids;

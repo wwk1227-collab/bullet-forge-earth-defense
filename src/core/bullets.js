@@ -45,6 +45,14 @@ function shrink(b){ const ov=b.vol; b.vol=Math.max(1,b.vol-1); if(b.vol<ov){ con
   const r=b.vol/BASE_V[b.t]; b.hitR=.45*Math.cbrt(Math.max(r,.12)); sizeObj(b); applyCl(b);
   if(b.halo){ if(r<=1) b.halo.visible=false; else b.halo.scale.setScalar(b.hs*Math.cbrt(r)/Math.cbrt(b.g)); } }
 function sizeObj(b){ if(b.o) b.o.scale.setScalar(b.vs*Math.max(.42,Math.min(1,Math.cbrt(b.vol/BASE_V[b.t])))); }
+/* 자탄 묶음 크기 바꾸기 (판정·크기 같이) */
+function kidSetN(b,n){ b.n=n; b.ks=Math.cbrt(n); b.hitR=.45*b.ks; if(b.o) b.o.scale.setScalar(n>1?PUCK.vs:b.ks); }
+/* 묶음 b 를 k 조각으로 풂: 새 조각들 돌려줌 (b 는 남은 몫). 조각은 b 의 성질을 그대로 (갓 태어남 아님) */
+function kidSplit(b,k,r){ k=Math.min(k,b.n); if(k<2) return []; const per=Math.floor(b.n/k), rest=b.n-per*k, out=[], ow=CUR; CUR=b.owner;
+  let given=0; for(let i=1;i<k;i++){ const sh=per+(i<=rest?1:0), a=Math.random()*Math.PI*2, rr=r*(.35+.65*Math.random()), p=new THREE.Vector3(b.p.x+Math.cos(a)*rr,1.2,b.p.z+Math.sin(a)*rr);
+    const nb=spawnBullet(b.t,p,new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:sh,owner:b.owner,mine:b.mine,mseek:b.mseek,home:b.home,boom:b.boom,suck:b.suck,kp:b.kp,kb:b.kb,curl:b.curl,mf:b.mf});
+    if(!nb) break; KR[b.t]-=sh; given+=sh; nb.t0=b.t0; nb.hover=b.hover; nb.dashed=b.dashed; nb.drag=0; nb.v.set(0,0,0); nb.life=b.life; nb.max=b.max; out.push(nb); }
+  kidSetN(b,b.n-given); CUR=ow; return out; }
 function kill(b){ if(b.dead) return; if(b.kid&&b.owner) b.owner.userData.kids--; b.dead=true; if(b.o) scene.remove(b.o); if(b.halo) scene.remove(b.halo); }
 const UP=new THREE.Vector3(0,1,0), X1=new THREE.Vector3(1,0,0), rotY=(v,deg)=>v.clone().applyAxisAngle(UP,deg*Math.PI/180);
 // 산탄: 펠릿이 뭉칠수록 퍼짐이 좁아짐. 퍼짐 = 90° ÷ 배수
