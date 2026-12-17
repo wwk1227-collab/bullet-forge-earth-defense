@@ -162,7 +162,8 @@ const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:
 // 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
 const FLOOR={ bright:1.18, shadow:.5 };
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
-const HANUI={ on:true, every:.12, cost:.06, o0:4, oPer:.5, max:14, r:3.4, rPer:.15, w:7, size:.5, hitR:.7, tick:.25, kid0:2, kidPer:.6, kidBT:20, sp:18, life:1.3, curl:2.6, out:1.1 };   /* 하늬 부스터: 나선탄이 휘감고 돌다 놓으면 퍼짐. cost = 하나당 부스터 탄 비율, out = 퍼질 때 바깥쪽에서 비틀린 각(나선) */
+const HANUI={ on:true, mode:'drop', dR0:3, dRK:14, dRMax:16, dDrain:.5, dDur0:1.5, dDurK:6, dLvK:.05, dPull:9, dSlow:2.5, dTick:.35, dHitPer:.34,   /* 회오리 투하: 처음 반지름 3, 쓴 부스터 탄(가득=1)당 +14 (최대 16), 초당 가득의 50% 먹음, 놓은 뒤 1.5초 + 쓴 양×6초(레벨 따라 조금 더) 돎. 끌어당김·느리게·.35초마다 때림 (1 + 주입/3 대) */
+   every:.12, cost:.06, o0:4, oPer:.5, max:14, r:3.4, rPer:.15, w:7, size:.5, hitR:.7, tick:.25, kid0:2, kidPer:.6, kidBT:20, sp:18, life:1.3, curl:2.6, out:1.1 };   /* 하늬 부스터: 나선탄이 휘감고 돌다 놓으면 퍼짐. cost = 하나당 부스터 탄 비율, out = 퍼질 때 바깥쪽에서 비틀린 각(나선) */
 const CORR={ on:false, w:1.0, step:.7, life:7, cost:.016, thick:.3, color:'#F3A6CB', maxLen:28, upkeep:.12, dmgK:4, dmgCap:12 };   /* 수리검 통로: 폭 1.5→1.0, 길이 maxLen 까지만 (지구 한 바퀴를 감고도 남아서, 벽 따라 끌려온 운석에 박치기 당했음) */
 // 레이더 (목표원 안): 지구 둘레 R 거리까지 운석을 보여줌, 지구 맞은 불꽃은 flare 초 동안
 // 가운데 지구 고리 반지름 = 큰 원 × ek (e0~e1 px 사이). 이 고리가 곧 조준원
@@ -183,7 +184,7 @@ const BOOSTBUF={ cap:1, pump:2.5, fire:1, up:4, down:1.1 };
 // 팔각 게이지 = 띠 자탄 수 ÷ 자리 수 (띠가 곧 게이지). 들이박으면 펑 (자탄이 다 쓰이면 띠에서 빠지고 게이지도 줄어듦). 띠 = 토성 고리 세 겹 rings (반경 r, 담는 비율 share, 초당 spin 라디안·방향, 타원 ecc, 기울기 tilt, 타원 방향 rot), 개수당 rPer 만큼 넓어짐, 타원 방향은 초당 prec 라디안 돎. 띠 자탄이 운석에 닿으면 박혀 한 대씩 + boom 써서 펑.
 // 게이지가 줄면 바깥 자탄부터 fling 속도로 풀려 flingT 초 날아감
 // idleOnly: 놀고 있는 자탄만 · R: 0 이면 어디 있든, 0보다 크면 말 반경 R 안만
-const MAGCFG={ on:true, pullSp:34, idleOnly:true, idleV:2, R:20, grab:2.2, max:16, per:2, cap:40,  rPer:.04, prec:.35, rings:[{r:4.4,share:.3,spin:5,ecc:.85,tilt:.3,rot:.3},{r:5.4,share:.25,spin:-3.6,ecc:.92,tilt:.45,rot:1.4},{r:6.4,share:.25,spin:2.8,ecc:.8,tilt:-.4,rot:2.6},{r:7.4,share:.2,spin:-2.2,ecc:.88,tilt:.35,rot:3.7}], fling:20, flingT:.8 };
+const MAGCFG={ on:true, release:true, relSp:24, relLife:1.1, relTwist:.35,   /* 부스터 멈추면 모은 자탄 사방으로 (속도·수명·비틀림) */ pullSp:34, idleOnly:true, idleV:2, R:20, grab:2.2, max:16, per:2, cap:40,  rPer:.04, prec:.35, rings:[{r:4.4,share:.3,spin:5,ecc:.85,tilt:.3,rot:.3},{r:5.4,share:.25,spin:-3.6,ecc:.92,tilt:.45,rot:1.4},{r:6.4,share:.25,spin:2.8,ecc:.8,tilt:-.4,rot:2.6},{r:7.4,share:.2,spin:-2.2,ecc:.88,tilt:.35,rot:3.7}], fling:20, flingT:.8 };
 const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.09, turret:.04, suck:.01, eat:.006, escort:.12, clone:.14, drag:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
 // 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침

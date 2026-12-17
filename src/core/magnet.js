@@ -30,6 +30,13 @@ function magStep(dt,n){
     b.hover=false; b.dashed=true; b.drag=0; b.life=0; b.max=9; b.v.set(dx/d*C.pullSp,0,dz/d*C.pullSp); }
   /* 도는 개수 = 게이지만큼 */
   /* 팔각 게이지 = 띠에 붙은 자탄 수 ÷ 자리 수 (띠가 곧 게이지). 들이박아 자탄이 없어지면 게이지도 줄어듦 → 꽉 찼다고 튕겨 나가는 일 없음 */
+  /* 부스터 멈추면: 띠에 모은 자탄을 사방으로 뿌림 (매그니토). 뿌릴 때 '새로 태어난' 걸로 쳐서 갓 태어난 자탄 피해(최대 2배)를 받음 */
+  if(magWas&&!BOOSTVIS&&MAG.length&&C.release){ const ow=CUR; CUR=player;
+    for(const b of MAG){ if(b.dead) continue; const dx=b.p.x-UPP.x, dz=b.p.z-UPP.z, d=Math.hypot(dx,dz)||1, tw=C.relTwist, ux=dx/d, uz=dz/d;
+      b.mag=false; b.pulling=false; b.hover=false; b.dashed=true; b.t0=SIMT; b.life=0; b.max=C.relLife; b.hit.clear(); b.p.y=1.2;
+      b.v.set((ux*Math.cos(tw)-uz*Math.sin(tw))*C.relSp,0,(ux*Math.sin(tw)+uz*Math.cos(tw))*C.relSp); }
+    burst(UPP,TYPES[6].c,10,.7); MAG.length=0; CUR=ow; }
+  magWas=BOOSTVIS;
   BT.p=btMax()*Math.min(1,MAG.length/cap);
   /* 띠: 토성 고리처럼 세 겹 (안쪽 1 + 바깥 2). 안쪽부터 share 비율로 나눠 담음.
      겹마다 살짝 찌그러진 타원(ecc)·기울기(tilt)·도는 방향과 속도(spin)가 달라 서로 어긋나게 돎. 타원 방향도 천천히 돎(prec) */
@@ -41,4 +48,5 @@ function magStep(dt,n){
       b.p.set(UPP.x+lx*co-lz*so, 1.2+Math.sin(a)*g.tilt, UPP.z+lx*so+lz*co); b.v.set(0,0,0); b.life=0; b.max=9; b.hit.clear(); }
     i0+=cnt; });
 }
-function magReset(){ for(const b of B) b.pulling=false; for(const b of MAG){ b.mag=false; if(!b.dead) kill(b); } MAG.length=0; magA=0; }
+let magWas=false;
+function magReset(){ magWas=false; for(const b of B) b.pulling=false; for(const b of MAG){ b.mag=false; if(!b.dead) kill(b); } MAG.length=0; magA=0; }
