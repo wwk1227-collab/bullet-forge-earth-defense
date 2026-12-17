@@ -55,7 +55,7 @@ function traitStep2(dt,n){
   /* 육각 방망이 (직사각형 자): 부스터 중 큰 방망이가 검처럼 자라 나옴 (부스터 끝나도 hamHold 초 더 듦, 그동안 무적). 유성검처럼 뒤에 딱 붙어 같이 돌고, 선회하면 그대로 후려침
      머리에 맞은 운석은 휘두르는 방향으로 홈런 (한 대 + 멀리 날아가며 다른 운석과 부딪혀 연쇄). 자루에 닿으면 살짝 밀침 */
   WPNCTX=sel===7;
-  if(sel===7&&WPNCFG.on){ hamOn=WPN.on&&!BOOSTVIS; if(hamOn) hamL=Math.min(T.hamL,hamL+T.hamGrow*dt); else hamL=Math.max(0,hamL-T.hamL*3*dt); hamT=0; }   /* 무기 방식: 부스터 멈춘 뒤에만 들고 있음 */
+  if(sel===7&&WPNCFG.on){ hamOn=WPN.on; if(hamOn) hamL=SIMT-(WPN.pop||-9)<.12?T.hamL:Math.min(T.hamL,hamL+T.hamGrow*dt); else hamL=Math.max(0,hamL-T.hamL*3*dt); hamT=0; }   /* 무기 방식: 뽑으면 한 번에, 부스터 중에도 들고 있음 */
   else if(sel===7 && BOOSTVIS){ hamL=Math.min(T.hamL,hamL+T.hamGrow*dt); hamT=T.hamHold+T.hamHoldPer*n; hamOn=true; } else { hamT=Math.max(0,hamT-dt); if(BT.p<=0) hamOn=false; if(!hamOn) hamL=Math.max(0,hamL-T.hamL*3*dt); }   /* 한 번 꺼내면 부스터 탄 있는 동안 계속 듦 (폭 = 게이지), hamT 는 무적 시간만 */
   if(!hamO){ const g=new THREE.BoxGeometry(1,.14,1); g.translate(0,0,-.5);   /* 납작한 직사각형 자 (눕힘) */
     { const pa=g.attributes.position, col=[], c0=new THREE.Color(lighten(TYPES[7].c,.55)), c1=new THREE.Color(darken(TYPES[7].c,.5)), c=new THREE.Color();

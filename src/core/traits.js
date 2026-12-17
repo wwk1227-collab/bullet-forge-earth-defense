@@ -27,9 +27,11 @@ const wpnUnit=()=>WPNCFG.on&&(sel===2||sel===4||sel===7);
 function btFill(){ if(WPNCTX&&wpnUnit()) return WPN.on?Math.min(1,WPN.c/btMax()):0; return Math.min(1,BT.p/btMax()); }
 function btUse(f){ const c=f*btMax(); if(WPNCTX&&wpnUnit()){ if(WPN.on&&WPN.c>=c){ WPN.c-=c; return true; } return false; } if(BT.p>=c){ BT.p-=c; return true; } return false; }
 function wpnStep(){ if(!wpnUnit()){ WPN.on=false; WPN.was=BOOSTVIS; return; }
-  if(BOOSTVIS&&!WPN.was&&WPN.on) wpnScatter();   /* 다시 부스터 쓰면: 지금 무기는 자탄을 뿌리며 사라짐 */
-  if(!BOOSTVIS&&WPN.was&&BT.p>0){ WPN.on=true; WPN.c=WPN.c0=BT.p; BT.p=0; }   /* 멈추면: 채운 게이지만큼 무기 생김, 게이지는 사라짐 */
-  if(WPN.on&&WPN.c<=WPN.c0*WPNCFG.breakAt) wpnScatter();   /* 휘둘러 때려서 절반까지 닳으면 뿌리며 사라짐 */
+  /* 새 무기 뽑는 조건 (부스터 멈출 때): ① 든 무기가 없거나 남은 충전이 처음의 50% 이하 ② 부스터 게이지 가득 ③ 반경 near 안에 운석.
+     맞으면 든 무기는 자탄으로 쏘아지며 부서지고 새 무기가 '쫭' 하고 나옴 (짧은 부스터도 됨). 아니면 든 무기 그대로, 게이지도 그대로 */
+  if(!BOOSTVIS&&WPN.was){ const C=WPNCFG, near=M.some(m=>!m.dead&&Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)<C.near+m.r);
+    if(BT.p>=btMax()*C.full&&near&&(!WPN.on||WPN.c<=WPN.c0*C.breakAt)){ if(WPN.on) wpnScatter(); WPN.on=true; WPN.c=WPN.c0=BT.p; BT.p=0; WPN.pop=SIMT; } }
+  if(WPN.on&&WPN.c<=WPN.c0*.03){ WPN.on=false; WPN.c=0; }   /* 다 닳으면 그냥 사라짐 */
   WPN.was=BOOSTVIS; }
 function wpnScatter(){ const t=sel, k=Math.max(1,Math.round(MAINVOL*WPNCFG.kidK*Math.max(.15,WPN.c/btMax()))), bb=bundles(k,bsOf(k)), ow=CUR; CUR=player;
   const pts=t===7?(()=>{ const a=typeof hamA==='number'?hamA:pHead+Math.PI, L=typeof hamL==='number'?hamL:6; return Array.from({length:8},(_,i)=>[UPP.x+Math.cos(a)*L*(i+1)/8,UPP.z+Math.sin(a)*L*(i+1)/8]); })():(BLADEP||[[PL.x,PL.z]]);
@@ -47,7 +49,7 @@ function traitStep(dt){
   wpnStep();
   if(sel===2||sel===4){ WPNCTX=true; const SW=sel===2?TRAIT.tri:TRAIT.star, wid=Math.min(TRAIT.bladeWMax,TRAIT.bladeW0+TRAIT.bladeWPer*n),   /* 굵기: 시작 작게, 주입할수록 조금씩, 상한 */ hold=TRAIT.swordHold+TRAIT.swordHoldPer*n, N=TRAIT.bendN, Lmax=SW.L;
     const Lw=Lmax*(TRAIT.bladeLMin+(1-TRAIT.bladeLMin)*btFill());   /* 검 = 부스터 탄 게이지 상태창: 게이지가 줄면 길이도 줄어듦, 바닥나면 접힘 */
-    if(WPNCFG.on){ drawn=WPN.on&&!BOOSTVIS; if(drawn){ bladeLen=Math.min(Lw,bladeLen+TRAIT.bladeGrow*dt); swordT=0; } else bladeLen=Math.max(0,bladeLen-dt*Lmax*3); }   /* 무기 방식: 부스터 멈춘 뒤에만 들고 있음 */
+    if(WPNCFG.on){ drawn=WPN.on; if(drawn){ const pop=SIMT-(WPN.pop||-9)<.12; bladeLen=pop?Lw:Math.min(Lw,bladeLen+TRAIT.bladeGrow*dt); swordT=0; } else bladeLen=Math.max(0,bladeLen-dt*Lmax*3); }   /* 무기 방식: 뽑으면 '쫭' 하고 한 번에 다 나옴, 부스터 중에도 들고 있음 */
     else if(BOOSTVIS){ bladeLen=Math.min(Lw,bladeLen+TRAIT.bladeGrow*dt); if(bladeLen>1){ drawn=true; swordT=hold; } }
     else { swordT=Math.max(0,swordT-dt); if(drawn && BT.p<=0) drawn=false; if(drawn) bladeLen+=(Math.min(Lw,Lmax)-bladeLen)*Math.min(1,dt*4); }   /* 한 번 뽑으면 부스터 탄이 남아 있는 동안 계속 들고 있음 (부스터 계속 안 써도 됨). 두께 = 부스터 탄 게이지, 바닥나면 접힘. swordT 는 무적 시간만 */
     if(!WPNCFG.on&&!drawn && !BOOSTVIS){ bladeLen=Math.max(0,bladeLen-dt*Lmax*3); }
