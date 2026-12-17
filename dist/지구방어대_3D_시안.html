@@ -550,11 +550,12 @@ const WPNCFG={ on:true, full:.98, near:24, breakAt:.5, kidK:2, kidSp:18, kidLife
    여울 방패: 한 번 밀어낼 때 BTCFG.shove × (운석 반경/shoveRef)² × METMASS (shoveMin~shoveMax) → 혜성 ~25번 · 보통 ~11번 · 큰 운석 ~5번. 바깥 띠(gaugeGap 밖, 폭 gaugeW)에 남은 방패 게이지
    은아 무사: 오각이라 다섯 명이 다섯 번씩 (escCost .2)
    (바뀜) 유노: 최대 4, 한 발 cloneCost(게이지의 1/4 → 가득이면 3발 + 자폭). 충전 cloneLow(30%) 이하가 되면 기차에서 빠져 가까운 운석(diveR 안)에 자폭 돌진 → diveHit 대 + 남은 충전만큼 자탄
+   (바뀜) 유노 마지막 한 발 = 돌진 대신 운석 앞 diveStop(7) 거리에서 멈춰 남은 충전 × blastK 를 넓은 산탄(탄각은 부피 × blastW 만큼)으로 퐉. 띠는 은아처럼 보는 쪽 앞 가운데
    은아 호위무사: 게이지 가득 + 근처(WPNCFG.near) 적일 때 하나 (최대 escMax). 다 차 있으면 escLow(50%) 이하인 무사 터트리고 새로. 둘레를 돌다 escSeek 안 운석에 몸통박치기(escGo 속도) 후 복귀 (한 번 escCost) */
 /* 뭉친 자탄 풀기: 바닥에 떨어진(떠서 기다리는) 자탄 묶음은 floorMax 조각까지 흩어져 낱개로 깔림 (반경 floorR). 팔각이 부스터로 끌어모은 묶음도 띠 빈자리만큼 낱개로 풀림.
    쏠 땐 그대로 묶음: 팔각이 놓을 때 같은 운석으로 가는 자탄은 다시 한 묶음으로 뭉쳐 날아감. 자탄 한도(kidLimit) 넘으면 안 풂 */
 const SPLIT={ on:true, floorMax:8, floorR:1.3, mag:true, magRe:true };
-const CHG={ shoveRef:1.76, shoveMin:.04, shoveMax:.3, gaugeW:.35, gaugeGap:.8, on:true, cloneMin:.2, cloneLow:.3, cloneMax:4, cloneCost:.25, diveSp:40, diveR:30, diveHit:3, escMax:5, escLow:.5, escSeek:16, escGo:44, escBack:34, escCd:.35, escCost:.2, escGC:'#b79cff', escGHi:'#e6dbff', escPush:9 };   /* 검·채찍·방망이: 부스터 멈추면 채운 게이지만큼 무기 생김(게이지 0). 휘둘러 때리면 닳고, breakAt(절반)까지 닳거나 다시 부스터 쓰면 남은 만큼 자탄 뿌리며 사라짐 (갓 태어난 자탄) */
+const CHG={ shoveRef:1.76, shoveMin:.04, shoveMax:.3, gaugeW:.35, gaugeGap:.8, on:true, cloneMin:.2, cloneLow:.3, cloneMax:4, cloneCost:.25, diveSp:40, diveR:30, diveHit:3, diveStop:7, blastK:2, blastW:3, cloneGC:'#7fb8ff', cloneGHi:'#d4ecff', escMax:5, escLow:.5, escSeek:16, escGo:44, escBack:34, escCd:.35, escCost:.2, escGC:'#b79cff', escGHi:'#e6dbff', escPush:9 };   /* 검·채찍·방망이: 부스터 멈추면 채운 게이지만큼 무기 생김(게이지 0). 휘둘러 때리면 닳고, breakAt(절반)까지 닳거나 다시 부스터 쓰면 남은 만큼 자탄 뿌리며 사라짐 (갓 태어난 자탄) */
 const HANUI={ on:true, mode:'drop', dSend:0, dR0:3, dRK:14, dRMax:16, dDrain:.5, dDur0:1.5, dDurK:6, dLvK:.05, dPull:9, dSlow:2.5, dTick:.35, dHitPer:.34,   /* 회오리 투하: 처음 반지름 3, 쓴 부스터 탄(가득=1)당 +14 (최대 16), 초당 가득의 50% 먹음, 놓은 뒤 1.5초 + 쓴 양×6초(레벨 따라 조금 더) 돎. 끌어당김·느리게·.35초마다 때림 (1 + 주입/3 대) */
    every:.12, cost:.06, o0:4, oPer:.5, max:14, r:3.4, rPer:.15, w:7, size:.5, hitR:.7, tick:.25, kid0:2, kidPer:.6, kidBT:20, sp:18, life:1.3, curl:2.6, out:1.1 };   /* 하늬 부스터: 나선탄이 휘감고 돌다 놓으면 퍼짐. cost = 하나당 부스터 탄 비율, out = 퍼질 때 바깥쪽에서 비틀린 각(나선) */
 const CORR={ on:false, w:1.0, step:.7, life:7, cost:.016, thick:.3, color:'#F3A6CB', maxLen:28, upkeep:.12, dmgK:4, dmgCap:12 };   /* 수리검 통로: 폭 1.5→1.0, 길이 maxLen 까지만 (지구 한 바퀴를 감고도 남아서, 벽 따라 끌려온 운석에 박치기 당했음) */
@@ -2210,23 +2211,28 @@ function miniGSet(g,x,z,r,w,f,ac){ f=Math.max(0,Math.min(1,f)); g.position.set(x
   g.children.forEach((o,k)=>{ const ff=k?f:1, P=o.geometry.attributes.position.array; for(let q=0;q<=40;q++){ const a=hasA?(q/40-.5)*Math.PI*2*ff:-Math.PI/2+q/40*Math.PI*2*ff, cs=Math.cos(a), sn=Math.sin(a), b=q*6; P[b]=r*cs; P[b+1]=0; P[b+2]=r*sn; P[b+3]=(r+w)*cs; P[b+4]=0; P[b+5]=(r+w)*sn; } o.geometry.attributes.position.needsUpdate=true; }); }
 function rmC(c){ scene.remove(c.o); if(c.g) scene.remove(c.g); }
 function cloneBreak(c){ const p=c.o.position; chgScatter(5,[[p.x,p.z]],c.c); rmC(c); const i=CLONES.indexOf(c); if(i>=0) CLONES.splice(i,1); }
+/* 분신 마지막 한 발: 남은 충전 전부를 운석 쪽 넓은 산탄으로 (갓 태어난 자탄, 알 수·탄각 = 산탄 규칙 × blastK) */
+function cloneBlast(c,m){ const p=c.o.position, N=Math.max(1,Math.round(MAINVOL*CHG.blastK*Math.max(.25,c.c/btMax()))), bb=sgBundles(N), an=shotgunAngles(bb.length,N*CHG.blastW), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
+  bb.forEach((nn,i)=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn))); CUR=ow; burst(p,'#9fd3ff',18,1.1); c.c=0; rmC(c); const i=CLONES.indexOf(c); if(i>=0) CLONES.splice(i,1); }
 function cloneDive(c){ const m=nearest(c.o.position,CHG.diveR,null); if(m){ c.dive=true; c.tg=m; } }   /* 근처 운석 없으면 기차에 남아 기다림 */
 function cloneStep2(dt,n){ const max=Math.min(CHG.cloneMax,1+Math.floor(n/TRAIT.clonePerInj)), mx=btMax();
   if(sel!==5){ if(CLONES.length){ for(const c of CLONES) rmC(c); CLONES.length=0; } cloneWas=BOOSTVIS; return; }
   const TR=CLONES.filter(c=>!c.dive);   /* 기차에 남은 분신 (자폭하러 간 애는 빠짐) */
   if(!BOOSTVIS&&cloneWas&&BT.p>=mx*CHG.cloneMin){ const ok=TR.length<max;   /* 최대면 게이지 안 씀 */
     if(ok){ const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o);
-      CLONES.push({o,c:BT.p,c0:BT.p,s:1,g:miniG('#9fd3ff')}); BT.p=0; burst(o.position,'#9fd3ff',8,.6); } }
+      CLONES.push({o,c:BT.p,c0:BT.p,s:1,g:miniG(CHG.cloneGC,CHG.cloneGHi)}); BT.p=0; burst(o.position,'#9fd3ff',8,.6); } }
   cloneWas=BOOSTVIS;
   while(TR.length>max) cloneBreak(TR.pop());
-  for(const c of CLONES.slice()){ if(!c.dive) continue; c.o.rotation.y+=dt*12; const p=c.o.position; let m=c.tg;   /* 자폭 돌진 */
+  for(const c of CLONES.slice()){ if(!c.dive) continue; const p=c.o.position; let m=c.tg;   /* 마지막 한 발: 운석 쪽으로 가다 diveStop 거리에서 멈춰 남은 충전을 큰 산탄으로 퐉 */
     if(!m||m.dead){ m=c.tg=nearest(p,CHG.diveR,null); if(!m){ c.dive=false; continue; } }
-    const dx=m.p.x-p.x, dz=m.p.z-p.z, d=Math.hypot(dx,dz)||1, st=Math.min(d,CHG.diveSp*dt); p.x+=dx/d*st; p.z+=dz/d*st;
-    if(d<m.r*.55+.8){ const ow=CUR; CUR=player; for(let k=0;k<CHG.diveHit&&!m.dead;k++) hitMeteor(m); CUR=ow; burst(p,'#9fd3ff',14,1); cloneBreak(c); } }
-  for(const c of CLONES) if(c.g) miniGSet(c.g,c.o.position.x,c.o.position.z,1.5,.22,c.c/mx);
+    const dx=m.p.x-p.x, dz=m.p.z-p.z, d=Math.hypot(dx,dz)||1, stop=CHG.diveStop+m.r;
+    if(d>stop){ const st=Math.min(d-stop,CHG.diveSp*dt); p.x+=dx/d*st; p.z+=dz/d*st; } else cloneBlast(c,m); }
   CLONES.filter(c=>!c.dive).forEach((c,i)=>{ c.o.rotation.y+=dt*1.5; c.o.scale.setScalar(.55+.45*Math.min(1,c.c/mx)); const want=(i+1)*TRAIT.cloneFol; let acc=0, q=CPATH[CPATH.length-1]||PL;
     for(let k=1;k<CPATH.length;k++){ acc+=Math.hypot(CPATH[k].x-CPATH[k-1].x,CPATH[k].z-CPATH[k-1].z); if(acc>=want){ q=CPATH[k]; break; } }
-    c.o.position.x+=(q.x-c.o.position.x)*Math.min(1,dt*10); c.o.position.z+=(q.z-c.o.position.z)*Math.min(1,dt*10); }); }
+    c.o.position.x+=(q.x-c.o.position.x)*Math.min(1,dt*10); c.o.position.z+=(q.z-c.o.position.z)*Math.min(1,dt*10); });
+  for(const c of CLONES){ const P=c.o.position; if(c.px!==undefined){ const vx=P.x-c.px, vz=P.z-c.pz; if(vx*vx+vz*vz>1e-6){ const h=Math.atan2(vz,vx); c.h=c.h===undefined?h:c.h+Math.atan2(Math.sin(h-c.h),Math.cos(h-c.h))*Math.min(1,dt*10); } }   /* 은아 무사처럼: 움직이는 쪽을 봄, 띠는 앞쪽 가운데·뒤부터 깎임 */
+    if(c.dive&&c.tg&&!c.tg.dead) c.h=Math.atan2(c.tg.p.z-P.z,c.tg.p.x-P.x);
+    c.px=P.x; c.pz=P.z; const h=c.h||0; c.o.rotation.y=-h+Math.PI/2; if(c.g) miniGSet(c.g,P.x,P.z,1.5,.24,c.c/mx,h); } }
 // 분신 한 번 쏘고 사라짐. 겨눌 곳: 'mine' 내가 쏜 곳 · 'near' 분신에서 가장 가까운 운석
 function cloneShoot(c,target){ const p=c.o.position; let tg=null;
   if(SGAIM==='near'){ const m=nearest(p,RG_CAP,null); if(m) tg=m.p; } if(!tg) tg=target;

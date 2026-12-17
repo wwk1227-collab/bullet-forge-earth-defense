@@ -116,23 +116,28 @@ function miniGSet(g,x,z,r,w,f,ac){ f=Math.max(0,Math.min(1,f)); g.position.set(x
   g.children.forEach((o,k)=>{ const ff=k?f:1, P=o.geometry.attributes.position.array; for(let q=0;q<=40;q++){ const a=hasA?(q/40-.5)*Math.PI*2*ff:-Math.PI/2+q/40*Math.PI*2*ff, cs=Math.cos(a), sn=Math.sin(a), b=q*6; P[b]=r*cs; P[b+1]=0; P[b+2]=r*sn; P[b+3]=(r+w)*cs; P[b+4]=0; P[b+5]=(r+w)*sn; } o.geometry.attributes.position.needsUpdate=true; }); }
 function rmC(c){ scene.remove(c.o); if(c.g) scene.remove(c.g); }
 function cloneBreak(c){ const p=c.o.position; chgScatter(5,[[p.x,p.z]],c.c); rmC(c); const i=CLONES.indexOf(c); if(i>=0) CLONES.splice(i,1); }
+/* 분신 마지막 한 발: 남은 충전 전부를 운석 쪽 넓은 산탄으로 (갓 태어난 자탄, 알 수·탄각 = 산탄 규칙 × blastK) */
+function cloneBlast(c,m){ const p=c.o.position, N=Math.max(1,Math.round(MAINVOL*CHG.blastK*Math.max(.25,c.c/btMax()))), bb=sgBundles(N), an=shotgunAngles(bb.length,N*CHG.blastW), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
+  bb.forEach((nn,i)=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn))); CUR=ow; burst(p,'#9fd3ff',18,1.1); c.c=0; rmC(c); const i=CLONES.indexOf(c); if(i>=0) CLONES.splice(i,1); }
 function cloneDive(c){ const m=nearest(c.o.position,CHG.diveR,null); if(m){ c.dive=true; c.tg=m; } }   /* 근처 운석 없으면 기차에 남아 기다림 */
 function cloneStep2(dt,n){ const max=Math.min(CHG.cloneMax,1+Math.floor(n/TRAIT.clonePerInj)), mx=btMax();
   if(sel!==5){ if(CLONES.length){ for(const c of CLONES) rmC(c); CLONES.length=0; } cloneWas=BOOSTVIS; return; }
   const TR=CLONES.filter(c=>!c.dive);   /* 기차에 남은 분신 (자폭하러 간 애는 빠짐) */
   if(!BOOSTVIS&&cloneWas&&BT.p>=mx*CHG.cloneMin){ const ok=TR.length<max;   /* 최대면 게이지 안 씀 */
     if(ok){ const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o);
-      CLONES.push({o,c:BT.p,c0:BT.p,s:1,g:miniG('#9fd3ff')}); BT.p=0; burst(o.position,'#9fd3ff',8,.6); } }
+      CLONES.push({o,c:BT.p,c0:BT.p,s:1,g:miniG(CHG.cloneGC,CHG.cloneGHi)}); BT.p=0; burst(o.position,'#9fd3ff',8,.6); } }
   cloneWas=BOOSTVIS;
   while(TR.length>max) cloneBreak(TR.pop());
-  for(const c of CLONES.slice()){ if(!c.dive) continue; c.o.rotation.y+=dt*12; const p=c.o.position; let m=c.tg;   /* 자폭 돌진 */
+  for(const c of CLONES.slice()){ if(!c.dive) continue; const p=c.o.position; let m=c.tg;   /* 마지막 한 발: 운석 쪽으로 가다 diveStop 거리에서 멈춰 남은 충전을 큰 산탄으로 퐉 */
     if(!m||m.dead){ m=c.tg=nearest(p,CHG.diveR,null); if(!m){ c.dive=false; continue; } }
-    const dx=m.p.x-p.x, dz=m.p.z-p.z, d=Math.hypot(dx,dz)||1, st=Math.min(d,CHG.diveSp*dt); p.x+=dx/d*st; p.z+=dz/d*st;
-    if(d<m.r*.55+.8){ const ow=CUR; CUR=player; for(let k=0;k<CHG.diveHit&&!m.dead;k++) hitMeteor(m); CUR=ow; burst(p,'#9fd3ff',14,1); cloneBreak(c); } }
-  for(const c of CLONES) if(c.g) miniGSet(c.g,c.o.position.x,c.o.position.z,1.5,.22,c.c/mx);
+    const dx=m.p.x-p.x, dz=m.p.z-p.z, d=Math.hypot(dx,dz)||1, stop=CHG.diveStop+m.r;
+    if(d>stop){ const st=Math.min(d-stop,CHG.diveSp*dt); p.x+=dx/d*st; p.z+=dz/d*st; } else cloneBlast(c,m); }
   CLONES.filter(c=>!c.dive).forEach((c,i)=>{ c.o.rotation.y+=dt*1.5; c.o.scale.setScalar(.55+.45*Math.min(1,c.c/mx)); const want=(i+1)*TRAIT.cloneFol; let acc=0, q=CPATH[CPATH.length-1]||PL;
     for(let k=1;k<CPATH.length;k++){ acc+=Math.hypot(CPATH[k].x-CPATH[k-1].x,CPATH[k].z-CPATH[k-1].z); if(acc>=want){ q=CPATH[k]; break; } }
-    c.o.position.x+=(q.x-c.o.position.x)*Math.min(1,dt*10); c.o.position.z+=(q.z-c.o.position.z)*Math.min(1,dt*10); }); }
+    c.o.position.x+=(q.x-c.o.position.x)*Math.min(1,dt*10); c.o.position.z+=(q.z-c.o.position.z)*Math.min(1,dt*10); });
+  for(const c of CLONES){ const P=c.o.position; if(c.px!==undefined){ const vx=P.x-c.px, vz=P.z-c.pz; if(vx*vx+vz*vz>1e-6){ const h=Math.atan2(vz,vx); c.h=c.h===undefined?h:c.h+Math.atan2(Math.sin(h-c.h),Math.cos(h-c.h))*Math.min(1,dt*10); } }   /* 은아 무사처럼: 움직이는 쪽을 봄, 띠는 앞쪽 가운데·뒤부터 깎임 */
+    if(c.dive&&c.tg&&!c.tg.dead) c.h=Math.atan2(c.tg.p.z-P.z,c.tg.p.x-P.x);
+    c.px=P.x; c.pz=P.z; const h=c.h||0; c.o.rotation.y=-h+Math.PI/2; if(c.g) miniGSet(c.g,P.x,P.z,1.5,.24,c.c/mx,h); } }
 // 분신 한 번 쏘고 사라짐. 겨눌 곳: 'mine' 내가 쏜 곳 · 'near' 분신에서 가장 가까운 운석
 function cloneShoot(c,target){ const p=c.o.position; let tg=null;
   if(SGAIM==='near'){ const m=nearest(p,RG_CAP,null); if(m) tg=m.p; } if(!tg) tg=target;
