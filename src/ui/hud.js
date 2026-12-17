@@ -75,3 +75,7 @@ menuShow('title');
   vm.addEventListener('input',()=>{ MUSIC.setVol(+vm.value); save(); }); vs.addEventListener('input',()=>{ SFXCFG.vol=+vs.value; save(); }); va.addEventListener('input',()=>{ MUSIC.setAmb(+va.value); save(); });
   for(const el of [b,p]){ ['pointerdown','touchstart'].forEach(n=>el.addEventListener(n,e=>e.stopPropagation(),{passive:true})); }
   b.addEventListener('click',e=>{ e.stopPropagation(); p.hidden=!p.hidden; }); }
+
+/* 하늬: 지금 돌고 있는 회오리 개수 (오른쪽 위 ♪ 아래) */
+{ const c=document.createElement('div'); c.id='hvCnt'; c.hidden=true; document.body.appendChild(c);
+  (function t(){ requestAnimationFrame(t); const on=document.body.classList.contains('game')&&sel===3&&typeof HVX!=='undefined'&&HVX.length>0; c.hidden=!on; if(on){ const s='회오리 '+HVX.length; if(c.textContent!==s) c.textContent=s; } })(); }

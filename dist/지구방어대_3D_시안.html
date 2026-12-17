@@ -134,6 +134,8 @@ body.game.lh #knob{background:rgba(94,234,212,.08);box-shadow:0 0 0 2px #5eead4 
 body.game #pad{transition:opacity .25s ease}body.game:not(.tgt) #pad{opacity:0;pointer-events:none}
 /* 조이스틱이 말을 가리지 않게: 뒤를 흐리게 하던 블러·채움 없앰 (테두리 고리만) */
 body.game #pad{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:transparent!important}
+#hvCnt{position:fixed;z-index:8;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 72px);padding:3px 9px;border-radius:999px;font:400 12px var(--kr,inherit);color:#F3A6CB;background:rgba(10,20,30,.35);box-shadow:0 0 0 1px rgba(243,166,203,.5) inset}
+#hvCnt[hidden]{display:none}
 /* 게임 중 볼륨 */
 #bVol{display:none}
 body.game #bVol{display:grid;place-items:center;position:fixed;z-index:8;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 34px);width:30px;height:30px;border-radius:50%;padding:0;border:1px solid rgba(243,230,212,.45);background:rgba(10,20,30,.25);color:rgba(243,230,212,.9);font:300 14px var(--en)}
@@ -539,7 +541,7 @@ const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:
 // 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
 const FLOOR={ bright:1.18, shadow:.5 };
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
-const HANUI={ on:true, mode:'drop', dR0:3, dRK:14, dRMax:16, dDrain:.5, dDur0:1.5, dDurK:6, dLvK:.05, dPull:9, dSlow:2.5, dTick:.35, dHitPer:.34,   /* 회오리 투하: 처음 반지름 3, 쓴 부스터 탄(가득=1)당 +14 (최대 16), 초당 가득의 50% 먹음, 놓은 뒤 1.5초 + 쓴 양×6초(레벨 따라 조금 더) 돎. 끌어당김·느리게·.35초마다 때림 (1 + 주입/3 대) */
+const HANUI={ on:true, mode:'drop', dSend:1, dR0:3, dRK:14, dRMax:16, dDrain:.5, dDur0:1.5, dDurK:6, dLvK:.05, dPull:9, dSlow:2.5, dTick:.35, dHitPer:.34,   /* 회오리 투하: 처음 반지름 3, 쓴 부스터 탄(가득=1)당 +14 (최대 16), 초당 가득의 50% 먹음, 놓은 뒤 1.5초 + 쓴 양×6초(레벨 따라 조금 더) 돎. 끌어당김·느리게·.35초마다 때림 (1 + 주입/3 대) */
    every:.12, cost:.06, o0:4, oPer:.5, max:14, r:3.4, rPer:.15, w:7, size:.5, hitR:.7, tick:.25, kid0:2, kidPer:.6, kidBT:20, sp:18, life:1.3, curl:2.6, out:1.1 };   /* 하늬 부스터: 나선탄이 휘감고 돌다 놓으면 퍼짐. cost = 하나당 부스터 탄 비율, out = 퍼질 때 바깥쪽에서 비틀린 각(나선) */
 const CORR={ on:false, w:1.0, step:.7, life:7, cost:.016, thick:.3, color:'#F3A6CB', maxLen:28, upkeep:.12, dmgK:4, dmgCap:12 };   /* 수리검 통로: 폭 1.5→1.0, 길이 maxLen 까지만 (지구 한 바퀴를 감고도 남아서, 벽 따라 끌려온 운석에 박치기 당했음) */
 // 레이더 (목표원 안): 지구 둘레 R 거리까지 운석을 보여줌, 지구 맞은 불꽃은 flare 초 동안
@@ -1848,7 +1850,8 @@ function hanuiDrop(dt,n){ const H=HANUI;
   if(BOOSTVIS&&!hvWas){ const sh=shuriken(); sh.scale.setScalar(.8); sh.position.set(PL.x,1.2,PL.z); scene.add(sh);
     const ring=new THREE.Mesh(new THREE.RingGeometry(.92,1,64).rotateX(-Math.PI/2),hvRingMat.clone()); ring.position.set(PL.x,.2,PL.z); scene.add(ring);
     hvCur={x:PL.x,z:PL.z,spent:0,R:H.dR0,life:0,max:0,tk:0,sh,ring,spin:8}; HVX.push(hvCur); }
-  if(!BOOSTVIS&&hvWas&&hvCur){ hvCur.max=H.dDur0+hvCur.spent*H.dDurK*(1+n*H.dLvK); hvCur=null; }   /* 놓으면 크기만큼 오래 돎 */
+  if(!BOOSTVIS&&hvWas&&hvCur){ const ex=BT.p/btMax(); BT.p=0; hvCur.spent+=ex*H.dSend; hvCur.R=Math.min(H.dRMax,H.dR0+hvCur.spent*H.dRK);   /* 놓으면 남은 부스터 탄을 전부 이 회오리에 보냄 */
+    hvCur.max=H.dDur0+hvCur.spent*H.dDurK*(1+n*H.dLvK); burst(new THREE.Vector3(hvCur.x,1,hvCur.z),'#F3A6CB',8,.6); hvCur=null; }   /* 놓으면 크기만큼 오래 돎 */
   hvWas=BOOSTVIS;
   if(hvCur&&BOOSTVIS){ const c=Math.min(BT.p,H.dDrain*btMax()*dt); BT.p-=c; hvCur.spent+=c/btMax(); hvCur.R=Math.min(H.dRMax,H.dR0+hvCur.spent*H.dRK); }
   for(let i=HVX.length-1;i>=0;i--){ const V=HVX[i]; const growing=V===hvCur; if(!growing){ V.life+=dt; if(V.life>=V.max){ burst(new THREE.Vector3(V.x,1,V.z),'#F3A6CB',10,.8); scene.remove(V.sh); scene.remove(V.ring); HVX.splice(i,1); continue; } }
@@ -1858,6 +1861,7 @@ function hanuiDrop(dt,n){ const H=HANUI;
       const k=H.dPull*(1-d/(V.R+1)); m.p.x+=(dx/(d||1)*k-dz/(d||1)*k*.6)*dt; m.p.z+=(dz/(d||1)*k+dx/(d||1)*k*.6)*dt;   /* 가운데로 + 빙글 */
       if(m.v) m.v.multiplyScalar(Math.max(0,1-dt*H.dSlow));
       if(hit){ const ow=CUR; CUR=player; let h=1+Math.floor(n*H.dHitPer); while(h-->0&&!m.dead) hitMeteor(m); CUR=ow; } } } }
+function hanuiCount(){ return HVX.length; }
 function hanuiDropClear(){ for(const V of HVX){ scene.remove(V.sh); scene.remove(V.ring); } HVX.length=0; hvCur=null; hvWas=false; }
 </script>
 <script>
@@ -3337,6 +3341,10 @@ menuShow('title');
   vm.addEventListener('input',()=>{ MUSIC.setVol(+vm.value); save(); }); vs.addEventListener('input',()=>{ SFXCFG.vol=+vs.value; save(); }); va.addEventListener('input',()=>{ MUSIC.setAmb(+va.value); save(); });
   for(const el of [b,p]){ ['pointerdown','touchstart'].forEach(n=>el.addEventListener(n,e=>e.stopPropagation(),{passive:true})); }
   b.addEventListener('click',e=>{ e.stopPropagation(); p.hidden=!p.hidden; }); }
+
+/* 하늬: 지금 돌고 있는 회오리 개수 (오른쪽 위 ♪ 아래) */
+{ const c=document.createElement('div'); c.id='hvCnt'; c.hidden=true; document.body.appendChild(c);
+  (function t(){ requestAnimationFrame(t); const on=document.body.classList.contains('game')&&sel===3&&typeof HVX!=='undefined'&&HVX.length>0; c.hidden=!on; if(on){ const s='회오리 '+HVX.length; if(c.textContent!==s) c.textContent=s; } })(); }
 </script>
 <script>
 // 캐릭 선택 화면: 말 8개가 자기 행성 자리에서 지구 둘레를 실제 공전 속도 비율로 돎
