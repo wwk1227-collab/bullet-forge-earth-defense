@@ -221,6 +221,21 @@ for i,(a,b_,v,v2,dsc) in enumerate(sp,9):
 for i in (14,15,16): pass
 u.cell(14,3).number_format='0%'; u.cell(15,3).number_format='0%'; u.cell(16,3).number_format='0%'
 for col,w in zip('ABCDE',[16,22,8,8,34]): u.column_dimensions[col].width=w
+u['G3']='운석 질량과 검·방패 (METMASS / GAMECFG.diff / CHG)'; u['G3'].font=T
+for row,(name,value,desc) in enumerate([
+    ('METMASS',1.7,'기본 질량: 기존의 170%'),
+    ('easy',0.8,'현재 질량 1.36배'),
+    ('normal',1,'현재 질량 1.7배'),
+    ('hard',1.3,'현재 질량 2.21배'),
+    ('bladeMassMin',0.5,'검의 크기별 최소 배수'),
+    ('bladeMassMax',1.7,'검의 크기별 최대 배수'),
+    ('bladeMassExp',2,'검 크기 배수 = (반경 / 1.76)^지수')],4):
+    u.cell(row,7,name).font=N
+    c=u.cell(row,8,value); c.font=B; c.fill=IN
+    u.cell(row,9,desc).font=N
+u.column_dimensions['G'].width=20
+u.column_dimensions['H'].width=13
+u.column_dimensions['I'].width=40
 g=wb.create_sheet('게임')
 g['A1']='게임 한 판 (balance.js GAMECFG)'; g['A1'].font=T
 g['A2']='경험치 = 부순 운석 크기÷10. 다음 레벨까지 = xpBase + xpGrow × 지금 레벨. 체력 = 카드 수, 맞으면 마지막 카드가 빠짐.'; g['A2'].font=D

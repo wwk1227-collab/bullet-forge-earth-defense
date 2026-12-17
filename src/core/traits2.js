@@ -6,8 +6,8 @@
 const UPP=player.position;   /* 말이 실제로 그려진 자리 (반동 포함): 무기·보호막·호위탄은 여기 기준 (어긋남 방지) */
 const DENTS=[];   /* 원 보호막 움푹 자리 */
 /* 원 보호막이 운석을 밀어냄 (부스터 탄 씀). dep = 얼마나 눌렸다 튕겼나 → 깊을수록 세게 */
-/* 여울 방패가 운석 하나 밀어낼 때 드는 에너지: 무거울수록 많이 (반경² × METMASS) */
-const shoveCost=m=>Math.max(CHG.shoveMin,Math.min(CHG.shoveMax,BTCFG.shove*Math.pow((m.r||1)/CHG.shoveRef,2)*(typeof METMASS==='number'?METMASS:1)));
+/* 여울 방패가 운석 하나 밀어낼 때 드는 에너지: 무거울수록 많이 (반경² × meteorMass()) */
+const shoveCost=m=>Math.max(CHG.shoveMin,Math.min(CHG.shoveMax,BTCFG.shove*Math.pow((m.r||1)/CHG.shoveRef,2)*meteorMass()));
 function shoveUse(m){ if(!(WPNCTX&&CHG.on)) return btUse(BTCFG.shove)?1:.4/Math.max(.01,btPow());
   const c=shoveCost(m)*btMax(); if(WPN.c>=c){ WPN.c-=c; return 1; } const f=WPN.c/c; WPN.c=0; return Math.max(.4/Math.max(.01,btPow()),f); }   /* 모자라면 남은 거 다 쓰고 그만큼만 */
 function shieldFire(m,ux,uz,dep,n){ const T=TRAIT2, pw=btPow(), sp=T.batSp*(1+T.batSpPer*n)*shoveUse(m)*pw*(1+T.dentBoost*Math.min(1,dep/Math.max(.1,T.dentMax)));

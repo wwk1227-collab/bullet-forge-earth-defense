@@ -65,7 +65,7 @@ const SGW={ on:true, w0:62, e:.45, max:160, pel0:10, pelPer:8, pelMax:30 };
 // 나선 소용돌이 (원작 방식): 조준점에 도착하면 VORT_DUR 초 동안 돌며 끌어오고, VORT_TICKS 번 나눠 범위 안 운석을 때림 (자탄 몫을 나눠 씀). 남은 몫은 마지막에 흩뿌림
 // 집속 뿌리는 모양 CLSHAPE: 'side' 옆 55~110° 들쭉날쭉(지붕 모양) · 'line' 정확히 90° (두 줄 ㅣㅣ) · 'sweep' 앞쪽 V (원작처럼 앞으로 퍼짐)
 // 수리검+폭파 연계: 소용돌이는 한 점으로 모으지 않고 범위 안 운석을 VORT_SLOW 배속으로 느리게 + VORT_PULL 로 살살 끌어옴. 범위(R25_GRAV 9)는 폭파(R25_BOOM 7)보다 살짝 넓음
-let KNOCK=4, METMASS=1;   /* 모탄 밀어내기 세기, 운석 질량 배율 (난이도 올리면 METMASS ↑ → 덜 밀림) */
+let KNOCK=4, METMASS=1.7;   /* 기본 운석 질량: 기존의 170%. 난이도 배율은 GAMECFG.diff */
 let SPD_TRIG=1, SPD_DMG=1.5, KID_FRESH=.4, KID_FRESHK=1;   /* 자탄: 태어난 지 KID_FRESH 초 안에 맞으면 추가 타격 (처음 +100% → 0) */   /* 가속 배율 r(=지금 속도/처음 기본 탄속): 관통·튕김 확률 × r^SPD_TRIG, 명중 때 추가 타격 (r-1)×SPD_DMG 회 */
 let VORT_DUR=1.6, VORT_REFSP=14, VORT_SPEXP=.8, VORT_TICKS=4, VORT_SLOW=.35, VORT_PULL=1.6, CLSHAPE='side';
 // 단계 떨굼 (퍼퍼펑~ 콰아앙): 모탄이 사거리 at 지점마다 처음 자탄의 frac 만큼 떨굼 (10·20·30%, 간격 점점 넓게), 남은 40% 는 맞으면 그 자리, 안 맞으면 사거리 끝에서 한 번에 터짐
@@ -137,7 +137,7 @@ const SPAWN={
 // ── 게임 (한 판) ──
 // 만렙: 인원과 상관없이 25 고정 (둘레 24칸 + 가운데 내 말 = 25). 빌드판·음악 프리셋 크기가 같아지게. (예전: 1명 25 … 8명 11)
 // 경험치: 운석을 부수면 크기÷10 (혜성 1 · 보통 3 · 큰 것 5). 다음 레벨까지 = xpBase + xpGrow × 지금 레벨 (처음엔 빨리, 뒤로 갈수록 천천히)
-// 난이도 diff: 운석 수 배수 (쉬움 0.8 · 보통 1 · 어려움 1.3)
+// 난이도 diff: 운석 수와 질량 배수 (쉬움 0.8 · 보통 1 · 어려움 1.3)
 // 체력 = 얻은 카드 수. 맞으면 마지막 카드가 빠지고 invuln초 무적. 카드 없이 맞으면 끝
 // 주입 나눠 갖기: 같은 탄 총이 N개면 각자 주입 ÷ N^SPLIT_EXP 만큼 큼. 1 = N빵, 0.5 = √N빵, 0 = 나누지 않음
 let SPLIT_EXP=.5;
@@ -169,7 +169,7 @@ const WPNCFG={ on:true, full:.98, near:24, breakAt:.5, kidK:2, kidSp:18, kidLife
 /* 충전 소환 (여울·유노·은아): 부스터 멈출 때 게이지를 담아 만들어지고, 쓰면 닳고, 바닥나면 자탄으로 흩어지며 사라짐
    여울 방패 = 무기 규칙 그대로 (WPNCFG). 유노 분신: 멈출 때마다 게이지(cloneMin 이상)를 담은 분신 하나 → 기차로 따라다니며 내가 쏠 때 같이 쏨(한 발 BTCFG.clone)
    최대 개수(1 + 주입÷clonePerInj, cloneMax)면 게이지 안 씀, 대신 남은 탄 cloneLow(30%) 이하 분신이 있으면 터트리고 새로
-   여울 방패: 한 번 밀어낼 때 BTCFG.shove × (운석 반경/shoveRef)² × METMASS (shoveMin~shoveMax) → 혜성 ~25번 · 보통 ~11번 · 큰 운석 ~5번. 바깥 띠(gaugeGap 밖, 폭 gaugeW)에 남은 방패 게이지
+   여울 방패: 한 번 밀어낼 때 BTCFG.shove × (운석 반경/shoveRef)² × 현재 질량 (shoveMin~shoveMax). 현재 질량 = METMASS × 난이도 배율. 바깥 띠(gaugeGap 밖, 폭 gaugeW)에 남은 방패 게이지
    은아 무사: 오각이라 다섯 명이 다섯 번씩 (escCost .2)
    (바뀜) 유노: 최대 4, 한 발 cloneCost(게이지의 1/4 → 가득이면 3발 + 자폭). 충전 cloneLow(30%) 이하가 되면 기차에서 빠져 가까운 운석(diveR 안)에 자폭 돌진 → diveHit 대 + 남은 충전만큼 자탄
    (바뀜) 유노 마지막 한 발 = 돌진 대신 운석 앞 diveStop(7) 거리에서 멈춰 남은 충전 × blastK 를 넓은 산탄(탄각은 부피 × blastW 만큼)으로 퐉. 띠는 은아처럼 보는 쪽 앞 가운데
@@ -178,7 +178,7 @@ const WPNCFG={ on:true, full:.98, near:24, breakAt:.5, kidK:2, kidSp:18, kidLife
 /* 뭉친 자탄 풀기: 바닥에 떨어진(떠서 기다리는) 자탄 묶음은 floorMax 조각까지 흩어져 낱개로 깔림 (반경 floorR). 팔각이 부스터로 끌어모은 묶음도 띠 빈자리만큼 낱개로 풀림.
    쏠 땐 그대로 묶음: 팔각이 놓을 때 같은 운석으로 가는 자탄은 다시 한 묶음으로 뭉쳐 날아감. 자탄 한도(kidLimit) 넘으면 안 풂 */
 const SPLIT={ on:true, floorMax:8, floorR:1.3, mag:true, magRe:true };
-const CHG={ turret:true, turR:22, turCd:.6, turMin:.1, shoveRef:1.76, shoveMin:.04, shoveMax:.3, gaugeW:.35, gaugeGap:.8, on:true, cloneMin:.2, cloneLow:.3, cloneMax:4, cloneCost:.25, diveSp:40, diveR:30, diveHit:3, diveStop:7, trainFirst:5, trainGap:4, blastK:2, blastW:3, cloneGC:'#F7A56A', cloneGHi:'#ffd9bd', escMax:5, escLow:.5, escSeek:16, escGo:44, escBack:34, escCd:.35, escCost:.2, escGC:'#b79cff', escGHi:'#e6dbff', escPush:9 };   /* 검·채찍·방망이: 부스터 멈추면 채운 게이지만큼 무기 생김(게이지 0). 휘둘러 때리면 닳고, breakAt(절반)까지 닳거나 다시 부스터 쓰면 남은 만큼 자탄 뿌리며 사라짐 (갓 태어난 자탄) */
+const CHG={ bladeMassMin:.5, bladeMassMax:1.7, bladeMassExp:2, turret:true, turR:22, turCd:.6, turMin:.1, shoveRef:1.76, shoveMin:.04, shoveMax:.3, gaugeW:.35, gaugeGap:.8, on:true, cloneMin:.2, cloneLow:.3, cloneMax:4, cloneCost:.25, diveSp:40, diveR:30, diveHit:3, diveStop:7, trainFirst:5, trainGap:4, blastK:2, blastW:3, cloneGC:'#F7A56A', cloneGHi:'#ffd9bd', escMax:5, escLow:.5, escSeek:16, escGo:44, escBack:34, escCd:.35, escCost:.2, escGC:'#b79cff', escGHi:'#e6dbff', escPush:9 };   /* 검·채찍·방망이: 부스터 멈추면 채운 게이지만큼 무기 생김(게이지 0). 휘둘러 때리면 닳고, breakAt(절반)까지 닳거나 다시 부스터 쓰면 남은 만큼 자탄 뿌리며 사라짐 (갓 태어난 자탄) */
 const HANUI={ on:true, mode:'drop', dSend:0, dR0:3, dRK:14, dRMax:16, dDrain:.5, dDur0:1.5, dDurK:6, dLvK:.05, dPull:9, dSlow:2.5, dTick:.35, dHitPer:.34,   /* 회오리 투하: 처음 반지름 3, 쓴 부스터 탄(가득=1)당 +14 (최대 16), 초당 가득의 50% 먹음, 놓은 뒤 1.5초 + 쓴 양×6초(레벨 따라 조금 더) 돎. 끌어당김·느리게·.35초마다 때림 (1 + 주입/3 대) */
    every:.12, cost:.06, o0:4, oPer:.5, max:14, r:3.4, rPer:.15, w:7, size:.5, hitR:.7, tick:.25, kid0:2, kidPer:.6, kidBT:20, sp:18, life:1.3, curl:2.6, out:1.1 };   /* 하늬 부스터: 나선탄이 휘감고 돌다 놓으면 퍼짐. cost = 하나당 부스터 탄 비율, out = 퍼질 때 바깥쪽에서 비틀린 각(나선) */
 const CORR={ on:false, w:1.0, step:.7, life:7, cost:.016, thick:.3, color:'#F3A6CB', maxLen:28, upkeep:.12, dmgK:4, dmgCap:12 };   /* 수리검 통로: 폭 1.5→1.0, 길이 maxLen 까지만 (지구 한 바퀴를 감고도 남아서, 벽 따라 끌려온 운석에 박치기 당했음) */

@@ -13,6 +13,11 @@ const CRUSTS=[0,1,2,3,4,5].map(s=>grad(rockGeo(s*1.7+4,2,.32),'#7a5a43','#3e2a1f
 let METEOR_MAP=null;   /* 화풍에서 미세한 결 그림을 넣음 (ui/style.js) */
 const crustMat=mat({roughness:1}), trailGeo=new THREE.SphereGeometry(.5,10,8);
 const M=[]; let score=0, shield=100;
+// 운석 질량: 기본값 1.7에 선택한 난이도의 배율을 적용한다.
+function meteorMass(){ return METMASS*(GAMECFG.diff[DIFF]||1); }
+// 같은 종류의 검도 큰 운석에 더 큰 피해를 주고 더 빨리 닳는다.
+function bladeMass(m){ return meteorMass()*Math.max(CHG.bladeMassMin,
+  Math.min(CHG.bladeMassMax,Math.pow((m.r||1)/CHG.shoveRef,CHG.bladeMassExp))); }
 // 운석 레벨 (체력 = 크기÷10 × 두께 × 레벨). 평소엔 한 판(5분) 동안 1분마다 1씩 올라감. 과부하·측정 땐 패널의 운석 레벨
 function metLv(){ return (STRESS||BENCH)?THICK:Math.min(SPAWN.levelMax,1+Math.floor((SIMT%SPAWN.round)/SPAWN.levelEvery)); }
 function spawnMeteor(kind,opt={}){
@@ -36,8 +41,8 @@ function spawnMeteor(kind,opt={}){
   M.push(m); return m;
 }
 function removeMeteor(m){ m.dead=true; scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
-function hitMeteor(m){
-  if(m.dead) return; if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++; m.hp-=typeof metXDmg==='function'?metXDmg(m):1; m.flash=1; burst(m.p,'#8a6447',3,.55);
+function hitMeteor(m,damage=1){
+  if(m.dead) return; if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++; m.hp-=(typeof metXDmg==='function'?metXDmg(m):1)*damage; m.flash=1; burst(m.p,'#8a6447',3,.55);
   if(m.crust && m.hp<=m.size/10*m.lv){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
   if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); if(m.mx==='spike'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m); removeMeteor(m); }
 }
