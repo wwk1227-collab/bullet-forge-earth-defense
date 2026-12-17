@@ -7,25 +7,64 @@ const rms=a=>{if(!a)return 0;const d=new Float32Array(a.fftSize);a.getFloatTimeD
 const L=new Array(10).fill(0), on=L.map((_,i)=>i>=8);
 /* ── 소리 ── */
 let supG=null,supF=null,ctx=null,master,sfxOut,amb,bus,duck,lay=[],noise,tremLFO,playing=false,timer=null,step=0,nextT=0,boosting=false;
-const BPM=88,S16=60/BPM/4,SWING=.56,LOOK=.9;   /* 넉넉히 미리 예약 (부스터 때 화면이 무거워 타이머가 늦으면 음이 빠졌음. PC 에서 부스터 때 부스터 소리만 남던 것 → .3 에서 .9초로) */
-const CH=[{r:38,t:[62,65,69,72,76]},{r:43,t:[59,65,69,71,76]},{r:34,t:[58,62,65,69,72]},{r:33,t:[57,62,64,67,71]}];
-const HOOK=[[0,0,74],[0,3,77],[0,6,76],[0,10,72],[0,13,74],[2,0,81],[2,3,79],[2,6,77],[2,8,76],[2,11,74],[3,0,72],[3,6,74]];
+let BPM=88,S16=60/BPM/4,SWING=.56; const LOOK=.9;   /* 넉넉히 미리 예약 (부스터 때 화면이 무거워 타이머가 늦으면 음이 빠졌음. PC 에서 부스터 때 부스터 소리만 남던 것 → .3 에서 .9초로) */
+let CH=[{r:38,t:[62,65,69,72,76]},{r:43,t:[59,65,69,71,76]},{r:34,t:[58,62,65,69,72]},{r:33,t:[57,62,64,67,71]}];
+let HOOK=[[0,0,74],[0,3,77],[0,6,76],[0,10,72],[0,13,74],[2,0,81],[2,3,79],[2,6,77],[2,8,76],[2,11,74],[3,0,72],[3,6,74]];
 /* ── 지구 곡 (원 도탄 테마): 4마디 반복 대신 한 곡 구성. 인트로 → A → B → A → 브리지 → A, 끝나면 A부터 다시 (약 2분) ──
    화음: A = Dm9–G13–B♭maj7–A7sus · B = Gm9–C13–Fmaj9–A7 (F로 갔다가 A7로 D에 돌아옴) · 브리지 = B♭maj7–Am7–Gm9–A7sus (드럼·베이스 쉼)
    lay = 그 파트에서 나오는 악기 (0 하이햇 1 베이스 2 리드 3 패드 4 비브라폰 5 클랩 6 로즈 7 킥 8 지구 9 달) */
-const CHB=[{r:31,t:[58,62,65,69,74]},{r:36,t:[58,64,67,69,74]},{r:29,t:[57,60,64,67,69]},{r:33,t:[57,61,64,67,71]}];
-const CHR=[{r:34,t:[58,62,65,69,72]},{r:33,t:[57,60,64,67,72]},{r:31,t:[58,62,65,69,74]},{r:33,t:[57,62,64,67,71]}];
+let CHB=[{r:31,t:[58,62,65,69,74]},{r:36,t:[58,64,67,69,74]},{r:29,t:[57,60,64,67,69]},{r:33,t:[57,61,64,67,71]}];
+let CHR=[{r:34,t:[58,62,65,69,72]},{r:33,t:[57,60,64,67,72]},{r:31,t:[58,62,65,69,74]},{r:33,t:[57,62,64,67,71]}];
 const rep8=h=>h.concat(h.map(x=>[x[0]+4,x[1],x[2],x[3]]));
-const HOOKB=[[0,0,74],[0,6,72],[0,10,70],[1,0,72],[1,3,74],[1,6,76],[2,0,77],[2,8,76],[2,12,72],[3,0,73],[3,6,76],[3,12,74],
+let HOOKB=[[0,0,74],[0,6,72],[0,10,70],[1,0,72],[1,3,74],[1,6,76],[2,0,77],[2,8,76],[2,12,72],[3,0,73],[3,6,76],[3,12,74],
              [4,0,74],[4,6,77],[4,10,76],[5,0,74],[5,6,72],[6,0,69],[6,4,72],[6,8,76],[7,0,73,1.2]];
-const HOOKR=[[0,0,77,1.6],[1,0,76,1.6],[2,0,74,1.6],[3,0,73,.9],[3,8,76,.9],[4,0,77,1.6],[5,0,79,1.6],[6,0,77,1.2],[6,8,74,.6],[7,0,76,2]];
-const SONG=[{n:'인트로',bars:4,ch:CH,hook:[],lay:[0,6,8,9]},
+let HOOKR=[[0,0,77,1.6],[1,0,76,1.6],[2,0,74,1.6],[3,0,73,.9],[3,8,76,.9],[4,0,77,1.6],[5,0,79,1.6],[6,0,77,1.2],[6,8,74,.6],[7,0,76,2]];
+let SONG=[{n:'인트로',bars:4,ch:CH,hook:[],lay:[0,6,8,9]},
   {n:'A',bars:8,ch:CH,hook:rep8(HOOK),lay:[0,1,2,5,6,7,8,9]},
   {n:'B',bars:8,ch:CHB,hook:HOOKB,lay:[0,1,2,3,4,6,7,8,9]},
   {n:'A',bars:8,ch:CH,hook:rep8(HOOK),lay:[0,1,2,4,5,6,7,8,9]},
   {n:'브리지',bars:8,ch:CHR,hook:HOOKR,lay:[2,3,4,6,8,9]},
   {n:'A (다 같이)',bars:8,ch:CH,hook:rep8(HOOK),lay:[0,1,2,3,4,5,6,7,8,9]}];
-const SONGLEN=SONG.reduce((a,x)=>a+x.bars,0),LOOP0=SONG[0].bars;
+let SONGLEN=SONG.reduce((a,x)=>a+x.bars,0),LOOP0=SONG[0].bars;
+/* ── 곡 5개 (점점 빠르고 긴장): 1 잔잔 80 · 2 지금 곡(칠 그루브) 88 · 3 달림 96 · 4 긴장 104 · 5 보스 112. 구성(인트로→A→B→A→브리지→A)·악기는 같고 빠르기·화음·멜로디·스윙만 다름
+   난이도별 판 재생: 쉬움 1→2→3 · 보통 2→3→4 · 어려움 3→4→5 (판 5분을 3구간, 구간 바뀌면 다음 마디에 다음 곡 A부터). 메뉴는 2번 ──
+   화음 {r 베이스 음, t 화음 다섯 음} (MIDI). 멜로디 [마디, 16분 칸, 음, 길이] */
+const SONGS=[null,
+  {n:'잔잔',bpm:80,sw:.58,   // D 장조: Dmaj9–Bm11–Gmaj9–A6sus · B Em9–A13–F#m7–A7sus · 브리지 Gmaj7–F#m7–Em9–Asus
+   A:[{r:38,t:[62,66,69,73,76]},{r:35,t:[62,64,66,69,71]},{r:43,t:[59,62,66,69,74]},{r:33,t:[57,62,64,66,69]}],
+   B:[{r:40,t:[62,66,67,71,74]},{r:33,t:[61,66,67,71,73]},{r:42,t:[61,64,66,69,73]},{r:33,t:[57,62,64,67,71]}],
+   R:[{r:43,t:[59,62,66,67,71]},{r:42,t:[61,64,66,69,73]},{r:40,t:[62,66,67,71,74]},{r:33,t:[57,62,64,69,71]}],
+   hA:[[0,0,73],[0,4,74],[0,8,76],[0,12,78,.9],[1,0,76],[1,6,74],[1,10,71],[2,0,74],[2,4,78],[2,8,79],[2,12,78],[3,0,76,1.2],[3,8,73]],
+   hB:[[0,0,74],[0,6,71],[0,10,74],[1,0,76],[1,6,78],[2,0,78],[2,8,76],[3,0,73,1.2],[4,0,71],[4,6,74],[4,10,78],[5,0,81],[5,6,78],[6,0,76],[6,8,74],[7,0,73,1.4]],
+   hR:[[0,0,78,1.6],[1,0,76,1.6],[2,0,74,1.6],[3,0,76,1.2],[4,0,78,1.6],[5,0,81,1.6],[6,0,79,1.2],[6,8,78,.6],[7,0,76,2]]},
+  {n:'칠 그루브',bpm:88,sw:.56,A:CH,B:CHB,R:CHR,hA:HOOK,hB:HOOKB,hR:HOOKR},
+  {n:'달림',bpm:96,sw:.54,   // D 단조 달리기: Dm7–B♭maj9–Fadd9–C7sus · B Gm9–C9–Am7–A7 · 브리지 B♭maj7–F/A–Gm7–A7sus
+   A:[{r:38,t:[60,62,65,69,72]},{r:34,t:[58,62,65,69,72]},{r:41,t:[60,65,67,69,72]},{r:36,t:[58,60,65,67,70]}],
+   B:[{r:43,t:[58,62,65,67,69]},{r:36,t:[58,62,64,67,70]},{r:33,t:[60,64,67,69,72]},{r:33,t:[57,61,64,67,71]}],
+   R:[{r:34,t:[58,62,65,69,72]},{r:33,t:[57,60,64,65,69]},{r:31,t:[58,62,65,67,70]},{r:33,t:[57,62,64,67,71]}],
+   hA:[[0,0,74],[0,2,72],[0,4,74],[0,8,77],[0,12,76],[1,0,74],[1,4,72],[1,8,70],[1,12,69],[2,0,72],[2,4,74],[2,8,77],[2,10,79],[2,12,81],[3,0,79,.8],[3,8,77],[3,12,76]],
+   hB:[[0,0,74],[0,4,77],[0,8,79],[1,0,76],[1,4,74],[1,8,72],[2,0,72],[2,6,76],[2,10,79],[3,0,81,1],[3,8,79],[4,0,77],[4,4,74],[4,8,77],[5,0,79],[5,8,76],[6,0,72],[6,4,76],[6,8,79],[7,0,73,1.2]],
+   hR:[[0,0,77,1.4],[1,0,76,1.4],[2,0,74,1.4],[3,0,73,.9],[3,8,76,.9],[4,0,77,1.4],[5,0,81,1.4],[6,0,79,1],[6,8,77,.6],[7,0,76,2]]},
+  {n:'긴장',bpm:104,sw:.52,   // D 단조 긴장: Dm(add9)–B♭–Gm6–A7♭9 · B E♭maj7♯11–Dm9–Gm9–A7♭9 · 브리지 B♭maj7–A7♭9–Dm–E♭maj7 (반음 위에서 Dm 으로 떨어짐)
+   A:[{r:38,t:[62,64,65,69,74]},{r:34,t:[58,62,65,70,74]},{r:31,t:[58,62,64,67,70]},{r:33,t:[57,61,64,67,70]}],
+   B:[{r:39,t:[58,62,63,67,69]},{r:38,t:[60,64,65,69,72]},{r:43,t:[58,62,65,67,69]},{r:33,t:[57,61,64,67,70]}],
+   R:[{r:34,t:[58,62,65,69,72]},{r:33,t:[57,61,64,67,70]},{r:38,t:[60,62,65,69,74]},{r:39,t:[58,62,63,67,70]}],
+   hA:[[0,0,74],[0,3,77],[0,6,76],[0,8,74],[0,12,69],[1,0,70],[1,3,74],[1,6,77],[1,10,74],[2,0,74],[2,3,76],[2,6,77],[2,10,79],[3,0,76,.6],[3,4,73],[3,8,70],[3,12,73]],
+   hB:[[0,0,79],[0,6,77],[0,10,75],[1,0,74],[1,6,77],[1,10,81],[2,0,79],[2,6,77],[2,10,74],[3,0,73,1],[3,8,76],[4,0,79],[4,4,82],[4,8,81],[5,0,77],[5,8,74],[6,0,74],[6,4,77],[6,8,79],[7,0,73,1.2]],
+   hR:[[0,0,77,1.4],[1,0,76,1.4],[2,0,74,1.4],[3,0,75,1.4],[4,0,77,1.4],[5,0,76,1.4],[6,0,81,1],[6,8,79,.6],[7,0,75,2]]},
+  {n:'보스',bpm:112,sw:.5,   // D 프리지안 도미넌트: Dm–E♭–Dm7–C♯dim7 · B B♭maj7–A7♭9–Gm6–A7♯5 · 브리지 E♭maj7♯11–Dm9–E♭maj7–A7♭9
+   A:[{r:38,t:[57,62,65,69,74]},{r:39,t:[58,63,67,70,75]},{r:38,t:[60,62,65,69,74]},{r:37,t:[58,61,64,67,70]}],
+   B:[{r:34,t:[58,62,65,69,74]},{r:33,t:[57,61,64,67,70]},{r:31,t:[58,62,64,67,70]},{r:33,t:[57,61,65,67,70]}],
+   R:[{r:39,t:[58,62,63,67,69]},{r:38,t:[60,64,65,69,72]},{r:39,t:[58,62,63,67,70]},{r:33,t:[57,61,64,67,70]}],
+   hA:[[0,0,74],[0,2,75],[0,4,74],[0,6,72],[0,8,74],[0,12,77],[1,0,75],[1,2,74],[1,4,75],[1,8,79],[1,12,77],[2,0,74],[2,4,77],[2,8,81],[2,10,79],[2,12,77],[3,0,76,.5],[3,4,73],[3,8,70],[3,12,73]],
+   hB:[[0,0,77],[0,4,74],[0,8,77],[0,12,81],[1,0,79],[1,6,76],[1,10,73],[2,0,74],[2,4,76],[2,8,77],[2,12,79],[3,0,81,1],[3,8,77],[4,0,82],[4,6,81],[4,10,77],[5,0,76],[5,6,73],[6,0,70],[6,4,74],[6,8,77],[6,12,81],[7,0,79,1.2]],
+   hR:[[0,0,79,1.4],[1,0,77,1.4],[2,0,75,1.4],[3,0,73,1.4],[4,0,79,1.4],[5,0,81,1.4],[6,0,82,1],[6,8,79,.6],[7,0,76,2]]}];
+const SONGSET={easy:[1,2,3],normal:[2,3,4],hard:[3,4,5]}, MENUSONG=2;
+let CURS=2, PENDS=0;
+function useSong(k){ const S=SONGS[k]; if(!S) return; CURS=k; BPM=S.bpm; S16=60/BPM/4; SWING=S.sw; CH=S.A; CHB=S.B; CHR=S.R; HOOK=S.hA; HOOKB=S.hB; HOOKR=S.hR;
+  const lays=SONG.map(x=>x.lay); SONG=[{n:'인트로',bars:4,ch:CH,hook:[]},{n:'A',bars:8,ch:CH,hook:rep8(HOOK)},{n:'B',bars:8,ch:CHB,hook:HOOKB},{n:'A',bars:8,ch:CH,hook:rep8(HOOK)},{n:'브리지',bars:8,ch:CHR,hook:HOOKR},{n:'A (다 같이)',bars:8,ch:CH,hook:rep8(HOOK)}].map((x,i)=>Object.assign(x,{lay:lays[i]}));
+  SONGLEN=SONG.reduce((a,x)=>a+x.bars,0); LOOP0=SONG[0].bars; }
+function wantSong(){ if(typeof GAME==='undefined'||!GAME.on) return MENUSONG; const L=SONGSET[typeof DIFF!=='undefined'?DIFF:'normal']||SONGSET.normal, R_=(typeof GAMECFG!=='undefined'&&GAMECFG.round)||300, t=(typeof SIMT!=='undefined'?SIMT:0)-(GAME.t0||0); return L[Math.max(0,Math.min(2,Math.floor(t/(R_/3))))]; }
 function at(s){let b=Math.floor(s/16);if(b>=SONGLEN)b=LOOP0+(b-LOOP0)%(SONGLEN-LOOP0);let k=0;
   for(const sec of SONG){if(b<sec.bars)return {sec,si:k,lb:b,bar:b%4,ch:sec.ch[b%4],hook:sec.hook,first:b===0};b-=sec.bars;k++;}}
 let SEC=0;
@@ -304,7 +343,7 @@ function bArpFade(on){ bInit(); if(!bArp){ bArp=ctx.createGain();bArp.gain.value
   bArp.gain.cancelScheduledValues(t);bArp.gain.setValueAtTime(bArp.gain.value,t);bArp.gain.linearRampToValueAtTime(on?1:0,t+(on?1.5:2.4));   /* 끌 때 길게 천천히 사라짐 */ }
 function bSched(s,t){ if(!bArp||(!boosting&&bArp.gain.value<.002)) return; const ch=at(s).ch,m=ch.t[[0,2,4,1,3,2,4,3][s%8]]+24,acc=s%4===0;
   osc('sine',hz(m),t,.12,bArp,acc?.03:.02,.004); }
-function tick(){ /* 많이 늦었으면 지난 박은 건너뜀 (지난 시간에 예약하면 소리가 안 나고 몰려서 뭉개짐) */ while(nextT<ctx.currentTime-.02){nextT+=S16;step++;} while(nextT<ctx.currentTime+LOOK){const sw=step%2?(SWING-.5)*2*S16:0;sched(step,nextT+sw);bed(step,nextT);supSched(step,nextT+sw);ordSched(step,nextT+sw);overSched(step,nextT+sw);bSched(step,nextT+sw);nextT+=S16;step++;}}
+function tick(){ /* 많이 늦었으면 지난 박은 건너뜀 (지난 시간에 예약하면 소리가 안 나고 몰려서 뭉개짐) */ while(nextT<ctx.currentTime-.02){nextT+=S16;step++;} while(nextT<ctx.currentTime+LOOK){ if(PENDS&&step%16===0){ useSong(PENDS); PENDS=0; step=LOOP0*16; }   /* 곡 바뀜: 마디 첫 박에서 새 곡 A 부터 */ const sw=step%2?(SWING-.5)*2*S16:0;sched(step,nextT+sw);bed(step,nextT);supSched(step,nextT+sw);ordSched(step,nextT+sw);overSched(step,nextT+sw);bSched(step,nextT+sw);nextT+=S16;step++;}}
 
 /* 아이폰 무음 스위치에서도 들리게: 미디어 재생으로 알리고 무음 audio 를 같이 틂 */
 let unlockEl=null;
@@ -331,6 +370,7 @@ function sync(){
     ATT.forEach((x,k)=>{ ATT[k]=x.filter(v=>v!==undefined); }); }
   else { const bg=BGM[sel]; if(bg){ INJ=bg.inj; (bg.ord||[]).forEach(v=>ORD.push(v)); bg.att.forEach((x,k)=>{ ATT[k]=x.slice(); }); } }   /* 메뉴: 말 고르면 그 말 곡 (배경음으로 지정한 빌드가 있으면 그 빌드로) */
   const pid=PREV?PREV.id:null; if(pid!==lastPrev&&pid!==null){ step=0; nextT=ctx.currentTime+.06; SEC=0; } lastPrev=pid;   /* 다른 빌드를 누르면 곡 처음부터 */
+  { const w=wantSong(); if(ingame&&!wasIn){ useSong(w); PENDS=0; } else if(w!==CURS&&w!==PENDS) PENDS=w; }   /* 판 시작이면 바로 그 곡, 판 중엔 다음 마디에 바꿈 */
   if((ingame&&!wasIn)||(!build&&!PREV&&sel!==lastSel)){ step=0; nextT=ctx.currentTime+.06; SEC=0; }   /* 판 시작·말 바꿈 → 곡 처음(인트로)부터 */ wasIn=ingame; lastSel=sel;
   for(let i=0;i<8;i++) on[i]=i===ME||SONG[SEC].lay.includes(i);
   const b=FB!==null?FB:(typeof BOOSTVIS!=='undefined'&&BOOSTVIS);
@@ -356,5 +396,5 @@ const SPA={};
 function spec(i){ if(!ctx||!playing||!lay[i]) return null; let a=SPA[i]; if(!a){ const an=ctx.createAnalyser(); an.fftSize=256; an.smoothingTimeConstant=.82; lay[i].f.connect(an); a=SPA[i]={an,d:new Uint8Array(an.frequencyBinCount)}; } a.an.getByteFrequencyData(a.d); return a.d; }
 function hitOf(i){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MK[i]) if(t<=now&&t>b) b=t; return b; }
 function pulse(i,k=8){ const b=hitOf(i); if(b<0||!lay[i]) return 0; return Math.exp(-(ctx.currentTime-b)*k)*Math.min(1,lay[i].g.gain.value*1.5); }   /* 0~1: 방금 쳤으면 1, 점점 0 (그 악기가 안 들리면 0) */
-return {setAmb:v=>{ SFXCFG.ambVol=v; if(amb) amb.gain.setTargetAtTime(v,ctx.currentTime,.03); },setVol:v=>{ SFXCFG.musicVol=v; if(master) master.gain.setTargetAtTime(v,ctx.currentTime,.03); },start,stop,toggle,pulse,hitOf,pulseS,spec,notesSince,now:()=>ctx?ctx.currentTime:0,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,ord:(b.ord||[]).slice(),att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
+return {song:()=>({cur:CURS,pend:PENDS,n:SONGS[CURS].n,bpm:BPM}),setSong:k=>{ PENDS=k; },setAmb:v=>{ SFXCFG.ambVol=v; if(amb) amb.gain.setTargetAtTime(v,ctx.currentTime,.03); },setVol:v=>{ SFXCFG.musicVol=v; if(master) master.gain.setTargetAtTime(v,ctx.currentTime,.03); },start,stop,toggle,pulse,hitOf,pulseS,spec,notesSince,now:()=>ctx?ctx.currentTime:0,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,ord:(b.ord||[]).slice(),att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();
