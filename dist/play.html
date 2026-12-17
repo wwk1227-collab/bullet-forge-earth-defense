@@ -543,7 +543,8 @@ const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:
 // 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
 const FLOOR={ bright:1.18, shadow:.5 };
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
-const HANUI={ on:true, every:.12, cost:.06, o0:4, oPer:.5, max:14, r:3.4, rPer:.15, w:7, size:.5, hitR:.7, tick:.25, kid0:2, kidPer:.6, kidBT:20, sp:18, life:1.3, curl:2.6, out:1.1 };   /* 하늬 부스터: 나선탄이 휘감고 돌다 놓으면 퍼짐. cost = 하나당 부스터 탄 비율, out = 퍼질 때 바깥쪽에서 비틀린 각(나선) */
+const HANUI={ on:true, mode:'drop', dR0:3, dRK:14, dRMax:16, dDrain:.5, dDur0:1.5, dDurK:6, dLvK:.05, dPull:9, dSlow:2.5, dTick:.35, dHitPer:.34,   /* 회오리 투하: 처음 반지름 3, 쓴 부스터 탄(가득=1)당 +14 (최대 16), 초당 가득의 50% 먹음, 놓은 뒤 1.5초 + 쓴 양×6초(레벨 따라 조금 더) 돎. 끌어당김·느리게·.35초마다 때림 (1 + 주입/3 대) */
+   every:.12, cost:.06, o0:4, oPer:.5, max:14, r:3.4, rPer:.15, w:7, size:.5, hitR:.7, tick:.25, kid0:2, kidPer:.6, kidBT:20, sp:18, life:1.3, curl:2.6, out:1.1 };   /* 하늬 부스터: 나선탄이 휘감고 돌다 놓으면 퍼짐. cost = 하나당 부스터 탄 비율, out = 퍼질 때 바깥쪽에서 비틀린 각(나선) */
 const CORR={ on:false, w:1.0, step:.7, life:7, cost:.016, thick:.3, color:'#F3A6CB', maxLen:28, upkeep:.12, dmgK:4, dmgCap:12 };   /* 수리검 통로: 폭 1.5→1.0, 길이 maxLen 까지만 (지구 한 바퀴를 감고도 남아서, 벽 따라 끌려온 운석에 박치기 당했음) */
 // 레이더 (목표원 안): 지구 둘레 R 거리까지 운석을 보여줌, 지구 맞은 불꽃은 flare 초 동안
 // 가운데 지구 고리 반지름 = 큰 원 × ek (e0~e1 px 사이). 이 고리가 곧 조준원
@@ -564,7 +565,7 @@ const BOOSTBUF={ cap:1, pump:2.5, fire:1, up:4, down:1.1 };
 // 팔각 게이지 = 띠 자탄 수 ÷ 자리 수 (띠가 곧 게이지). 들이박으면 펑 (자탄이 다 쓰이면 띠에서 빠지고 게이지도 줄어듦). 띠 = 토성 고리 세 겹 rings (반경 r, 담는 비율 share, 초당 spin 라디안·방향, 타원 ecc, 기울기 tilt, 타원 방향 rot), 개수당 rPer 만큼 넓어짐, 타원 방향은 초당 prec 라디안 돎. 띠 자탄이 운석에 닿으면 박혀 한 대씩 + boom 써서 펑.
 // 게이지가 줄면 바깥 자탄부터 fling 속도로 풀려 flingT 초 날아감
 // idleOnly: 놀고 있는 자탄만 · R: 0 이면 어디 있든, 0보다 크면 말 반경 R 안만
-const MAGCFG={ on:true, pullSp:34, idleOnly:true, idleV:2, R:20, grab:2.2, max:16, per:2, cap:40,  rPer:.04, prec:.35, rings:[{r:4.4,share:.3,spin:5,ecc:.85,tilt:.3,rot:.3},{r:5.4,share:.25,spin:-3.6,ecc:.92,tilt:.45,rot:1.4},{r:6.4,share:.25,spin:2.8,ecc:.8,tilt:-.4,rot:2.6},{r:7.4,share:.2,spin:-2.2,ecc:.88,tilt:.35,rot:3.7}], fling:20, flingT:.8 };
+const MAGCFG={ on:true, release:true, relSp:24, relLife:1.1, relTwist:.35,   /* 부스터 멈추면 모은 자탄 사방으로 (속도·수명·비틀림) */ pullSp:34, idleOnly:true, idleV:2, R:20, grab:2.2, max:16, per:2, cap:40,  rPer:.04, prec:.35, rings:[{r:4.4,share:.3,spin:5,ecc:.85,tilt:.3,rot:.3},{r:5.4,share:.25,spin:-3.6,ecc:.92,tilt:.45,rot:1.4},{r:6.4,share:.25,spin:2.8,ecc:.8,tilt:-.4,rot:2.6},{r:7.4,share:.2,spin:-2.2,ecc:.88,tilt:.35,rot:3.7}], fling:20, flingT:.8 };
 const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.09, turret:.04, suck:.01, eat:.006, escort:.12, clone:.14, drag:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
 // 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
@@ -1823,7 +1824,8 @@ function corridorReset(){ CRUNS.length=0; crRun=null; crOn=false; for(const m of
 // 놓으면: 도는 나선탄들이 바깥으로 비스듬히(나선) 퍼져 날아감. 남은 부스터 탄은 전부 이 퍼지는 탄에 실림 (많이 모았을수록 굵게)
 const HORB=[]; let hnT=0, hnWas=false;
 function hanuiStep(dt,n){ const H=HANUI;
-  if(sel!==3||!H.on){ if(HORB.length) hanuiClear(); hnWas=false; return; }
+  if(sel!==3||!H.on){ if(HORB.length) hanuiClear(); if(HVX.length) hanuiDropClear(); hnWas=false; return; }
+  if(H.mode==='drop'){ hanuiDrop(dt,n); return; }
   const max=Math.min(H.max,H.o0+Math.floor(n*H.oPer)), cost=H.cost*btMax();
   if(BOOSTVIS){ hnT+=dt; while(hnT>=H.every&&HORB.length<max&&BT.p>=cost){ hnT-=H.every; BT.p-=cost; const o=shuriken(); o.scale.setScalar(H.size); scene.add(o); HORB.push({o,a:(HORB.length?HORB[HORB.length-1].a:0)+Math.PI*2/Math.max(3,max)+.3}); } if(HORB.length>=max) hnT=0; }
   else if(hnWas&&HORB.length) hanuiRelease(n);
@@ -1837,7 +1839,28 @@ function hanuiRelease(n){ const H=HANUI, c=HORB.length, extra=BT.p/btMax(); BT.p
     soon(()=>spawnBullet(3,new THREE.Vector3(x,1.2,z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,n:k,sp:H.sp,life:H.life,curl:H.curl}),i*.015);
     burst(q.o.position,TYPES[3].c,4,.4); scene.remove(q.o); });
   HORB.length=0; CUR=ow; }
-function hanuiClear(){ for(const q of HORB) scene.remove(q.o); HORB.length=0; hnT=0; }
+function hanuiClear(){ if(typeof hanuiDropClear==='function') hanuiDropClear(); for(const q of HORB) scene.remove(q.o); HORB.length=0; hnT=0; }
+
+/* ── 하늬 회오리 투하 (HANUI.mode='drop') ──
+   부스터 켜는 순간 그 자리에 회오리가 생김. 부스터를 쓰는 동안 부스터 탄을 먹으며 커지고(반지름), 클수록 놓은 뒤 오래 돎.
+   회오리는 운석을 가운데로 끌어당겨 느리게 하고, tick 초마다 안에 있는 운석을 때림. 다른 데 가서 또 쓰면 거기 새 회오리 (여러 개 동시에 가능) */
+const HVX=[]; let hvCur=null, hvWas=false;
+const hvRingMat=new THREE.MeshBasicMaterial({color:'#F3A6CB',transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide});
+function hanuiDrop(dt,n){ const H=HANUI;
+  if(BOOSTVIS&&!hvWas){ const sh=shuriken(); sh.scale.setScalar(.8); sh.position.set(PL.x,1.2,PL.z); scene.add(sh);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.92,1,64).rotateX(-Math.PI/2),hvRingMat.clone()); ring.position.set(PL.x,.2,PL.z); scene.add(ring);
+    hvCur={x:PL.x,z:PL.z,spent:0,R:H.dR0,life:0,max:0,tk:0,sh,ring,spin:8}; HVX.push(hvCur); }
+  if(!BOOSTVIS&&hvWas&&hvCur){ hvCur.max=H.dDur0+hvCur.spent*H.dDurK*(1+n*H.dLvK); hvCur=null; }   /* 놓으면 크기만큼 오래 돎 */
+  hvWas=BOOSTVIS;
+  if(hvCur&&BOOSTVIS){ const c=Math.min(BT.p,H.dDrain*btMax()*dt); BT.p-=c; hvCur.spent+=c/btMax(); hvCur.R=Math.min(H.dRMax,H.dR0+hvCur.spent*H.dRK); }
+  for(let i=HVX.length-1;i>=0;i--){ const V=HVX[i]; const growing=V===hvCur; if(!growing){ V.life+=dt; if(V.life>=V.max){ burst(new THREE.Vector3(V.x,1,V.z),'#F3A6CB',10,.8); scene.remove(V.sh); scene.remove(V.ring); HVX.splice(i,1); continue; } }
+    const q=growing?0:V.life/V.max; V.sh.rotation.y+=dt*V.spin*(1+V.R*.06)*(1-.65*q); V.sh.scale.setScalar(.6+V.R*.09); V.ring.scale.setScalar(V.R); V.ring.material.opacity=.38*(1-q*.7)*(.8+.2*Math.sin(SIMT*6));
+    V.tk-=dt; const hit=V.tk<=0; if(hit) V.tk=H.dTick;
+    for(const m of M){ if(m.dead) continue; const dx=V.x-m.p.x, dz=V.z-m.p.z, d=Math.hypot(dx,dz); if(d>V.R+m.r*.5) continue;
+      const k=H.dPull*(1-d/(V.R+1)); m.p.x+=(dx/(d||1)*k-dz/(d||1)*k*.6)*dt; m.p.z+=(dz/(d||1)*k+dx/(d||1)*k*.6)*dt;   /* 가운데로 + 빙글 */
+      if(m.v) m.v.multiplyScalar(Math.max(0,1-dt*H.dSlow));
+      if(hit){ const ow=CUR; CUR=player; let h=1+Math.floor(n*H.dHitPer); while(h-->0&&!m.dead) hitMeteor(m); CUR=ow; } } } }
+function hanuiDropClear(){ for(const V of HVX){ scene.remove(V.sh); scene.remove(V.ring); } HVX.length=0; hvCur=null; hvWas=false; }
 </script>
 <script>
 // 본체 특성 2: 원(탱탱볼) · 육각(폭발) · 팔각(집속) · 오각(유도). 숫자는 balance.js 의 TRAIT2. 모두 부스터 중 무적 (traits.js traitInvuln)
@@ -1975,6 +1998,13 @@ function magStep(dt,n){
     b.hover=false; b.dashed=true; b.drag=0; b.life=0; b.max=9; b.v.set(dx/d*C.pullSp,0,dz/d*C.pullSp); }
   /* 도는 개수 = 게이지만큼 */
   /* 팔각 게이지 = 띠에 붙은 자탄 수 ÷ 자리 수 (띠가 곧 게이지). 들이박아 자탄이 없어지면 게이지도 줄어듦 → 꽉 찼다고 튕겨 나가는 일 없음 */
+  /* 부스터 멈추면: 띠에 모은 자탄을 사방으로 뿌림 (매그니토). 뿌릴 때 '새로 태어난' 걸로 쳐서 갓 태어난 자탄 피해(최대 2배)를 받음 */
+  if(magWas&&!BOOSTVIS&&MAG.length&&C.release){ const ow=CUR; CUR=player;
+    for(const b of MAG){ if(b.dead) continue; const dx=b.p.x-UPP.x, dz=b.p.z-UPP.z, d=Math.hypot(dx,dz)||1, tw=C.relTwist, ux=dx/d, uz=dz/d;
+      b.mag=false; b.pulling=false; b.hover=false; b.dashed=true; b.t0=SIMT; b.life=0; b.max=C.relLife; b.hit.clear(); b.p.y=1.2;
+      b.v.set((ux*Math.cos(tw)-uz*Math.sin(tw))*C.relSp,0,(ux*Math.sin(tw)+uz*Math.cos(tw))*C.relSp); }
+    burst(UPP,TYPES[6].c,10,.7); MAG.length=0; CUR=ow; }
+  magWas=BOOSTVIS;
   BT.p=btMax()*Math.min(1,MAG.length/cap);
   /* 띠: 토성 고리처럼 세 겹 (안쪽 1 + 바깥 2). 안쪽부터 share 비율로 나눠 담음.
      겹마다 살짝 찌그러진 타원(ecc)·기울기(tilt)·도는 방향과 속도(spin)가 달라 서로 어긋나게 돎. 타원 방향도 천천히 돎(prec) */
@@ -1986,7 +2016,8 @@ function magStep(dt,n){
       b.p.set(UPP.x+lx*co-lz*so, 1.2+Math.sin(a)*g.tilt, UPP.z+lx*so+lz*co); b.v.set(0,0,0); b.life=0; b.max=9; b.hit.clear(); }
     i0+=cnt; });
 }
-function magReset(){ for(const b of B) b.pulling=false; for(const b of MAG){ b.mag=false; if(!b.dead) kill(b); } MAG.length=0; magA=0; }
+let magWas=false;
+function magReset(){ magWas=false; for(const b of B) b.pulling=false; for(const b of MAG){ b.mag=false; if(!b.dead) kill(b); } MAG.length=0; magA=0; }
 </script>
 <script>
 // 본체 특성: 본 탄을 주입한 만큼 세지는 고유 능력 (다른 탄을 섞어도 됨). 숫자는 balance.js 의 TRAIT
