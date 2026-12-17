@@ -68,11 +68,11 @@ const pad=$('#pad'), knob=$('#knob'); let lvPid=null, lvDown=false;
 const WHG=(()=>{ const D=Math.PI/180, f=v=>v.toFixed(1), P=(r,a)=>f(r*Math.cos(a*D))+' '+f(r*Math.sin(a*D));
   const arc=(r,a0,a1)=>`M ${P(r,a0)} A ${r} ${r} 0 0 1 ${P(r,a1)}`;
   /* 손잡이 (오른쪽 기준, 왼쪽은 좌우 뒤집음): 위로 뾰족한 화살촉 → 바깥으로 휜 띠 → 아래쪽 갈고리 → 안쪽 끝. 안에는 세로 물결선 (가운데로 갈수록 짧게) */
-  /* 손잡이: 굵은 호 3겹이 위에서 모여 바깥 아래로 부채처럼 펼쳐짐 (바깥 겹일수록 길게) + 뒤에 어두운 날개 그림자 */
-  const hand=m=>{ const A=a=>m>0?a:180-a, sw=m>0?1:0, arcs=[];
-    for(let i=0;i<3;i++){ const r=66+i*6, a0=-58+i*3, a1=12+i*10; arcs.push(`M ${P(r,A(a0))} A ${r} ${r} 0 0 ${sw} ${P(r,A(a1))}`); }
-    const wing=`M ${P(60,A(-60))} A 60 60 0 0 ${sw} ${P(60,A(8))} L ${P(42,A(20))} A 42 42 0 0 ${1-sw} ${P(42,A(-35))} Z`;
-    return `<path class="hwing" d="${wing}"/><path class="hd" d="${arcs.join(' ')}"/>`; };
+  /* 손잡이: 레이싱 핸들 — 바깥 테(가는 호 2줄 + 안쪽 흐린 1줄)와 안쪽으로 꺾여 들어오는 살 2개(위·아래, 두 줄) */
+  const hand=m=>{ const A=a=>m>0?a:180-a, sw=m>0?1:0, X=x=>f(x*m);
+    const rim=(r)=>`M ${P(r,A(-42))} A ${r} ${r} 0 0 ${sw} ${P(r,A(42))}`;
+    const spoke=(sy,o)=>{ const y=v=>f(v*sy); return `M ${X(82-o)} ${y(-21+o*.3)} L ${X(65-o)} ${y(-21+o*.3)} L ${X(59-o*.6)} ${y(-9+o*.4)} L ${X(41)} ${y(-7+o*.5)}`; };
+    return `<path class="hd" d="${rim(84)} ${rim(88)} ${spoke(1,0)} ${spoke(-1,0)}"/><path class="hl" d="${rim(80)} ${spoke(1,3)} ${spoke(-1,3)}"/>`; };
   const tri=(a0,a1)=>[80,84,88].map(r=>arc(r,a0,a1)).join(' ');
   const g=`<svg class="whsvg" viewBox="-100 -100 200 200"><g class="whg">
     <path class="ac" d="${tri(-126,-54)} M -7 -88 Q -1 -89 0 -99 Q 1 -89 7 -88"/>
