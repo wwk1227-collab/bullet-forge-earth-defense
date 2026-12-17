@@ -24,7 +24,9 @@ function buildHalo(){
 let MAINVOL=1;
 const clf=(t,v)=>Math.pow(Math.max(1,v),CL_E[t]);
 // 확률 발동 (관통·도탄·유도): 확률 = 남은 구슬 × 구슬당 확률. 게이지 방식은 확률을 쌓다가 100%가 되면 발동 (평균은 같고 연속 불운이 없음)
-function trig(b){ const p=Math.min(1,PROB*b.vol); if(TRIG==='rand') return Math.random()<p; b.gauge=(b.gauge||0)+p; if(b.gauge>=1){ b.gauge-=1; return true; } return false; }
+/* 가속 배율: 지금 속도 ÷ 처음 기본 탄속 (자탄 떨굴 때 붙는 가속 + 달리며 쏜 탄 가속). 1 보다 크면 관통·튕김 확률과 피해가 늘어남 */
+const spdR=b=>b.kid||!b.sBase?1:Math.max(1,Math.hypot(b.v.x,b.v.z)/b.sBase);
+function trig(b){ const p=Math.min(1,PROB*b.vol*Math.pow(spdR(b),SPD_TRIG)); if(TRIG==='rand') return Math.random()<p; b.gauge=(b.gauge||0)+p; if(b.gauge>=1){ b.gauge-=1; return true; } return false; }
 function applyCl(b){ if(b.kid) return; const f=clf(b.t,b.vol);
   if(b.t===0) b.turn=Math.min(14,3.4*f);
   if(b.t===1) b.seek=24*f;

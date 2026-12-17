@@ -444,6 +444,7 @@ let SG_SP=40, SG_DRAG=1.2, SG_LIFE=.8, SG_JIT=.15;
 // 나선 소용돌이 (원작 방식): 조준점에 도착하면 VORT_DUR 초 동안 돌며 끌어오고, VORT_TICKS 번 나눠 범위 안 운석을 때림 (자탄 몫을 나눠 씀). 남은 몫은 마지막에 흩뿌림
 // 집속 뿌리는 모양 CLSHAPE: 'side' 옆 55~110° 들쭉날쭉(지붕 모양) · 'line' 정확히 90° (두 줄 ㅣㅣ) · 'sweep' 앞쪽 V (원작처럼 앞으로 퍼짐)
 // 수리검+폭파 연계: 소용돌이는 한 점으로 모으지 않고 범위 안 운석을 VORT_SLOW 배속으로 느리게 + VORT_PULL 로 살살 끌어옴. 범위(R25_GRAV 9)는 폭파(R25_BOOM 7)보다 살짝 넓음
+let SPD_TRIG=1, SPD_DMG=1.5;   /* 가속 배율 r(=지금 속도/처음 기본 탄속): 관통·튕김 확률 × r^SPD_TRIG, 명중 때 추가 타격 (r-1)×SPD_DMG 회 */
 let VORT_DUR=1.6, VORT_REFSP=14, VORT_SPEXP=.8, VORT_TICKS=4, VORT_SLOW=.35, VORT_PULL=1.6, CLSHAPE='side';
 // 단계 떨굼 (퍼퍼펑~ 콰아앙): 모탄이 사거리 at 지점마다 처음 자탄의 frac 만큼 떨굼 (10·20·30%, 간격 점점 넓게), 남은 40% 는 맞으면 그 자리, 안 맞으면 사거리 끝에서 한 번에 터짐
 // 사거리는 처음 정한 거리로 고정 (떨굴 때 가속이 붙어도 늘지 않고, 작아져도 줄지 않음). on=false 면 예전 방식 (집속 7번 고르게 · 나머지 절반 지점 30%)
@@ -1178,7 +1179,9 @@ function buildHalo(){
 let MAINVOL=1;
 const clf=(t,v)=>Math.pow(Math.max(1,v),CL_E[t]);
 // 확률 발동 (관통·도탄·유도): 확률 = 남은 구슬 × 구슬당 확률. 게이지 방식은 확률을 쌓다가 100%가 되면 발동 (평균은 같고 연속 불운이 없음)
-function trig(b){ const p=Math.min(1,PROB*b.vol); if(TRIG==='rand') return Math.random()<p; b.gauge=(b.gauge||0)+p; if(b.gauge>=1){ b.gauge-=1; return true; } return false; }
+/* 가속 배율: 지금 속도 ÷ 처음 기본 탄속 (자탄 떨굴 때 붙는 가속 + 달리며 쏜 탄 가속). 1 보다 크면 관통·튕김 확률과 피해가 늘어남 */
+const spdR=b=>b.kid||!b.sBase?1:Math.max(1,Math.hypot(b.v.x,b.v.z)/b.sBase);
+function trig(b){ const p=Math.min(1,PROB*b.vol*Math.pow(spdR(b),SPD_TRIG)); if(TRIG==='rand') return Math.random()<p; b.gauge=(b.gauge||0)+p; if(b.gauge>=1){ b.gauge-=1; return true; } return false; }
 function applyCl(b){ if(b.kid) return; const f=clf(b.t,b.vol);
   if(b.t===0) b.turn=Math.min(14,3.4*f);
   if(b.t===1) b.seek=24*f;
@@ -1300,6 +1303,7 @@ function spawnBullet(t,p,dir,o={}){
     /* 묶음 자탄은 납작 원반 3층으로 그림 (loop.js, scene.js 의 INSTP). 예전 흩뿌린 사면체(offs)는 뺌 */ }
   if(!o.kid && haloGeo){ b.halo=new THREE.Mesh(haloGeo,haloMat); b.halo.scale.setScalar(b.hs); b.halo.position.set(p.x,.95,p.z); scene.add(b.halo); } // 부착 말 탄도 테두리. 크기는 본체 대비 부피 비율
   if(!o.kid){ sizeObj(b); applyCl(b); }
+  b.sBase=Math.hypot(b.v.x,b.v.z)||s;   /* 처음 기본 탄속 (탄 종류 보정 뒤, 달리기 가속 전). 가속 배율 = 지금 속도 ÷ sBase */
   /* 탄 가속 (빠른 말 특기): 달리는 빠르기 × 말 속도 스탯 만큼 탄이 빨라짐. 시아(속도 10) 최고속으로 앞을 향해 쏘면 +50%, 부스터면 더. 유노(속도 1)는 거의 없음. 사거리(거리)는 그대로 */
   if(!o.kid&&owner===player&&CTRL.inheritK&&typeof pSpd!=='undefined'&&pSpd>0){ const mo=MOT[sel], top=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, dn=b.v.clone().normalize(), fw=Math.max(0,Math.cos(pHead)*dn.x+Math.sin(pHead)*dn.z);
     const mul=1+CTRL.inheritK*(mo.s/10)*Math.min(2,pSpd/top)*fw; if(mul>1.001){ b.max/=mul; b.s*=mul; b.v.multiplyScalar(mul); } }
@@ -1426,6 +1430,7 @@ function onHit(b,m){
   /* 팔각 자성체 띠 자탄: 들이박으면 부스터 탄을 써서 펑 터짐 */
   if(b.mag) kidBoom(b.p,b.n0);
   hitMeteor(m);
+  if(!b.kid&&SPD_DMG>0){ const x=(spdR(b)-1)*SPD_DMG; let e=Math.floor(x)+(Math.random()<x%1?1:0); while(e-->0&&!m.dead) hitMeteor(m); }   /* 가속 붙은 만큼 더 세게 (빠를수록 추가 타격) */
   if(b.kid){ let n=(b.n||1)-1; while(n>0 && !m.dead){ hitMeteor(m); n--; }   // 묶음: 처음 맞은 운석에 몰아서 때림
     if(n>0){ b.n=n; b.ks=Math.cbrt(n); b.hitR=.45*b.ks; if(b.o) b.o.scale.setScalar(b.ks); return false; }  // 운석이 먼저 부서지면 남은 묶음은 계속 날아감
     b.n=1;
