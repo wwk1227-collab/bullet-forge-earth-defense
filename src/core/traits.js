@@ -132,7 +132,7 @@ function cloneStep2(dt,n){ const max=Math.min(CHG.cloneMax,1+Math.floor(n/TRAIT.
     if(!m||m.dead){ m=c.tg=nearest(p,CHG.diveR,null); if(!m){ c.dive=false; continue; } }
     const dx=m.p.x-p.x, dz=m.p.z-p.z, d=Math.hypot(dx,dz)||1, stop=CHG.diveStop+m.r;
     if(d>stop){ const st=Math.min(d-stop,CHG.diveSp*dt); p.x+=dx/d*st; p.z+=dz/d*st; } else cloneBlast(c,m); }
-  CLONES.filter(c=>!c.dive).forEach((c,i)=>{ c.o.rotation.y+=dt*1.5; c.o.scale.setScalar(.55+.45*Math.min(1,c.c/mx)); const want=(i+1)*TRAIT.cloneFol; let acc=0, q=CPATH[CPATH.length-1]||PL;
+  CLONES.filter(c=>!c.dive).forEach((c,i)=>{ c.o.rotation.y+=dt*1.5; c.o.scale.setScalar(.55+.45*Math.min(1,c.c/mx)); const want=CHG.trainFirst+i*CHG.trainGap;   /* 첫 분신은 본체에서 trainFirst, 그 뒤로 trainGap 간격 */ let acc=0, q=CPATH[CPATH.length-1]||PL;
     for(let k=1;k<CPATH.length;k++){ acc+=Math.hypot(CPATH[k].x-CPATH[k-1].x,CPATH[k].z-CPATH[k-1].z); if(acc>=want){ q=CPATH[k]; break; } }
     c.o.position.x+=(q.x-c.o.position.x)*Math.min(1,dt*10); c.o.position.z+=(q.z-c.o.position.z)*Math.min(1,dt*10); });
   for(const c of CLONES){ const P=c.o.position; if(c.px!==undefined){ const vx=P.x-c.px, vz=P.z-c.pz; if(vx*vx+vz*vz>1e-6){ const h=Math.atan2(vz,vx); c.h=c.h===undefined?h:c.h+Math.atan2(Math.sin(h-c.h),Math.cos(h-c.h))*Math.min(1,dt*10); } }   /* 은아 무사처럼: 움직이는 쪽을 봄, 띠는 앞쪽 가운데·뒤부터 깎임 */
