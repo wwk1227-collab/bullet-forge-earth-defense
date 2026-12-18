@@ -11,6 +11,12 @@
 - 기존 AGENTS.md, 게임 코드, 수치, 엑셀, 음악, 배포용 HTML은 변경하지 않음.
 - 상태: 문서 준비 완료. 게임 실행 및 신규 자동 전투 테스트는 이번 작업의 범위 밖.
 
+## 2026-12-18 — DOC-001 후속: 작업방 4개 및 Claude 협업 규칙
+
+- 기획·구현·난이도 조절·테스트/검증의 역할 분리. 사용자 체크리스트, 범위 초과 지시 대응, 동시 수정 금지, 고정 커밋/후보 설정 인수인계와 최종 승인 규칙 추가.
+- DESIGN을 공통 기준으로, AGENTS 및 CLAUDE를 진입점으로 연동. TASKS와 TEST_REPORT의 담당/보고 형식도 일치시킴.
+- 게임 코드·수치·엑셀·음악·배포 아티팩트는 변경하지 않음. 테스트 미실행(문서 변경만).
+
 ## 기준 소스 (이전 커밋)
 
 - [9bc2cc3](https://github.com/wwk1227-collab/bullet-forge-earth-defense/commit/9bc2cc38803f03f8a894de78e97beb521add504b) — Scale meteor mass by difficulty and match blade and shield costs. 현재 게임/수치/기존 테스트 구조의 조사 기준선이며 새 실측 결과가 아님.
