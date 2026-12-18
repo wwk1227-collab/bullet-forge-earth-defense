@@ -44,7 +44,7 @@ const SFX=(function(){
   function onLvUp(){ const o=io('lvup'); if(!o) return; o.ch.t.slice(0,4).forEach((m,i)=>tone(o,'sine',m+12,o.t+i*.07,.5,.05,.004)); }
   function onTake(){ const o=io('take'); if(!o) return; const m=o.ch.t[4]+12; tone(o,'sine',m,o.t,.3,.05,.003); tone(o,'sine',m+5,o.t+.09,.45,.05,.003); }
   function onHurt(){ const o=io('hurt'); if(!o) return; const m=o.ch.t[2]+12; tone(o,'triangle',m,o.t,.25,.07,.003); tone(o,'triangle',m-3,o.t+.14,.4,.07,.003,-.5); }
-  function onEnd(win){ const o=io('end'); if(!o) return; const ns=win?o.ch.t.slice(0,4):o.ch.t.slice(0,4).reverse(); ns.forEach((m,i)=>tone(o,'sine',m+(win?12:0),o.t+i*.16,1.2,.05,.01)); }
+  function onEnd(win){ const o=io('end'); if(!o) return; if(win) MUSIC.clearTail(o.t); const ns=win?o.ch.t.slice(0,4):o.ch.t.slice(0,4).reverse(); ns.forEach((m,i)=>tone(o,'sine',m+(win?12:0),o.t+i*.16,1.2,.05,.01)); }
   /* 탄 효과음 2차: 착탄(모탄·자탄), 자탄 생성, 장전 완료, 부스터 탄 가득·씀, 무기 뽑음·유지 */
   /* 타격 세기별 소리: 모탄 = 크기(∛) × 가속 배율 → 셀수록 크고 낮은 몸통 + 가속 붙으면 높은 '착' / 갓 태어난 자탄 = 맑은 두 음 '팅'+반짝 / 그냥 자탄 = 작은 '톡' */
   let LH={s:1,fresh:false,at:0};

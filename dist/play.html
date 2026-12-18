@@ -636,6 +636,8 @@ const MUSIC_MIX = {
   octave:[12,12,24,12,24,24,12,0]
 };
 
+// 패드·고음·클리어 믹스
+const MUSIC_DETAIL = {pad:.88, top:.93, edgeHz:1100, duck:.8, fall:.75, rise:1.2};
 const SFXCFG={ on:true, vol:.7, musicVol:.7, ambVol:.7,   /* vol 효과음 (.45→.7), musicVol 배경음 전체 (1→.7) */   /* 총소리처럼 크게 할 필요 없음 (사용자): 음악 위에 살짝 얹는 정도 */
   fire:{g:.75,gap:.09},      // 내 말 쏨: 쏠 때마다 화음 음을 차례로 올라가는 아르페지오 (쏘는 게 연주)
   hit:{g:.35,gap:.06},      // 운석 맞음: 작고 둔한 톡
@@ -2978,6 +2980,24 @@ let SEC=0;
 function onSection(){}   /* 게임은 sync 가 SEC 를 보고 악기를 들고 남 */
 const CUT=[9000,2200,1900,1400,3800,4200,2600,8000,700,3500];
 const hz=m=>440*Math.pow(2,(m-69)/12);
+
+let clearGain;
+function softenTop(dest){
+  const f=ctx.createBiquadFilter();
+  f.type='highshelf';
+  f.frequency.value=MUSIC_DETAIL.edgeHz;
+  f.gain.value=20*Math.log10(MUSIC_DETAIL.top);
+  f.connect(dest);
+  return f;
+}
+function clearTail(t){
+  if(!playing||!clearGain)return;
+  const g=clearGain.gain;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(g.value,t);
+  g.linearRampToValueAtTime(MUSIC_DETAIL.duck,t+MUSIC_DETAIL.fall);
+  g.linearRampToValueAtTime(1,t+MUSIC_DETAIL.fall+MUSIC_DETAIL.rise);
+}
 function init(){
   ctx=new (window.AudioContext||window.webkitAudioContext)();
   sfxOut=ctx.createGain();sfxOut.gain.value=.85;   /* 꼭대기 찌그러짐 막기. 효과음은 여기로 바로 */
@@ -2987,15 +3007,15 @@ function init(){
   sfxOut.connect(lowCut).connect(comp).connect(ctx.destination);
   /* 확인용 측정기 (MUSIC.state().rms) */
   meter=ctx.createAnalyser();meter.fftSize=2048;comp.connect(meter);supMeter=ctx.createAnalyser();supMeter.fftSize=2048;
-  songBus=ctx.createGain();songBus.connect(master);
+  songBus=ctx.createGain();clearGain=ctx.createGain();songBus.connect(clearGain).connect(master);
   duck=ctx.createGain();duck.connect(songBus);bus=duck;
   amb=ctx.createGain();amb.gain.value=(typeof SFXCFG!=='undefined'&&SFXCFG.ambVol!=null)?SFXCFG.ambVol:.7;amb.connect(sfxOut);   /* 앰비언트(바탕) 볼륨 */
   const len=ctx.sampleRate;noise=ctx.createBuffer(1,len,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
   tremLFO=ctx.createOscillator();tremLFO.frequency.value=5.2;tremLFO.start();
   lay=L.map((l,i)=>{const g=ctx.createGain();g.gain.value=on[i]?1:0;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=CUT[i];f.Q.value=.7;
-    g.connect(f);f.connect(i===7?songBus:i>=8?amb:bus);return {g,f};});   /* 8·9 바탕(앰비언트)은 배경음 볼륨과 따로 */
+    g.connect(f);f.connect(i===7?songBus:i>=8?amb:i===4?softenTop(bus):bus);return {g,f};});   /* 8·9 바탕(앰비언트)은 배경음 볼륨과 따로 */
   lay.forEach((x,i)=>{ N2L.set(x.in||x.g,i); });   /* 층 입구 → 층 번호 (음 높이 기록용) */
-  supG=ctx.createGain();supG.gain.value=0;supF=ctx.createBiquadFilter();supF.type='lowpass';supF.frequency.value=5200;supG.connect(supF).connect(bus);supF.connect(supMeter);bedMeter=ctx.createAnalyser();bedMeter.fftSize=2048;lay[8].f.connect(bedMeter);applyMix();
+  supG=ctx.createGain();supG.gain.value=0;supF=ctx.createBiquadFilter();supF.type='lowpass';supF.frequency.value=5200;supG.connect(supF).connect(softenTop(bus));supF.connect(supMeter);bedMeter=ctx.createAnalyser();bedMeter.fftSize=2048;lay[8].f.connect(bedMeter);applyMix();
   ({bed,bWind,petals,bassV,BASS,SUP,SUPG}=createMusicVoices({ctx,noise,at,env,hz,mark,note,nz,osc,out}));
   /* 비브라폰 떨림 */
   {const lf=ctx.createOscillator();lf.frequency.value=4.2;lf.start();const d=ctx.createGain();d.gain.value=.28;lf.connect(d);const vg=ctx.createGain();vg.gain.value=.72;d.connect(vg.gain);vg.connect(lay[4].g);lay[4].in=vg;}
@@ -3025,7 +3045,7 @@ function sched(s,t){
   /* 2 세모파 리드 */
   for(const h of P_.hook)if(h[0]===lb%8&&h[1]===st){const o=osc('triangle',hz(h[2]),t,h[3]||.45,out(2),.11,.012);nz(t,.04,out(2),.015,'bandpass',hz(h[2])*2,4);   /* 시아: 맑은 숨 */if(P_.sec.ch===CH&&bar===3&&st===6)o.frequency.exponentialRampToValueAtTime(hz(h[2]-1),t+.4);mark(2,t);}   /* 작고 부드럽게, 벤드는 반음만 */
   /* 3 하늬 (수리검): 따뜻한 봄 · 하늬바람에 벚꽃잎이 흩날림. 따뜻한 화음이 천천히 피어나고(떨림 없음), 마디마다 꽃잎이 아무 때나 톡톡 흩날림 */
-  if(st===0){for(const m of ch.t.slice(0,4))for(const [ty,pk] of [['triangle',.028],['sine',.02]]){const o=ctx.createOscillator();o.type=ty;o.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+1.1);g.gain.setValueAtTime(pk,t+S16*16-.2);g.gain.linearRampToValueAtTime(0,t+S16*16+.5);o.connect(g).connect(out(3));o.start(t);o.stop(t+S16*16+.6);}
+  if(st===0){for(const m of ch.t.slice(0,4))for(const [ty,pk] of [['triangle',.028],['sine',.02]]){const o=ctx.createOscillator();o.type=ty;o.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk*MUSIC_DETAIL.pad,t+1.1);g.gain.setValueAtTime(pk*MUSIC_DETAIL.pad,t+S16*16-.2);g.gain.linearRampToValueAtTime(0,t+S16*16+.5);o.connect(g).connect(out(3));o.start(t);o.stop(t+S16*16+.6);}
     lay[3].f.frequency.setTargetAtTime(boosting?CUT[3]*2.5:CUT[3],t,.3); petals(ch,t+S16*2,5,.014,out(3),S16*13); mark(3,t);}
   /* 4 칼림바 아르페지오 */
   /* 차분하게: 다른 레이어와 같은 높이, 작게, 여운 길게, 반짝 튀는 고음은 드물게 */
@@ -3232,7 +3252,7 @@ const SPA={};
 function spec(i){ if(!ctx||!playing||!lay[i]) return null; let a=SPA[i]; if(!a){ const an=ctx.createAnalyser(); an.fftSize=256; an.smoothingTimeConstant=.82; lay[i].f.connect(an); a=SPA[i]={an,d:new Uint8Array(an.frequencyBinCount)}; } a.an.getByteFrequencyData(a.d); return a.d; }
 function hitOf(i){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MK[i]) if(t<=now&&t>b) b=t; return b; }
 function pulse(i,k=8){ const b=hitOf(i); if(b<0||!lay[i]) return 0; return Math.exp(-(ctx.currentTime-b)*k)*Math.min(1,lay[i].g.gain.value*1.5); }   /* 0~1: 방금 쳤으면 1, 점점 0 (그 악기가 안 들리면 0) */
-return {song:()=>({cur:CURS,pend:PENDS,n:SONGS[CURS].n,bpm:BPM}),setSong:k=>{ PENDS=k; },setAmb:v=>{ SFXCFG.ambVol=v; if(amb) amb.gain.setTargetAtTime(v,ctx.currentTime,.03); },setVol:v=>{ SFXCFG.musicVol=v; if(master) master.gain.setTargetAtTime(v,ctx.currentTime,.03); },start,stop,toggle,pulse,hitOf,pulseS,spec,notesSince,now:()=>ctx?ctx.currentTime:0,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,ord:(b.ord||[]).slice(),att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
+return {clearTail,song:()=>({cur:CURS,pend:PENDS,n:SONGS[CURS].n,bpm:BPM}),setSong:k=>{ PENDS=k; },setAmb:v=>{ SFXCFG.ambVol=v; if(amb) amb.gain.setTargetAtTime(v,ctx.currentTime,.03); },setVol:v=>{ SFXCFG.musicVol=v; if(master) master.gain.setTargetAtTime(v,ctx.currentTime,.03); },start,stop,toggle,pulse,hitOf,pulseS,spec,notesSince,now:()=>ctx?ctx.currentTime:0,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,ord:(b.ord||[]).slice(),att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();
 </script>
 <script>
@@ -3282,7 +3302,7 @@ const SFX=(function(){
   function onLvUp(){ const o=io('lvup'); if(!o) return; o.ch.t.slice(0,4).forEach((m,i)=>tone(o,'sine',m+12,o.t+i*.07,.5,.05,.004)); }
   function onTake(){ const o=io('take'); if(!o) return; const m=o.ch.t[4]+12; tone(o,'sine',m,o.t,.3,.05,.003); tone(o,'sine',m+5,o.t+.09,.45,.05,.003); }
   function onHurt(){ const o=io('hurt'); if(!o) return; const m=o.ch.t[2]+12; tone(o,'triangle',m,o.t,.25,.07,.003); tone(o,'triangle',m-3,o.t+.14,.4,.07,.003,-.5); }
-  function onEnd(win){ const o=io('end'); if(!o) return; const ns=win?o.ch.t.slice(0,4):o.ch.t.slice(0,4).reverse(); ns.forEach((m,i)=>tone(o,'sine',m+(win?12:0),o.t+i*.16,1.2,.05,.01)); }
+  function onEnd(win){ const o=io('end'); if(!o) return; if(win) MUSIC.clearTail(o.t); const ns=win?o.ch.t.slice(0,4):o.ch.t.slice(0,4).reverse(); ns.forEach((m,i)=>tone(o,'sine',m+(win?12:0),o.t+i*.16,1.2,.05,.01)); }
   /* 탄 효과음 2차: 착탄(모탄·자탄), 자탄 생성, 장전 완료, 부스터 탄 가득·씀, 무기 뽑음·유지 */
   /* 타격 세기별 소리: 모탄 = 크기(∛) × 가속 배율 → 셀수록 크고 낮은 몸통 + 가속 붙으면 높은 '착' / 갓 태어난 자탄 = 맑은 두 음 '팅'+반짝 / 그냥 자탄 = 작은 '톡' */
   let LH={s:1,fresh:false,at:0};

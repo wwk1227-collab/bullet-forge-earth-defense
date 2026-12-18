@@ -252,6 +252,8 @@ const MUSIC_MIX = {
   octave:[12,12,24,12,24,24,12,0]
 };
 
+// 패드·고음·클리어 믹스
+const MUSIC_DETAIL = {pad:.88, top:.93, edgeHz:1100, duck:.8, fall:.75, rise:1.2};
 const SFXCFG={ on:true, vol:.7, musicVol:.7, ambVol:.7,   /* vol 효과음 (.45→.7), musicVol 배경음 전체 (1→.7) */   /* 총소리처럼 크게 할 필요 없음 (사용자): 음악 위에 살짝 얹는 정도 */
   fire:{g:.75,gap:.09},      // 내 말 쏨: 쏠 때마다 화음 음을 차례로 올라가는 아르페지오 (쏘는 게 연주)
   hit:{g:.35,gap:.06},      // 운석 맞음: 작고 둔한 톡
