@@ -10,7 +10,20 @@ const DENTS=[];   /* 원 보호막 움푹 자리 */
 const shoveCost=m=>Math.max(CHG.shoveMin,Math.min(CHG.shoveMax,BTCFG.shove*Math.pow((m.r||1)/CHG.shoveRef,2)*meteorMass()));
 function shoveUse(m){ if(!(WPNCTX&&CHG.on)) return btUse(BTCFG.shove)?1:.4/Math.max(.01,btPow());
   const c=shoveCost(m)*btMax(); if(WPN.c>=c){ WPN.c-=c; return 1; } const f=WPN.c/c; WPN.c=0; return Math.max(.4/Math.max(.01,btPow()),f); }   /* 모자라면 남은 거 다 쓰고 그만큼만 */
-function shieldFire(m,ux,uz,dep,n){ const T=TRAIT2, pw=btPow(), sp=T.batSp*(1+T.batSpPer*n)*shoveUse(m)*pw*(1+T.dentBoost*Math.min(1,dep/Math.max(.1,T.dentMax)));
+function shieldFire(m,ux,uz,dep,n,impactCost){
+  if(cycleShield()){
+    if(!WPN.on){m.dentOn=false;return;}
+    if(WPN.c<=WPN.c0*WPNCYCLE.shieldLow){m.dentOn=false;cycleShieldBreak();return;}
+    const cost=impactCost??cycleShieldCost(m,ux,uz), old=WPN.c;
+    WPN.c=Math.max(0,old-cost);
+    const sp=TRAIT2.batSp*(1+TRAIT2.batSpPer*n)*Math.min(1,old/cost)*btPow();
+    m.kick.set(ux*sp,0,uz*sp); m.dentOn=false;
+    m.batT=SIMT+TRAIT2.batFly; m.batN=TRAIT2.batChain; m.kickBy=player;
+    const ow=CUR; CUR=player; hitMeteor(m); CUR=ow;
+    if(WPN.c<=0) cycleShieldBreak();
+    return;
+  }
+  const T=TRAIT2, pw=btPow(), sp=T.batSp*(1+T.batSpPer*n)*shoveUse(m)*pw*(1+T.dentBoost*Math.min(1,dep/Math.max(.1,T.dentMax)));
   m.kick.set(ux*sp,0,uz*sp); m.dentOn=false; m.batT=SIMT+T.batFly; m.batN=T.batChain+Math.floor(T.batChainPer*n); const ow=CUR; CUR=player; hitMeteor(m); CUR=ow; if(!m.dead) burst(m.p,TYPES[1].c,6,.6); }
 let shieldG=null, mineD=0, escT=0, wasBoost=false, shieldOn=false, shieldR=0, shieldO=null, hamL=0, hamT=0, hamO=null, hamA=null, hamOn=false;
 const MINES=[], ESC=[];
@@ -25,7 +38,7 @@ function traitStep2(dt,n){
   const T=TRAIT2, ending=wasBoost&&!BOOSTVIS; wasBoost=BOOSTVIS;
   /* 원 보호막: 부스터 쓰는 동안 말 둘레에 원이 검처럼 자라 퍼짐 (최대 반경 = 검 길이). 원 안으로 들어온 운석은 한 대 맞고 바깥으로 튕겨 나감 (탱탱볼) */
   WPNCTX=sel===1&&CHG.on&&WPNCFG.on;   /* 여울 방패 = 무기 규칙 (뽑으면 한 번에 다 펼쳐짐, 밀어낼 때마다 방패 충전이 닳음) */
-  if(WPNCTX){ shieldOn=WPN.on; const want=shieldOn?T.shieldR*(.35+.65*btFill()):0; if(shieldOn&&SIMT-(WPN.pop||-9)<.12) shieldR=want; else shieldR+=(want-shieldR)*Math.min(1,dt*3); if(shieldR<.05) shieldR=0; }
+  if(WPNCTX){ shieldOn=WPN.on; const want=shieldOn?T.shieldR*(.35+.65*btFill()):0; if(shieldOn&&SIMT-WPN.pop<WPNCYCLE.grow) shieldR=Math.min(want,shieldR+T.shieldR/WPNCYCLE.grow*dt); else shieldR+=(want-shieldR)*Math.min(1,dt*3); if(shieldR<.05) shieldR=0; }
   else if(sel===1 && BOOSTVIS){ shieldOn=true; shieldR=Math.min(T.shieldR,shieldR+TRAIT.bladeGrow*dt); } else { if(BT.p<=0) shieldOn=false; const want=shieldOn?T.shieldR*(.35+.65*btFill()):0; shieldR+=(want-shieldR)*Math.min(1,dt*3); if(shieldR<.05) shieldR=0; }   /* 한 번 펼치면 부스터 탄 있는 동안 유지, 크기 = 게이지 */
   if(sel===1 && shieldR>.3){ const r=Math.hypot(PL.x,PL.z)||1, need=shieldR+T.earthR; if(r<need){ const nr=r+Math.min(need-r,(need-r)*Math.min(1,dt*T.earthPush)+1e-9); PL.x*=nr/r; PL.z*=nr/r; } }   /* 원이 지구에 걸림 → 말이 지구에서 밀려남 (순간이동 말고 스프링처럼 부드럽게: 겹친 만큼 × earthPush /초) */
   /* 보호막 겹: 1픽셀 선은 폰 고해상도에서 거의 안 보여서, 얇은 띠(면)로 그림 (반경 1 기준 폭 shieldLineW, 반경만큼 커짐) */
@@ -42,7 +55,7 @@ function traitStep2(dt,n){
     if(D.m&&!D.m.dead&&D.hold>0){ D.hold-=dt; const m=D.m, ox=m.p.x-UPP.x, oz=m.p.z-UPP.z, ol=Math.hypot(ox,oz)||1, edge=shieldR+m.r*.55, maxD=Math.min(T.dentMax,shieldR*.45);
       D.a=Math.atan2(oz,ox); let dep=edge-ol; if(dep>maxD){ dep=maxD; m.p.x=UPP.x+ox/ol*(edge-maxD); m.p.z=UPP.z+oz/ol*(edge-maxD); }
       if(m.kick) m.kick.multiplyScalar(Math.max(0,1-dt*8)); D.d=Math.max(D.d,dep,T.dentMin); D.v=0;
-      if(D.hold<=0||dep>=maxD*.98){ D.hold=0; shieldFire(m,ox/ol,oz/ol,D.d,n); D.v=-T.dentSnap*D.d; D.m=null; } }   /* 다 눌렸거나 시간 다 되면 → 확 펴지며 밀어냄 */
+      if(D.hold<=0||dep>=maxD*.98){ D.hold=0; shieldFire(m,ox/ol,oz/ol,D.d,n,D.impactCost); D.v=-T.dentSnap*D.d; D.m=null; } }   /* 다 눌렸거나 시간 다 되면 → 확 펴지며 밀어냄 */
     else { D.m=null; D.hold=0; D.v+=(-T.dentK*D.d-T.dentC*D.v)*dt; D.d+=D.v*dt; if(Math.abs(D.d)<.01&&Math.abs(D.v)<.1) DENTS.splice(q,1); } }
   shieldO.visible=sel===1&&shieldR>.3; if(shieldO.visible){ shieldO.position.set(UPP.x,1.1,UPP.z); const gap=T.shieldGap;   /* 겹 간격 고정 (촘촘하게, HUD 호 선처럼) */
     shieldO.children.forEach((c,k)=>{ const r=shieldR-gap*k; c.visible=r>.3; if(!c.visible) return; c.material.opacity=(.9-.12*k)*(.85+.15*Math.sin(SIMT*12-k)**2);
@@ -58,8 +71,8 @@ function traitStep2(dt,n){
   { const on=sel===1&&CHG.on&&WPN.on&&shieldR>.3; shieldG.forEach((o,k)=>{ o.visible=on; if(!on) return; const f=k?Math.max(0,Math.min(1,WPN.c/btMax())):1, ro=shieldR+CHG.gaugeGap+CHG.gaugeW, ri=shieldR+CHG.gaugeGap, P=o.geometry.attributes.position.array;
       for(let q=0;q<=96;q++){ const a=-Math.PI/2+q/96*Math.PI*2*f, cs=Math.cos(a), sn=Math.sin(a), b=q*6; P[b]=ri*cs; P[b+1]=0; P[b+2]=ri*sn; P[b+3]=ro*cs; P[b+4]=0; P[b+5]=ro*sn; }
       o.geometry.attributes.position.needsUpdate=true; o.position.set(UPP.x,1.15,UPP.z); }); }
-  if(sel===1 && shieldR>.3) for(const m of M){ if(m.dead||(m.batT||0)>SIMT||m.mx==='drill'||m.dentOn) continue;   /* 드릴은 원 밀쳐내기를 뚫음 */ const ox=m.p.x-UPP.x, oz=m.p.z-UPP.z, ol=Math.hypot(ox,oz)||1;
-    if(ol<shieldR+m.r*.55){ if(T.dent){ m.dentOn=true; DENTS.push({m,a:Math.atan2(oz,ox),d:0,v:0,hold:T.dentT,w:m.r*T.dentW+1}); } else shieldFire(m,ox/ol,oz/ol,0,n); } }
+  if(sel===1 && shieldR>.3&&(!cycleShield()||WPN.on)) for(const m of M){ if(m.dead||(m.batT||0)>SIMT||m.mx==='drill'||m.dentOn) continue;   /* 드릴은 원 밀쳐내기를 뚫음 */ const ox=m.p.x-UPP.x, oz=m.p.z-UPP.z, ol=Math.hypot(ox,oz)||1;
+    if(ol<shieldR+m.r*.55){ if(cycleShield()&&WPN.c<=WPN.c0*WPNCYCLE.shieldLow){shieldFire(m,ox/ol,oz/ol,0,n);break;} if(T.dent){ m.dentOn=true; DENTS.push({m,a:Math.atan2(oz,ox),d:0,v:0,hold:T.dentT,w:m.r*T.dentW+1,impactCost:cycleShield()?cycleShieldCost(m,ox/ol,oz/ol):undefined}); } else shieldFire(m,ox/ol,oz/ol,0,n); } }
   for(const m of M){ if(m.dead||!((m.batT||0)>SIMT)||!(m.batN>0)) continue; const kl=m.kick.length(); if(kl<T.batMin) continue;
     for(const o of M){ if(o===m||o.dead) continue; if(Math.hypot(o.p.x-m.p.x,o.p.z-m.p.z)<(m.r+o.r)*T.batHitK){ const dx=o.p.x-m.p.x, dz=o.p.z-m.p.z, d=Math.hypot(dx,dz)||1, ow=CUR; CUR=player;
       o.kick.set(dx/d*kl*.85,0,dz/d*kl*.85); o.batT=SIMT+T.batFly; o.batN=m.batN-1; m.batN--; m.kick.set(-dx/d*kl*.6,0,-dz/d*kl*.6);
