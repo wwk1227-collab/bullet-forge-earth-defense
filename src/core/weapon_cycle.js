@@ -5,7 +5,7 @@ const WC={type:-1,ready:false,sw:null,angle:0,cd:0,used:0,lastFire:-Infinity};
 const wrapWpn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function cycleReset(){
   Object.assign(WC,{type:-1,ready:false,sw:null,angle:0,cd:0,used:0,lastFire:-Infinity});
-  Object.assign(WPN,{on:false,c:0,c0:0,was:false,pop:-9});
+  Object.assign(WPN,{on:false,c:0,c0:0,spawnMax:0,was:false,pop:-9});
   WPNCTX=false;
 }
 function cycleTarget(x,z,r){
@@ -39,7 +39,7 @@ function cycleWave(shieldMode){
   CUR=ow;
 }
 function cycleCreate(){
-  WPN.on=true; WPN.c=WPN.c0=BT.p; BT.p=0; WPN.pop=SIMT;
+  WPN.on=true; WPN.spawnMax=btMax(); WPN.c=WPN.c0=BT.p; BT.p=0; WPN.pop=SIMT;
   WC.ready=false; WC.used=0; WC.sw=null; WC.cd=0; WC.angle=pHead+Math.PI;
   bladeLen=0; shieldR=0; BLADEP=null; BA.length=0; SWTR.length=0;
   cycleWave(cycleShield());

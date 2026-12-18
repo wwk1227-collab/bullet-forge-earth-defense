@@ -27,6 +27,54 @@ assert(!WPN.on&&B.length>0,'threshold collision shatter');
 BT.p=btMax()*.6;cycleSummon();assert(WPN.on&&BT.p===0,'shield rearm');
 traitsReset();assert(!WPN.on&&WC.type===-1&&BT.p===0,'reset');
 console.log('shield pass',a,b);
+// WPN-001 시각 회귀: 실제 게임 갱신에서 충전만 줄여 길이·선 개수 검사.
+for(const t of [2,4]){
+ fresh(t);BT.p=btMax()*.7;boostKey=true;cycleSummon();boostKey=false;
+ for(let j=0;j<40;j++){SIMT+=1/60;traitStep(1/60);}
+ const length=bladeLen,c=WPN.c0;
+ assert(length>0,'initial blade length');
+ if(t===4) assert(weaponStrokes[4].group.children.filter(o=>o.visible).length===3,'star 3 strokes');
+ WPN.c=c*2/3;WC.used=1;traitStep(1/60);
+ assert(Math.abs(bladeLen-length)<1e-7,'no shortening after hit '+t);
+ if(t===4) assert(weaponStrokes[4].group.children.filter(o=>o.visible).length===2,'star 2 strokes');
+ WPN.c=c/3;WC.used=2;traitStep(1/60);
+ assert(Math.abs(bladeLen-length)<1e-7,'no shortening after second hit '+t);
+ if(t===4) assert(weaponStrokes[4].group.children.filter(o=>o.visible).length===1,'star 1 stroke');
+ console.log('fixed reach',t,length);
+}
+fresh(1);BT.p=btMax()*.5;boostKey=true;cycleSummon();boostKey=false;
+for(let j=0;j<40;j++) traitStep(1/60);
+for(const [f,count] of [[1,4],[.75,3],[.5,2],[.3,1]]){
+ WPN.c=WPN.c0*f;traitStep(1/60);
+ assert(shieldO.children.filter(o=>o.visible).length===count,'shield bands '+f);
+}
+WPN.c=WPN.c0;PL.x=9;player.position.set(9,1.2,0);
+shieldR=10;traitStep(1/60);
+const ring=shieldO.children.find(o=>o.visible);
+const ps=ring.geometry.attributes.position;
+let min=Infinity;
+for(let i=0;i<ps.count;i++) min=Math.min(min,Math.hypot(ps.getX(i)+UPP.x,ps.getZ(i)+UPP.z));
+assert(min>=TRAIT2.earthR-.01,'earth clip surface '+min);
+console.log('shield bands and earth',min);
+fresh(4);
+const mr=rock(40,.2,1000,'large');
+drawWeaponStrokes(4,[[35,0],[45,0]],3,1,1/30,true);
+const st=weaponStrokes[4],max=()=>Math.max(...st.bend.map(Math.abs));
+const bending=max();
+assert(bending>0,'meteor contact bends line');
+assert(mr.hp===1000,'visual bend does not deal damage');
+mr.p.set(80,1,0);
+for(let j=0;j<60;j++)drawWeaponStrokes(4,[[35,0],[45,0]],3,1,1/60,true);
+assert(max()<bending*.001,'bend recovers');
+fresh(7); WPN.on=true;WPN.c=WPN.c0=btMax();WPN.pop=SIMT;
+for(let j=0;j<40;j++){SIMT+=1/60;traitStep(1/60);}
+const hl=hamL;
+WPN.c=WPN.c0/3;traitStep(1/60);
+assert(hamL===hl,'hammer reach fixed');
+assert(weaponStrokes[7].group.children.filter(o=>o.visible).length===1,'hammer remaining stroke');
+WPN.c=WPN.c0*.01;traitStep(1/60);
+assert(!WPN.on&&hamL===0&&B.length>0,'hammer depletion shatters');
+console.log('meteor bend, recovery and hammer shatter pass');
 for(const t of [2,4,1,7,0,3,5,6]){
  fresh(t); GAME.on=true; GAME.over=false; BOOSTVIS=true; boostKey=true;
  for(let i=0;i<180;i++){SIMT+=1/60;traitStep(1/60);}
