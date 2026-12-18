@@ -449,7 +449,7 @@ const SGW={ on:true, w0:62, e:.45, max:160, pel0:10, pelPer:8, pelMax:30 };
 // 나선 소용돌이 (원작 방식): 조준점에 도착하면 VORT_DUR 초 동안 돌며 끌어오고, VORT_TICKS 번 나눠 범위 안 운석을 때림 (자탄 몫을 나눠 씀). 남은 몫은 마지막에 흩뿌림
 // 집속 뿌리는 모양 CLSHAPE: 'side' 옆 55~110° 들쭉날쭉(지붕 모양) · 'line' 정확히 90° (두 줄 ㅣㅣ) · 'sweep' 앞쪽 V (원작처럼 앞으로 퍼짐)
 // 수리검+폭파 연계: 소용돌이는 한 점으로 모으지 않고 범위 안 운석을 VORT_SLOW 배속으로 느리게 + VORT_PULL 로 살살 끌어옴. 범위(R25_GRAV 9)는 폭파(R25_BOOM 7)보다 살짝 넓음
-let KNOCK=4, METMASS=1;   /* 모탄 밀어내기 세기, 운석 질량 배율 (난이도 올리면 METMASS ↑ → 덜 밀림) */
+let KNOCK=4, METMASS=1.7;   /* 기본 운석 질량: 기존의 170%. 난이도 배율은 GAMECFG.diff */
 let SPD_TRIG=1, SPD_DMG=1.5, KID_FRESH=.4, KID_FRESHK=1;   /* 자탄: 태어난 지 KID_FRESH 초 안에 맞으면 추가 타격 (처음 +100% → 0) */   /* 가속 배율 r(=지금 속도/처음 기본 탄속): 관통·튕김 확률 × r^SPD_TRIG, 명중 때 추가 타격 (r-1)×SPD_DMG 회 */
 let VORT_DUR=1.6, VORT_REFSP=14, VORT_SPEXP=.8, VORT_TICKS=4, VORT_SLOW=.35, VORT_PULL=1.6, CLSHAPE='side';
 // 단계 떨굼 (퍼퍼펑~ 콰아앙): 모탄이 사거리 at 지점마다 처음 자탄의 frac 만큼 떨굼 (10·20·30%, 간격 점점 넓게), 남은 40% 는 맞으면 그 자리, 안 맞으면 사거리 끝에서 한 번에 터짐
@@ -521,7 +521,7 @@ const SPAWN={
 // ── 게임 (한 판) ──
 // 만렙: 인원과 상관없이 25 고정 (둘레 24칸 + 가운데 내 말 = 25). 빌드판·음악 프리셋 크기가 같아지게. (예전: 1명 25 … 8명 11)
 // 경험치: 운석을 부수면 크기÷10 (혜성 1 · 보통 3 · 큰 것 5). 다음 레벨까지 = xpBase + xpGrow × 지금 레벨 (처음엔 빨리, 뒤로 갈수록 천천히)
-// 난이도 diff: 운석 수 배수 (쉬움 0.8 · 보통 1 · 어려움 1.3)
+// 난이도 diff: 운석 수와 질량 배수 (쉬움 0.8 · 보통 1 · 어려움 1.3)
 // 체력 = 얻은 카드 수. 맞으면 마지막 카드가 빠지고 invuln초 무적. 카드 없이 맞으면 끝
 // 주입 나눠 갖기: 같은 탄 총이 N개면 각자 주입 ÷ N^SPLIT_EXP 만큼 큼. 1 = N빵, 0.5 = √N빵, 0 = 나누지 않음
 let SPLIT_EXP=.5;
@@ -553,7 +553,7 @@ const WPNCFG={ on:true, full:.98, near:24, breakAt:.5, kidK:2, kidSp:18, kidLife
 /* 충전 소환 (여울·유노·은아): 부스터 멈출 때 게이지를 담아 만들어지고, 쓰면 닳고, 바닥나면 자탄으로 흩어지며 사라짐
    여울 방패 = 무기 규칙 그대로 (WPNCFG). 유노 분신: 멈출 때마다 게이지(cloneMin 이상)를 담은 분신 하나 → 기차로 따라다니며 내가 쏠 때 같이 쏨(한 발 BTCFG.clone)
    최대 개수(1 + 주입÷clonePerInj, cloneMax)면 게이지 안 씀, 대신 남은 탄 cloneLow(30%) 이하 분신이 있으면 터트리고 새로
-   여울 방패: 한 번 밀어낼 때 BTCFG.shove × (운석 반경/shoveRef)² × METMASS (shoveMin~shoveMax) → 혜성 ~25번 · 보통 ~11번 · 큰 운석 ~5번. 바깥 띠(gaugeGap 밖, 폭 gaugeW)에 남은 방패 게이지
+   여울 방패: 한 번 밀어낼 때 BTCFG.shove × (운석 반경/shoveRef)² × 현재 질량 (shoveMin~shoveMax). 현재 질량 = METMASS × 난이도 배율. 바깥 띠(gaugeGap 밖, 폭 gaugeW)에 남은 방패 게이지
    은아 무사: 오각이라 다섯 명이 다섯 번씩 (escCost .2)
    (바뀜) 유노: 최대 4, 한 발 cloneCost(게이지의 1/4 → 가득이면 3발 + 자폭). 충전 cloneLow(30%) 이하가 되면 기차에서 빠져 가까운 운석(diveR 안)에 자폭 돌진 → diveHit 대 + 남은 충전만큼 자탄
    (바뀜) 유노 마지막 한 발 = 돌진 대신 운석 앞 diveStop(7) 거리에서 멈춰 남은 충전 × blastK 를 넓은 산탄(탄각은 부피 × blastW 만큼)으로 퐉. 띠는 은아처럼 보는 쪽 앞 가운데
@@ -562,7 +562,7 @@ const WPNCFG={ on:true, full:.98, near:24, breakAt:.5, kidK:2, kidSp:18, kidLife
 /* 뭉친 자탄 풀기: 바닥에 떨어진(떠서 기다리는) 자탄 묶음은 floorMax 조각까지 흩어져 낱개로 깔림 (반경 floorR). 팔각이 부스터로 끌어모은 묶음도 띠 빈자리만큼 낱개로 풀림.
    쏠 땐 그대로 묶음: 팔각이 놓을 때 같은 운석으로 가는 자탄은 다시 한 묶음으로 뭉쳐 날아감. 자탄 한도(kidLimit) 넘으면 안 풂 */
 const SPLIT={ on:true, floorMax:8, floorR:1.3, mag:true, magRe:true };
-const CHG={ turret:true, turR:22, turCd:.6, turMin:.1, shoveRef:1.76, shoveMin:.04, shoveMax:.3, gaugeW:.35, gaugeGap:.8, on:true, cloneMin:.2, cloneLow:.3, cloneMax:4, cloneCost:.25, diveSp:40, diveR:30, diveHit:3, diveStop:7, trainFirst:5, trainGap:4, blastK:2, blastW:3, cloneGC:'#F7A56A', cloneGHi:'#ffd9bd', escMax:5, escLow:.5, escSeek:16, escGo:44, escBack:34, escCd:.35, escCost:.2, escGC:'#b79cff', escGHi:'#e6dbff', escPush:9 };   /* 검·채찍·방망이: 부스터 멈추면 채운 게이지만큼 무기 생김(게이지 0). 휘둘러 때리면 닳고, breakAt(절반)까지 닳거나 다시 부스터 쓰면 남은 만큼 자탄 뿌리며 사라짐 (갓 태어난 자탄) */
+const CHG={ bladeMassMin:.5, bladeMassMax:1.7, bladeMassExp:2, turret:true, turR:22, turCd:.6, turMin:.1, shoveRef:1.76, shoveMin:.04, shoveMax:.3, gaugeW:.35, gaugeGap:.8, on:true, cloneMin:.2, cloneLow:.3, cloneMax:4, cloneCost:.25, diveSp:40, diveR:30, diveHit:3, diveStop:7, trainFirst:5, trainGap:4, blastK:2, blastW:3, cloneGC:'#F7A56A', cloneGHi:'#ffd9bd', escMax:5, escLow:.5, escSeek:16, escGo:44, escBack:34, escCd:.35, escCost:.2, escGC:'#b79cff', escGHi:'#e6dbff', escPush:9 };   /* 검·채찍·방망이: 부스터 멈추면 채운 게이지만큼 무기 생김(게이지 0). 휘둘러 때리면 닳고, breakAt(절반)까지 닳거나 다시 부스터 쓰면 남은 만큼 자탄 뿌리며 사라짐 (갓 태어난 자탄) */
 const HANUI={ on:true, mode:'drop', dSend:0, dR0:3, dRK:14, dRMax:16, dDrain:.5, dDur0:1.5, dDurK:6, dLvK:.05, dPull:9, dSlow:2.5, dTick:.35, dHitPer:.34,   /* 회오리 투하: 처음 반지름 3, 쓴 부스터 탄(가득=1)당 +14 (최대 16), 초당 가득의 50% 먹음, 놓은 뒤 1.5초 + 쓴 양×6초(레벨 따라 조금 더) 돎. 끌어당김·느리게·.35초마다 때림 (1 + 주입/3 대) */
    every:.12, cost:.06, o0:4, oPer:.5, max:14, r:3.4, rPer:.15, w:7, size:.5, hitR:.7, tick:.25, kid0:2, kidPer:.6, kidBT:20, sp:18, life:1.3, curl:2.6, out:1.1 };   /* 하늬 부스터: 나선탄이 휘감고 돌다 놓으면 퍼짐. cost = 하나당 부스터 탄 비율, out = 퍼질 때 바깥쪽에서 비틀린 각(나선) */
 const CORR={ on:false, w:1.0, step:.7, life:7, cost:.016, thick:.3, color:'#F3A6CB', maxLen:28, upkeep:.12, dmgK:4, dmgCap:12 };   /* 수리검 통로: 폭 1.5→1.0, 길이 maxLen 까지만 (지구 한 바퀴를 감고도 남아서, 벽 따라 끌려온 운석에 박치기 당했음) */
@@ -626,6 +626,16 @@ const MOODCFG={ on:false, dayT:240,            // 하루 한 바퀴 (초)
 /* 캐릭터 이름 (말 순서: 오각·원·세모·수리검·별·네모·팔각·육각) */
 const CHARNAME=['은아','여울','시아','하늬','윤슬','유노','태을','우리'];
 /* 효과음 (sfx.js): 음악과 같은 화음·캐릭터 음색으로. 크기와 최소 간격(초, 너무 자주 겹치지 않게) */
+// 음악 전환은 전후 한 마디씩, 바탕음과 효과음은 계속 유지
+const MUSIC_MIX = {
+  fadeBars:1, floor:.28, resetTime:.12,
+  // 같은 악기가 이어질 때 첫 음 기준 음량
+  roll:[1,.68,.46,.32],
+  // 서로 다른 악기로 쌓은 4층의 음량과 높은 음의 추가 감쇠
+  fourth:.78, bright:.78, brightStart:76, brightEnd:88,
+  octave:[12,12,24,12,24,24,12,0]
+};
+
 const SFXCFG={ on:true, vol:.7, musicVol:.7, ambVol:.7,   /* vol 효과음 (.45→.7), musicVol 배경음 전체 (1→.7) */   /* 총소리처럼 크게 할 필요 없음 (사용자): 음악 위에 살짝 얹는 정도 */
   fire:{g:.75,gap:.09},      // 내 말 쏨: 쏠 때마다 화음 음을 차례로 올라가는 아르페지오 (쏘는 게 연주)
   hit:{g:.35,gap:.06},      // 운석 맞음: 작고 둔한 톡
@@ -886,6 +896,11 @@ const CRUSTS=[0,1,2,3,4,5].map(s=>grad(rockGeo(s*1.7+4,2,.32),'#7a5a43','#3e2a1f
 let METEOR_MAP=null;   /* 화풍에서 미세한 결 그림을 넣음 (ui/style.js) */
 const crustMat=mat({roughness:1}), trailGeo=new THREE.SphereGeometry(.5,10,8);
 const M=[]; let score=0, shield=100;
+// 운석 질량: 기본값 1.7에 선택한 난이도의 배율을 적용한다.
+function meteorMass(){ return METMASS*(GAMECFG.diff[DIFF]||1); }
+// 같은 종류의 검도 큰 운석에 더 큰 피해를 주고 더 빨리 닳는다.
+function bladeMass(m){ return meteorMass()*Math.max(CHG.bladeMassMin,
+  Math.min(CHG.bladeMassMax,Math.pow((m.r||1)/CHG.shoveRef,CHG.bladeMassExp))); }
 // 운석 레벨 (체력 = 크기÷10 × 두께 × 레벨). 평소엔 한 판(5분) 동안 1분마다 1씩 올라감. 과부하·측정 땐 패널의 운석 레벨
 function metLv(){ return (STRESS||BENCH)?THICK:Math.min(SPAWN.levelMax,1+Math.floor((SIMT%SPAWN.round)/SPAWN.levelEvery)); }
 function spawnMeteor(kind,opt={}){
@@ -909,8 +924,8 @@ function spawnMeteor(kind,opt={}){
   M.push(m); return m;
 }
 function removeMeteor(m){ m.dead=true; scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
-function hitMeteor(m){
-  if(m.dead) return; if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++; m.hp-=typeof metXDmg==='function'?metXDmg(m):1; m.flash=1; burst(m.p,'#8a6447',3,.55);
+function hitMeteor(m,damage=1){
+  if(m.dead) return; if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++; m.hp-=(typeof metXDmg==='function'?metXDmg(m):1)*damage; m.flash=1; burst(m.p,'#8a6447',3,.55);
   if(m.crust && m.hp<=m.size/10*m.lv){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
   if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); if(m.mx==='spike'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m); removeMeteor(m); }
 }
@@ -1463,8 +1478,8 @@ function onHit(b,m){
   /* 팔각 자성체 띠 자탄: 들이박으면 부스터 탄을 써서 펑 터짐 */
   if(b.mag) kidBoom(b.p,b.n0);
   hitMeteor(m);
-  /* 밀어내기: 모탄이 맞힌 운석을 날아온 방향으로 밂. 빠를수록(가속 배율)·탄이 클수록 세게, 운석이 무거울수록(크기 × METMASS, 난이도로 올릴 값) 덜 밀림 */
-  if(!b.kid&&KNOCK>0&&m.kick&&!m.dead){ const sp=Math.hypot(b.v.x,b.v.z)||1, f=KNOCK*spdR(b)*Math.cbrt(Math.max(1,b.g||1))/(Math.max(.5,m.r)*METMASS); m.kick.x+=b.v.x/sp*f; m.kick.z+=b.v.z/sp*f; m.kickBy=b.owner; }
+  /* 밀어내기: 모탄이 맞힌 운석을 날아온 방향으로 밂. 빠를수록(가속 배율)·탄이 클수록 세게, 운석이 무거울수록(크기 × meteorMass(), 난이도 반영) 덜 밀림 */
+  if(!b.kid&&KNOCK>0&&m.kick&&!m.dead){ const sp=Math.hypot(b.v.x,b.v.z)||1, f=KNOCK*spdR(b)*Math.cbrt(Math.max(1,b.g||1))/(Math.max(.5,m.r)*meteorMass()); m.kick.x+=b.v.x/sp*f; m.kick.z+=b.v.z/sp*f; m.kickBy=b.owner; }
   if(!b.kid&&SPD_DMG>0){ const x=(spdR(b)-1)*SPD_DMG; let e=Math.floor(x)+(Math.random()<x%1?1:0); while(e-->0&&!m.dead) hitMeteor(m); }   /* 가속 붙은 만큼 더 세게 (빠를수록 추가 타격) */
   if(b.kid&&KID_FRESH>0){ const fr=Math.max(0,1-(SIMT-(b.t0??SIMT))/KID_FRESH)*KID_FRESHK; let e=Math.round((b.n||1)*fr); while(e-->0&&!m.dead) hitMeteor(m); }   /* 자탄은 갓 태어났을 때 제일 셈: 나오자마자 맞으면 2배, KID_FRESH 초에 걸쳐 1배로 (근거리 한 방) */
   if(b.kid){ let n=(b.n||1)-1; while(n>0 && !m.dead){ hitMeteor(m); n--; }   // 묶음: 처음 맞은 운석에 몰아서 때림
@@ -1908,8 +1923,8 @@ function hanuiDropClear(){ for(const V of HVX){ scene.remove(V.sh); scene.remove
 const UPP=player.position;   /* 말이 실제로 그려진 자리 (반동 포함): 무기·보호막·호위탄은 여기 기준 (어긋남 방지) */
 const DENTS=[];   /* 원 보호막 움푹 자리 */
 /* 원 보호막이 운석을 밀어냄 (부스터 탄 씀). dep = 얼마나 눌렸다 튕겼나 → 깊을수록 세게 */
-/* 여울 방패가 운석 하나 밀어낼 때 드는 에너지: 무거울수록 많이 (반경² × METMASS) */
-const shoveCost=m=>Math.max(CHG.shoveMin,Math.min(CHG.shoveMax,BTCFG.shove*Math.pow((m.r||1)/CHG.shoveRef,2)*(typeof METMASS==='number'?METMASS:1)));
+/* 여울 방패가 운석 하나 밀어낼 때 드는 에너지: 무거울수록 많이 (반경² × meteorMass()) */
+const shoveCost=m=>Math.max(CHG.shoveMin,Math.min(CHG.shoveMax,BTCFG.shove*Math.pow((m.r||1)/CHG.shoveRef,2)*meteorMass()));
 function shoveUse(m){ if(!(WPNCTX&&CHG.on)) return btUse(BTCFG.shove)?1:.4/Math.max(.01,btPow());
   const c=shoveCost(m)*btMax(); if(WPN.c>=c){ WPN.c-=c; return 1; } const f=WPN.c/c; WPN.c=0; return Math.max(.4/Math.max(.01,btPow()),f); }   /* 모자라면 남은 거 다 쓰고 그만큼만 */
 function shieldFire(m,ux,uz,dep,n){ const T=TRAIT2, pw=btPow(), sp=T.batSp*(1+T.batSpPer*n)*shoveUse(m)*pw*(1+T.dentBoost*Math.min(1,dep/Math.max(.1,T.dentMax)));
@@ -2184,9 +2199,9 @@ function traitStep(dt){
         const f=k/N; o.visible=true; o.position.set(P[k][0],1.45,P[k][1]); o.rotation.y=Math.atan2(P[k-1][0]-P[k+1][0],P[k-1][1]-P[k+1][1]); o.scale.setScalar((.75+.45*Math.max(.15,swordW))*(1-.55*f)); o.material.opacity=.95-.65*f; o.children[0].material.opacity=.9-.6*f; }
       if(drawn) for(const m of M){ if(m.dead||(m.bladeT||0)>SIMT) continue;
         for(let k=1;k<=N;k++){ const ax=P[k-1][0], az=P[k-1][1], ux=P[k][0]-ax, uz=P[k][1]-az, L2=ux*ux+uz*uz||1, t=Math.max(0,Math.min(1,((m.p.x-ax)*ux+(m.p.z-az)*uz)/L2)), hx=ax+ux*t, hz=az+uz*t;
-          if(Math.hypot(m.p.x-hx,m.p.z-hz)<m.r*.55+wid){ m.bladeT=SIMT+TRAIT.bladeTick; const hp=new THREE.Vector3(hx,1.2,hz), ow=CUR; CUR=player; hitMeteor(m); CUR=ow;
+          if(Math.hypot(m.p.x-hx,m.p.z-hz)<m.r*.55+wid){ m.bladeT=SIMT+TRAIT.bladeTick; const hp=new THREE.Vector3(hx,1.2,hz), ow=CUR; CUR=player; hitMeteor(m,bladeMass(m)); CUR=ow;
             const kk=Math.max(1,Math.ceil(MAINVOL*TRAIT.swordK*TRAIT.swordHit));
-            const pw=btPow(); if(btUse(BTCFG.sword)){ if(sel===2&&TRIP.length) triVolley(P,m,Math.max(1,Math.round(kk*pw))); else swordBurst(hp,Math.max(1,Math.round(kk*pw)),Math.atan2(m.p.z-hz,m.p.x-hx),sel); } else burst(hp,TYPES[sel].c,3,.4); break; } } } } WPNCTX=false; }
+            const pw=btPow(); if(btUse(BTCFG.sword*bladeMass(m))){ if(sel===2&&TRIP.length) triVolley(P,m,Math.max(1,Math.round(kk*pw))); else swordBurst(hp,Math.max(1,Math.round(kk*pw)),Math.atan2(m.p.z-hz,m.p.x-hx),sel); } else burst(hp,TYPES[sel].c,3,.4); break; } } } } WPNCTX=false; }
   else { if(bendO) bendO.visible=false; for(const o of PTR) if(o) o.visible=false; }
   /* 수리검 끌고 오기: 부스터 중 말 가까이 온 운석을 낚아채서, 말이 지나온 길을 줄지어 따라오게 함 (운석 궤적 = 수리검이 지나간 길)
      끌려오는 동안 dragTick 초마다 한 대씩. 부스터 끝나면 그 길 방향으로 휙 놓아줌 */
@@ -2735,104 +2750,67 @@ const MOOD={phase:'day',night:0,dusk:0,crisis:0};
 })();
 </script>
 <script>
-// 배경 음악 (음악 레이어 데모 music/index.html 에서 옮김): 칠 그루브 88 BPM · D 도리안 · Dm9–G13–B♭maj7–A7sus
-// 한 곡 구성(인트로→A→B→A→브리지→A)으로 흐르고 파트마다 악기가 들고 남. 지구·달 바탕이 늘 깔리고, 내 말은 주입할수록 주 악기가 0에서 커짐 (4번 넘으면 겹침 소리), 둘레 부착은 그 방향 박에 붙인 말의 보조 악기 (층 = 화음 음)
-// 부스터 중엔 필터가 열려 밝아지고, 켤 때·끌 때 즈이이잉 하고 서서히 올라갔다 사라지는 소리. 첫 터치 때 켜짐 (아이폰 정책). 설정 줄 '음악' 버튼으로 끄고 켬
-const MUSIC=(function(){
-let meter=null,supMeter=null,bedMeter=null;
-const rms=a=>{if(!a)return 0;const d=new Float32Array(a.fftSize);a.getFloatTimeDomainData(d);let s=0;for(const v of d)s+=v*v;return Math.sqrt(s/d.length);};
-const L=new Array(10).fill(0), on=L.map((_,i)=>i>=8);
-/* ── 소리 ── */
-let supG=null,supF=null,ctx=null,master,sfxOut,amb,bus,duck,lay=[],noise,tremLFO,playing=false,timer=null,step=0,nextT=0,boosting=false;
-const BPM=88,S16=60/BPM/4,SWING=.56,LOOK=.9;   /* 넉넉히 미리 예약 (부스터 때 화면이 무거워 타이머가 늦으면 음이 빠졌음. PC 에서 부스터 때 부스터 소리만 남던 것 → .3 에서 .9초로) */
-const CH=[{r:38,t:[62,65,69,72,76]},{r:43,t:[59,65,69,71,76]},{r:34,t:[58,62,65,69,72]},{r:33,t:[57,62,64,67,71]}];
-const HOOK=[[0,0,74],[0,3,77],[0,6,76],[0,10,72],[0,13,74],[2,0,81],[2,3,79],[2,6,77],[2,8,76],[2,11,74],[3,0,72],[3,6,74]];
+// 곡과 파트 구성은 처음 한 번만 준비한다.
+function createMusicScore(){
+let CH=[{r:38,t:[62,65,69,72,76]},{r:43,t:[59,65,69,71,76]},{r:34,t:[58,62,65,69,72]},{r:33,t:[57,62,64,67,71]}];
+let HOOK=[[0,0,74],[0,3,77],[0,6,76],[0,10,72],[0,13,74],[2,0,81],[2,3,79],[2,6,77],[2,8,76],[2,11,74],[3,0,72],[3,6,74]];
 /* ── 지구 곡 (원 도탄 테마): 4마디 반복 대신 한 곡 구성. 인트로 → A → B → A → 브리지 → A, 끝나면 A부터 다시 (약 2분) ──
    화음: A = Dm9–G13–B♭maj7–A7sus · B = Gm9–C13–Fmaj9–A7 (F로 갔다가 A7로 D에 돌아옴) · 브리지 = B♭maj7–Am7–Gm9–A7sus (드럼·베이스 쉼)
    lay = 그 파트에서 나오는 악기 (0 하이햇 1 베이스 2 리드 3 패드 4 비브라폰 5 클랩 6 로즈 7 킥 8 지구 9 달) */
-const CHB=[{r:31,t:[58,62,65,69,74]},{r:36,t:[58,64,67,69,74]},{r:29,t:[57,60,64,67,69]},{r:33,t:[57,61,64,67,71]}];
-const CHR=[{r:34,t:[58,62,65,69,72]},{r:33,t:[57,60,64,67,72]},{r:31,t:[58,62,65,69,74]},{r:33,t:[57,62,64,67,71]}];
+let CHB=[{r:31,t:[58,62,65,69,74]},{r:36,t:[58,64,67,69,74]},{r:29,t:[57,60,64,67,69]},{r:33,t:[57,61,64,67,71]}];
+let CHR=[{r:34,t:[58,62,65,69,72]},{r:33,t:[57,60,64,67,72]},{r:31,t:[58,62,65,69,74]},{r:33,t:[57,62,64,67,71]}];
 const rep8=h=>h.concat(h.map(x=>[x[0]+4,x[1],x[2],x[3]]));
-const HOOKB=[[0,0,74],[0,6,72],[0,10,70],[1,0,72],[1,3,74],[1,6,76],[2,0,77],[2,8,76],[2,12,72],[3,0,73],[3,6,76],[3,12,74],
+let HOOKB=[[0,0,74],[0,6,72],[0,10,70],[1,0,72],[1,3,74],[1,6,76],[2,0,77],[2,8,76],[2,12,72],[3,0,73],[3,6,76],[3,12,74],
              [4,0,74],[4,6,77],[4,10,76],[5,0,74],[5,6,72],[6,0,69],[6,4,72],[6,8,76],[7,0,73,1.2]];
-const HOOKR=[[0,0,77,1.6],[1,0,76,1.6],[2,0,74,1.6],[3,0,73,.9],[3,8,76,.9],[4,0,77,1.6],[5,0,79,1.6],[6,0,77,1.2],[6,8,74,.6],[7,0,76,2]];
-const SONG=[{n:'인트로',bars:4,ch:CH,hook:[],lay:[0,6,8,9]},
+let HOOKR=[[0,0,77,1.6],[1,0,76,1.6],[2,0,74,1.6],[3,0,73,.9],[3,8,76,.9],[4,0,77,1.6],[5,0,79,1.6],[6,0,77,1.2],[6,8,74,.6],[7,0,76,2]];
+let SONG=[{n:'인트로',bars:4,ch:CH,hook:[],lay:[0,6,8,9]},
   {n:'A',bars:8,ch:CH,hook:rep8(HOOK),lay:[0,1,2,5,6,7,8,9]},
   {n:'B',bars:8,ch:CHB,hook:HOOKB,lay:[0,1,2,3,4,6,7,8,9]},
   {n:'A',bars:8,ch:CH,hook:rep8(HOOK),lay:[0,1,2,4,5,6,7,8,9]},
   {n:'브리지',bars:8,ch:CHR,hook:HOOKR,lay:[2,3,4,6,8,9]},
   {n:'A (다 같이)',bars:8,ch:CH,hook:rep8(HOOK),lay:[0,1,2,3,4,5,6,7,8,9]}];
-const SONGLEN=SONG.reduce((a,x)=>a+x.bars,0),LOOP0=SONG[0].bars;
-function at(s){let b=Math.floor(s/16);if(b>=SONGLEN)b=LOOP0+(b-LOOP0)%(SONGLEN-LOOP0);let k=0;
-  for(const sec of SONG){if(b<sec.bars)return {sec,si:k,lb:b,bar:b%4,ch:sec.ch[b%4],hook:sec.hook,first:b===0};b-=sec.bars;k++;}}
-let SEC=0;
-function onSection(){}   /* 게임은 sync 가 SEC 를 보고 악기를 들고 남 */
-const CUT=[9000,2200,1900,1400,3800,4200,2600,8000,700,3500];
-const hz=m=>440*Math.pow(2,(m-69)/12);
-function init(){
-  ctx=new (window.AudioContext||window.webkitAudioContext)();
-  sfxOut=ctx.createGain();sfxOut.gain.value=.85;   /* 꼭대기 찌그러짐 막기. 효과음은 여기로 바로 */
-  master=ctx.createGain();master.gain.value=(typeof SFXCFG!=='undefined'&&SFXCFG.musicVol)||.7;master.connect(sfxOut);   /* 배경음 전체 볼륨 */
-  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;
-  const lowCut=ctx.createBiquadFilter();lowCut.type='lowshelf';lowCut.frequency.value=160;lowCut.gain.value=-7;   /* 폰 스피커는 낮은 소리를 못 내고 크면 찌그러져 갈리는 소리가 남 → 낮은 쪽 줄임 */
-  sfxOut.connect(lowCut).connect(comp).connect(ctx.destination);
-  /* 확인용 측정기 (MUSIC.state().rms) */
-  meter=ctx.createAnalyser();meter.fftSize=2048;comp.connect(meter);supMeter=ctx.createAnalyser();supMeter.fftSize=2048;
-  duck=ctx.createGain();duck.connect(master);bus=duck;
-  amb=ctx.createGain();amb.gain.value=(typeof SFXCFG!=='undefined'&&SFXCFG.ambVol!=null)?SFXCFG.ambVol:.7;amb.connect(sfxOut);   /* 앰비언트(바탕) 볼륨 */
-  const len=ctx.sampleRate;noise=ctx.createBuffer(1,len,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
-  tremLFO=ctx.createOscillator();tremLFO.frequency.value=5.2;tremLFO.start();
-  lay=L.map((l,i)=>{const g=ctx.createGain();g.gain.value=on[i]?1:0;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=CUT[i];f.Q.value=.7;
-    g.connect(f);f.connect(i===7?master:i>=8?amb:bus);return {g,f};});   /* 8·9 바탕(앰비언트)은 배경음 볼륨과 따로 */
-  lay.forEach((x,i)=>{ N2L.set(x.in||x.g,i); });   /* 층 입구 → 층 번호 (음 높이 기록용) */
-  supG=ctx.createGain();supG.gain.value=0;supF=ctx.createBiquadFilter();supF.type='lowpass';supF.frequency.value=5200;supG.connect(supF).connect(bus);supF.connect(supMeter);bedMeter=ctx.createAnalyser();bedMeter.fftSize=2048;lay[8].f.connect(bedMeter);applyMix();
-  /* 비브라폰 떨림 */
-  {const lf=ctx.createOscillator();lf.frequency.value=4.2;lf.start();const d=ctx.createGain();d.gain.value=.28;lf.connect(d);const vg=ctx.createGain();vg.gain.value=.72;d.connect(vg.gain);vg.connect(lay[4].g);lay[4].in=vg;}
-  /* 로즈 로터리 떨림 */
-  const tr=ctx.createGain();tr.gain.value=.35;tremLFO.connect(tr);const rh=ctx.createGain();rh.gain.value=.75;tr.connect(rh.gain);rh.connect(lay[6].g);lay[6].in=rh;
+let SONGLEN=SONG.reduce((a,x)=>a+x.bars,0),LOOP0=SONG[0].bars;
+/* ── 곡 5개 (점점 빠르고 긴장): 1 잔잔 80 · 2 지금 곡(칠 그루브) 88 · 3 달림 96 · 4 긴장 104 · 5 보스 112. 구성(인트로→A→B→A→브리지→A)·악기는 같고 빠르기·화음·멜로디·스윙만 다름
+   난이도별 판 재생: 쉬움 1→2→3 · 보통 2→3→4 · 어려움 3→4→5 (판 5분을 3구간, 구간이 바뀌면 한 마디씩 페이드아웃·인). 메뉴는 2번 ──
+   화음 {r 베이스 음, t 화음 다섯 음} (MIDI). 멜로디 [마디, 16분 칸, 음, 길이] */
+const SONGS=[null,
+  {n:'잔잔',bpm:80,sw:.58,   // D 장조: Dmaj9–Bm11–Gmaj9–A6sus · B Em9–A13–F#m7–A7sus · 브리지 Gmaj7–F#m7–Em9–Asus
+   A:[{r:38,t:[62,66,69,73,76]},{r:35,t:[62,64,66,69,71]},{r:43,t:[59,62,66,69,74]},{r:33,t:[57,62,64,66,69]}],
+   B:[{r:40,t:[62,66,67,71,74]},{r:33,t:[61,66,67,71,73]},{r:42,t:[61,64,66,69,73]},{r:33,t:[57,62,64,67,71]}],
+   R:[{r:43,t:[59,62,66,67,71]},{r:42,t:[61,64,66,69,73]},{r:40,t:[62,66,67,71,74]},{r:33,t:[57,62,64,69,71]}],
+   hA:[[0,0,73],[0,4,74],[0,8,76],[0,12,78,.9],[1,0,76],[1,6,74],[1,10,71],[2,0,74],[2,4,78],[2,8,79],[2,12,78],[3,0,76,1.2],[3,8,73]],
+   hB:[[0,0,74],[0,6,71],[0,10,74],[1,0,76],[1,6,78],[2,0,78],[2,8,76],[3,0,73,1.2],[4,0,71],[4,6,74],[4,10,78],[5,0,81],[5,6,78],[6,0,76],[6,8,74],[7,0,73,1.4]],
+   hR:[[0,0,78,1.6],[1,0,76,1.6],[2,0,74,1.6],[3,0,76,1.2],[4,0,78,1.6],[5,0,81,1.6],[6,0,79,1.2],[6,8,78,.6],[7,0,76,2]]},
+  {n:'칠 그루브',bpm:88,sw:.56,A:CH,B:CHB,R:CHR,hA:HOOK,hB:HOOKB,hR:HOOKR},
+  {n:'달림',bpm:96,sw:.54,   // D 단조 달리기: Dm7–B♭maj9–Fadd9–C7sus · B Gm9–C9–Am7–A7 · 브리지 B♭maj7–F/A–Gm7–A7sus
+   A:[{r:38,t:[60,62,65,69,72]},{r:34,t:[58,62,65,69,72]},{r:41,t:[60,65,67,69,72]},{r:36,t:[58,60,65,67,70]}],
+   B:[{r:43,t:[58,62,65,67,69]},{r:36,t:[58,62,64,67,70]},{r:33,t:[60,64,67,69,72]},{r:33,t:[57,61,64,67,71]}],
+   R:[{r:34,t:[58,62,65,69,72]},{r:33,t:[57,60,64,65,69]},{r:31,t:[58,62,65,67,70]},{r:33,t:[57,62,64,67,71]}],
+   hA:[[0,0,74],[0,2,72],[0,4,74],[0,8,77],[0,12,76],[1,0,74],[1,4,72],[1,8,70],[1,12,69],[2,0,72],[2,4,74],[2,8,77],[2,10,79],[2,12,81],[3,0,79,.8],[3,8,77],[3,12,76]],
+   hB:[[0,0,74],[0,4,77],[0,8,79],[1,0,76],[1,4,74],[1,8,72],[2,0,72],[2,6,76],[2,10,79],[3,0,81,1],[3,8,79],[4,0,77],[4,4,74],[4,8,77],[5,0,79],[5,8,76],[6,0,72],[6,4,76],[6,8,79],[7,0,73,1.2]],
+   hR:[[0,0,77,1.4],[1,0,76,1.4],[2,0,74,1.4],[3,0,73,.9],[3,8,76,.9],[4,0,77,1.4],[5,0,81,1.4],[6,0,79,1],[6,8,77,.6],[7,0,76,2]]},
+  {n:'긴장',bpm:104,sw:.52,   // D 단조 긴장: Dm(add9)–B♭–Gm6–A7♭9 · B E♭maj7♯11–Dm9–Gm9–A7♭9 · 브리지 B♭maj7–A7♭9–Dm–E♭maj7 (반음 위에서 Dm 으로 떨어짐)
+   A:[{r:38,t:[62,64,65,69,74]},{r:34,t:[58,62,65,70,74]},{r:31,t:[58,62,64,67,70]},{r:33,t:[57,61,64,67,70]}],
+   B:[{r:39,t:[58,62,63,67,69]},{r:38,t:[60,64,65,69,72]},{r:43,t:[58,62,65,67,69]},{r:33,t:[57,61,64,67,70]}],
+   R:[{r:34,t:[58,62,65,69,72]},{r:33,t:[57,61,64,67,70]},{r:38,t:[60,62,65,69,74]},{r:39,t:[58,62,63,67,70]}],
+   hA:[[0,0,74],[0,3,77],[0,6,76],[0,8,74],[0,12,69],[1,0,70],[1,3,74],[1,6,77],[1,10,74],[2,0,74],[2,3,76],[2,6,77],[2,10,79],[3,0,76,.6],[3,4,73],[3,8,70],[3,12,73]],
+   hB:[[0,0,79],[0,6,77],[0,10,75],[1,0,74],[1,6,77],[1,10,81],[2,0,79],[2,6,77],[2,10,74],[3,0,73,1],[3,8,76],[4,0,79],[4,4,82],[4,8,81],[5,0,77],[5,8,74],[6,0,74],[6,4,77],[6,8,79],[7,0,73,1.2]],
+   hR:[[0,0,77,1.4],[1,0,76,1.4],[2,0,74,1.4],[3,0,75,1.4],[4,0,77,1.4],[5,0,76,1.4],[6,0,81,1],[6,8,79,.6],[7,0,75,2]]},
+  {n:'보스',bpm:112,sw:.5,   // D 프리지안 도미넌트: Dm–E♭–Dm7–C♯dim7 · B B♭maj7–A7♭9–Gm6–A7♯5 · 브리지 E♭maj7♯11–Dm9–E♭maj7–A7♭9
+   A:[{r:38,t:[57,62,65,69,74]},{r:39,t:[58,63,67,70,75]},{r:38,t:[60,62,65,69,74]},{r:37,t:[58,61,64,67,70]}],
+   B:[{r:34,t:[58,62,65,69,74]},{r:33,t:[57,61,64,67,70]},{r:31,t:[58,62,64,67,70]},{r:33,t:[57,61,65,67,70]}],
+   R:[{r:39,t:[58,62,63,67,69]},{r:38,t:[60,64,65,69,72]},{r:39,t:[58,62,63,67,70]},{r:33,t:[57,61,64,67,70]}],
+   hA:[[0,0,74],[0,2,75],[0,4,74],[0,6,72],[0,8,74],[0,12,77],[1,0,75],[1,2,74],[1,4,75],[1,8,79],[1,12,77],[2,0,74],[2,4,77],[2,8,81],[2,10,79],[2,12,77],[3,0,76,.5],[3,4,73],[3,8,70],[3,12,73]],
+   hB:[[0,0,77],[0,4,74],[0,8,77],[0,12,81],[1,0,79],[1,6,76],[1,10,73],[2,0,74],[2,4,76],[2,8,77],[2,12,79],[3,0,81,1],[3,8,77],[4,0,82],[4,6,81],[4,10,77],[5,0,76],[5,6,73],[6,0,70],[6,4,74],[6,8,77],[6,12,81],[7,0,79,1.2]],
+   hR:[[0,0,79,1.4],[1,0,77,1.4],[2,0,75,1.4],[3,0,73,1.4],[4,0,79,1.4],[5,0,81,1.4],[6,0,82,1],[6,8,79,.6],[7,0,76,2]]}];
+const SONGSET={easy:[1,2,3],normal:[2,3,4],hard:[3,4,5]}, MENUSONG=2;
+  return {CH,HOOK,CHB,CHR,HOOKB,HOOKR,rep8,SONG,SONGLEN,LOOP0,SONGS,SONGSET,MENUSONG};
 }
-const out=i=>lay[i].in||lay[i].g;
-const env=(t,a,dcy,peak)=>{const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dcy);return g;};
-/* 음 높이 기록: 어느 층에서 어떤 높이 음을 언제 쳤는지 (눈금이 음 높이에 맞춰 차례로 일어남) */
-const NT=[[],[],[],[],[],[],[],[],[],[]], N2L=new Map();
-function note(i,t,f){ if(i==null) return; const q=NT[i]; q.push({t,m:69+12*Math.log2(f/440)}); if(q.length>24) q.shift(); }
-function notesSince(i,t0){ if(!ctx||!playing) return []; const now=ctx.currentTime; return NT[i].filter(n=>n.t>t0&&n.t<=now); }
-function osc(type,f,t,dur,dest,peak,a=.005){let li=N2L.get(dest); if(li===undefined&&!N2L.has('ok')){ lay.forEach((x,i)=>{ N2L.set(x.g,i); if(x.in) N2L.set(x.in,i); }); N2L.set('ok',1); li=N2L.get(dest); } note(li,t,f);const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);const g=env(t,a,dur,peak);o.connect(g).connect(dest);o.start(t);o.stop(t+a+dur+.05);return o;}
-function nz(t,dur,dest,peak,type,fr,q=1){const s=ctx.createBufferSource();s.buffer=noise;const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=fr;f.Q.value=q;const g=env(t,.001,dur,peak);s.connect(f).connect(g).connect(dest);s.start(t,Math.random()*.5);s.stop(t+dur+.05);}
-/* 게임에선 반짝임 표시가 없어서 기록 안 함 (쌓이기만 하니까) */
-/* 뮤직 펄스: 악기마다 친 시각을 기억 → 화면(지구 보호막·말 파문)이 음악에 맞춰 움직임 */
-const MK=[[],[],[],[],[],[],[],[],[],[]];
-const mark=(i,t)=>{ const q=MK[i]; q.push(t); if(q.length>10) q.shift(); };
-function sched(s,t){
-  const P_=at(s),bar=P_.bar,lb=P_.lb,st=s%16,ch=P_.ch;
-  if(P_.first&&st===0)setTimeout(()=>{SEC=P_.si;onSection();},Math.max(0,(t-ctx.currentTime)*1000));   /* 파트 바뀜 → 악기 들고 남 */
-  /* 0 하이햇 */
-  {const v=[1,.3,.55,.3][st%4]*(Math.random()<.15?.5:1);nz(t,st===14&&bar===3?.28:.035,out(0),.22*v,'highpass',7500);if(st%2===0)mark(0,t);}
-  /* 1 베이스 */
-  {const P=[0,null,null,12,null,0,null,null,12,null,null,0,null,7,12,null],p=P[st];if(p!==null){/* 고무공처럼: 동그란 사인 + 살짝 세모, 칠 때 음이 위에서 툭 떨어지며 통 튐 (톱니파는 나팔처럼 거칠어서 뺌) */
-    BASS[bassV](ch.r+p,t);if(ME===1&&INJ>=PLUCK0)pluck2(ch.r+p,t,Math.min(1,(INJ-PLUCK0+1)/12));mark(1,t);}   /* 원 주입이 쌓이면 뮤트 플럭이 겹쳐 들어옴 */}
-  /* 2 세모파 리드 */
-  for(const h of P_.hook)if(h[0]===lb%8&&h[1]===st){const o=osc('triangle',hz(h[2]),t,h[3]||.45,out(2),.11,.012);nz(t,.04,out(2),.015,'bandpass',hz(h[2])*2,4);   /* 시아: 맑은 숨 */if(P_.sec.ch===CH&&bar===3&&st===6)o.frequency.exponentialRampToValueAtTime(hz(h[2]-1),t+.4);mark(2,t);}   /* 작고 부드럽게, 벤드는 반음만 */
-  /* 3 하늬 (수리검): 따뜻한 봄 · 하늬바람에 벚꽃잎이 흩날림. 따뜻한 화음이 천천히 피어나고(떨림 없음), 마디마다 꽃잎이 아무 때나 톡톡 흩날림 */
-  if(st===0){for(const m of ch.t.slice(0,4))for(const [ty,pk] of [['triangle',.028],['sine',.02]]){const o=ctx.createOscillator();o.type=ty;o.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+1.1);g.gain.setValueAtTime(pk,t+S16*16-.2);g.gain.linearRampToValueAtTime(0,t+S16*16+.5);o.connect(g).connect(out(3));o.start(t);o.stop(t+S16*16+.6);}
-    lay[3].f.frequency.setTargetAtTime(boosting?CUT[3]*2.5:CUT[3],t,.3); petals(ch,t+S16*2,5,.014,out(3),S16*13); mark(3,t);}
-  /* 4 칼림바 아르페지오 */
-  /* 차분하게: 다른 레이어와 같은 높이, 작게, 여운 길게, 반짝 튀는 고음은 드물게 */
-  /* 별 = 비브라폰: 부드러운 채로 친 금속 건반 + 천천히 일렁이는 떨림 (명랑하게 튀지 않고 몽환적, 가운데 음역이라 안 묻힘) */
-  {const P=[0,null,null,2,null,null,1,null,3,null,null,4,null,2,null,null],ix=P[st];
-   if(ix!==null){const m=ch.t[ix%ch.t.length],f=hz(m);osc('sine',f,t,1.4,out(4),.11,.006);osc('sine',f,t+S16*1.5,.9,out(4),.03,.006);   /* 윤슬: 잔물결처럼 한 번 더 */osc('sine',f*4,t,.22,out(4),.018,.003);osc('sine',f*10,t,.05,out(4),.006,.002);mark(4,t);}}
-  /* 5 유노 = 카혼: 네모난 나무 상자를 손으로 치는 북. 2·4박 손바닥 '탁'(클랩 자리) + 쿵 하는 나무 울림, 사이사이 손가락 고스트 (모두가 춤추게 하는 그루브) */
-  if(st===4||st===12){nz(t,.09,out(5),.32,'bandpass',1900,1);nz(t,.03,out(5),.12,'highpass',4000);osc('sine',230,t,.07,out(5),.12,.001);mark(5,t);}
-  if(st===0||st===10||(st===7&&bar%2)){const x=ctx.createOscillator();x.frequency.setValueAtTime(140,t);x.frequency.exponentialRampToValueAtTime(95,t+.08);const g=env(t,.002,.16,.22);x.connect(g).connect(out(5));x.start(t);x.stop(t+.22);nz(t,.04,out(5),.06,'lowpass',500);}
-  if((st===14||st===15||st===2)&&Math.random()<.4){nz(t,.025,out(5),.07,'bandpass',2600,1.5);}
-  /* 6 로즈 */
-  if(st===0)osc('sine',hz(ch.r+24),t,1.6,out(6),.045,.02);   /* 태을: 따뜻하게 받치는 근음 */
-  if(st===0||st===10){for(const m of ch.t){osc('sine',hz(m),t,st?0.7:1.3,out(6),.07,.01);osc('sine',hz(m)*2,t,.25,out(6),.012,.005);}mark(6,t);}
-  /* 7 킥 + 808 */
-  if(st===0||st===8||(st===10&&bar===1)){const o=ctx.createOscillator();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(58,t+.11);const g=env(t,.002,.3,ME===7?.6:.8);nz(t,.012,out(7),.08,'bandpass',2500,1);   /* 폰에서 찌그러지지 않게: 너무 낮게 안 떨어지고 짧게, 대신 딱 소리로 들리게 */o.connect(g).connect(out(7));o.start(t);o.stop(t+.5);
-    if(on[7]&&ME===7){duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.8,t);duck.gain.linearRampToValueAtTime(1,t+.26);}mark(7,t);}
-  if(lb%8===7&&st===12&&P_.sec.lay.includes(7)){const o=ctx.createOscillator();o.frequency.setValueAtTime(hz(38),t);o.frequency.exponentialRampToValueAtTime(hz(31),t+.9);const g=env(t,.004,1.3,.7);o.connect(g).connect(out(7));o.start(t);o.stop(t+1.5);mark(7,t);}
-}
+</script>
+<script>
+// 소리판을 열 때 악기와 행성 바탕음을 한 번만 만든다.
+function createMusicVoices({ctx,noise,at,env,hz,mark,note,nz,osc,out}){
+let S16;
 /* 8 바탕음: 지구·달을 하나로 합친 바탕을 기본으로, 고른 말의 행성마다 바탕이 바뀜 (모두 화음 따라 마디마다 바뀌고, 귀에 편하게 작게)
    말 → 행성: 오각 해왕성(은아 = 숨은 꽃잎, 소리는 꽃잎·얼음 하트 그대로) · 원 지구(여울, 지구+달) · 모두 밑에 우주 바탕이 늘 깔림 · 세모 천왕성 · 수리검 수성 · 별 금성 · 네모 목성 · 팔각 토성 · 육각 화성 */
 const PLANET=['해왕성','지구','천왕성','수성','금성','목성','토성','화성'];
@@ -2929,7 +2907,9 @@ const TEX=[
   (ch,t,B,bar,o)=>{ for(let i=0;i<16;i++){ const sw=.5+.5*Math.sin((i/16+bar*.25)*Math.PI*2); nz(t+i*S16+R_()*.02,.05+R_()*.04,o,(.012+R_()*.018)*sw,'bandpass',3400+R_()*1800,1.2); } }
 ];
 let BEDI=1;
-function bed(s,t){const P_=at(s),bar=P_.lb,st=s%16,ch=P_.ch,B=S16*16;if(st!==0)return;
+function bed(s,t,ME,stepDuration){
+  S16=stepDuration;
+  const P_=at(s),bar=P_.lb,st=s%16,ch=P_.ch,B=S16*16;if(st!==0)return;
   BEDI=typeof ME==='number'?ME:1; const g=ctx.createGain();g.gain.value=BEDG[BEDI];g.connect(out(8)); g.gain.value*=BEDALL; const tb=ctx.createGain(),ab=ctx.createGain(); tb.gain.value=BEDTONE; ab.gain.value=BEDAIR; tb.connect(g); ab.connect(g); TONEBUS=tb; AIRBUS=ab;   /* 공기 크게, 음 작게 */ BEDNOWIND=BEDI!==1; BEDS[BEDI](ch,t,B,bar,tb); if(BEDX[BEDI]) BEDX[BEDI](ch,t,B,bar,tb); if(TEX[BEDI]) TEX[BEDI](ch,t,B,bar,ab); if(typeof SPACEG==='undefined'||SPACEG>0) { const sp=ctx.createGain(); sp.gain.value=SPACEK; sp.connect(g); TONEBUS=sp; AIRBUS=sp; BEDNOWIND=true; bedSpace(ch,t,B,bar,sp); BEDNOWIND=false; }
   setTimeout(()=>{try{g.disconnect();}catch(e){}},(t-ctx.currentTime+B*2.2)*1000); mark(8,t); mark(9,t+B*.5);}
 function petals(ch,t,n,pk,dest,spread){for(let i=0;i<n;i++){const tt=t+Math.random()*spread,m=ch.t[Math.floor(Math.random()*ch.t.length)]+24,x=ctx.createOscillator();x.type='sine';x.frequency.value=hz(m)*(1+(Math.random()-.5)*.003);
@@ -2948,20 +2928,6 @@ const BASS=[
   (m,t)=>{const o=ctx.createOscillator();o.type='square';o.frequency.value=hz(m+12);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(900,t);lp.frequency.exponentialRampToValueAtTime(220,t+.12);const g=env(t,.004,.16,.22);o.connect(lp).connect(g).connect(out(1));o.start(t);o.stop(t+.25);}
 ];
 const BASSN=['핑거 베이스','마림바','뮤트 플럭'];
-/* 원 도탄 세 소리 역할: 주 = 핑거 베이스, 보조(부착) = 마림바, 주입 PLUCK0 번부터 뮤트 플럭이 한 옥타브 위로 겹침 (12번 더 주입하면 최대) */
-const PLUCK0=4;
-/* 겹침 소리: 내 말을 본체에 PLUCK0 번 넘게 주입하면 주 악기 위에 점점 커지며 겹침 (원은 위 pluck2) */
-const OVERN=['거꾸로 차오르는 음','뮤트 플럭','맑은 화음 둘째 목소리','꽃바람','물빛 반짝임','셰이커','고리 울림','심장 박동'];
-function overSched(s,t){if(!on[ME]||INJ<PLUCK0||ME===1)return;const v=Math.min(1,(INJ-PLUCK0+1)/12),P_=at(s),bar=P_.bar,lb=P_.lb,st=s%16,ch=P_.ch,o=out(ME);
-  if(ME===0&&st===8){const x=ctx.createOscillator();x.type='sine';x.frequency.value=hz(ch.t[4]+12);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035*v,t+S16*7.5);g.gain.linearRampToValueAtTime(0,t+S16*8);x.connect(g).connect(o);x.start(t);x.stop(t+S16*8+.05);}   /* 오각 겹침: 거꾸로 차오르다 뚝 (신비) */
-  if(ME===2)for(const h of P_.hook)if(h[0]===lb%8&&h[1]===st){const lo=ch.t.filter(n=>n<h[2]-2).pop()||h[2]-4;osc('triangle',hz(lo),t+.01,.4,o,.08*v,.012);}
-  if(ME===3&&st===0&&bar%2===0){bWind(t,S16*28,.02*v,'lowpass',500,1300,.6,o);petals(ch,t+S16*6,10,.018*v,o,S16*20);}   /* 하늬 겹침: 2마디마다 따뜻한 바람이 한 번 불고 꽃잎이 우르르 흩날림 */
-  if(ME===4){const P=[0,null,null,2,null,null,1,null,3,null,null,4,null,2,null,null],ix=P[st];if(ix!==null)osc('sine',hz(ch.t[ix%ch.t.length]+12),t+.02,.7,o,.05*v,.004);}
-  if(ME===5){const a=[1,.35,.6,.35][st%4];nz(t,.045,o,.07*v*a,'bandpass',5500,1.2);}   /* 유노 겹침: 셰이커 16분 (흔들흔들) */
-  if(ME===6&&st===0)for(const m of [ch.t[0]+24,ch.t[2]+24]){const x=ctx.createOscillator();x.type='sine';x.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.02*v,t+S16*8);g.gain.linearRampToValueAtTime(0,t+S16*16+.3);x.connect(g).connect(o);x.start(t);x.stop(t+S16*16+.4);}   /* 태을 겹침: 고리처럼 감싸는 높은 울림 */
-  if(ME===7&&(st===0||st===3)){const x=ctx.createOscillator();x.frequency.setValueAtTime(130,t);x.frequency.exponentialRampToValueAtTime(85,t+.1);const g=env(t,.003,.22,(st?.22:.32)*v);x.connect(g).connect(o);x.start(t);x.stop(t+.3);nz(t,.02,o,.05*v,'lowpass',1600);}   /* 우리 겹침: 쿵-쿵 심장 박동 */
-}
-function pluck2(m,t,v){const o=ctx.createOscillator();o.type='square';o.frequency.value=hz(m+24);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(1100,t);lp.frequency.exponentialRampToValueAtTime(260,t+.12);const g=env(t,.004,.15,.16*v);o.connect(lp).connect(g).connect(out(1));o.start(t);o.stop(t+.25);}
 /* ── 보조 악기 (말마다 하나): 부착하면 그 방향 박자에서 울림. k = 한 칸에 겹친 수 → 화음 음 수 ── */
 const SUP=[
   /* 은아(오각) = 신비 벨: 살짝 위에서 미끄러져 내려앉고 5도가 은은하게 남음. 떨림(비브라토)은 뺌 — 높은 층(3·4층)에서 뿌음 하는 기계음이 났음. 높은 음일수록 배음 줄임 */
@@ -2985,6 +2951,114 @@ const SUP=[
 const SUPN=['신비 벨','마림바','맑은 리드','고토 튕김','잔물결','우드블록','울림 종','함께 쿵'];
 /* 보조 악기 크기 맞춤 (따로 녹음해 잰 크기가 30배까지 달라 몇 개만 들렸음 → 비슷한 크기로) */
 const SUPG=[1.1,.8,2.4,1.6,1.5,2.5,1.2,.5];   /* 보조 크기 맞춤 (따로 녹음해 재서, 0.5초 RMS 약 0.028 로) */
+  return {bed,bWind,petals,bassV,BASS,SUP,SUPG};
+}
+</script>
+<script>
+// 배경 음악 (음악 레이어 데모 music/index.html 에서 옮김): 칠 그루브 88 BPM · D 도리안 · Dm9–G13–B♭maj7–A7sus
+// 한 곡 구성(인트로→A→B→A→브리지→A)으로 흐르고 파트마다 악기가 들고 남. 지구·달 바탕이 늘 깔리고, 내 말은 주입할수록 주 악기가 0에서 커짐 (4번 넘으면 겹침 소리), 둘레 부착은 그 방향 박에 붙인 말의 보조 악기 (층 = 화음 음)
+// 부스터 중엔 필터가 열려 밝아지고, 켤 때·끌 때 즈이이잉 하고 서서히 올라갔다 사라지는 소리. 첫 터치 때 켜짐 (아이폰 정책). 설정 줄 '음악' 버튼으로 끄고 켬
+const MUSIC=(function(){
+let meter=null,supMeter=null,bedMeter=null;
+const rms=a=>{if(!a)return 0;const d=new Float32Array(a.fftSize);a.getFloatTimeDomainData(d);let s=0;for(const v of d)s+=v*v;return Math.sqrt(s/d.length);};
+const L=new Array(10).fill(0), on=L.map((_,i)=>i>=8);
+/* ── 소리 ── */
+let supG=null,supF=null,ctx=null,master,sfxOut,amb,bus,duck,lay=[],noise,tremLFO,playing=false,timer=null,step=0,nextT=0,boosting=false;
+let BPM=88,S16=60/BPM/4,SWING=.56; const LOOK=.9;   /* 넉넉히 미리 예약 (부스터 때 화면이 무거워 타이머가 늦으면 음이 빠졌음. PC 에서 부스터 때 부스터 소리만 남던 것 → .3 에서 .9초로) */
+let {CH,HOOK,CHB,CHR,HOOKB,HOOKR,rep8,SONG,SONGLEN,LOOP0,SONGS,SONGSET,MENUSONG}=createMusicScore();
+let CURS=2, PENDS=0;
+function useSong(k){ const S=SONGS[k]; if(!S) return; CURS=k; BPM=S.bpm; S16=60/BPM/4; SWING=S.sw; CH=S.A; CHB=S.B; CHR=S.R; HOOK=S.hA; HOOKB=S.hB; HOOKR=S.hR;
+  const lays=SONG.map(x=>x.lay); SONG=[{n:'인트로',bars:4,ch:CH,hook:[]},{n:'A',bars:8,ch:CH,hook:rep8(HOOK)},{n:'B',bars:8,ch:CHB,hook:HOOKB},{n:'A',bars:8,ch:CH,hook:rep8(HOOK)},{n:'브리지',bars:8,ch:CHR,hook:HOOKR},{n:'A (다 같이)',bars:8,ch:CH,hook:rep8(HOOK)}].map((x,i)=>Object.assign(x,{lay:lays[i]}));
+  SONGLEN=SONG.reduce((a,x)=>a+x.bars,0); LOOP0=SONG[0].bars; }
+// 게임 시작 시 SIMT가 0으로 초기화되므로 지난 판의 시간은 빼지 않는다.
+function wantSong(){ if(typeof GAME==='undefined'||!GAME.on) return MENUSONG; const L=SONGSET[typeof DIFF!=='undefined'?DIFF:'normal']||SONGSET.normal, R_=(typeof GAMECFG!=='undefined'&&GAMECFG.round)||300, t=typeof SIMT!=='undefined'?SIMT:0; return L[Math.max(0,Math.min(2,Math.floor(t/(R_/3))))]; }
+function at(s){let b=Math.floor(s/16);if(b>=SONGLEN)b=LOOP0+(b-LOOP0)%(SONGLEN-LOOP0);let k=0;
+  for(const sec of SONG){if(b<sec.bars)return {sec,si:k,lb:b,bar:b%4,ch:sec.ch[b%4],hook:sec.hook,first:b===0};b-=sec.bars;k++;}}
+let SEC=0;
+function onSection(){}   /* 게임은 sync 가 SEC 를 보고 악기를 들고 남 */
+const CUT=[9000,2200,1900,1400,3800,4200,2600,8000,700,3500];
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function init(){
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  sfxOut=ctx.createGain();sfxOut.gain.value=.85;   /* 꼭대기 찌그러짐 막기. 효과음은 여기로 바로 */
+  master=ctx.createGain();master.gain.value=(typeof SFXCFG!=='undefined'&&SFXCFG.musicVol)||.7;master.connect(sfxOut);   /* 배경음 전체 볼륨 */
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;
+  const lowCut=ctx.createBiquadFilter();lowCut.type='lowshelf';lowCut.frequency.value=160;lowCut.gain.value=-7;   /* 폰 스피커는 낮은 소리를 못 내고 크면 찌그러져 갈리는 소리가 남 → 낮은 쪽 줄임 */
+  sfxOut.connect(lowCut).connect(comp).connect(ctx.destination);
+  /* 확인용 측정기 (MUSIC.state().rms) */
+  meter=ctx.createAnalyser();meter.fftSize=2048;comp.connect(meter);supMeter=ctx.createAnalyser();supMeter.fftSize=2048;
+  songBus=ctx.createGain();songBus.connect(master);
+  duck=ctx.createGain();duck.connect(songBus);bus=duck;
+  amb=ctx.createGain();amb.gain.value=(typeof SFXCFG!=='undefined'&&SFXCFG.ambVol!=null)?SFXCFG.ambVol:.7;amb.connect(sfxOut);   /* 앰비언트(바탕) 볼륨 */
+  const len=ctx.sampleRate;noise=ctx.createBuffer(1,len,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  tremLFO=ctx.createOscillator();tremLFO.frequency.value=5.2;tremLFO.start();
+  lay=L.map((l,i)=>{const g=ctx.createGain();g.gain.value=on[i]?1:0;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=CUT[i];f.Q.value=.7;
+    g.connect(f);f.connect(i===7?songBus:i>=8?amb:bus);return {g,f};});   /* 8·9 바탕(앰비언트)은 배경음 볼륨과 따로 */
+  lay.forEach((x,i)=>{ N2L.set(x.in||x.g,i); });   /* 층 입구 → 층 번호 (음 높이 기록용) */
+  supG=ctx.createGain();supG.gain.value=0;supF=ctx.createBiquadFilter();supF.type='lowpass';supF.frequency.value=5200;supG.connect(supF).connect(bus);supF.connect(supMeter);bedMeter=ctx.createAnalyser();bedMeter.fftSize=2048;lay[8].f.connect(bedMeter);applyMix();
+  ({bed,bWind,petals,bassV,BASS,SUP,SUPG}=createMusicVoices({ctx,noise,at,env,hz,mark,note,nz,osc,out}));
+  /* 비브라폰 떨림 */
+  {const lf=ctx.createOscillator();lf.frequency.value=4.2;lf.start();const d=ctx.createGain();d.gain.value=.28;lf.connect(d);const vg=ctx.createGain();vg.gain.value=.72;d.connect(vg.gain);vg.connect(lay[4].g);lay[4].in=vg;}
+  /* 로즈 로터리 떨림 */
+  const tr=ctx.createGain();tr.gain.value=.35;tremLFO.connect(tr);const rh=ctx.createGain();rh.gain.value=.75;tr.connect(rh.gain);rh.connect(lay[6].g);lay[6].in=rh;
+}
+const out=i=>lay[i].in||lay[i].g;
+const env=(t,a,dcy,peak)=>{const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dcy);return g;};
+/* 음 높이 기록: 어느 층에서 어떤 높이 음을 언제 쳤는지 (눈금이 음 높이에 맞춰 차례로 일어남) */
+const NT=[[],[],[],[],[],[],[],[],[],[]], N2L=new Map();
+function note(i,t,f){ if(i==null) return; const q=NT[i]; q.push({t,m:69+12*Math.log2(f/440)}); if(q.length>24) q.shift(); }
+function notesSince(i,t0){ if(!ctx||!playing) return []; const now=ctx.currentTime; return NT[i].filter(n=>n.t>t0&&n.t<=now); }
+function osc(type,f,t,dur,dest,peak,a=.005){let li=N2L.get(dest); if(li===undefined&&!N2L.has('ok')){ lay.forEach((x,i)=>{ N2L.set(x.g,i); if(x.in) N2L.set(x.in,i); }); N2L.set('ok',1); li=N2L.get(dest); } note(li,t,f);const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);const g=env(t,a,dur,peak);o.connect(g).connect(dest);o.start(t);o.stop(t+a+dur+.05);return o;}
+function nz(t,dur,dest,peak,type,fr,q=1){const s=ctx.createBufferSource();s.buffer=noise;const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=fr;f.Q.value=q;const g=env(t,.001,dur,peak);s.connect(f).connect(g).connect(dest);s.start(t,Math.random()*.5);s.stop(t+dur+.05);}
+/* 게임에선 반짝임 표시가 없어서 기록 안 함 (쌓이기만 하니까) */
+/* 뮤직 펄스: 악기마다 친 시각을 기억 → 화면(지구 보호막·말 파문)이 음악에 맞춰 움직임 */
+const MK=[[],[],[],[],[],[],[],[],[],[]];
+const mark=(i,t)=>{ const q=MK[i]; q.push(t); if(q.length>10) q.shift(); };
+function sched(s,t){
+  const P_=at(s),bar=P_.bar,lb=P_.lb,st=s%16,ch=P_.ch;
+  if(P_.first&&st===0)setTimeout(()=>{SEC=P_.si;onSection();},Math.max(0,(t-ctx.currentTime)*1000));   /* 파트 바뀜 → 악기 들고 남 */
+  /* 0 하이햇 */
+  {const v=[1,.3,.55,.3][st%4]*(Math.random()<.15?.5:1);nz(t,st===14&&bar===3?.28:.035,out(0),.22*v,'highpass',7500);if(st%2===0)mark(0,t);}
+  /* 1 베이스 */
+  {const P=[0,null,null,12,null,0,null,null,12,null,null,0,null,7,12,null],p=P[st];if(p!==null){/* 고무공처럼: 동그란 사인 + 살짝 세모, 칠 때 음이 위에서 툭 떨어지며 통 튐 (톱니파는 나팔처럼 거칠어서 뺌) */
+    BASS[bassV](ch.r+p,t);if(ME===1&&INJ>=PLUCK0)pluck2(ch.r+p,t,Math.min(1,(INJ-PLUCK0+1)/12));mark(1,t);}   /* 원 주입이 쌓이면 뮤트 플럭이 겹쳐 들어옴 */}
+  /* 2 세모파 리드 */
+  for(const h of P_.hook)if(h[0]===lb%8&&h[1]===st){const o=osc('triangle',hz(h[2]),t,h[3]||.45,out(2),.11,.012);nz(t,.04,out(2),.015,'bandpass',hz(h[2])*2,4);   /* 시아: 맑은 숨 */if(P_.sec.ch===CH&&bar===3&&st===6)o.frequency.exponentialRampToValueAtTime(hz(h[2]-1),t+.4);mark(2,t);}   /* 작고 부드럽게, 벤드는 반음만 */
+  /* 3 하늬 (수리검): 따뜻한 봄 · 하늬바람에 벚꽃잎이 흩날림. 따뜻한 화음이 천천히 피어나고(떨림 없음), 마디마다 꽃잎이 아무 때나 톡톡 흩날림 */
+  if(st===0){for(const m of ch.t.slice(0,4))for(const [ty,pk] of [['triangle',.028],['sine',.02]]){const o=ctx.createOscillator();o.type=ty;o.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+1.1);g.gain.setValueAtTime(pk,t+S16*16-.2);g.gain.linearRampToValueAtTime(0,t+S16*16+.5);o.connect(g).connect(out(3));o.start(t);o.stop(t+S16*16+.6);}
+    lay[3].f.frequency.setTargetAtTime(boosting?CUT[3]*2.5:CUT[3],t,.3); petals(ch,t+S16*2,5,.014,out(3),S16*13); mark(3,t);}
+  /* 4 칼림바 아르페지오 */
+  /* 차분하게: 다른 레이어와 같은 높이, 작게, 여운 길게, 반짝 튀는 고음은 드물게 */
+  /* 별 = 비브라폰: 부드러운 채로 친 금속 건반 + 천천히 일렁이는 떨림 (명랑하게 튀지 않고 몽환적, 가운데 음역이라 안 묻힘) */
+  {const P=[0,null,null,2,null,null,1,null,3,null,null,4,null,2,null,null],ix=P[st];
+   if(ix!==null){const m=ch.t[ix%ch.t.length],f=hz(m);osc('sine',f,t,1.4,out(4),.11,.006);osc('sine',f,t+S16*1.5,.9,out(4),.03,.006);   /* 윤슬: 잔물결처럼 한 번 더 */osc('sine',f*4,t,.22,out(4),.018,.003);osc('sine',f*10,t,.05,out(4),.006,.002);mark(4,t);}}
+  /* 5 유노 = 카혼: 네모난 나무 상자를 손으로 치는 북. 2·4박 손바닥 '탁'(클랩 자리) + 쿵 하는 나무 울림, 사이사이 손가락 고스트 (모두가 춤추게 하는 그루브) */
+  if(st===4||st===12){nz(t,.09,out(5),.32,'bandpass',1900,1);nz(t,.03,out(5),.12,'highpass',4000);osc('sine',230,t,.07,out(5),.12,.001);mark(5,t);}
+  if(st===0||st===10||(st===7&&bar%2)){const x=ctx.createOscillator();x.frequency.setValueAtTime(140,t);x.frequency.exponentialRampToValueAtTime(95,t+.08);const g=env(t,.002,.16,.22);x.connect(g).connect(out(5));x.start(t);x.stop(t+.22);nz(t,.04,out(5),.06,'lowpass',500);}
+  if((st===14||st===15||st===2)&&Math.random()<.4){nz(t,.025,out(5),.07,'bandpass',2600,1.5);}
+  /* 6 로즈 */
+  if(st===0)osc('sine',hz(ch.r+24),t,1.6,out(6),.045,.02);   /* 태을: 따뜻하게 받치는 근음 */
+  if(st===0||st===10){for(const m of ch.t){osc('sine',hz(m),t,st?0.7:1.3,out(6),.07,.01);osc('sine',hz(m)*2,t,.25,out(6),.012,.005);}mark(6,t);}
+  /* 7 킥 + 808 */
+  if(st===0||st===8||(st===10&&bar===1)){const o=ctx.createOscillator();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(58,t+.11);const g=env(t,.002,.3,ME===7?.6:.8);nz(t,.012,out(7),.08,'bandpass',2500,1);   /* 폰에서 찌그러지지 않게: 너무 낮게 안 떨어지고 짧게, 대신 딱 소리로 들리게 */o.connect(g).connect(out(7));o.start(t);o.stop(t+.5);
+    if(on[7]&&ME===7){duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.8,t);duck.gain.linearRampToValueAtTime(1,t+.26);}mark(7,t);}
+  if(lb%8===7&&st===12&&P_.sec.lay.includes(7)){const o=ctx.createOscillator();o.frequency.setValueAtTime(hz(38),t);o.frequency.exponentialRampToValueAtTime(hz(31),t+.9);const g=env(t,.004,1.3,.7);o.connect(g).connect(out(7));o.start(t);o.stop(t+1.5);mark(7,t);}
+}
+let bed,bWind,petals,bassV,BASS,SUP,SUPG;
+/* 원 도탄 세 소리 역할: 주 = 핑거 베이스, 보조(부착) = 마림바, 주입 PLUCK0 번부터 뮤트 플럭이 한 옥타브 위로 겹침 (12번 더 주입하면 최대) */
+const PLUCK0=4;
+/* 겹침 소리: 내 말을 본체에 PLUCK0 번 넘게 주입하면 주 악기 위에 점점 커지며 겹침 (원은 위 pluck2) */
+const OVERN=['거꾸로 차오르는 음','뮤트 플럭','맑은 화음 둘째 목소리','꽃바람','물빛 반짝임','셰이커','고리 울림','심장 박동'];
+function overSched(s,t){if(!on[ME]||INJ<PLUCK0||ME===1)return;const v=Math.min(1,(INJ-PLUCK0+1)/12),P_=at(s),bar=P_.bar,lb=P_.lb,st=s%16,ch=P_.ch,o=out(ME);
+  if(ME===0&&st===8){const x=ctx.createOscillator();x.type='sine';x.frequency.value=hz(ch.t[4]+12);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035*v,t+S16*7.5);g.gain.linearRampToValueAtTime(0,t+S16*8);x.connect(g).connect(o);x.start(t);x.stop(t+S16*8+.05);}   /* 오각 겹침: 거꾸로 차오르다 뚝 (신비) */
+  if(ME===2)for(const h of P_.hook)if(h[0]===lb%8&&h[1]===st){const lo=ch.t.filter(n=>n<h[2]-2).pop()||h[2]-4;osc('triangle',hz(lo),t+.01,.4,o,.08*v,.012);}
+  if(ME===3&&st===0&&bar%2===0){bWind(t,S16*28,.02*v,'lowpass',500,1300,.6,o);petals(ch,t+S16*6,10,.018*v,o,S16*20);}   /* 하늬 겹침: 2마디마다 따뜻한 바람이 한 번 불고 꽃잎이 우르르 흩날림 */
+  if(ME===4){const P=[0,null,null,2,null,null,1,null,3,null,null,4,null,2,null,null],ix=P[st];if(ix!==null)osc('sine',hz(ch.t[ix%ch.t.length]+12),t+.02,.7,o,.05*v,.004);}
+  if(ME===5){const a=[1,.35,.6,.35][st%4];nz(t,.045,o,.07*v*a,'bandpass',5500,1.2);}   /* 유노 겹침: 셰이커 16분 (흔들흔들) */
+  if(ME===6&&st===0)for(const m of [ch.t[0]+24,ch.t[2]+24]){const x=ctx.createOscillator();x.type='sine';x.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.02*v,t+S16*8);g.gain.linearRampToValueAtTime(0,t+S16*16+.3);x.connect(g).connect(o);x.start(t);x.stop(t+S16*16+.4);}   /* 태을 겹침: 고리처럼 감싸는 높은 울림 */
+  if(ME===7&&(st===0||st===3)){const x=ctx.createOscillator();x.frequency.setValueAtTime(130,t);x.frequency.exponentialRampToValueAtTime(85,t+.1);const g=env(t,.003,.22,(st?.22:.32)*v);x.connect(g).connect(o);x.start(t);x.stop(t+.3);nz(t,.02,o,.05*v,'lowpass',1600);}   /* 우리 겹침: 쿵-쿵 심장 박동 */
+}
+function pluck2(m,t,v){const o=ctx.createOscillator();o.type='square';o.frequency.value=hz(m+24);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(1100,t);lp.frequency.exponentialRampToValueAtTime(260,t+.12);const g=env(t,.004,.15,.16*v);o.connect(lp).connect(g).connect(out(1));o.start(t);o.stop(t+.25);}
 let ME=0,INJ=0;const ATT=[[],[],[],[],[],[],[],[]];
 function mixW(){const a=ATT.reduce((s,x)=>s+x.length,0),T=INJ+a;return {a,T,mw:T?INJ/T:.5,sw:T?a/T:0,dirs:ATT.filter(x=>x.length).length};}
 /* 내 말 주 악기: 주입 0이면 안 들리고, 주입할수록 점점 커짐 (GROWN 번이면 다 큼) */
@@ -3014,7 +3088,7 @@ function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=ATT[k8];if
   /* 같은 카드가 이어 쌓이면 동시에 치지 않고 32분음표로 '디리다당' (그 캐릭터 솔로), 다른 카드끼리는 거의 동시에 화음.
      크기는 한꺼번에 울리는 음 수(= 이어진 묶음 수)로 줄임 */
   let ri=0,runs=0; const off=st.map((u,f)=>{ if(f>0&&u===st[f-1]) ri++; else { ri=0; runs++; } return ri; });
-  st.forEach((u,f)=>{const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();let rl=1;for(let q=f-off[f]+1;q<st.length&&st[q]===u;q++)rl++;gg.gain.value=SUPG[u]*Math.pow(runs,-.6)*Math.pow(rl,-.4);   /* 이어진 묶음이 길수록 음마다 살짝 작게 (길게 울리는 소리가 겹쳐 커지지 않게) */gg.connect(p);
+  st.forEach((u,f)=>{const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();let rl=1;for(let q=f-off[f]+1;q<st.length&&st[q]===u;q++)rl++;gg.gain.value=SUPG[u]*Math.pow(runs,-.6)*Math.pow(rl,-.4)*rollLevel(u,m,f,off[f]);   /* 이어진 묶음이 길수록 음마다 살짝 작게 (길게 울리는 소리가 겹쳐 커지지 않게) */gg.connect(p);
     const dt=u===5||u===7?0:f*(off[f]||(f+1<st.length&&st[f+1]===u)?.05:.03);   /* 같은 카드도 또르르 달리지 않고 하프처럼 살짝 굴려 한 번에 (흐름 안 깨지게) */SUP[u](m,t+dt,gg,1);});
   setTimeout(()=>{try{p.disconnect();}catch(e){}},(t-ctx.currentTime+1.5)*1000);markS(k8,t);}
 const MSK=[[],[],[],[],[],[],[],[]];
@@ -3041,7 +3115,69 @@ function bArpFade(on){ bInit(); if(!bArp){ bArp=ctx.createGain();bArp.gain.value
   bArp.gain.cancelScheduledValues(t);bArp.gain.setValueAtTime(bArp.gain.value,t);bArp.gain.linearRampToValueAtTime(on?1:0,t+(on?1.5:2.4));   /* 끌 때 길게 천천히 사라짐 */ }
 function bSched(s,t){ if(!bArp||(!boosting&&bArp.gain.value<.002)) return; const ch=at(s).ch,m=ch.t[[0,2,4,1,3,2,4,3][s%8]]+24,acc=s%4===0;
   osc('sine',hz(m),t,.12,bArp,acc?.03:.02,.004); }
-function tick(){ /* 많이 늦었으면 지난 박은 건너뜀 (지난 시간에 예약하면 소리가 안 나고 몰려서 뭉개짐) */ while(nextT<ctx.currentTime-.02){nextT+=S16;step++;} while(nextT<ctx.currentTime+LOOK){const sw=step%2?(SWING-.5)*2*S16:0;sched(step,nextT+sw);bed(step,nextT);supSched(step,nextT+sw);ordSched(step,nextT+sw);overSched(step,nextT+sw);bSched(step,nextT+sw);nextT+=S16;step++;}}
+// 음향 시계 기준으로 다음 마디부터 감속 또는 가속한다.
+let songBus, passage=null;
+function resetPassage(){
+  passage=null;
+  PENDS=0;
+  if(!songBus)return;
+  const t=ctx.currentTime, g=songBus.gain;
+  if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);
+  else {
+    const level=g.value;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(level,t);
+  }
+  g.linearRampToValueAtTime(1,t+MUSIC_MIX.resetTime);
+  S16=15/SONGS[CURS].bpm;
+  SWING=SONGS[CURS].sw;
+}
+function nextSongBeat(){
+  if(!passage && PENDS && step%16===0){
+    if(PENDS===CURS || !SONGS[PENDS]){ PENDS=0; return; }
+    passage={from:CURS,to:PENDS,i:0,half:16*MUSIC_MIX.fadeBars};
+  }
+  if(!passage)return;
+  const p=passage, a=SONGS[p.from], b=SONGS[p.to];
+  if(p.i===p.half){
+    useSong(p.to);
+    if(PENDS===p.to)PENDS=0;
+    step=LOOP0*16;
+  }
+  const x=p.i/(2*p.half), k=x*x*(3-2*x);
+  S16=15/(a.bpm+(b.bpm-a.bpm)*k);
+  SWING=a.sw+(b.sw-a.sw)*k;
+  const level=1-(1-MUSIC_MIX.floor)*Math.sin(Math.PI*x)**2;
+  const t=Math.max(ctx.currentTime,nextT);
+  if(!p.i)songBus.gain.setValueAtTime(1,t);
+  else songBus.gain.linearRampToValueAtTime(level,t);
+  if(++p.i>2*p.half)passage=null;
+}
+function rollLevel(u,m,layer,repeat){
+  const c=MUSIC_MIX;
+  const gain=c.roll[repeat]??1;
+  if(layer<3 || u===7)return gain;
+  const pitch=m+(u===5 && m+24>84?12:c.octave[u]);
+  const high=Math.max(0,Math.min(1,(pitch-c.brightStart)/(c.brightEnd-c.brightStart)));
+  // 반복음은 이미 낮췄으니 4층 보정은 높은 음에만 한 번 더 적용한다.
+  return gain*(repeat?1:c.fourth)*(1-high*(1-c.bright));
+}
+function tick(){
+  while(nextT<ctx.currentTime+LOOK){
+    nextSongBeat();
+    if(nextT>=ctx.currentTime-.02){
+      const sw=step%2?(SWING-.5)*2*S16:0, t=nextT+sw;
+      sched(step,t);
+      bed(step,nextT,ME,S16);
+      supSched(step,t);
+      ordSched(step,t);
+      overSched(step,t);
+      bSched(step,t);
+    }
+    nextT+=S16;
+    step++;
+  }
+}
 
 /* 아이폰 무음 스위치에서도 들리게: 미디어 재생으로 알리고 무음 audio 를 같이 틂 */
 let unlockEl=null;
@@ -3068,6 +3204,9 @@ function sync(){
     ATT.forEach((x,k)=>{ ATT[k]=x.filter(v=>v!==undefined); }); }
   else { const bg=BGM[sel]; if(bg){ INJ=bg.inj; (bg.ord||[]).forEach(v=>ORD.push(v)); bg.att.forEach((x,k)=>{ ATT[k]=x.slice(); }); } }   /* 메뉴: 말 고르면 그 말 곡 (배경음으로 지정한 빌드가 있으면 그 빌드로) */
   const pid=PREV?PREV.id:null; if(pid!==lastPrev&&pid!==null){ step=0; nextT=ctx.currentTime+.06; SEC=0; } lastPrev=pid;   /* 다른 빌드를 누르면 곡 처음부터 */
+  { const w=wantSong(); if(ingame&&!wasIn){ resetPassage(); useSong(w); }
+    else if(!passage && w!==CURS && w!==PENDS) PENDS=w;
+    else if(!passage && w===CURS && PENDS && wasIn && !ingame) PENDS=0; }   /* 판 시작이면 바로 그 곡, 판 중엔 다음 마디부터 두 마디에 걸쳐 전환 */
   if((ingame&&!wasIn)||(!build&&!PREV&&sel!==lastSel)){ step=0; nextT=ctx.currentTime+.06; SEC=0; }   /* 판 시작·말 바꿈 → 곡 처음(인트로)부터 */ wasIn=ingame; lastSel=sel;
   for(let i=0;i<8;i++) on[i]=i===ME||SONG[SEC].lay.includes(i);
   const b=FB!==null?FB:(typeof BOOSTVIS!=='undefined'&&BOOSTVIS);
@@ -3078,7 +3217,7 @@ function sync(){
 let enabled=true;
 try{ enabled=localStorage.getItem('uju_music')!=='off'; }catch(e){}
 function start(){ if(!enabled) return; iosUnlock(); try{ if(!ctx) init(); if(ctx.state!=='running') ctx.resume(); }catch(e){ return; }
-  if(playing) return; playing=true; step=0; nextT=ctx.currentTime+.08; timer=setInterval(()=>{ try{ sync(); tick(); }catch(e){} },25); }
+  if(playing) return; resetPassage(); playing=true; step=0; nextT=ctx.currentTime+.08; timer=setInterval(()=>{ try{ sync(); tick(); }catch(e){} },25); }
 function stop(){ playing=false; clearInterval(timer); if(ctx) ctx.suspend(); }
 function toggle(){ enabled=!enabled; try{ localStorage.setItem('uju_music',enabled?'on':'off'); }catch(e){} if(enabled) start(); else stop(); return enabled; }
 /* 아이폰은 손 뗄 때(touchend)·클릭 때만 소리를 열어줌 → 여러 신호에서, 게임 터치 처리보다 먼저(capture) 받고, 멈춰 있으면 다시 깨움 */
@@ -3093,7 +3232,7 @@ const SPA={};
 function spec(i){ if(!ctx||!playing||!lay[i]) return null; let a=SPA[i]; if(!a){ const an=ctx.createAnalyser(); an.fftSize=256; an.smoothingTimeConstant=.82; lay[i].f.connect(an); a=SPA[i]={an,d:new Uint8Array(an.frequencyBinCount)}; } a.an.getByteFrequencyData(a.d); return a.d; }
 function hitOf(i){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MK[i]) if(t<=now&&t>b) b=t; return b; }
 function pulse(i,k=8){ const b=hitOf(i); if(b<0||!lay[i]) return 0; return Math.exp(-(ctx.currentTime-b)*k)*Math.min(1,lay[i].g.gain.value*1.5); }   /* 0~1: 방금 쳤으면 1, 점점 0 (그 악기가 안 들리면 0) */
-return {setAmb:v=>{ SFXCFG.ambVol=v; if(amb) amb.gain.setTargetAtTime(v,ctx.currentTime,.03); },setVol:v=>{ SFXCFG.musicVol=v; if(master) master.gain.setTargetAtTime(v,ctx.currentTime,.03); },start,stop,toggle,pulse,hitOf,pulseS,spec,notesSince,now:()=>ctx?ctx.currentTime:0,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,ord:(b.ord||[]).slice(),att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
+return {song:()=>({cur:CURS,pend:PENDS,n:SONGS[CURS].n,bpm:BPM}),setSong:k=>{ PENDS=k; },setAmb:v=>{ SFXCFG.ambVol=v; if(amb) amb.gain.setTargetAtTime(v,ctx.currentTime,.03); },setVol:v=>{ SFXCFG.musicVol=v; if(master) master.gain.setTargetAtTime(v,ctx.currentTime,.03); },start,stop,toggle,pulse,hitOf,pulseS,spec,notesSince,now:()=>ctx?ctx.currentTime:0,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,ord:(b.ord||[]).slice(),att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>({rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting})};
 })();
 </script>
 <script>
