@@ -6,7 +6,7 @@ let MIX={sel:0,inj:0,att:[[],[],[],[],[],[],[],[]],id:'m0'}, MIXCARD=0, MIXSRC=n
 const colShape=(t,sz)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" fill="${TYPES[t].c}">${shapePath(t,40)}</svg>`;
 const nameOf=t=>typeof CHARNAME!=='undefined'?CHARNAME[t]:TYPES[t].n;
 function mixPlay(){ MIX.id='m'+Math.random(); if(typeof MUSIC!=='undefined'&&MUSIC.preview) MUSIC.preview(MIX); }
-function mixSet(b,src){ MIX={sel:b.sel,inj:b.inj||0,att:(b.att||[]).map(x=>x.slice()),id:''}; while(MIX.att.length<8) MIX.att.push([]); MIXSRC=src||null; mixPlay(); mixDraw(); }
+function mixSet(b,src){ MIX={sel:b.sel,inj:b.inj||0,att:(b.att||[]).map(x=>x.slice(0,HEX.maxPerDir)),id:''}; while(MIX.att.length<8) MIX.att.push([]); MIXSRC=src||null; mixPlay(); mixDraw(); }
 function mixDraw(){
   const n=MIX.att.reduce((a,x)=>a+x.length,0), C=150, R=112;
   const cells=[0,1,2,3,4,5,6,7].map(k=>{ const a=k*Math.PI/4, x=C+Math.sin(a)*R, y=C-Math.cos(a)*R;
@@ -16,7 +16,7 @@ function mixDraw(){
   <div class="mrow"><span>내 말</span><div class="pal">${[0,1,2,3,4,5,6,7].map(t=>`<button data-me="${t}" class="${t===MIX.sel?'on':''}">${colShape(t,26)}</button>`).join('')}</div></div>
   <div class="ring">${cells}<div class="core">${colShape(MIX.sel,40)}<b>${nameOf(MIX.sel)}</b><div class="inj"><button data-a="inj-">−</button><span>주입 ${MIX.inj}</span><button data-a="inj+">+</button></div></div></div>
   <div class="mrow"><span>붙일 카드 · ${nameOf(MIXCARD)}</span><div class="pal">${[0,1,2,3,4,5,6,7].map(t=>`<button data-card="${t}" class="${t===MIXCARD?'on':''}">${colShape(t,26)}</button>`).join('')}</div></div>
-  <p class="hint">칸을 누르면 카드가 한 층 쌓임 (4층까지) · 길게 누르면 맨 위 한 장 뺌 · 카드 ${n}/32</p>
+  <p class="hint">칸을 누르면 카드가 한 층 쌓임 (${HEX.maxPerDir}층까지) · 길게 누르면 맨 위 한 장 뺌 · 카드 ${n}/${GAMECFG.attMax}</p>
   <div class="mbtn"><button data-a="test">시험 발사</button><button data-a="save">저장</button><button data-a="bgm">배경음 지정</button><button data-a="clear">비우기</button></div>
   <h2>저장한 빌드</h2>
   <div class="plist">${L.length?L.map((p,i)=>`<div class="pi${MIXSRC===i+'-'?' on':''}"><button class="pmain" data-p="${i}">${colShape(p.sel,30)}<span><b>${nameOf(p.sel)}</b><small>${d(p.t)}${p.lv!==undefined?' · 레벨 '+p.lv:''}${p.score!==undefined?' · 격추 '+p.score:''}${p.mix?' · 믹싱':''}</small></span></button>
@@ -29,7 +29,7 @@ let mixHold=null;
 mixEl.addEventListener('pointerdown',e=>{ const c=e.target.closest('.cell'); if(!c) return; mixHold=setTimeout(()=>{ mixHold='done'; const k=+c.dataset.k; MIX.att[k].pop(); mixPlay(); mixDraw(); },450); });
 mixEl.addEventListener('pointerup',()=>{ if(mixHold&&mixHold!=='done') clearTimeout(mixHold); });
 mixEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const a=b.dataset.a;
-  if(b.classList.contains('cell')){ if(mixHold==='done'){ mixHold=null; return; } const k=+b.dataset.k; if(MIX.att[k].length<4){ MIX.att[k].push(MIXCARD); MIXSRC=null; mixPlay(); } mixDraw(); return; }
+  if(b.classList.contains('cell')){ if(mixHold==='done'){ mixHold=null; return; } const k=+b.dataset.k; if(MIX.att[k].length<HEX.maxPerDir){ MIX.att[k].push(MIXCARD); MIXSRC=null; mixPlay(); } mixDraw(); return; }
   if(b.dataset.me!==undefined){ MIX.sel=+b.dataset.me; MIXSRC=null; mixPlay(); mixDraw(); return; }
   if(b.dataset.card!==undefined){ MIXCARD=+b.dataset.card; mixDraw(); return; }
   if(b.dataset.del!==undefined){ const L=loadPresets(); L.splice(+b.dataset.del,1); savePresets(L); MIXSRC=null; mixDraw(); return; }

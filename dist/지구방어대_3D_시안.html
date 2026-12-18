@@ -525,7 +525,9 @@ const GAMECFG={ round:300, maxLv:[25,25,25,25,25,25,25,25], xpBase:6, xpGrow:3,
 // h = 칸 간격(월드). 한 방향에 붙은 총은 모두 그 방향으로 나란히 쏨
 // 칸 배치는 칸 크기 1 기준: r1·r2·r3 고리 반지름, sp 바깥 2칸 벌어짐. w = 말에 붙을 때 칸 하나 크기(월드), px = 업글창에서 칸 크기(CSS px, 카드와 비슷하게)
 // att = 말에 붙는 첫 칸 거리(월드), dia = 한 방향 4개 마름모 (a 앞뒤 간격 반, b 양옆 간격)
-const HEX={ pxMax:56, att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.44, r3:3.52, sp:.54, px:38 };   /* px = 화면에 그리는 칸 크기 최소 (CSS px) */
+const HEX={ maxPerDir:3, pxMax:56, att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.44, r3:3.52, sp:.54, px:38 };   /* px = 화면에 그리는 칸 크기 최소 (CSS px) */
+// 네 칸의 위치·음향은 보존하고 새 부착 개수만 제한. 4로 복구 가능.
+GAMECFG.attMax=8*HEX.maxPerDir;
 
 // ── 본체 특성 (core/traits.js) ── 본 탄을 주입한 횟수 n 만큼 세짐 (다른 탄 섞어도 됨)
 // 1렙(n=0)부터 쓸만하게. 부스터 능력이 켜져 있는 동안 말은 무적 (관통 · 산탄)
@@ -2630,7 +2632,7 @@ function hexPosU(s){ const j=s%4, R=[HEX.r1,HEX.r2,HEX.r3,HEX.r3][j], a=hexAt(s)
 /* 말에 실제로 붙는 자리 (월드): 한 방향 4개를 촘촘한 마름모로 (안쪽 꼭짓점 · 바깥 꼭짓점 · 양옆). 업글창 칸 배치와는 따로 */
 function hexPos(s){ const k=Math.floor(s/4), j=s%4, a=hexAng(k), dx=Math.sin(a), dz=-Math.cos(a), px=Math.cos(a), pz=Math.sin(a), A=HEX.dia, R=HEX.att;
   const f=[R,R+2*A.a,R+A.a,R+A.a][j], sd=[0,0,1,-1][j]*A.b; return [dx*f+px*sd, dz*f+pz*sd]; }
-function hexOpen(s,sm){ const k=Math.floor(s/4), j=s%4; if(j===0) return true; if(j===1) return sm[k*4]!==undefined; return sm[k*4+1]!==undefined; }
+function hexOpen(s,sm){ const k=Math.floor(s/4), j=s%4; if(!Number.isInteger(s)||s<0||s>=32||j>=HEX.maxPerDir) return false; if(j===0) return true; if(j===1) return sm[k*4]!==undefined; return sm[k*4+1]!==undefined; }
 // 본체의 주입 순서 (섞기 계산용): 본 탄 주입 + 섞기
 const gameInj=()=>GAME.gains.filter(g=>g.mode==='merge'||(g.mode==='inject'&&g.id===sel)).map(g=>g.id);
 
@@ -2662,6 +2664,10 @@ function gameXp(x){
 }
 // 카드 얻기 (놓은 자리로 정해짐, ui/dragcards.js)
 function gameTake(id,mode,slot){
+  if(mode==='attach'){
+    const attached=gameAtts(),sm=Object.fromEntries(attached.map(g=>[g.slot,g.id]));
+    if(attached.length>=GAMECFG.attMax||sm[slot]!==undefined||!hexOpen(slot,sm)) return false;
+  }
   GAME.gains.push({id,mode,slot}); GAME.picks--; GAME.lv++;
   applyGains();
   GAME.offer=null;
@@ -3527,7 +3533,8 @@ const HEXSVG='<svg viewBox="-50 -50 100 100"><polygon points="-27,-40 27,-40 46,
 /* 시인성: 정면(목표원 쪽)에 ▲ 화살표, 열린 칸엔 그 방향으로 쏘는 꺾쇠(›), 붙은 칸엔 붙은 탄 모양 */
 const chev=(k,cls)=>`<svg class="chev ${cls}" viewBox="-50 -50 100 100" style="transform:rotate(0deg)"><path d="M-16,8 L0,-12 L16,8"/></svg>`;
 function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="-1">${HEXSVG}<i class="ico main">${gradShape(sel,26)}</i></div><div class="hfront"><svg viewBox="-50 -50 100 100"><path d="M-30,18 L0,-22 L30,18"/></svg></div>`;
-  for(let s=0;s<32;s++){ const k=Math.floor(s/4), full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s), st=a?'ok':full?'full':open?'no':'locked';
+  for(let s=0;s<32;s++){ if(s%4>=HEX.maxPerDir&&sm[s]===undefined) continue;
+    const k=Math.floor(s/4), full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s), st=a?'ok':full?'full':open?'no':'locked';
     h+=`<div class="slot ${st}" data-s="${s}">${HEXSVG}${full?`<i class="ico">${gradShape(sm[s],14)}</i>`:''}${(st==='ok'||st==='no')&&!full?chev(k,st):''}</div>`; }
   hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }   /* 카드 옆에 고정 */
 /* 업글창 자리: 카드 줄 옆 빈 공간에 고정, 말 정면이 위 (돌지 않음). 카드는 조이스틱 반대쪽: 카드가 오른쪽이면 업글창은 카드 왼쪽, 카드가 왼쪽이면 카드 오른쪽 */
@@ -3737,7 +3744,7 @@ let MIX={sel:0,inj:0,att:[[],[],[],[],[],[],[],[]],id:'m0'}, MIXCARD=0, MIXSRC=n
 const colShape=(t,sz)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" fill="${TYPES[t].c}">${shapePath(t,40)}</svg>`;
 const nameOf=t=>typeof CHARNAME!=='undefined'?CHARNAME[t]:TYPES[t].n;
 function mixPlay(){ MIX.id='m'+Math.random(); if(typeof MUSIC!=='undefined'&&MUSIC.preview) MUSIC.preview(MIX); }
-function mixSet(b,src){ MIX={sel:b.sel,inj:b.inj||0,att:(b.att||[]).map(x=>x.slice()),id:''}; while(MIX.att.length<8) MIX.att.push([]); MIXSRC=src||null; mixPlay(); mixDraw(); }
+function mixSet(b,src){ MIX={sel:b.sel,inj:b.inj||0,att:(b.att||[]).map(x=>x.slice(0,HEX.maxPerDir)),id:''}; while(MIX.att.length<8) MIX.att.push([]); MIXSRC=src||null; mixPlay(); mixDraw(); }
 function mixDraw(){
   const n=MIX.att.reduce((a,x)=>a+x.length,0), C=150, R=112;
   const cells=[0,1,2,3,4,5,6,7].map(k=>{ const a=k*Math.PI/4, x=C+Math.sin(a)*R, y=C-Math.cos(a)*R;
@@ -3747,7 +3754,7 @@ function mixDraw(){
   <div class="mrow"><span>내 말</span><div class="pal">${[0,1,2,3,4,5,6,7].map(t=>`<button data-me="${t}" class="${t===MIX.sel?'on':''}">${colShape(t,26)}</button>`).join('')}</div></div>
   <div class="ring">${cells}<div class="core">${colShape(MIX.sel,40)}<b>${nameOf(MIX.sel)}</b><div class="inj"><button data-a="inj-">−</button><span>주입 ${MIX.inj}</span><button data-a="inj+">+</button></div></div></div>
   <div class="mrow"><span>붙일 카드 · ${nameOf(MIXCARD)}</span><div class="pal">${[0,1,2,3,4,5,6,7].map(t=>`<button data-card="${t}" class="${t===MIXCARD?'on':''}">${colShape(t,26)}</button>`).join('')}</div></div>
-  <p class="hint">칸을 누르면 카드가 한 층 쌓임 (4층까지) · 길게 누르면 맨 위 한 장 뺌 · 카드 ${n}/32</p>
+  <p class="hint">칸을 누르면 카드가 한 층 쌓임 (${HEX.maxPerDir}층까지) · 길게 누르면 맨 위 한 장 뺌 · 카드 ${n}/${GAMECFG.attMax}</p>
   <div class="mbtn"><button data-a="test">시험 발사</button><button data-a="save">저장</button><button data-a="bgm">배경음 지정</button><button data-a="clear">비우기</button></div>
   <h2>저장한 빌드</h2>
   <div class="plist">${L.length?L.map((p,i)=>`<div class="pi${MIXSRC===i+'-'?' on':''}"><button class="pmain" data-p="${i}">${colShape(p.sel,30)}<span><b>${nameOf(p.sel)}</b><small>${d(p.t)}${p.lv!==undefined?' · 레벨 '+p.lv:''}${p.score!==undefined?' · 격추 '+p.score:''}${p.mix?' · 믹싱':''}</small></span></button>
@@ -3760,7 +3767,7 @@ let mixHold=null;
 mixEl.addEventListener('pointerdown',e=>{ const c=e.target.closest('.cell'); if(!c) return; mixHold=setTimeout(()=>{ mixHold='done'; const k=+c.dataset.k; MIX.att[k].pop(); mixPlay(); mixDraw(); },450); });
 mixEl.addEventListener('pointerup',()=>{ if(mixHold&&mixHold!=='done') clearTimeout(mixHold); });
 mixEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const a=b.dataset.a;
-  if(b.classList.contains('cell')){ if(mixHold==='done'){ mixHold=null; return; } const k=+b.dataset.k; if(MIX.att[k].length<4){ MIX.att[k].push(MIXCARD); MIXSRC=null; mixPlay(); } mixDraw(); return; }
+  if(b.classList.contains('cell')){ if(mixHold==='done'){ mixHold=null; return; } const k=+b.dataset.k; if(MIX.att[k].length<HEX.maxPerDir){ MIX.att[k].push(MIXCARD); MIXSRC=null; mixPlay(); } mixDraw(); return; }
   if(b.dataset.me!==undefined){ MIX.sel=+b.dataset.me; MIXSRC=null; mixPlay(); mixDraw(); return; }
   if(b.dataset.card!==undefined){ MIXCARD=+b.dataset.card; mixDraw(); return; }
   if(b.dataset.del!==undefined){ const L=loadPresets(); L.splice(+b.dataset.del,1); savePresets(L); MIXSRC=null; mixDraw(); return; }
