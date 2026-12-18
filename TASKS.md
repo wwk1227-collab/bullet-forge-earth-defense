@@ -41,3 +41,11 @@
 - 구현 결과 / 코드 커밋 / 변경 파일 / 수행한 자체 검사:
 - 테스트 요청 / 알려진 제약:
 - TEST_REPORT 항목 ID / 최종 판단:
+
+## MUS-001 · 부착 4연음과 전투 음악 전환
+
+- 구현중 · 구현방 Codex · 2026-12-18 시안 청취 후 반영 요청
+- 기준 `613a4612d106acceaadb1a1c4f32ea026f09be07` · 작업 브랜치 `audio/mus-001-phrase-dynamics` · 설정 `MUSIC_MIX`
+- 범위는 같은 카드의 연속음, 4층 고음, 구간 전환과 재시작 시 곡 시계다. 난이도와 전투 수치는 유지한다.
+- 대상은 `src/data/balance.js`, `src/ui/music.js`, `src/ui/music_score.js`, `src/ui/music_voices.js`, `index.html`, `play.html`, `dist/`의 두 게임 번들, AGENTS, TASKS, CHANGELOG다.
+- 전환 순서와 반복음 크기를 시안과 대조하고 실행 파일을 재생성한다.
