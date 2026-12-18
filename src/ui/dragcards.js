@@ -33,7 +33,8 @@ const HEXSVG='<svg viewBox="-50 -50 100 100"><polygon points="-27,-40 27,-40 46,
 /* 시인성: 정면(목표원 쪽)에 ▲ 화살표, 열린 칸엔 그 방향으로 쏘는 꺾쇠(›), 붙은 칸엔 붙은 탄 모양 */
 const chev=(k,cls)=>`<svg class="chev ${cls}" viewBox="-50 -50 100 100" style="transform:rotate(0deg)"><path d="M-16,8 L0,-12 L16,8"/></svg>`;
 function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="-1">${HEXSVG}<i class="ico main">${gradShape(sel,26)}</i></div><div class="hfront"><svg viewBox="-50 -50 100 100"><path d="M-30,18 L0,-22 L30,18"/></svg></div>`;
-  for(let s=0;s<32;s++){ const k=Math.floor(s/4), full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s), st=a?'ok':full?'full':open?'no':'locked';
+  for(let s=0;s<32;s++){ if(s%4>=HEX.maxPerDir&&sm[s]===undefined) continue;
+    const k=Math.floor(s/4), full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s), st=a?'ok':full?'full':open?'no':'locked';
     h+=`<div class="slot ${st}" data-s="${s}">${HEXSVG}${full?`<i class="ico">${gradShape(sm[s],14)}</i>`:''}${(st==='ok'||st==='no')&&!full?chev(k,st):''}</div>`; }
   hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }   /* 카드 옆에 고정 */
 /* 업글창 자리: 카드 줄 옆 빈 공간에 고정, 말 정면이 위 (돌지 않음). 카드는 조이스틱 반대쪽: 카드가 오른쪽이면 업글창은 카드 왼쪽, 카드가 왼쪽이면 카드 오른쪽 */

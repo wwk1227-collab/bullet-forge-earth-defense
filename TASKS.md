@@ -63,6 +63,8 @@
 
 ## ATT-001 · 방향당 부착 제한 시험
 
-- 구현중 · 구현방 GPT Sol · 디렉터 요청 2026-12-18. 기준 `6b39eb23f5007f3085362d4b535304483dc95dfa` · 브랜치 `combat/att-001-three-slot-cap`.
+- 테스트 대기 · 구현방 GPT Sol · 디렉터 요청 2026-12-18. 기준 `6b39eb23f5007f3085362d4b535304483dc95dfa` · 브랜치 `combat/att-001-three-slot-cap`.
 - 방향별 네 번째 칸 및 4층 음향 코드 보존, 활성 최대 3개만 허용. 배치·AI·믹싱/실험 경로 검증. 확정 수치/공개본 변경 및 무기 변경은 별도 승인.
 - 대상: src/data/balance.js, src/core/game.js, src/ui/dragcards.js, src/ui/mixer.js, 생성 HTML, 자체 테스트, AGENTS/TASKS/CHANGELOG. 
+
+- 자체 검사: 방향별 3개·총 24개 및 4층 강제 배치 차단, 기존 부착 주입, 4 AI 전략, 구 프리셋 원본 보존 및 믹싱 3층, 8종 20초 이동/격추 통과. 4층 음향 코드 그대로. 실제 음 깨짐/모바일 및 장기 밸런스는 별도 검증. 기존 4층 BGM 자체는 수정하지 않았다. 공개본 유지.

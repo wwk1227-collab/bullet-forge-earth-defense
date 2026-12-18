@@ -16,7 +16,7 @@ function hexPosU(s){ const j=s%4, R=[HEX.r1,HEX.r2,HEX.r3,HEX.r3][j], a=hexAt(s)
 /* 말에 실제로 붙는 자리 (월드): 한 방향 4개를 촘촘한 마름모로 (안쪽 꼭짓점 · 바깥 꼭짓점 · 양옆). 업글창 칸 배치와는 따로 */
 function hexPos(s){ const k=Math.floor(s/4), j=s%4, a=hexAng(k), dx=Math.sin(a), dz=-Math.cos(a), px=Math.cos(a), pz=Math.sin(a), A=HEX.dia, R=HEX.att;
   const f=[R,R+2*A.a,R+A.a,R+A.a][j], sd=[0,0,1,-1][j]*A.b; return [dx*f+px*sd, dz*f+pz*sd]; }
-function hexOpen(s,sm){ const k=Math.floor(s/4), j=s%4; if(j===0) return true; if(j===1) return sm[k*4]!==undefined; return sm[k*4+1]!==undefined; }
+function hexOpen(s,sm){ const k=Math.floor(s/4), j=s%4; if(!Number.isInteger(s)||s<0||s>=32||j>=HEX.maxPerDir) return false; if(j===0) return true; if(j===1) return sm[k*4]!==undefined; return sm[k*4+1]!==undefined; }
 // 본체의 주입 순서 (섞기 계산용): 본 탄 주입 + 섞기
 const gameInj=()=>GAME.gains.filter(g=>g.mode==='merge'||(g.mode==='inject'&&g.id===sel)).map(g=>g.id);
 
@@ -48,6 +48,10 @@ function gameXp(x){
 }
 // 카드 얻기 (놓은 자리로 정해짐, ui/dragcards.js)
 function gameTake(id,mode,slot){
+  if(mode==='attach'){
+    const attached=gameAtts(),sm=Object.fromEntries(attached.map(g=>[g.slot,g.id]));
+    if(attached.length>=GAMECFG.attMax||sm[slot]!==undefined||!hexOpen(slot,sm)) return false;
+  }
   GAME.gains.push({id,mode,slot}); GAME.picks--; GAME.lv++;
   applyGains();
   GAME.offer=null;
