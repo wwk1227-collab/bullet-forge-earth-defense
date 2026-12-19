@@ -93,10 +93,14 @@ function traitStep2(dt,n){
       if(head){ const sp=T.hrSp*(1+T.hrSpPer*n)*hpw, ox=tx*.75+ax*.45, oz=tz*.75+az*.45, ol=Math.hypot(ox,oz)||1; m.kick.set(ox/ol*sp,0,oz/ol*sp); m.batT=SIMT+T.batFly*1.5; m.batN=T.batChain+1+Math.floor(T.batChainPer*n); hitMeteor(m); if(!m.dead) hitMeteor(m); burst(m.p,TYPES[7].c,12,1); }
       else { m.kick.set(tx*T.batSp,0,tz*T.batSp); m.batT=SIMT+.4; m.batN=0; hitMeteor(m); }
       CUR=ow; }
-    if(cycleHammer()) manualStrikeStep(dt,ang,[[UPP.x,UPP.z],[UPP.x+ax*hamL,UPP.z+az*hamL]],T.hamWid/2);
+    let path=[[UPP.x,UPP.z],[UPP.x+ax*hamL,UPP.z+az*hamL]];
+    if(cycleHammer()){
+      manualTailAngles(ang,dt); path=manualTailPoints(hamL,UPP.x,UPP.z); BLADEP=path;
+      manualStrikeStep(dt,ang,path,T.hamWid/2);
+    }
     const f=WPNCFG.on?WPN.c/Math.max(WPN.c0,1e-8):btFill();
     const count=cycleHammer()?manualRemaining():Math.max(1,Math.ceil(f*WPNVIS.lines[7]-1e-8));
-    if(hamL>.3&&count>0&&(!cycleHammer()||WPN.on)) drawWeaponStrokes(7,[[UPP.x,UPP.z],[UPP.x+ax*hamL,UPP.z+az*hamL]],count,T.hamWid,dt,false); else hideWeaponStrokes(7);
+    if(hamL>.3&&count>0&&(!cycleHammer()||WPN.on)) drawWeaponStrokes(7,path,count,T.hamWid,dt); else hideWeaponStrokes(7);
   }
   WPNCTX=false;
   /* 팔각 터렛: 부스터로 달리면 지나간 자리에 모탄을 떨궈 터렛을 세움 (공짜). 근처(turR)에 운석이 오면 부스터 탄으로 자탄 묶음을 쏨

@@ -87,6 +87,40 @@ function cycleDeposit(charge){
   }
   WPN.c=Math.min(btMax(),WPN.c+charge); WPN.c0=Math.max(WPN.c0,WPN.c); WPN.spawnMax=btMax();
 }
+// WPN-005: the same natural angular lag as Yunseul's tested weapon, for all three.
+function manualTailAngles(base,dt){
+  const N=TRAIT.bendN, SW=TRAIT.star;
+  if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
+  BA[0]=base;
+  for(let k=1;k<=N;k++){
+    const K=k/N<SW.from?SW.K0:SW.K;
+    BA[k]+=wrapWpn(BA[k-1]-BA[k])*(1-Math.exp(-dt*K));
+  }
+}
+function manualTailPoints(length,x,z){
+  const N=TRAIT.bendN, seg=length/N, pts=[[x,z]];
+  for(let k=1;k<=N;k++){
+    x+=Math.cos(BA[k])*seg; z+=Math.sin(BA[k])*seg; pts.push([x,z]);
+  }
+  return pts;
+}
+// One spent stroke releases its typed children. Retain the previous charge-based child
+// quantity, speed and lifetime; standard pierce, fan, explosion, no new damage factor.
+function manualFragments(pts,charge,target,base,omega){
+  if(charge<=0) return;
+  const k=Math.max(1,Math.round(MAINVOL*WPNCFG.kidK*charge/btMax()));
+  const bb=bundles(k,bsOf(k)), ow=CUR; CUR=player;
+  bb.forEach((nn,i)=>{
+    const q=pts[Math.floor((i+.5)*pts.length/bb.length)]||pts[0];
+    const m=target&&!target.dead?target:cycleTarget(q[0],q[1],WPNCFG.near);
+    const dx=m?m.p.x-q[0]:0,dz=m?m.p.z-q[1]:0;
+    let a=Math.hypot(dx,dz)>.001?Math.atan2(dz,dx):base+Math.sign(omega)*Math.PI/2;
+    if(sel===4&&bb.length>1) a+=WPNKID.fan*(-1+2*i/(bb.length-1));
+    spawnBullet(sel,new THREE.Vector3(q[0],1.2,q[1]),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),
+      {kid:true,n:nn,sp:WPNCFG.kidSp,life:WPNCFG.kidLife,kp:sel===2?WPNKID.pierce:0,boom:sel===7});
+  });
+  CUR=ow;
+}
 // 실제 휘어진 검 / 봉 중심선 접촉 테스트. 표적을 향해 무기 각도를 강제 변경하지 않는다.
 function manualContact(m,points,r){
   let best=Infinity,along=0,total=0;
@@ -131,7 +165,7 @@ function manualStrikeStep(dt,base,points,width){
       const r=m.r*.55+width+C.hitPad;
       if(Math.hypot(m.p.x-path[0][0],m.p.z-path[0][1])>reach+r+travel) continue;
       const hit=manualContact(m,path,r);
-      if(hit&&(!chosen||hit.distance<chosen.hit.distance)) chosen={m,hit};
+      if(hit&&(!chosen||hit.distance<chosen.hit.distance)) chosen={m,hit,path};
     }
   }
   if(!chosen) return false;
@@ -142,8 +176,8 @@ function manualStrikeStep(dt,base,points,width){
   else hitMeteor(m,spend);
   CUR=ow;
   WC.contacts.add(m); WPN.c=Math.max(0,WPN.c-spend); if(WPN.c<1e-9) WPN.c=0; WC.used++; WC.cd=C.hitGap;
+  manualFragments(chosen.path,spend,m,base,omega);
   if(WPN.c===0){
-    cycleFragments(points,spend);
     ringFx(new THREE.Vector3(PL.x,1.2,PL.z),TYPES[sel].c,WPNCYCLE.waveR,WPNCYCLE.grow,'boom');
     cycleBreak();
   }

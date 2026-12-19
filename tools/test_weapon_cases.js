@@ -52,7 +52,12 @@ for(const t of [2,4,7]){
     boostKey=true;BOOSTVIS=true;backKey=true;
     manualStrikeStep(.1,-.5,path(-.5),.35);
     assert(WC.used===k&&last.hp===1000,'no auto attack '+t);
+    const bulletsBefore=B.length;
     SIMT+=.1; assert(manualStrikeStep(.1,.5,path(.5),.35),'swept manual contact '+t+' '+k);
+    const kids=B.slice(bulletsBefore);
+    assert(kids.length>0&&kids.every(b=>b.kid&&b.t===t),'every spent stroke releases typed kids '+t);
+    if(t===2) assert(kids.every(b=>b.kp===WPNKID.pierce),'penetrating children');
+    if(t===7) assert(kids.every(b=>b.boom),'explosive children');
     assert(WC.used===k+1,'one strike deduct '+t);
     near(WPN.c,full*(n-k-1)/n,'charge conserved per strike');
     if(k<n-1){ assert(last.hp<1000&&WPN.on,'manual damage'); SIMT+=.02;
@@ -88,16 +93,14 @@ for(const t of [2,4]){
  for(let j=0;j<40;j++){SIMT+=1/60;traitStep(1/60);}
  const length=bladeLen,c=WPN.c0;
  near(length,t===2?28:22,'fixed full blade length');
- if(t===4) assert(weaponStrokes[4].group.children.filter(o=>o.visible).length===5,'star 5 strokes');
- if(t===2) assert(PTR.filter(o=>o.visible).length===10,'triangle 10 markers');
+ assert(weaponStrokes[t].group.children.filter(o=>o.visible).length===5,'five strokes '+t);
+ assert(!bendO.visible&&!PTR.some(o=>o.visible),'old filled blade/triangle markers hidden');
  WPN.c=c*(cycleHits()-1)/cycleHits();WC.used=1;traitStep(1/60);
  assert(Math.abs(bladeLen-length)<1e-7,'no shortening after hit '+t);
- if(t===4) assert(weaponStrokes[4].group.children.filter(o=>o.visible).length===4,'star 4 strokes');
- if(t===2) assert(PTR.filter(o=>o.visible).length===9&&!PTR[0].visible&&PTR[9].visible,'triangle far end fill');
+ assert(weaponStrokes[t].group.children.filter(o=>o.visible).length===4,'four strokes '+t);
  WPN.c=c/cycleHits();WC.used=cycleHits()-1;traitStep(1/60);
  assert(Math.abs(bladeLen-length)<1e-7,'no shortening after second hit '+t);
- if(t===4) assert(weaponStrokes[4].group.children.filter(o=>o.visible).length===1,'star 1 stroke');
- if(t===2) assert(PTR.filter(o=>o.visible).length===1&&PTR[9].visible,'triangle last marker at tip');
+ assert(weaponStrokes[t].group.children.filter(o=>o.visible).length===1&&weaponStrokes[t].group.children[2].visible,'last center stroke '+t);
  console.log('fixed reach',t,length);
 }
 fresh(1);BT.p=btMax()*.5;boostKey=true;cycleSummon();boostKey=false;
@@ -126,14 +129,14 @@ for(let j=0;j<60;j++)drawWeaponStrokes(4,[[35,0],[45,0]],3,1,1/60,true);
 assert(max()<bending*.001,'bend recovers');
 fresh(7); cycleDeposit(btMax());
 for(let j=0;j<40;j++){ SIMT+=1/60; traitStep(1/60); }
-near(hamL,18,'hammer reach 18'); assert(weaponStrokes[7].group.children.filter(o=>o.visible).length===3,'hammer 3 strokes');
-WPN.c*=2/3;WC.used=1;traitStep(1/60);
-near(hamL,18,'hammer length fixed');assert(weaponStrokes[7].group.children.filter(o=>o.visible).length===2,'hammer 2 remaining strokes');
+near(hamL,18,'hammer reach 18'); assert(weaponStrokes[7].group.children.filter(o=>o.visible).length===5,'hammer 5 strokes');
+WPN.c*=4/5;WC.used=1;traitStep(1/60);
+near(hamL,18,'hammer length fixed');assert(weaponStrokes[7].group.children.filter(o=>o.visible).length===4,'hammer 4 remaining strokes');
 console.log('meteor bend, recovery and hammer length pass');
 for(const t of [2,4,7]){
  fresh(t);const mx=btMax();cycleDeposit(mx*.25);
  for(let i=0;i<40;i++){SIMT+=1/60;traitStep(1/60);}
- const visible=()=>t===2?PTR.filter(o=>o.visible).length:weaponStrokes[t].group.children.filter(o=>o.visible).length;
+ const visible=()=>weaponStrokes[t].group.children.filter(o=>o.visible).length;
  assert(visible()===Math.ceil(.25*cycleHits()-1e-8),'partial geometry '+t);
  cycleDeposit(mx*.45);SIMT+=1/60;traitStep(1/60);assert(visible()===Math.ceil(.7*cycleHits()-1e-8),'recharged geometry '+t);
  // Real contact in the displayed weapon while manually turning body (not direct synthetic collision call).
@@ -145,7 +148,7 @@ for(const t of [2,4,7]){
 }
 
 // 확인: 실제 꼬리 각도는 타깃 유무가 아니라 몸체의 회전으로만 부드럽게 변한다.
-for(const t of [2,4]){
+for(const t of [2,4,7]){
  fresh(t);cycleDeposit(btMax()*.5);for(let i=0;i<40;i++){SIMT+=1/60;traitStep(1/60);}
  const base=BA[0], tip=BA[BA.length-1];const m=rock(35,12);
  backKey=true;boostKey=true;BOOSTVIS=true;for(let i=0;i<30;i++){SIMT+=1/60;traitStep(1/60);}
@@ -154,6 +157,31 @@ for(const t of [2,4]){
  player.rotation.y+=.75;SIMT+=1/60;traitStep(1/60);
  assert(Math.abs(wrapWpn(BA[0]-base))>.5,'body turns');
  assert(Math.abs(wrapWpn(BA[BA.length-1]-BA[0]))>.01,'natural tail lag preserved');
+}
+// Five individually spaced ribbons, stable center, exact silhouettes and opaque bright same-color tips.
+for(const t of [2,4,7]){
+  fresh(t);cycleDeposit(btMax());camera.position.set(35,60,30);camera.lookAt(35,0,0);
+  const N=WPNVIS.segments,path=[[35,0],[55,0]],span=1.4;
+  drawWeaponStrokes(t,path,5,span,1/60);
+  const g=weaponStrokes[t].group,mid=(l,j)=>{const a=g.children[l].geometry.attributes.position;return (a.getZ(j*2)+a.getZ(j*2+1))/2};
+  const sep=j=>mid(4,j)-mid(0,j);
+  assert(Math.abs(sep(0)-span)<1e-6,'root width');
+  near(mid(2,0),0,'central stroke');
+  assert(t===2?sep(N/2)<span*.51:Math.abs(sep(N/2)-span)<1e-6,'shape midpoint '+t);
+  assert(t===7?Math.abs(sep(N)-span)<1e-6:Math.abs(sep(N))<1e-6,'shape tip '+t);
+  for(const o of g.children){
+    const s=o.geometry.attributes.color, a=o.geometry.attributes.position, end=N*2;
+    assert(!o.material.transparent&&o.material.vertexColors,'opaque vertex gradient');
+    assert(s.getX(end)>=s.getX(0)&&s.getY(end)>=s.getY(0)&&s.getZ(end)>=s.getZ(0),'tip brighter');
+    for(let j=0;j<N;j++){
+      assert(Math.abs(a.getZ(j*2+1)-a.getZ(j*2))<=sep(j)/4+1e-6,'no overlapping adjacent widths');
+    }
+  }
+  for(let n=4;n>=1;n--){
+    drawWeaponStrokes(t,path,n,span,1/60);
+    assert(g.children.filter(o=>o.visible).length===n&&g.children[2].visible,'stable center count '+n);
+  }
+  console.log('five ribbons, shape, color and nonoverlap',t,'pass');
 }
 fresh(3);const h=rock(36,0);BOOSTVIS=true;boostKey=true;
 for(let j=0;j<60;j++){SIMT+=1/60;traitStep(1/60);}

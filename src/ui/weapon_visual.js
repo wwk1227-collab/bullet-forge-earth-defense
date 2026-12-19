@@ -17,8 +17,15 @@ function weaponStrokeState(type){
       idx.push(a,a+1,a+2,a+1,a+3,a+2);
     }
     g.setIndex(idx);
+    const colors=new Float32Array((N+1)*6);
+    const root=new THREE.Color(TYPES[type].c), tip=new THREE.Color(lighten(TYPES[type].c,C.tipLight));
+    for(let j=0;j<=N;j++){
+      const c=root.clone().lerp(tip,j/N);
+      colors.set([c.r,c.g,c.b,c.r,c.g,c.b],j*6);
+    }
+    g.setAttribute('color',new THREE.BufferAttribute(colors,3));
     const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({
-      color:TYPES[type].c,transparent:true,opacity:.93,depthWrite:false,side:THREE.DoubleSide
+      vertexColors:true,transparent:false,depthWrite:false,side:THREE.DoubleSide
     }));
     m.frustumCulled=false;
     m.renderOrder=6;
@@ -41,11 +48,27 @@ function strokeBend(x,z,nx,nz,rocks,old,dt){
   }
   return old+(target-old)*(1-Math.exp(-dt*(target?C.bendIn:C.bendOut)));
 }
-function drawWeaponStrokes(type,points,count,span,dt,taper){
+// Project one world unit across the stroke to CSS pixels; only thicken when the
+// adjacent lines still have a gap. The intended shared tip is geometrically tapered.
+function strokePixelWorld(x,z,nx,nz){
+  const a=new THREE.Vector3(x,1.32,z).project(camera);
+  const b=new THREE.Vector3(x+nx,1.32,z+nz).project(camera);
+  const px=Math.hypot((b.x-a.x)*innerWidth/2,(b.y-a.y)*innerHeight/2);
+  return Number.isFinite(px)&&px>1e-6?1/px:0;
+}
+function strokeSpread(type,f){
+  if(type===2) return 1-f;
+  if(type===4) return Math.min(1,(1-f)/WPNVIS.starTip);
+  return 1;
+}
+function drawWeaponStrokes(type,points,count,span,dt){
   const C=WPNVIS,N=C.segments,s=weaponStrokeState(type),group=s.group;
   if(s.pop!==WPN.pop){ s.bend.fill(0);s.pop=WPN.pop; }
   group.visible=true;
   count=Math.max(1,Math.min(C.lines[type],count));
+  const active=new Set(C.keepOrder.slice(0,count));
+  for(let l=0;l<C.lines[type];l++) group.children[l].visible=active.has(l);
+  camera.updateMatrixWorld();
   const p0=points[0];
   // 근접 무기 자체에 닿을 수 있는 운석만 검사.
   let reach=0;
@@ -59,13 +82,16 @@ function drawWeaponStrokes(type,points,count,span,dt,taper){
     const dx=b[0]-a[0],dz=b[1]-a[1],d=Math.hypot(dx,dz)||1;
     const nx=-dz/d,nz=dx/d;
     s.bend[j]=j===0?0:strokeBend(x,z,nx,nz,rocks,s.bend[j],dt);
-    const w=C.width[type]/2, spread=taper?Math.min(1,(1-f)*5):1;
+    const spread=strokeSpread(type,f);
+    const spacing=span/Math.max(1,C.lines[type]-1)*spread;
+    const cap=spacing*C.maxGapRatio, nominal=C.width[type];
+    const thicker=nominal+C.extraPx*strokePixelWorld(x,z,nx,nz);
+    const w=Math.min(cap,thicker<=cap?thicker:nominal)/2;
     for(let l=0;l<C.lines[type];l++){
       const o=group.children[l];
-      o.visible=l<count;
       if(!o.visible) continue;
       const pa=o.geometry.attributes.position;
-      const offset=(l-(count-1)/2)*span/Math.max(1,C.lines[type]-1)*spread+s.bend[j];
+      const offset=(l-(C.lines[type]-1)/2)*spacing+s.bend[j];
       pa.setXYZ(j*2,x+nx*(offset-w),1.32,z+nz*(offset-w));
       pa.setXYZ(j*2+1,x+nx*(offset+w),1.32,z+nz*(offset+w));
     }
