@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="fcdd604d6dfe04d01fee6a473c6f93d89bf6f0a0">
+<meta name="uju-test-source" content="1f32a18680a6ad16918a07c876969d761c42279d">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -552,10 +552,12 @@ const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:
 const FLOOR={ bright:1.18, shadow:.5 };
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
 // WPN-001 시험값: 난이도 확정 전 검·방패 사용감 검증용.
-const WPNCYCLE={minCharge:.25,hits:{2:10,4:5,7:3},grow:.22,waveR:8,waveDamage:.12,shieldLow:.30,shieldPush:34,pushFloor:.5,speedRef:3.1,
+const WPNCYCLE={minCharge:.25,hits:{2:5,4:5,7:5},grow:.22,waveR:8,waveDamage:.12,shieldLow:.30,shieldPush:34,pushFloor:.5,speedRef:3.1,
   speedMin:.65,speedMax:2.5,shoveMax:.65};
 // WPN-004 임시값: 기존 일반 연료와 같은 정규화 소모율, 실제 회전 접촉 1회당 차감.
 const WPNMANUAL={reserveDrain:CTRL.boostDrain,turnMin:.5,hitGap:.18,hitPad:.35,sweepStep:1.5,sweepMax:8};
+// WPN-005: existing standard child penetration and sword fan angle, no new damage multiplier.
+const WPNKID={pierce:1,fan:1.1};
 const WPNCFG={ on:true, full:.98, near:24, breakAt:.5, kidK:2, kidSp:18, kidLife:.9 };
 /* 충전 소환 (여울·유노·은아): 부스터 멈출 때 게이지를 담아 만들어지고, 쓰면 닳고, 바닥나면 자탄으로 흩어지며 사라짐
    여울 방패 = 무기 규칙 그대로 (WPNCFG). 유노 분신: 멈출 때마다 게이지(cloneMin 이상)를 담은 분신 하나 → 기차로 따라다니며 내가 쏠 때 같이 쏨(한 발 BTCFG.clone)
@@ -693,7 +695,8 @@ Object.assign(PULSE,{ eq:false,   /* 눈금은 미룸 (사용자: 컨펌 여력 
 <script>
 // WPN-001 시각 시험값. 전투 피해·발동 조건과 별개.
 const WPNVIS={
-  lines:{4:5,7:3}, segments:36, width:{4:.07,7:.10}, minSpan:.45,
+  lines:{2:5,4:5,7:5}, segments:36, width:{2:.07,4:.07,7:.10}, minSpan:.45,
+  keepOrder:[2,1,3,0,4], extraPx:1, maxGapRatio:.86, tipLight:.45, starTip:.20,
   contact:.55, bendMax:2.5, bendIn:30, bendOut:12,
   shieldBands:[.30,.50,.75], earthGap:.035
 };
@@ -2058,10 +2061,14 @@ function traitStep2(dt,n){
       if(head){ const sp=T.hrSp*(1+T.hrSpPer*n)*hpw, ox=tx*.75+ax*.45, oz=tz*.75+az*.45, ol=Math.hypot(ox,oz)||1; m.kick.set(ox/ol*sp,0,oz/ol*sp); m.batT=SIMT+T.batFly*1.5; m.batN=T.batChain+1+Math.floor(T.batChainPer*n); hitMeteor(m); if(!m.dead) hitMeteor(m); burst(m.p,TYPES[7].c,12,1); }
       else { m.kick.set(tx*T.batSp,0,tz*T.batSp); m.batT=SIMT+.4; m.batN=0; hitMeteor(m); }
       CUR=ow; }
-    if(cycleHammer()) manualStrikeStep(dt,ang,[[UPP.x,UPP.z],[UPP.x+ax*hamL,UPP.z+az*hamL]],T.hamWid/2);
+    let path=[[UPP.x,UPP.z],[UPP.x+ax*hamL,UPP.z+az*hamL]];
+    if(cycleHammer()){
+      manualTailAngles(ang,dt); path=manualTailPoints(hamL,UPP.x,UPP.z); BLADEP=path;
+      manualStrikeStep(dt,ang,path,T.hamWid/2);
+    }
     const f=WPNCFG.on?WPN.c/Math.max(WPN.c0,1e-8):btFill();
     const count=cycleHammer()?manualRemaining():Math.max(1,Math.ceil(f*WPNVIS.lines[7]-1e-8));
-    if(hamL>.3&&count>0&&(!cycleHammer()||WPN.on)) drawWeaponStrokes(7,[[UPP.x,UPP.z],[UPP.x+ax*hamL,UPP.z+az*hamL]],count,T.hamWid,dt,false); else hideWeaponStrokes(7);
+    if(hamL>.3&&count>0&&(!cycleHammer()||WPN.on)) drawWeaponStrokes(7,path,count,T.hamWid,dt); else hideWeaponStrokes(7);
   }
   WPNCTX=false;
   /* 팔각 터렛: 부스터로 달리면 지나간 자리에 모탄을 떨궈 터렛을 세움 (공짜). 근처(turR)에 운석이 오면 부스터 탄으로 자탄 묶음을 쏨
@@ -2244,26 +2251,28 @@ function traitStep(dt){
     /* 세모 = 채찍: 말 뒤로 끌리던 꼬리 대신 목표원 쪽으로 뻗음 (목표원을 휘두르면 마디마다 늦게 따라와 채찍처럼 휘감김, 길이 전체로 맞음). 별은 예전처럼 뒤로 */
     const whip=sel===2&&TRAIT.triWhip, tdx=TGT?TGT.x-PL.x:0, tdz=TGT?TGT.z-PL.z:0;
     if(!bendO) bendO=bendMesh(N); const bodyH=(cycleSword()||Math.abs(SPINV)>.5||Math.abs(AIMOFF)>.02)?Math.atan2(-Math.cos(player.rotation.y),-Math.sin(player.rotation.y)):pHead;   /* 돌 땐 몸 방향 기준 (꼬리 검이 몸 따라 원을 그리며 휩쓸음) */ let base=whip?(TGT&&Math.hypot(tdx,tdz)>.5?Math.atan2(tdz,tdx):pHead):bodyH+Math.PI; if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
-    if(whip){ for(let k=0;k<=N;k++) BA[k]=base; } else   /* 채찍은 휘지 않고 줄이랑 똑같이 곧게 (출렁이면 혓바닥 같았음) */
+    if(cycleSword()) manualTailAngles(base,dt);
+    else if(whip){ for(let k=0;k<=N;k++) BA[k]=base; } else   /* 채찍은 휘지 않고 줄이랑 똑같이 곧게 (출렁이면 혓바닥 같았음) */
     if(SW.spK){   /* 스프링 검: 돌면 각속도만큼 뒤로 휘고(spLag), 멈추면 반동으로 반대편까지 휘둘렀다 곧게 펴짐. 휘는 모양 = 끝으로 갈수록 많이 */
       const w=dt>0?Math.atan2(Math.sin(base-SPB.last),Math.cos(base-SPB.last))/dt:0; SPB.last=base; SPB.w+=(w-SPB.w)*Math.min(1,dt*12);
       const tgt=Math.max(-SW.spMax,Math.min(SW.spMax,-SPB.w*SW.spLag)), h=Math.min(dt,.05)/4;
       for(let q=0;q<4;q++){ SPB.v+=(SW.spK*(tgt-SPB.b)-SW.spC*SPB.v)*h; SPB.b+=SPB.v*h; }
       for(let k=0;k<=N;k++) BA[k]=base+SPB.b*Math.pow(k/N,SW.spPow); }
     else { BA[0]=base; for(let k=1;k<=N;k++){ const f=k/N, K=f<SW.from?SW.K0:SW.K, d=Math.atan2(Math.sin(BA[k-1]-BA[k]),Math.cos(BA[k-1]-BA[k])); BA[k]+=d*(1-Math.exp(-dt*K)); } }   /* from 앞쪽은 K0(뻣뻣), 뒤쪽은 K(잘 휨) */
-    if(cycleSword()) drawn=WPN.on; const bladeVisible=bladeLen>.2; bendO.visible=bladeVisible&&sel!==4; bendO.material.color.set(TYPES[sel].c);
+    if(cycleSword()) drawn=WPN.on; const bladeVisible=bladeLen>.2; bendO.visible=bladeVisible&&sel!==4&&!cycleSword(); bendO.material.color.set(TYPES[sel].c);
     if(bladeVisible){ const fill=btFill(), want=drawn?(.2+.8*fill):.3;
       swordW+=(want-swordW)*Math.min(1,dt*(want>swordW?12:4));
       const bl=whip&&TGT&&!WPNCFG.on?Math.min(bladeLen,Math.max(2,Math.hypot(tdx,tdz))):bladeLen, seg=bl/N, pa=bendO.geometry.attributes.position, W=Math.max(.15,swordW)*wid*2.4*(whip?TRAIT.whipW:1);   /* 채찍: 길이는 목표원까지(게이지 길이 상한), 조금 더 굵게 */ let x=player.position.x, z=player.position.z; const P=[[x,z]];
       for(let k=1;k<=N;k++){ x+=Math.cos(BA[k])*seg; z+=Math.sin(BA[k])*seg; P.push([x,z]); } BLADEP=P;
       if(cycleSword()){ manualStrikeStep(dt,base,P,wid); drawn=WPN.on; if(!drawn) bendO.visible=false; }
-      if(sel===4&&(!cycleSword()||WPN.on)) drawWeaponStrokes(4,P,cycleSword()?manualRemaining():WPNVIS.lines[4],Math.max(WPNVIS.minSpan,wid*2.4),dt,true);
+      if(cycleSword()&&WPN.on) drawWeaponStrokes(sel,P,manualRemaining(),Math.max(WPNVIS.minSpan,wid*2.4),dt);
+      else if(sel===4&&!cycleSword()) drawWeaponStrokes(4,P,WPNVIS.lines[4],Math.max(WPNVIS.minSpan,wid*2.4),dt);
       const tipF=Math.min(.45,Math.max(.12,W*1.6/Math.max(1,bl)));   /* 끝 뾰족 구간: 굵을수록 길게 → 아무리 굵어도 끝은 한 점으로 (잘린 듯 뭉툭해지지 않게) */
       for(let k=0;k<=N;k++){ const f=k/N, a=BA[Math.max(1,k)], nx=-Math.sin(a), nz=Math.cos(a), w=W*(1-SW.taper*f)*Math.min(1,Math.pow((1-f)/tipF,.8))/2; pa.setXYZ(k*2,P[k][0]+nx*w,1.3,P[k][1]+nz*w); pa.setXYZ(k*2+1,P[k][0]-nx*w,1.3,P[k][1]-nz*w); }
       pa.needsUpdate=true; bendO.geometry.computeBoundingSphere();
       if(drawn){ const tp=P[N]; SWTR.unshift({x:tp[0],z:tp[1],t:SIMT}); } while(SWTR.length&&(SIMT-SWTR[SWTR.length-1].t>TRAIT.swTrail||SWTR.length>60)) SWTR.pop();   /* 휘두른 자리 궤적 (끝이 지나간 길) */
       const triN=cycleSword()&&sel===2?cycleHits():Math.min(TRAIT.ptrMax,N-1,TRAIT.triPtr0+Math.floor(TRAIT.triPtrPer*n)); TRIP.length=0;   /* 세모 개수 = 레벨(주입)마다 늘어남 */
-      for(let i=0;i<TRAIT.ptrMax;i++){ const o=PTR[i]||(PTR[i]=ptrMesh()), k=triN>1?Math.round(1+i*(N-2)/(triN-1)):1; if(sel!==2||i>=triN||k>=N||(cycleSword()&&i<triN-manualRemaining())){ o.visible=false; continue; }   /* 세모 검: 검 따라 고르게 (마우스 트레일처럼 줄지어) */
+      for(let i=0;i<TRAIT.ptrMax;i++){ const o=PTR[i]||(PTR[i]=ptrMesh()), k=triN>1?Math.round(1+i*(N-2)/(triN-1)):1; if(sel!==2||cycleSword()||i>=triN||k>=N){ o.visible=false; continue; }   /* 세모 검: 검 따라 고르게 (마우스 트레일처럼 줄지어) */
         TRIP.push(k);
         const f=k/N; o.visible=true; o.position.set(P[k][0],1.45,P[k][1]); o.rotation.y=Math.atan2(P[k-1][0]-P[k+1][0],P[k-1][1]-P[k+1][1]); const size=(1-.55*f); o.scale.set((.75+.45*Math.max(.15,swordW))*size,size,1.2*size); o.material.opacity=.95-.65*f; o.children[0].material.opacity=.9-.6*f; }
       if(drawn&&!cycleSword()) for(const m of M){ if(m.dead||(m.bladeT||0)>SIMT) continue;
@@ -2272,7 +2281,7 @@ function traitStep(dt){
             const kk=Math.max(1,Math.ceil(MAINVOL*TRAIT.swordK*TRAIT.swordHit));
             const pw=btPow(); if(btUse(BTCFG.sword*bladeMass(m))){ if(sel===2&&TRIP.length) triVolley(P,m,Math.max(1,Math.round(kk*pw))); else swordBurst(hp,Math.max(1,Math.round(kk*pw)),Math.atan2(m.p.z-hz,m.p.x-hx),sel); } else burst(hp,TYPES[sel].c,3,.4); break; } } } } WPNCTX=false; }
   else { if(bendO) bendO.visible=false; for(const o of PTR) if(o) o.visible=false; }
-  if(sel!==4||bladeLen<=.2||(cycleSword()&&!WPN.on)) hideWeaponStrokes(4);
+  for(const t of [2,4]) if(sel!==t||bladeLen<=.2||(cycleSword()&&!WPN.on)||(!cycleSword()&&t===2)) hideWeaponStrokes(t);
   /* 산탄 분신: 말 뒤로 줄지어 따라다님 (기차처럼, 말이 지나간 길 위에 cloneFol 간격). 부스터 켜면 바로 하나씩 붙고, 최대 개수 = 주입 수, 남는 개수 = 부스터 탄 게이지 */
   if(sel===5){ const L=CPATH[0]; if(!L||Math.hypot(PL.x-L.x,PL.z-L.z)>.25){ CPATH.unshift({x:PL.x,z:PL.z}); if(CPATH.length>400) CPATH.length=400; } }
   if(CHG.on&&CHG.turret) cloneTurStep(dt,n); else if(CHG.on) cloneStep2(dt,n);
@@ -2358,7 +2367,7 @@ function swordBurst(p,k,ang,t=4){ const bb=bundles(k,bsOf(k)), c=bb.length, ow=C
 function traitOnFire(t,target){ if(sel===5&&!(CHG.on&&CHG.turret)) for(const c of CLONES.slice()) cloneShoot(c,target); }
 // 부스터 능력이 켜져 있으면 무적 (관통 꼬리 · 산탄 분신). 유성검은 부스터 끝나도 검을 들고 있는 동안 무적
 function traitInvuln(){ return false; }   /* 부스터·검·방망이 무적은 뺌 (뽑은 게 안 사라지니 무적 없이도 됨). 쉬움 모드 무적·맞은 뒤 깜빡임 무적은 그대로 */
-function traitsReset(){ hideWeaponStrokes(4);hideWeaponStrokes(7);cycleReset(); BT.p=0; if(cycleStrike()){ boost4Release(); BOOST4.type=-1; fuel=1; exhausted=false; boostKey=false; } magReset(); corridorReset(); hanuiClear(); traits2Reset(); for(const c of CLONES.slice()){ rmC(c); } CLONES.length=0; cloneWas=false; curClone=null; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; BA.length=0; if(bendO) bendO.visible=false; PTR.forEach(o=>o.visible=false); }
+function traitsReset(){ hideWeaponStrokes(2);hideWeaponStrokes(4);hideWeaponStrokes(7);cycleReset(); BT.p=0; if(cycleStrike()){ boost4Release(); BOOST4.type=-1; fuel=1; exhausted=false; boostKey=false; } magReset(); corridorReset(); hanuiClear(); traits2Reset(); for(const c of CLONES.slice()){ rmC(c); } CLONES.length=0; cloneWas=false; curClone=null; bladeLen=0; swordT=0; drawn=false; if(blade) blade.visible=false; BA.length=0; if(bendO) bendO.visible=false; PTR.forEach(o=>o.visible=false); }
 </script>
 <script>
 // WPN-004: 수동 근접무기와 연료 이전. 여울 방패는 기존 WPN-002 방식 유지.
@@ -2450,6 +2459,40 @@ function cycleDeposit(charge){
   }
   WPN.c=Math.min(btMax(),WPN.c+charge); WPN.c0=Math.max(WPN.c0,WPN.c); WPN.spawnMax=btMax();
 }
+// WPN-005: the same natural angular lag as Yunseul's tested weapon, for all three.
+function manualTailAngles(base,dt){
+  const N=TRAIT.bendN, SW=TRAIT.star;
+  if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
+  BA[0]=base;
+  for(let k=1;k<=N;k++){
+    const K=k/N<SW.from?SW.K0:SW.K;
+    BA[k]+=wrapWpn(BA[k-1]-BA[k])*(1-Math.exp(-dt*K));
+  }
+}
+function manualTailPoints(length,x,z){
+  const N=TRAIT.bendN, seg=length/N, pts=[[x,z]];
+  for(let k=1;k<=N;k++){
+    x+=Math.cos(BA[k])*seg; z+=Math.sin(BA[k])*seg; pts.push([x,z]);
+  }
+  return pts;
+}
+// One spent stroke releases its typed children. Retain the previous charge-based child
+// quantity, speed and lifetime; standard pierce, fan, explosion, no new damage factor.
+function manualFragments(pts,charge,target,base,omega){
+  if(charge<=0) return;
+  const k=Math.max(1,Math.round(MAINVOL*WPNCFG.kidK*charge/btMax()));
+  const bb=bundles(k,bsOf(k)), ow=CUR; CUR=player;
+  bb.forEach((nn,i)=>{
+    const q=pts[Math.floor((i+.5)*pts.length/bb.length)]||pts[0];
+    const m=target&&!target.dead?target:cycleTarget(q[0],q[1],WPNCFG.near);
+    const dx=m?m.p.x-q[0]:0,dz=m?m.p.z-q[1]:0;
+    let a=Math.hypot(dx,dz)>.001?Math.atan2(dz,dx):base+Math.sign(omega)*Math.PI/2;
+    if(sel===4&&bb.length>1) a+=WPNKID.fan*(-1+2*i/(bb.length-1));
+    spawnBullet(sel,new THREE.Vector3(q[0],1.2,q[1]),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),
+      {kid:true,n:nn,sp:WPNCFG.kidSp,life:WPNCFG.kidLife,kp:sel===2?WPNKID.pierce:0,boom:sel===7});
+  });
+  CUR=ow;
+}
 // 실제 휘어진 검 / 봉 중심선 접촉 테스트. 표적을 향해 무기 각도를 강제 변경하지 않는다.
 function manualContact(m,points,r){
   let best=Infinity,along=0,total=0;
@@ -2494,7 +2537,7 @@ function manualStrikeStep(dt,base,points,width){
       const r=m.r*.55+width+C.hitPad;
       if(Math.hypot(m.p.x-path[0][0],m.p.z-path[0][1])>reach+r+travel) continue;
       const hit=manualContact(m,path,r);
-      if(hit&&(!chosen||hit.distance<chosen.hit.distance)) chosen={m,hit};
+      if(hit&&(!chosen||hit.distance<chosen.hit.distance)) chosen={m,hit,path};
     }
   }
   if(!chosen) return false;
@@ -2505,8 +2548,8 @@ function manualStrikeStep(dt,base,points,width){
   else hitMeteor(m,spend);
   CUR=ow;
   WC.contacts.add(m); WPN.c=Math.max(0,WPN.c-spend); if(WPN.c<1e-9) WPN.c=0; WC.used++; WC.cd=C.hitGap;
+  manualFragments(chosen.path,spend,m,base,omega);
   if(WPN.c===0){
-    cycleFragments(points,spend);
     ringFx(new THREE.Vector3(PL.x,1.2,PL.z),TYPES[sel].c,WPNCYCLE.waveR,WPNCYCLE.grow,'boom');
     cycleBreak();
   }
@@ -2565,8 +2608,15 @@ function weaponStrokeState(type){
       idx.push(a,a+1,a+2,a+1,a+3,a+2);
     }
     g.setIndex(idx);
+    const colors=new Float32Array((N+1)*6);
+    const root=new THREE.Color(TYPES[type].c), tip=new THREE.Color(lighten(TYPES[type].c,C.tipLight));
+    for(let j=0;j<=N;j++){
+      const c=root.clone().lerp(tip,j/N);
+      colors.set([c.r,c.g,c.b,c.r,c.g,c.b],j*6);
+    }
+    g.setAttribute('color',new THREE.BufferAttribute(colors,3));
     const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({
-      color:TYPES[type].c,transparent:true,opacity:.93,depthWrite:false,side:THREE.DoubleSide
+      vertexColors:true,transparent:false,depthWrite:false,side:THREE.DoubleSide
     }));
     m.frustumCulled=false;
     m.renderOrder=6;
@@ -2589,11 +2639,27 @@ function strokeBend(x,z,nx,nz,rocks,old,dt){
   }
   return old+(target-old)*(1-Math.exp(-dt*(target?C.bendIn:C.bendOut)));
 }
-function drawWeaponStrokes(type,points,count,span,dt,taper){
+// Project one world unit across the stroke to CSS pixels; only thicken when the
+// adjacent lines still have a gap. The intended shared tip is geometrically tapered.
+function strokePixelWorld(x,z,nx,nz){
+  const a=new THREE.Vector3(x,1.32,z).project(camera);
+  const b=new THREE.Vector3(x+nx,1.32,z+nz).project(camera);
+  const px=Math.hypot((b.x-a.x)*innerWidth/2,(b.y-a.y)*innerHeight/2);
+  return Number.isFinite(px)&&px>1e-6?1/px:0;
+}
+function strokeSpread(type,f){
+  if(type===2) return 1-f;
+  if(type===4) return Math.min(1,(1-f)/WPNVIS.starTip);
+  return 1;
+}
+function drawWeaponStrokes(type,points,count,span,dt){
   const C=WPNVIS,N=C.segments,s=weaponStrokeState(type),group=s.group;
   if(s.pop!==WPN.pop){ s.bend.fill(0);s.pop=WPN.pop; }
   group.visible=true;
   count=Math.max(1,Math.min(C.lines[type],count));
+  const active=new Set(C.keepOrder.slice(0,count));
+  for(let l=0;l<C.lines[type];l++) group.children[l].visible=active.has(l);
+  camera.updateMatrixWorld();
   const p0=points[0];
   // 근접 무기 자체에 닿을 수 있는 운석만 검사.
   let reach=0;
@@ -2607,13 +2673,16 @@ function drawWeaponStrokes(type,points,count,span,dt,taper){
     const dx=b[0]-a[0],dz=b[1]-a[1],d=Math.hypot(dx,dz)||1;
     const nx=-dz/d,nz=dx/d;
     s.bend[j]=j===0?0:strokeBend(x,z,nx,nz,rocks,s.bend[j],dt);
-    const w=C.width[type]/2, spread=taper?Math.min(1,(1-f)*5):1;
+    const spread=strokeSpread(type,f);
+    const spacing=span/Math.max(1,C.lines[type]-1)*spread;
+    const cap=spacing*C.maxGapRatio, nominal=C.width[type];
+    const thicker=nominal+C.extraPx*strokePixelWorld(x,z,nx,nz);
+    const w=Math.min(cap,thicker<=cap?thicker:nominal)/2;
     for(let l=0;l<C.lines[type];l++){
       const o=group.children[l];
-      o.visible=l<count;
       if(!o.visible) continue;
       const pa=o.geometry.attributes.position;
-      const offset=(l-(count-1)/2)*span/Math.max(1,C.lines[type]-1)*spread+s.bend[j];
+      const offset=(l-(C.lines[type]-1)/2)*spacing+s.bend[j];
       pa.setXYZ(j*2,x+nx*(offset-w),1.32,z+nz*(offset-w));
       pa.setXYZ(j*2+1,x+nx*(offset+w),1.32,z+nz*(offset+w));
     }
