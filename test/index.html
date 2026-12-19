@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="55ce78f51b3cf300ce82b5e0df6d2f3576a0fa13">
+<meta name="uju-test-source" content="c4ec36726875814809ea6f8ad522436474aee503">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -349,6 +349,11 @@ h1{font-size:16px;margin:0;font-weight:700}
   <label>자동 밸런스 방식<select id="sBMode"><option value="size">시작 크기 먼저, 그다음 효율 (5회)</option><option value="eff">효율만 (3회)</option></select><span></span></label>
   <button id="bBench" style="width:100%;margin:6px 0">자동 밸런스 시작</button><div id="benchOut" style="font-size:12px;overflow-x:auto"></div>
   <details class="stats"><summary>탄 시작 스탯 (발사 간격 · 장탄 · 1발 장전 · 기본 사거리 · 성향 · 효율 · 뭉침 지수 · 시작 크기)</summary><table id="stTab"></table><label>사거리 증가 지수<input id="sRgE" type="range" min="0" max="100" step="5" value="70"><output id="oRgE">0.70</output></label><div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">사거리 = 기본 사거리 × (부피 ÷ 기본 부피)^지수. 자탄 낼 때 줄어드는 것도 같은 지수</div></details>
+  <details class="stats" id="btSettings"><summary>캐릭터별 부스터 탄통량</summary>
+    <div id="btCapFields"></div>
+    <button id="bBtReset" type="button">8종 모두 60으로 초기화</button>
+    <div style="font-size:12px;color:var(--dim);margin:4px 0">일반탄과 독립된 시험값. 선택 중인 말의 값을 바꾸면 진행 중인 부스터 기술을 초기화합니다. 페이지를 다시 열면 기본값 60으로 돌아갑니다.</div>
+  </details>
   <label>운석 레벨<input id="sThk" type="range" min="1" max="10" value="4"><output id="oThk">4</output></label>
   <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px" id="lvInfo"></div>
   <label>반동<input id="sRec" type="range" min="0" max="30" value="8"><output id="oRec">8</output></label>
@@ -591,7 +596,9 @@ const BOOSTBUF={ cap:1, pump:2.5, fire:1, up:4, down:1.1 };
 // 게이지가 줄면 바깥 자탄부터 fling 속도로 풀려 flingT 초 날아감
 // idleOnly: 놀고 있는 자탄만 · R: 0 이면 어디 있든, 0보다 크면 말 반경 R 안만
 const MAGCFG={ on:true, release:true, relMin:.6, relNear:22, relSp:24, relLife:1.1, relTwist:.35,   /* 부스터 멈추면 모은 자탄 사방으로 (속도·수명·비틀림) */ pullSp:34, idleOnly:true, idleV:2, R:20, grab:2.2, max:16, per:2, cap:40,  rPer:.04, prec:.35, rings:[{r:4.4,share:.3,spin:5,ecc:.85,tilt:.3,rot:.3},{r:5.4,share:.25,spin:-3.6,ecc:.92,tilt:.45,rot:1.4},{r:6.4,share:.25,spin:2.8,ecc:.8,tilt:-.4,rot:2.6},{r:7.4,share:.2,spin:-2.2,ecc:.88,tilt:.35,rot:3.7}], fling:20, flingT:.8 };
-const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.09, turret:.04, suck:.01, eat:.006, escort:.12, clone:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
+// BST-001: 기본 부스터 탄통 독립. 순서 = TYPES. 구슬 환산비 6은 기술 발사량용(일반탄 수치와 무관).
+const BT_CAP_DEFAULT=60, BT_CAP=TYPES.map(()=>BT_CAP_DEFAULT);
+const BTCFG={ low:.35, fillT:1.2, unitsPerGrain:6, sword:.11, homerun:.2, shove:.09, turret:.04, suck:.01, eat:.006, escort:.12, clone:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
 // 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
 const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
@@ -599,14 +606,14 @@ const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
 /* 세모 꼬리 검: K 22→70 (덜 휨: 길어서 잘 휘면 돌 때 범위가 작아졌음) */
 const TRAIT={ triWhip:false, whipW:1.5, swTrail:.35,   // 세모 검: 다시 꼬리로 (제자리 회전으로 휘두름), swTrail 검 끝 궤적 남는 시간(초)
     // 세모 검 = 목표원 쪽으로 줄과 똑같이 곧게 뻗는 검 (false 면 예전처럼 뒤 꼬리), whipW 굵기 배
-  bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:16, triPtr0:4, triPtrPer:1, triPierce:3, triVolSp:30, bendN:18, bladeLMin:.3, tri:{ L:18, K0:22, K:22, from:0, taper:.97 }   /* 시아 검: 예전 용꼬리로 되돌림 (길이 18, 마디가 궤도 따라 부드럽게). 스프링 휨(spK…)은 사용자가 별로라 뺌 — 다시 쓰려면 spK:60, spC:4, spLag:.13, spMax:2.2, spPow:1.4 */, star:{ L:14, K0:400, K:26, from:.65, taper:.97 }, bladeWMax:2, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.1, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, cloneFol:2.8, cloneEvery:.15, clonePerInj:2, cloneMax:6, cloneShots:3, cloneLife:3 };
+  bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:16, triPtr0:4, triPtrPer:1, triPierce:3, triVolSp:30, bendN:18, bladeLMin:.3, tri:{ L:16, K0:22, K:22, from:0, taper:.97 }   /* 시아 검: 예전 용꼬리로 되돌림 (길이 16, 마디가 궤도 따라 부드럽게). 스프링 휨(spK…)은 사용자가 별로라 뺌 — 다시 쓰려면 spK:60, spC:4, spLag:.13, spMax:2.2, spPow:1.4 */, star:{ L:14, K0:400, K:26, from:.65, taper:.97 }, bladeWMax:2, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.1, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, cloneFol:2.8, cloneEvery:.15, clonePerInj:2, cloneMax:6, cloneShots:3, cloneLife:3 };
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
 // 육각 방망이 (납작한 직사각형 자, 눕혀서): 부스터 중 hamGrow/초로 자라 길이 hamL (유성검과 같은 22), 폭 hamWid. 끝 쪽 hamSweet 넘는 부분이 홈런 구간. 끝나도 hamHold + hamHoldPer×n 초 더 듦 (무적). 유성검처럼 말 뒤에 딱 붙어 같이 돎. 끝이 초당 hamSwing 넘게 휘둘릴 때만 홈런. 머리 반경 hamHead(×(1+hamHeadPer×n)) 에 맞으면 hrSp(×(1+hrSpPer×n)) 로 홈런 + 두 대, 연쇄 +1. 자루는 batSp 로 살짝 밀침
 // 팔각 터렛: 부스터 중 mineGap 거리마다 터렛 (최대 mineMax + minePer×n, 공짜). 말 뒤 꼬리를 tailGap 간격으로 줄줄이 따라옴 (빗자루). 꼬리 길이(터렛 수) = 부스터 탄 게이지만큼 (줄면 끝부터 떨어짐). 빨아들이는 동안 터렛 하나당 초당 suck, 먹을 때 자탄 하나당 eat, 쏠 때 turret 만큼 부스터 탄 씀. 반경 turPull 안 내 자탄을 빨아들이고 turEat 안이면 먹음. 반경 turR 안 운석에 turCd 초마다 먹은 자탄을 mineK + mineKPer×n 묶음으로 발사 탄창 turCap0 + turCapPer×n 개 (가득 차면 안 빨아들임). 먹은 걸 다 쏘면 사라짐, 하나도 못 먹으면 turLife 초 뒤 사라짐
 // 오각 호위탄 (모탄 모양 오각을 escScale 크기로): 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n, 주입 2번마다 1개 늘고 escCap 5개까지, 공짜), 반경 escR 로 공전. 부딪히면 한 대 + 유도 자탄 escK + escKPer×n 개 (부스터 탄 escort 씀). 부스터 탄이 바닥나면 사라짐
 const TRAIT2={ earthR:6.5, batSp:14, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
-  hamL:11, hamGrow:30, hamWid:1.4, hamSweet:.66, hamHold:1.5, hamHoldPer:.1, hamSwing:12, hamHead:1.3, hamHeadPer:.06, hrSp:70, hrSpPer:.05,
+  hamL:13, hamGrow:30, hamWid:1.4, hamSweet:.66, hamHold:1.5, hamHoldPer:.1, hamSwing:12, hamHead:1.3, hamHeadPer:.06, hrSp:70, hrSpPer:.05,
   turretOn:false,   /* 팔각 터렛은 자성체로 바뀌며 끔 */
   mineGap:4, mineMax:4, minePer:.5, mineSeek:40, mineK:3, mineKPer:.5, turR:16, turCd:.6, turLife:8, turLifeMax:16, turEat:1.4, turPull:9, turPullK:14, turEatLife:.4, tailGap:2.6, turCap0:8, turCapPer:2, tailPts:120, tailK:12,
   escGap:.25, escMax:1, escPer:.5, escCap:5, escScale:.6, escR:4.4, escSpin:6, escSeek:45, escK:3, escKPer:.5 };
@@ -1839,6 +1846,17 @@ tog('#bFollow',on=>{ FOLLOW=on; resize(); });
 $('#sCamZ').addEventListener('input',e=>{ ZM=+e.target.value/100; });
 $('#bCamMode').addEventListener('click',()=>{ const o=['orig','mid','center','target','player']; CAMMODE=o[(o.indexOf(CAMMODE)+1)%o.length]; $('#bCamMode').textContent=CAMNAME[CAMMODE]; });
 $('#stTab').innerHTML='<tr><th>탄</th><th>발사 간격</th><th>장탄</th><th>1발 장전</th><th>기본 사거리</th><th>성향</th><th>효율</th><th>뭉침 지수</th><th>시작 크기 (구슬)</th></tr>'+TYPES.map((T,i)=>`<tr><td>${T.n}</td><td><input type="number" step="0.02" min="0.05" data-i="${i}" data-k="cd" value="${TYPES[i].cd}"></td><td><input type="number" step="1" min="1" data-i="${i}" data-k="ammo" value="${START[i].ammo}"></td><td><input type="number" step="0.02" min="0.02" data-i="${i}" data-k="rl" value="${START[i].rl}"></td><td><input type="number" step="1" min="4" data-i="${i}" data-k="rg" value="${T.rg}"></td><td><input type="number" step="0.1" min="0" max="1" data-i="${i}" data-k="per" value="${PER[i]}"></td><td><input type="number" step="0.05" min="0.1" data-i="${i}" data-k="eff" value="${EFF[i].toFixed(2)}"></td><td><input type="number" step="0.05" min="0" max="1" data-i="${i}" data-k="cl" value="${CL_E[i]}"></td><td><input type="number" step="1" min="1" max="20" data-i="${i}" data-k="bv" value="${BASE_V[i]}"></td></tr>`).join('');
+// BST-001: 캐릭터별 기술 탄통 시험값. START/BASE_V는 손대지 않는다.
+const btCapFields=$('#btCapFields'), BT_NAMES=['은아','여울','시아','하늬','윤슬','유노','태을','우리'];
+function renderBtCapacityFields(){
+  btCapFields.innerHTML=BT_NAMES.map((name,i)=>`<label for="btCap${i}">${name} · ${TYPES[i].n}<input id="btCap${i}" type="number" min="1" max="600" step="1" inputmode="numeric" data-bt="${i}" value="${BT_CAP[i]}"><span></span></label>`).join('');
+}
+renderBtCapacityFields();
+btCapFields.addEventListener('change',e=>{
+  const el=e.target;if(el.dataset.bt===undefined)return;
+  const t=+el.dataset.bt;setBtCapacity(t,+el.value);el.value=btMax(t);
+});
+$('#bBtReset').addEventListener('click',()=>{for(let i=0;i<BT_CAP.length;i++)setBtCapacity(i,BT_CAP_DEFAULT);renderBtCapacityFields();});
 $('#sRgE').addEventListener('input',e=>{ RG_EXP=+e.target.value/100; $('#oRgE').textContent=RG_EXP.toFixed(2); });
 $('#stTab').addEventListener('input',e=>{ const el=e.target; if(!el.dataset.k) return; const v=+el.value, k=el.dataset.k, i=+el.dataset.i; if(k==='per'){ PER[i]=Math.max(0,Math.min(1,v)); buildAtt(); return; } if(k==='cl'){ CL_E[i]=Math.max(0,Math.min(1,v)); return; } if(k==='bv'){ BASE_V[i]=Math.max(1,Math.round(v)); buildHalo(); buildAtt(); return; } if(v>0){ if(k==='eff'){ EFF[i]=v; return; } if(el.dataset.k==='rg') TYPES[+el.dataset.i].rg=v; else if(k==='cd'){ TYPES[i].cd=v; } else { START[+el.dataset.i][el.dataset.k]=v; buildAtt(); } } });
 $('#bFold').addEventListener('click',()=>{ const sb=$('#sbody'), open=sb.hidden; sb.hidden=!open; $('#stressP').classList.toggle('folded',!open); $('#bFold').textContent=open?'접기':'펼치기'; $('#bFold').setAttribute('aria-expanded',open); });
@@ -2092,7 +2110,7 @@ let magWas=false;
 function magReset(){ magWas=false; for(const b of B) b.pulling=false; for(const b of MAG){ b.mag=false; if(!b.dead) kill(b); } MAG.length=0; magA=0; }
 </script>
 <script>
-// WPN-006: 4종 근접 무기는 weapon_cycle.js의 공통 수동 무기 시스템.
+// BST-001 / WPN-006: 4종 근접 무기는 weapon_cycle.js의 공통 수동 무기 시스템.
 const mainInj=()=>GAME.on?GAME.gains.filter(g=>g.mode==='inject'&&g.id===sel).length:INJ;
 let drawn=false;
 const BA=[], SWTR=[];
@@ -2100,12 +2118,23 @@ const CLONES=[], CPATH=[]; let cloneDist=0, SGAIM='near';
 const ghostMat=new THREE.MeshBasicMaterial({color:'#9fd3ff',transparent:true,opacity:.45,depthWrite:false});
 /* 부스터 탄통 (BT): 부스터로 생기는 무기·자탄 전용. 부스터 쓰는 동안 참 */
 const BT={p:0};
-function btMax(){ return Math.max(BTCFG.min,(typeof MAINVOL!=='undefined'&&MAINVOL>0?MAINVOL:5)*BTCFG.mul); }
+// BST-001: BT 자체와 기존 기술의 발사 기준량 모두 일반 MAINVOL과 분리.
+function btMax(t=sel){ return BT_CAP[t]; }
+function btVolume(t=sel){ return btMax(t)/BTCFG.unitsPerGrain; }
+// 시험 패널 편집은 새 실험으로 취급. 해당 말의 진행 중 기술만 초기화한다.
+function setBtCapacity(t,value){
+  if(!Number.isInteger(t)||t<0||t>=BT_CAP.length||!Number.isFinite(value)||value<1) return false;
+  const v=Math.max(1,Math.min(600,Math.round(value)));
+  if(BT_CAP[t]===v)return true;
+  BT_CAP[t]=v;
+  if(t===sel)traitsReset();
+  return true;
+}
 const WPN={on:false,c:0,c0:0,spawnMax:0,pop:-9}; let WPNCTX=false;
 function btFill(){ if(WPNCTX&&cycleStrike()) return WPN.on?Math.min(1,WPN.c/btMax()):0; return Math.min(1,BT.p/btMax()); }
 function btUse(f){ const c=f*btMax(); if(BT.p>=c){ BT.p-=c; return true; } return false; }
 /* 충전 c 만큼 자탄을 pts 자리들에서 사방으로 (갓 태어난 자탄) */
-function chgScatter(t,pts,c){ const k=Math.max(1,Math.round(MAINVOL*WPNCFG.kidK*Math.max(.15,c/btMax()))), bb=bundles(k,bsOf(k)), ow=CUR; CUR=player;
+function chgScatter(t,pts,c){ const k=Math.max(1,Math.round(btVolume(t)*WPNCFG.kidK*Math.max(.15,c/btMax()))), bb=bundles(k,bsOf(k)), ow=CUR; CUR=player;
   bb.forEach((nn,i)=>{ const q=pts[Math.floor((i+.5)/bb.length*pts.length)]||pts[0], a=Math.random()*Math.PI*2; spawnBullet(t,new THREE.Vector3(q[0],1.2,q[1]),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,n:nn,sp:WPNCFG.kidSp,life:WPNCFG.kidLife}); });
   if(pts.length) burst(new THREE.Vector3(pts[pts.length>>1][0],1.2,pts[pts.length>>1][1]),TYPES[t].c,10,.7); CUR=ow; }
 /* 기존 게이지 비례 위력 (홈런/다른 특성 유지). */
@@ -2136,14 +2165,14 @@ function miniGSet(g,x,z,r,w,f,ac){ f=Math.max(0,Math.min(1,f)); g.position.set(x
 function rmC(c){ scene.remove(c.o); if(c.g) scene.remove(c.g); }
 function cloneBreak(c){ const p=c.o.position; chgScatter(5,[[p.x,p.z]],c.c); rmC(c); const i=CLONES.indexOf(c); if(i>=0) CLONES.splice(i,1); }
 /* 분신 마지막 한 발: 남은 충전 전부를 운석 쪽 넓은 산탄으로 (갓 태어난 자탄, 알 수·탄각 = 산탄 규칙 × blastK) */
-function cloneBlast(c,m){ const p=c.o.position, N=Math.max(1,Math.round(MAINVOL*CHG.blastK*Math.max(.25,c.c/btMax()))), bb=sgBundles(N), an=shotgunAngles(bb.length,N*CHG.blastW), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
+function cloneBlast(c,m){ const p=c.o.position, N=Math.max(1,Math.round(btVolume(5)*CHG.blastK*Math.max(.25,c.c/btMax()))), bb=sgBundles(N), an=shotgunAngles(bb.length,N*CHG.blastW), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
   bb.forEach((nn,i)=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn))); CUR=ow; burst(p,'#9fd3ff',18,1.1); c.c=0; rmC(c); const i=CLONES.indexOf(c); if(i>=0) CLONES.splice(i,1); }
 function cloneDive(c){ const m=nearest(c.o.position,CHG.diveR,null); if(m){ c.dive=true; c.tg=m; } }   /* 근처 운석 없으면 기차에 남아 기다림 */
 /* 유노 분신 포탑 (하늬 회오리처럼): 부스터 켜는 순간 그 자리에 분신이 놓임. 부스터 쓰는 동안 차는 게이지가 그 분신 탄약 (실시간으로 커짐).
    부스터 끝나면 본체 게이지는 사라지고(분신으로 감) 분신은 그 자리에서 근처(turR) 운석을 알아서 쏨 (한 발 cloneCost, turCd 마다).
    30% 이하면 마지막 한 발 = 넓은 산탄 퐉 하고 사라짐. 최대 개수면 가장 오래된 분신이 마지막 한 발 쏘고 자리 내줌 */
 let curClone=null;
-function turShoot(c,m){ const mx=btMax(), cost=CHG.cloneCost*mx, p=c.o.position, pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,c.c/mx), N=Math.max(1,Math.floor(MAINVOL*pw)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
+function turShoot(c,m){ const mx=btMax(), cost=CHG.cloneCost*mx, p=c.o.position, pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,c.c/mx), N=Math.max(1,Math.floor(btVolume(5)*pw)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
   bb.forEach((nn,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); CUR=ow; c.c-=cost; burst(from,TYPES[5].c,4,.4); }
 function cloneTurStep(dt,n){ const max=Math.min(CHG.cloneMax,1+Math.floor(n/TRAIT.clonePerInj)), mx=btMax();
   if(sel!==5){ if(CLONES.length){ for(const c of CLONES) rmC(c); CLONES.length=0; } curClone=null; cloneWas=BOOSTVIS; return; }
@@ -2181,9 +2210,9 @@ function cloneStep2(dt,n){ const max=Math.min(CHG.cloneMax,1+Math.floor(n/TRAIT.
 function cloneShoot(c,target){ const p=c.o.position; let tg=null;
   if(SGAIM==='near'){ const m=nearest(p,RG_CAP,null); if(m) tg=m.p; } if(!tg) tg=target;
   if(CHG.on){ if(c.dive) return; const cost=CHG.cloneCost*btMax(); if(!tg) return; if(c.c<=CHG.cloneLow*btMax()){ cloneDive(c); return; }   /* 30% 이하 = 마지막 한 발은 자폭 */
-    c.c-=cost; const pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,(c.c+cost)/btMax()), dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(), N=Math.max(1,Math.floor(MAINVOL*pw)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
+    c.c-=cost; const pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,(c.c+cost)/btMax()), dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(), N=Math.max(1,Math.floor(btVolume(5)*pw)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
     bb.forEach((nn,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); CUR=ow; if(c.c<=CHG.cloneLow*btMax()) cloneDive(c); return; }
-  const pw=btPow(); if(tg && btUse(BTCFG.clone)){ const dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(),   /* 분신 만들기는 공짜, 분신이 쏘는 탄은 부스터 탄에서 (게이지 따라 탄 수 줄어듦) */ N=Math.max(1,Math.floor(MAINVOL*pw)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
+  const pw=btPow(); if(tg && btUse(BTCFG.clone)){ const dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(),   /* 분신 만들기는 공짜, 분신이 쏘는 탄은 부스터 탄에서 (게이지 따라 탄 수 줄어듦) */ N=Math.max(1,Math.floor(btVolume(5)*pw)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
     bb.forEach((nn,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); CUR=ow;
     c.s--; c.o.scale.setScalar(.55+.45*c.s/TRAIT.cloneShots); if(c.s<=0){ burst(p,'#9fd3ff',6,.5); rmC(c); CLONES.splice(CLONES.indexOf(c),1); } }
   }   /* 분신 하나당 cloneShots 번 쏘면 흩어짐 → 쏠수록 분신이 하나씩 줄어듦 (쏠 때마다 작아짐) */
@@ -2252,7 +2281,7 @@ function manualTailPoints(length,x,z){
 // quantity, speed and lifetime; standard pierce, fan, explosion, no new damage factor.
 function manualFragments(pts,charge,target,base,omega){
   if(charge<=0) return;
-  const k=Math.max(1,Math.round(MAINVOL*WPNCFG.kidK*charge/btMax()));
+  const k=Math.max(1,Math.round(btVolume()*WPNCFG.kidK*charge/btMax()));
   const bb=bundles(k,bsOf(k)), ow=CUR; CUR=player;
   bb.forEach((nn,i)=>{
     let q=pts[Math.floor((i+.5)*pts.length/bb.length)]||pts[0];
