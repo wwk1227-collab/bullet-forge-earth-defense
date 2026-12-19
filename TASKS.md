@@ -81,3 +81,5 @@
 - 구현중 · 구현방 GPT · 디렉터 진행 요청. 작업 브랜치 `combat/dec19-weapon-music-candidate` (기준 WPN-001 후보 `61a91a6467f22d74a97665bbc11b1f230445d4b4`, main `66dff22f6be5df095f7a663c9c841824dbc12bc0`).
 - 변경 대상: src/core/traits.js, traits2.js, weapon_cycle.js, src/data/balance.js, weapon_visual.js, src/ui/weapon_visual.js, music.js, 자체 검사, 생성 HTML, AGENTS/TASKS/CHANGELOG. 시아 10개 삼각형/윤슬 5선/우리 3선 및 자전 속도 차별화, 여울 기존 후보 유지; 하늬 옛 추종 제거; 네 번째 음 조정. 4칸 유지, 난이도/적 패턴·클로드 작업 브랜치·공개 main 게임 코드 변경 없음.
 - 기존 ATT-001 3칸 브랜치는 보류·미통합. 시험 후보만 구현하며 최종 배포 전 디렉터·검증방 확인.
+
+- 구현 완료 · 독립 검증 대기. 통합 후보 커밋 `0a8a9c26299b1ba6d9b9955a595846b2ea902247` ([시험 브랜치](https://github.com/wwk1227-collab/bullet-forge-earth-defense/tree/combat/dec19-weapon-music-candidate)). 시아/윤슬/우리 10/5/3회 및 시험 자전 속도 20/14/9 rad/s, 마지막 자탄, 여울 유지, 하늬 추종 제거/회오리 유지, 4칸 유지/네 번째 음 옥타브 및 여운 조정. JS 구문·무기/회오리 검사, 8종 20초 게임 로직 이동·격추, 5,760개 음 예약 검사 통과. 일반탄 BENCH 기존 대비 동일(기존 편차 60~199%, 목표 범위 밖). Chromium 실행 파일 부재로 WebGL·실음 렌더링 및 아이폰/5분 플레이 미검증. 시험 브랜치 TASKS/CHANGELOG에 상세 기록; main 게임 코드·확정 밸런스/엑셀·공개 배포 변경 없음. 검증방에서 위 커밋 기준 시험 후 디렉터 승인 요청.
