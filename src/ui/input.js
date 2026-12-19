@@ -18,7 +18,7 @@ function buffStep(b,boost,st,t,dt){ if(!BOOSTPOST.types.includes(t)) return boos
 let SPIN=0, SPINV=0, AIMOFF=0, SPINACC=0, SPINRET=false;   /* 제자리 회전: 레버 왼쪽·오른쪽으로 몸을 돌림 (옆걸음 대신). SPINV = 도는 속도, AIMOFF = 목표원 쪽에서 몸이 돌아간 각도 (레버 놓아도 남음 → 옆을 보고 쏘며 목표원으로 = 측면 이동 사격. 레버 아래로 톡 = 다시 정면) */
 let backKey=false, LOCK=null, SHOTM=null, fuel=1, exhausted=false, boostKey=false, strafe=0, fireHeld=false, fireT=0, danger=0, FOLLOW=true;
 // 잡은 반쪽: 0=파랑, 1=빨강. heldAng=잡은 반쪽 가운데 방향(화면 각도). 손을 떼도 목표원은 LINGER초 남아 있다가 사라짐
-// WPN-004, 시아·윤슬·우리 전용. 누른 한 세션에서 일반→탄으로 자동 전환하지 않는다.
+// WPN-006, 여울·시아·윤슬·우리 전용. 누른 한 세션에서 일반→탄으로 자동 전환하지 않는다.
 const BOOST4={type:-1,source:'none',active:false,fraction:0};
 function boost4Release(){ BOOST4.source='none'; BOOST4.active=false; BOOST4.fraction=0; }
 function boost4Step(dt){

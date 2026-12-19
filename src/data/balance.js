@@ -165,18 +165,14 @@ const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:
 // 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
 const FLOOR={ bright:1.18, shadow:.5 };
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
-// WPN-001 시험값: 난이도 확정 전 검·방패 사용감 검증용.
-const WPNCYCLE={minCharge:.25,hits:{2:5,4:5,7:5},grow:.22,waveR:8,waveDamage:.12,shieldLow:.30,shieldPush:34,pushFloor:.5,speedRef:3.1,
-  speedMin:.65,speedMax:2.5,shoveMax:.65};
-// WPN-004 임시값: 기존 일반 연료와 같은 정규화 소모율, 실제 회전 접촉 1회당 차감.
-const WPNMANUAL={reserveDrain:CTRL.boostDrain,turnMin:.5,hitGap:.18,hitPad:.35,sweepStep:1.5,sweepMax:8};
-// WPN-005: existing standard child penetration and sword fan angle, no new damage multiplier.
-const WPNKID={pierce:1,fan:1.1};
+// WPN-006: 공통 5회 근접 무기, 반경/길이는 테스트 수치.
+const WPNCYCLE={hits:{1:5,2:5,4:5,7:5},ringR:7,grow:.22,waveR:8};
+const WPNMANUAL={reserveDrain:CTRL.boostDrain,turnMin:.5,ringMoveMin:.5,hitGap:.18,hitPad:.35,sweepStep:1.5,sweepMax:8};
+const WPNKID={pierce:1,bounce:1,fan:1.1};
 const WPNCFG={ on:true, full:.98, near:24, breakAt:.5, kidK:2, kidSp:18, kidLife:.9 };
-/* 충전 소환 (여울·유노·은아): 부스터 멈출 때 게이지를 담아 만들어지고, 쓰면 닳고, 바닥나면 자탄으로 흩어지며 사라짐
-   여울 방패 = 무기 규칙 그대로 (WPNCFG). 유노 분신: 멈출 때마다 게이지(cloneMin 이상)를 담은 분신 하나 → 기차로 따라다니며 내가 쏠 때 같이 쏨(한 발 BTCFG.clone)
+/* 충전 소환 (유노·은아): 부스터 멈출 때 게이지를 담아 만들어지고, 쓰면 닳고, 바닥나면 자탄으로 흩어지며 사라짐
+   유노 분신: 멈출 때마다 게이지(cloneMin 이상)를 담은 분신 하나 → 기차로 따라다니며 내가 쏠 때 같이 쏨(한 발 BTCFG.clone)
    최대 개수(1 + 주입÷clonePerInj, cloneMax)면 게이지 안 씀, 대신 남은 탄 cloneLow(30%) 이하 분신이 있으면 터트리고 새로
-   여울 방패: 한 번 밀어낼 때 BTCFG.shove × (운석 반경/shoveRef)² × 현재 질량 (shoveMin~shoveMax). 현재 질량 = METMASS × 난이도 배율. 바깥 띠(gaugeGap 밖, 폭 gaugeW)에 남은 방패 게이지
    은아 무사: 오각이라 다섯 명이 다섯 번씩 (escCost .2)
    (바뀜) 유노: 최대 4, 한 발 cloneCost(게이지의 1/4 → 가득이면 3발 + 자폭). 충전 cloneLow(30%) 이하가 되면 기차에서 빠져 가까운 운석(diveR 안)에 자폭 돌진 → diveHit 대 + 남은 충전만큼 자탄
    (바뀜) 유노 마지막 한 발 = 돌진 대신 운석 앞 diveStop(7) 거리에서 멈춰 남은 충전 × blastK 를 넓은 산탄(탄각은 부피 × blastW 만큼)으로 퐉. 띠는 은아처럼 보는 쪽 앞 가운데
@@ -217,16 +213,14 @@ const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
 /* 세모 꼬리 검: K 22→70 (덜 휨: 길어서 잘 휘면 돌 때 범위가 작아졌음) */
 const TRAIT={ triWhip:false, whipW:1.5, swTrail:.35,   // 세모 검: 다시 꼬리로 (제자리 회전으로 휘두름), swTrail 검 끝 궤적 남는 시간(초)
     // 세모 검 = 목표원 쪽으로 줄과 똑같이 곧게 뻗는 검 (false 면 예전처럼 뒤 꼬리), whipW 굵기 배
-  bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:16, triPtr0:4, triPtrPer:1, triPierce:3, triVolSp:30, bendN:18, bladeLMin:.3, tri:{ L:28, K0:22, K:22, from:0, taper:.97 }   /* 시아 검: 예전 용꼬리로 되돌림 (길이 28, 마디가 궤도 따라 부드럽게). 스프링 휨(spK…)은 사용자가 별로라 뺌 — 다시 쓰려면 spK:60, spC:4, spLag:.13, spMax:2.2, spPow:1.4 */, star:{ L:22, K0:400, K:26, from:.65, taper:.97 }, bladeWMax:2, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.1, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, cloneFol:2.8, cloneEvery:.15, clonePerInj:2, cloneMax:6, cloneShots:3, cloneLife:3 };
+  bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:16, triPtr0:4, triPtrPer:1, triPierce:3, triVolSp:30, bendN:18, bladeLMin:.3, tri:{ L:18, K0:22, K:22, from:0, taper:.97 }   /* 시아 검: 예전 용꼬리로 되돌림 (길이 18, 마디가 궤도 따라 부드럽게). 스프링 휨(spK…)은 사용자가 별로라 뺌 — 다시 쓰려면 spK:60, spC:4, spLag:.13, spMax:2.2, spPow:1.4 */, star:{ L:14, K0:400, K:26, from:.65, taper:.97 }, bladeWMax:2, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.1, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, cloneFol:2.8, cloneEvery:.15, clonePerInj:2, cloneMax:6, cloneShots:3, cloneLife:3 };
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
-// 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반), 끝나면 shieldShrink 초에 걸쳐 줄어듦. 얇은 선 shieldLayers 겹. 원이 지구(반경 earthR)에 걸리면 말이 밀려남. 원 안 운석을 밀치기 정도로 (batSp 14) batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
 // 육각 방망이 (납작한 직사각형 자, 눕혀서): 부스터 중 hamGrow/초로 자라 길이 hamL (유성검과 같은 22), 폭 hamWid. 끝 쪽 hamSweet 넘는 부분이 홈런 구간. 끝나도 hamHold + hamHoldPer×n 초 더 듦 (무적). 유성검처럼 말 뒤에 딱 붙어 같이 돎. 끝이 초당 hamSwing 넘게 휘둘릴 때만 홈런. 머리 반경 hamHead(×(1+hamHeadPer×n)) 에 맞으면 hrSp(×(1+hrSpPer×n)) 로 홈런 + 두 대, 연쇄 +1. 자루는 batSp 로 살짝 밀침
 // 팔각 터렛: 부스터 중 mineGap 거리마다 터렛 (최대 mineMax + minePer×n, 공짜). 말 뒤 꼬리를 tailGap 간격으로 줄줄이 따라옴 (빗자루). 꼬리 길이(터렛 수) = 부스터 탄 게이지만큼 (줄면 끝부터 떨어짐). 빨아들이는 동안 터렛 하나당 초당 suck, 먹을 때 자탄 하나당 eat, 쏠 때 turret 만큼 부스터 탄 씀. 반경 turPull 안 내 자탄을 빨아들이고 turEat 안이면 먹음. 반경 turR 안 운석에 turCd 초마다 먹은 자탄을 mineK + mineKPer×n 묶음으로 발사 탄창 turCap0 + turCapPer×n 개 (가득 차면 안 빨아들임). 먹은 걸 다 쏘면 사라짐, 하나도 못 먹으면 turLife 초 뒤 사라짐
 // 오각 호위탄 (모탄 모양 오각을 escScale 크기로): 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n, 주입 2번마다 1개 늘고 escCap 5개까지, 공짜), 반경 escR 로 공전. 부딪히면 한 대 + 유도 자탄 escK + escKPer×n 개 (부스터 탄 escort 씀). 부스터 탄이 바닥나면 사라짐
-const TRAIT2={ dent:true, dentT:.16, dentMax:2.2, dentMin:.3, dentW:1.6, dentK:260, dentC:9, dentSnap:14, dentBoost:.35,   /* 원 장막: 닿으면 dentT 초 동안 최대 dentMax 만큼 움푹 → 확 펴지며 밀어냄 (깊이만큼 dentBoost 더 세게). 스프링 dentK·dentC, 너비 = 운석 크기×dentW */
-  shieldR:11, shieldShrink:3, shieldLayers:4, shieldGap:.35, shieldLineW:.012, earthR:6.5, earthPush:5, batSp:14, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
-  hamL:18, hamGrow:30, hamWid:1.4, hamSweet:.66, hamHold:1.5, hamHoldPer:.1, hamSwing:12, hamHead:1.3, hamHeadPer:.06, hrSp:70, hrSpPer:.05,
+const TRAIT2={ earthR:6.5, batSp:14, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
+  hamL:11, hamGrow:30, hamWid:1.4, hamSweet:.66, hamHold:1.5, hamHoldPer:.1, hamSwing:12, hamHead:1.3, hamHeadPer:.06, hrSp:70, hrSpPer:.05,
   turretOn:false,   /* 팔각 터렛은 자성체로 바뀌며 끔 */
   mineGap:4, mineMax:4, minePer:.5, mineSeek:40, mineK:3, mineKPer:.5, turR:16, turCd:.6, turLife:8, turLifeMax:16, turEat:1.4, turPull:9, turPullK:14, turEatLife:.4, tailGap:2.6, turCap0:8, turCapPer:2, tailPts:120, tailK:12,
   escGap:.25, escMax:1, escPer:.5, escCap:5, escScale:.6, escR:4.4, escSpin:6, escSeek:45, escK:3, escKPer:.5 };

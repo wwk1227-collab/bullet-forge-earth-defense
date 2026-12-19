@@ -64,7 +64,7 @@ function gameHit(m){
 }
 // 매 스텝: 시간, 무적, 말과 운석 충돌, 카드 자동 선택
 // 맞은 뒤 무적 깜빡임: 말 몸만 깜빡이고 검(blade)은 안 깜빡임 (검이 사라졌다 나타나던 원인)
-function playerBlink(on){ player.visible=!SWEEP.active; for(const c of player.children) if(c!==blade) c.visible=on; }
+function playerBlink(on){ player.visible=!SWEEP.active; for(const c of player.children) c.visible=on; }
 function gameStep(dt){
   if(!GAME.on||GAME.over) return;
   GAME.inv=Math.max(0,GAME.inv-dt);

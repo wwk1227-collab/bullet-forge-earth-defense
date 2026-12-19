@@ -7,7 +7,7 @@ function fresh(t){
 }
 function rock(x,z,hp=1000,kind='large'){const m=spawnMeteor(kind,{quiet:true});m.p.set(x,1,z);m.hp=hp;m.v.set(0,0,0);m.kick.set(0,0,0);return m;}
 const near=(a,b,msg)=>assert(Math.abs(a-b)<1e-7,msg+' '+a+' != '+b);
-for(const t of [2,4,7]){
+for(const t of [1,2,4,7]){
   fresh(t); let mx=btMax();
   fuel=0; BT.p=mx*.13; boostKey=true;
   assert(boost4Step(.1)&&BOOST4.source==='reserve','partial reserve works without normal fuel');
@@ -78,110 +78,105 @@ for(const t of [2,4,7]){
   assert(!WPN.on&&B.length>0,'partial last attack breaks');
   console.log('manual swept contact and final fragments',t,'pass');
 }
-fresh(1);let m=rock(42,0);BT.p=btMax();boostKey=true;cycleSummon();boostKey=false;
-assert(WPN.on&&m.kick.x>0,'shield create push');shieldR=11;
-let small=rock(42,0,1000,'comet');small.v.x=-3;
-m.v.x=-9;let a=cycleShieldCost(m,1,0),b=cycleShieldCost(small,1,0);assert(a>b,'mass and speed');
-WPN.c=WPN.c0*.3;shieldFire(m,1,0,0,0);
-assert(!WPN.on&&B.length>0,'threshold collision shatter');
-BT.p=btMax()*.6;cycleSummon();assert(WPN.on&&BT.p===0,'shield rearm');
-traitsReset();assert(!WPN.on&&WC.type===-1&&BT.p===0,'reset');
-console.log('shield pass',a,b);
-// WPN-001 시각 회귀: 실제 게임 갱신에서 충전만 줄여 길이·선 개수 검사.
-for(const t of [2,4]){
- fresh(t);cycleDeposit(btMax());
- for(let j=0;j<40;j++){SIMT+=1/60;traitStep(1/60);}
- const length=bladeLen,c=WPN.c0;
- near(length,t===2?28:22,'fixed full blade length');
- assert(weaponStrokes[t].group.children.filter(o=>o.visible).length===5,'five strokes '+t);
- assert(!bendO.visible&&!PTR.some(o=>o.visible),'old filled blade/triangle markers hidden');
- WPN.c=c*(cycleHits()-1)/cycleHits();WC.used=1;traitStep(1/60);
- assert(Math.abs(bladeLen-length)<1e-7,'no shortening after hit '+t);
- assert(weaponStrokes[t].group.children.filter(o=>o.visible).length===4,'four strokes '+t);
- WPN.c=c/cycleHits();WC.used=cycleHits()-1;traitStep(1/60);
- assert(Math.abs(bladeLen-length)<1e-7,'no shortening after second hit '+t);
- assert(weaponStrokes[t].group.children.filter(o=>o.visible).length===1&&weaponStrokes[t].group.children[2].visible,'last center stroke '+t);
- console.log('fixed reach',t,length);
+// 원은 정지 상태에서 운석을 막거나 데미지를 입히지 않는다.
+fresh(1);const stationary=rock(42,0);cycleDeposit(btMax());
+for(let j=0;j<40;j++){SIMT+=1/60;traitStep(1/60);}
+near(stationary.hp,1000,'no creation wave or passive shield damage');
+assert(stationary.kick.length()===0&&manualRemaining()===5,'no shield push or charge cost');
+for(let k=0;k<5;k++){
+  for(const m of M)if(!m.dead)removeMeteor(m);M.length=0;
+  PL.x=35;player.position.x=35;SIMT+=.5;traitStep(.25);
+  const rock1=rock(41-(k*.15),0,1000,'comet');
+  const before=WPN.c,b=B.length;
+  player.position.x=34.4;PL.x=34.4;SIMT+=.1;traitStep(.1);
+  assert(WPN.c<before&&rock1.hp<1000,'ring moving circumference contact '+k);
+  near(WPN.c,btMax()*(4-k)/5,'ring fixed 1/5 cost');
+  assert(B.slice(b).length>0&&B.slice(b).every(q=>q.kid&&q.t===1&&q.kb===1),'ricochet every ring');
+  assert(rock1.kick.length()===0,'ring no shield impulse');
+  if(k<4){
+    const g=weaponStrokes[1].group;
+    assert(g.children.every((o,i)=>o.visible===(i>k)),'outer layers removed first');
+  }
+  SIMT+=.03;traitStep(.03);assert(WC.used===k+1,'stationary no repeated hit');
 }
-fresh(1);BT.p=btMax()*.5;boostKey=true;cycleSummon();boostKey=false;
-for(let j=0;j<40;j++) traitStep(1/60);
-for(const [f,count] of [[1,4],[.75,3],[.5,2],[.3,1]]){
- WPN.c=WPN.c0*f;traitStep(1/60);
- assert(shieldO.children.filter(o=>o.visible).length===count,'shield bands '+f);
-}
-WPN.c=WPN.c0;PL.x=9;player.position.set(9,1.2,0);
-shieldR=10;traitStep(1/60);
-const ring=shieldO.children.find(o=>o.visible);
-const ps=ring.geometry.attributes.position;
-let min=Infinity;
-for(let i=0;i<ps.count;i++) min=Math.min(min,Math.hypot(ps.getX(i)+UPP.x,ps.getZ(i)+UPP.z));
-assert(min>=TRAIT2.earthR-.01,'earth clip surface '+min);
-console.log('shield bands and earth',min);
-fresh(4);
-const mr=rock(40,.2,1000,'large');
-drawWeaponStrokes(4,[[35,0],[45,0]],3,1,1/30,true);
-const st=weaponStrokes[4],max=()=>Math.max(...st.bend.map(Math.abs));
-const bending=max();
-assert(bending>0,'meteor contact bends line');
-assert(mr.hp===1000,'visual bend does not deal damage');
-mr.p.set(80,1,0);
-for(let j=0;j<60;j++)drawWeaponStrokes(4,[[35,0],[45,0]],3,1,1/60,true);
-assert(max()<bending*.001,'bend recovers');
-fresh(7); cycleDeposit(btMax());
-for(let j=0;j<40;j++){ SIMT+=1/60; traitStep(1/60); }
-near(hamL,18,'hammer reach 18'); assert(weaponStrokes[7].group.children.filter(o=>o.visible).length===5,'hammer 5 strokes');
-WPN.c*=4/5;WC.used=1;traitStep(1/60);
-near(hamL,18,'hammer length fixed');assert(weaponStrokes[7].group.children.filter(o=>o.visible).length===4,'hammer 4 remaining strokes');
-console.log('meteor bend, recovery and hammer length pass');
-for(const t of [2,4,7]){
- fresh(t);const mx=btMax();cycleDeposit(mx*.25);
- for(let i=0;i<40;i++){SIMT+=1/60;traitStep(1/60);}
- const visible=()=>weaponStrokes[t].group.children.filter(o=>o.visible).length;
- assert(visible()===Math.ceil(.25*cycleHits()-1e-8),'partial geometry '+t);
- cycleDeposit(mx*.45);SIMT+=1/60;traitStep(1/60);assert(visible()===Math.ceil(.7*cycleHits()-1e-8),'recharged geometry '+t);
- // Real contact in the displayed weapon while manually turning body (not direct synthetic collision call).
- const L=t===2?28:t===4?22:18;
- const base=Math.PI;const m=rock(35+Math.cos(base-.2)*L*.65,Math.sin(base-.2)*L*.65,1000,'comet');
- const before=WPN.c; for(let i=0;i<35&&WPN.c===before;i++){player.rotation.y+=.06;SIMT+=1/60;traitStep(1/60);}
- assert(WPN.c<before&&m.hp<1000,'actual natural body rotation hits '+t);
- assert(visible()===manualRemaining(),'geometry deduct after contact '+t);
-}
-
-// 확인: 실제 꼬리 각도는 타깃 유무가 아니라 몸체의 회전으로만 부드럽게 변한다.
-for(const t of [2,4,7]){
- fresh(t);cycleDeposit(btMax()*.5);for(let i=0;i<40;i++){SIMT+=1/60;traitStep(1/60);}
- const base=BA[0], tip=BA[BA.length-1];const m=rock(35,12);
- backKey=true;boostKey=true;BOOSTVIS=true;for(let i=0;i<30;i++){SIMT+=1/60;traitStep(1/60);}
- near(BA[0],base,'no target angle override');near(BA[BA.length-1],tip,'no automatic tail turn');
- assert(WC.used===0&&m.hp===1000,'no attack merely from booster');
- player.rotation.y+=.75;SIMT+=1/60;traitStep(1/60);
- assert(Math.abs(wrapWpn(BA[0]-base))>.5,'body turns');
- assert(Math.abs(wrapWpn(BA[BA.length-1]-BA[0]))>.01,'natural tail lag preserved');
-}
-// Five individually spaced ribbons, stable center, exact silhouettes and opaque bright same-color tips.
-for(const t of [2,4,7]){
-  fresh(t);cycleDeposit(btMax());camera.position.set(35,60,30);camera.lookAt(35,0,0);
-  const N=WPNVIS.segments,path=[[35,0],[55,0]],span=1.4;
-  drawWeaponStrokes(t,path,5,span,1/60);
-  const g=weaponStrokes[t].group,mid=(l,j)=>{const a=g.children[l].geometry.attributes.position;return (a.getZ(j*2)+a.getZ(j*2+1))/2};
-  const sep=j=>mid(4,j)-mid(0,j);
-  assert(Math.abs(sep(0)-span)<1e-6,'root width');
-  near(mid(2,0),0,'central stroke');
-  assert(t===2?sep(N/2)<span*.51:Math.abs(sep(N/2)-span)<1e-6,'shape midpoint '+t);
-  assert(t===7?Math.abs(sep(N)-span)<1e-6:Math.abs(sep(N))<1e-6,'shape tip '+t);
-  for(const o of g.children){
-    const s=o.geometry.attributes.color, a=o.geometry.attributes.position, end=N*2;
-    assert(!o.material.transparent&&o.material.vertexColors,'opaque vertex gradient');
-    assert(s.getX(end)>=s.getX(0)&&s.getY(end)>=s.getY(0)&&s.getZ(end)>=s.getZ(0),'tip brighter');
-    for(let j=0;j<N;j++){
-      assert(Math.abs(a.getZ(j*2+1)-a.getZ(j*2))<=sep(j)/4+1e-6,'no overlapping adjacent widths');
+assert(!WPN.on&&!weaponStrokes[1].group.visible&&WC.used===5,'ring final disappears');
+fresh(1);cycleDeposit(btMax()*.3);SIMT+=1;traitStep(.25);
+assert(manualRemaining()===2&&weaponStrokes[1].group.children.every((o,i)=>o.visible===(i>=3)),'partial ring inner layers');
+const inside=rock(35,0,1000,'comet');player.rotation.y+=.9;SIMT+=.1;traitStep(.1);
+near(inside.hp,1000,'ring is not an attacking disk');
+assert(manualRemaining()===2,'no 30 percent shatter');
+console.log('ring: five outer-first attacks, ricochet, no shield/pulse/disk pass');
+// Real geometry, contact, recovery and coefficient tests for all four.
+for(const t of [1,2,4,7]){
+  fresh(t);cycleDeposit(btMax());
+  for(let j=0;j<40;j++){SIMT+=1/60;traitStep(1/60);}
+  near(WC.length,t===1?7:t===2?18:t===4?14:11,'fixed maximum reach');
+  const st=weaponStrokes[t],g=st.group,count=()=>g.children.filter(o=>o.visible).length;
+  assert(count()===5,'five visible layers');
+  WPN.c=btMax()*.8;traitStep(1/60);assert(count()===4,'one layer spent');
+  WPN.c=btMax()*.2;traitStep(1/60);assert(count()===1&&g.children[t===1?4:2].visible,'last stroke');
+  WPN.c=btMax();traitStep(1/60);
+  // Directly verify outline ratio, separation, and color from the actual geometry.
+  camera.position.set(35,60,30);camera.lookAt(35,0,0);
+  const N=t===1?WPNVIS.ringSegments:WPNVIS.segments;
+  const path=t===1?weaponRingPath(35,0,6.4):weaponSample([[35,0],[55,0]],N);
+  drawWeaponStrokes(t,path,5,1.4,1/60);
+  const widths=(l,j)=>{const a=g.children[l].geometry.attributes.position;return Math.hypot(a.getX(j*2)-a.getX(j*2+1),a.getZ(j*2)-a.getZ(j*2+1));};
+  const mid=(l,j)=>{const a=g.children[l].geometry.attributes.position;return [(a.getX(j*2)+a.getX(j*2+1))/2,(a.getZ(j*2)+a.getZ(j*2+1))/2]};
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  for(const j of [0,N/2,N-1]){
+    const w=widths(0,j);
+    for(let l=0;l<5;l++)assert(Math.abs(widths(l,j)/w-WPNVIS.ratio[l]/2)<.002,'exact width ratio '+t+' '+j);
+    for(let l=1;l<5;l++)assert(dist(mid(l,j),mid(l-1,j))>=(widths(l,j)+widths(l-1,j))/2-1e-5,'non-overlap');
+  }
+  const root=dist(mid(0,0),mid(4,0)),tip=dist(mid(0,N),mid(4,N));
+  assert(Math.abs(root-1.4)<1e-5,'full root span');
+  assert(t===1||t===7?Math.abs(tip-root)<1e-5:tip<1e-5,'shape tip');
+  for(const o of g.children){const c=o.geometry.attributes.color,e=N*2;assert(!o.material.transparent&&o.material.vertexColors,'opaque gradient');assert(c.getX(e)>=c.getX(0)&&c.getY(e)>=c.getY(0)&&c.getZ(e)>=c.getZ(0),'tip brighter or ring seam');}
+  if(t===1){
+    const outer=g.children[0].geometry.attributes.color,inner=g.children[4].geometry.attributes.color;
+    assert(outer.getX(0)>=inner.getX(0)&&outer.getY(0)>=inner.getY(0)&&outer.getZ(0)>=inner.getZ(0),'radial brightening');
+    assert(dist(mid(0,0),mid(0,N))<1e-5,'closed seam');
+  }
+  const point=path[N/2],m=rock(point[0],point[1]+.2,1000,'large');
+  for(let j=0;j<5;j++)drawWeaponStrokes(t,path,5,1.4,1/60);
+  const bend=Math.max(...st.bend.map(Math.abs));
+  assert(bend>0&&m.hp===1000,'contact bends without auto damage');
+  m.p.set(80,1,80);for(let j=0;j<60;j++)drawWeaponStrokes(t,path,5,1.4,1/60);
+  assert(Math.max(...st.bend.map(Math.abs))<bend*.001,'meteor elastic recovery');
+  // Earth path with a deliberately overlapping straight/round blade.
+  const eraw=t===1?weaponRingPath(9,0,6.4):weaponSample([[9,0],[-9,0]],N);
+  const state={},ep=weaponEarthPath(eraw,1.4,1/60,state,t===1);
+  drawWeaponStrokes(t,ep,5,1.4,1/60);
+  let min=Infinity;
+  for(const o of g.children){const a=o.geometry.attributes.position;for(let j=0;j<a.count;j++)min=Math.min(min,Math.hypot(a.getX(j),a.getZ(j)));}
+  assert(min>=TRAIT2.earthR-.01,'earth surface '+min);
+  for(const o of g.children){const a=o.geometry.attributes.position;
+    for(let j=2;j<a.count;j++){
+      const x=a.getX(j-2),z=a.getZ(j-2),dx=a.getX(j)-x,dz=a.getZ(j)-z;
+      const f=Math.max(0,Math.min(1,-(x*dx+z*dz)/(dx*dx+dz*dz||1)));
+      assert(Math.hypot(x+f*dx,z+f*dz)>=TRAIT2.earthR-.01,'no chord through earth '+t);
     }
   }
-  for(let n=4;n>=1;n--){
-    drawWeaponStrokes(t,path,n,span,1/60);
-    assert(g.children.filter(o=>o.visible).length===n&&g.children[2].visible,'stable center count '+n);
-  }
-  console.log('five ribbons, shape, color and nonoverlap',t,'pass');
+  const shifted=eraw.map(p=>[p[0]+35,p[1]]);
+  const start=weaponEarthPath(shifted,1.4,1/60,state,t===1);let end;
+  for(let j=0;j<90;j++)end=weaponEarthPath(shifted,1.4,1/60,state,t===1);
+  const err=arr=>Math.max(...arr.map((p,i)=>dist(p,shifted[i])));
+  assert(err(start)>0&&err(end)<err(start)*.001,'earth recovery');
+  console.log('shape/ratio/elastic recovery',t,'min earth distance',min.toFixed(3));
+}
+// Body rotation, natural lag, no automatic swinging in the actual update.
+for(const t of [2,4,7]){
+  fresh(t);cycleDeposit(btMax()*.5);for(let i=0;i<40;i++){SIMT+=1/60;traitStep(1/60);}
+  const base=BA[0],tip=BA[BA.length-1],L=t===2?18:t===4?14:11;
+  const m=rock(35+Math.cos(base-.2)*L*.65,Math.sin(base-.2)*L*.65,1000,'comet');
+  backKey=true;boostKey=true;BOOSTVIS=true;for(let i=0;i<30;i++){SIMT+=1/60;traitStep(1/60);}
+  near(BA[0],base,'no target angle override');near(BA[BA.length-1],tip,'no automatic tail turn');
+  assert(WC.used===0&&m.hp===1000,'no attack merely from booster');
+  player.rotation.y+=.75;SIMT+=1/60;traitStep(1/60);
+  assert(Math.abs(wrapWpn(BA[0]-base))>.5,'actual body turn');assert(Math.abs(wrapWpn(BA[BA.length-1]-BA[0]))>.01,'natural lag');
+  for(let i=0;i<35&&WC.used===0;i++){player.rotation.y+=.06;SIMT+=1/60;traitStep(1/60);}
+  assert(WC.used>0&&m.hp<1000,'actual turn damage '+t);
 }
 fresh(3);const h=rock(36,0);BOOSTVIS=true;boostKey=true;
 for(let j=0;j<60;j++){SIMT+=1/60;traitStep(1/60);}
@@ -198,7 +193,7 @@ BOOSTVIS=true;boostKey=true;traitStep(1/60);assert(hanuiCount()===2,'second fixe
 traitsReset();assert(hanuiCount()===0,'vortex reset');
 console.log('Hanui fixed vortex, no follow/throw, multiple/reset pass');
 assert(GAMECFG.attMax===32&&hexOpen(3,{0:0,1:0,2:0}),'fourth slot stays open');
-assert(TRAIT.tri.L===28&&TRAIT.star.L===22&&TRAIT2.hamL===18,'requested reach');
+assert(TRAIT.tri.L===18&&TRAIT.star.L===14&&TRAIT2.hamL===11&&WPNCYCLE.ringR===7,'requested reach');
 for(let u=0;u<8;u++) for(let n=45;n<85;n++) for(let l=0;l<4;l++){
  const m=attachmentPitch(u,n,l);
  assert(m===n||(l===3&&u!==5&&u!==7&&m===n-12),'only fourth pitch fold, chord pitch class retained');
