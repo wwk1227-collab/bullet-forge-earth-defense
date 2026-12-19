@@ -1,13 +1,15 @@
-// WPN-002: 검·방망이·방패 충전 순환. 다른 소환물은 기존 방식.
+// WPN-004: 수동 근접무기와 연료 이전. 여울 방패는 기존 WPN-002 방식 유지.
 const cycleSword=()=>WPNCFG.on&&(sel===2||sel===4);
 const cycleHammer=()=>WPNCFG.on&&sel===7;
 const cycleStrike=()=>cycleSword()||cycleHammer();
 const cycleHits=()=>WPNCYCLE.hits[sel];
+const manualUnit=()=>btMax()/cycleHits();
+const manualRemaining=()=>WPN.on&&WPN.c>0?Math.min(cycleHits(),Math.max(1,Math.ceil(WPN.c/manualUnit()-1e-8))):0;
 const cycleShield=()=>WPNCFG.on&&CHG.on&&sel===1;
-const WC={type:-1,ready:false,sw:null,angle:0,cd:0,used:0,lastFire:-Infinity};
+const WC={type:-1,ready:false,cd:0,used:0,prev:null,angle:null,contacts:new Set()};
 const wrapWpn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function cycleReset(){
-  Object.assign(WC,{type:-1,ready:false,sw:null,angle:0,cd:0,used:0,lastFire:-Infinity});
+  Object.assign(WC,{type:-1,ready:false,cd:0,used:0,prev:null,angle:null,contacts:new Set()});
   Object.assign(WPN,{on:false,c:0,c0:0,spawnMax:0,was:false,pop:-9});
   WPNCTX=false;
 }
@@ -43,20 +45,20 @@ function cycleWave(shieldMode){
 }
 function cycleCreate(){
   WPN.on=true; WPN.spawnMax=btMax(); WPN.c=WPN.c0=BT.p; BT.p=0; WPN.pop=SIMT;
-  WC.ready=false; WC.used=0; WC.sw=null; WC.cd=0; WC.angle=pHead+Math.PI;
+  WC.ready=false; WC.used=0; WC.cd=0; WC.prev=null; WC.angle=null; WC.contacts.clear();
   bladeLen=0; hamL=0; shieldR=0; BLADEP=null; BA.length=0; SWTR.length=0;
-  if(!cycleHammer()) cycleWave(cycleShield());
+  cycleWave(true);
 }
-// 최초 소환은 부스터 입력으로, 파괴 뒤는 남은 충전이 충분하면 자동으로 교체.
+// 여울만 이전 소환 조건 유지. 근접 3종은 부스터 탄을 실제로 소비할 때만 생성.
 function cycleSummon(){
-  if(!cycleStrike()&&!cycleShield()) return;
+  if(!cycleShield()) return;
   if(WC.type!==sel){ cycleReset(); WC.type=sel; }
   if(WPN.on) return;
   if(boostKey||BOOSTVIS) WC.ready=true;
   if(WC.ready&&BT.p>=btMax()*WPNCYCLE.minCharge) cycleCreate();
 }
 function cycleBreak(){
-  WPN.on=false; WPN.c=0; WC.ready=true; WC.sw=null;
+  WPN.on=false; WPN.c=0; WC.ready=true; WC.prev=null; WC.angle=null; WC.contacts.clear();
   bladeLen=0; hamL=0; shieldR=0; BLADEP=null; SWTR.length=0;
   for(const D of DENTS){ if(D.m) D.m.dentOn=false; D.m=null; D.hold=0; }
 }
@@ -74,69 +76,91 @@ function cycleFragments(pts,charge){
   });
   CUR=ow;
 }
-function cycleLeverFire(){
-  return FIRE>0&&!!TGT&&(backKey||((strafe!==0||(WHEEL.on&&!!WHEEL.mv))&&
-    ((SHOTM&&!SHOTM.dead)||SIMT-WC.lastFire<WPNCYCLE.fireWindow)));
+// 이미 소비한 부스터 탄만 무기에 이전. 최대치 초과분은 이동 연료로만 사용.
+function cycleDeposit(charge){
+  if(!cycleStrike()||!(charge>0)) return;
+  if(WC.type!==sel){ cycleReset(); WC.type=sel; }
+  if(!WPN.on){
+    WPN.on=true; WPN.c=WPN.c0=0; WPN.spawnMax=btMax(); WPN.pop=SIMT;
+    WC.used=0; WC.cd=0; WC.prev=null; WC.angle=null; WC.contacts.clear();
+    bladeLen=0; hamL=0; hamA=null; BLADEP=null; BA.length=0; SWTR.length=0;
+  }
+  WPN.c=Math.min(btMax(),WPN.c+charge); WPN.c0=Math.max(WPN.c0,WPN.c); WPN.spawnMax=btMax();
 }
-function cycleSwordStep(dt,base,reach){
-  const C=WPNCYCLE;
-  if(!WPN.on) return base;
-  WC.cd=Math.max(0,WC.cd-dt);
-  if(!WC.sw){
-    WC.angle=base;
-    if(SIMT-WPN.pop<C.grow||WC.cd>0||!(BOOSTVIS||cycleLeverFire())) return base;
-    const m=cycleTarget(PL.x,PL.z,reach);
-    if(!m) return base;
-    const a=Math.atan2(m.p.z-PL.z,m.p.x-PL.x), d=wrapWpn(a-base);
-    const dir=d<0?-1:1;
-    const arc=d+dir*C.followThrough;
-    const spend=Math.min(WPN.c,WPN.c0/cycleHits());
-    const duration=Math.abs(arc)/C.swingRate[sel];
-    WC.sw={from:base,arc,elapsed:0,prev:0,hit:new Set(),spend,reach,duration};
+// 실제 휘어진 검 / 봉 중심선 접촉 테스트. 표적을 향해 무기 각도를 강제 변경하지 않는다.
+function manualContact(m,points,r){
+  let best=Infinity,along=0,total=0;
+  for(let k=1;k<points.length;k++){
+    const a=points[k-1],b=points[k],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+    const f=len?Math.max(0,Math.min(1,((m.p.x-a[0])*dx+(m.p.z-a[1])*dz)/(len*len))):0;
+    const d=Math.hypot(m.p.x-a[0]-f*dx,m.p.z-a[1]-f*dz);
+    if(d<best){ best=d; along=total+len*f; }
+    total+=len;
   }
-  const s=WC.sw;
-  s.elapsed=Math.min(s.duration,s.elapsed+dt);
-  const next=s.arc*s.elapsed/s.duration;
-  const ow=CUR; CUR=player;
-  for(const m of M){
-    if(m.dead||s.hit.has(m)) continue;
-    const dx=m.p.x-PL.x,dz=m.p.z-PL.z,d=Math.hypot(dx,dz);
-    if(d>s.reach+m.r*.55) continue;
-    const a=wrapWpn(Math.atan2(dz,dx)-s.from), pad=Math.asin(Math.min(1,(m.r*.55+C.hitPad)/Math.max(d,.01)));
-    const lo=Math.min(s.prev,next)-pad,hi=Math.max(s.prev,next)+pad;
-    if(![a,a+Math.PI*2,a-Math.PI*2].some(v=>v>=lo&&v<=hi)) continue;
-    s.hit.add(m);
-    if(cycleHammer()) cycleHammerImpact(m,d,s); else hitMeteor(m,s.spend);
+  return best<=r?{distance:best,along,reach:total}:null;
+}
+// 시험 판정: 실제 회전 중 처음 닿은 적 1개를 1회 공격으로 계산. 계속 겹치는 적은
+// 분리 후 재접촉 전까지 재차감 금지. 빠른 회전에서는 프레임 사이의 실제 궤적도 검사.
+function manualStrikeStep(dt,base,points,width){
+  if(!cycleStrike()||!WPN.on) return false;
+  const C=WPNMANUAL, prev=WC.prev, old=WC.angle;
+  WC.prev=points; WC.angle=base; WC.cd=Math.max(0,WC.cd-dt);
+  if(!prev||prev.length!==points.length||old===null||dt<=0||SIMT-WPN.pop<WPNCYCLE.grow) return false;
+  let omega=wrapWpn(base-old)/dt;
+  // 휘어진 꼬리가 한 박자 늦게 돌아올 때도 실제 마디의 회전만 반영한다.
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],pa=prev[i-1],pb=prev[i];
+    const w=wrapWpn(Math.atan2(b[1]-a[1],b[0]-a[0])-Math.atan2(pb[1]-pa[1],pb[0]-pa[0]))/dt;
+    if(Math.abs(w)>Math.abs(omega)) omega=w;
   }
-  CUR=ow; s.prev=next; WC.angle=s.from+next;
-  if(s.elapsed>=s.duration){
-    WPN.c=Math.max(0,WPN.c-s.spend); WC.used++; WC.sw=null; WC.cd=C.swingGap;
-    if(WC.used>=cycleHits()){
-      const pts=Array.from({length:TRAIT.bendN+1},(_,i)=>{
-        const r=s.reach*i/TRAIT.bendN;
-        return [PL.x+Math.cos(WC.angle)*r,PL.z+Math.sin(WC.angle)*r];
-      });
-      cycleFragments(pts,s.spend);
-      ringFx(new THREE.Vector3(PL.x,1.2,PL.z),TYPES[sel].c,C.waveR,C.grow,'boom');
-      cycleBreak(); cycleSummon();
+  for(const m of WC.contacts){
+    if(m.dead||!manualContact(m,points,m.r*.55+width+C.hitPad+.3)) WC.contacts.delete(m);
+  }
+  if(Math.abs(omega)<C.turnMin||WC.cd>1e-8) return false;
+  let travel=0, reach=0;
+  for(let i=0;i<points.length;i++){
+    travel=Math.max(travel,Math.hypot(points[i][0]-prev[i][0],points[i][1]-prev[i][1]));
+    reach=Math.max(reach,Math.hypot(points[i][0]-points[0][0],points[i][1]-points[0][1]));
+  }
+  const steps=Math.max(1,Math.min(C.sweepMax,Math.ceil(travel/C.sweepStep)));
+  let chosen=null;
+  for(let j=1;j<=steps&&!chosen;j++){
+    const f=j/steps, path=points.map((p,i)=>[prev[i][0]+(p[0]-prev[i][0])*f,prev[i][1]+(p[1]-prev[i][1])*f]);
+    for(const m of M){
+      if(m.dead||WC.contacts.has(m)||(cycleHammer()&&(m.batT||0)>SIMT)) continue;
+      const r=m.r*.55+width+C.hitPad;
+      if(Math.hypot(m.p.x-path[0][0],m.p.z-path[0][1])>reach+r+travel) continue;
+      const hit=manualContact(m,path,r);
+      if(hit&&(!chosen||hit.distance<chosen.hit.distance)) chosen={m,hit};
     }
   }
-  return WC.angle;
+  if(!chosen) return false;
+  const {m,hit}=chosen;
+  const spend=Math.min(WPN.c,manualUnit());
+  const ow=CUR; CUR=player;
+  if(cycleHammer()) manualHammerImpact(m,hit,base,omega);
+  else hitMeteor(m,spend);
+  CUR=ow;
+  WC.contacts.add(m); WPN.c=Math.max(0,WPN.c-spend); if(WPN.c<1e-9) WPN.c=0; WC.used++; WC.cd=C.hitGap;
+  if(WPN.c===0){
+    cycleFragments(points,spend);
+    ringFx(new THREE.Vector3(PL.x,1.2,PL.z),TYPES[sel].c,WPNCYCLE.waveR,WPNCYCLE.grow,'boom');
+    cycleBreak();
+  }
+  return true;
 }
-// 육각은 휘두르는 동안 기존 방망이의 홈런/연쇄 역할 유지.
-// 회전 한 번당 차감은 공통 순환에서만 하고, 충돌 개수마다 중복 차감하지 않는다.
-function cycleHammerImpact(m,d,s){
-  const T=TRAIT2,n=mainInj(),a=Math.atan2(m.p.z-PL.z,m.p.x-PL.x);
-  const dir=Math.sign(s.arc),tx=-Math.sin(a)*dir,tz=Math.cos(a)*dir;
-  const head=d>=s.reach*T.hamSweet && WPNCYCLE.swingRate[7]*d>=T.hamSwing;
+// 육각 홈런은 실제 회전의 타격점 속도와 끝부분 여부로 판정. 기존 연쇄/밀침 유지.
+function manualHammerImpact(m,hit,ang,omega){
+  const T=TRAIT2,n=mainInj(),dir=Math.sign(omega)||1,ax=Math.cos(ang),az=Math.sin(ang),tx=-az*dir,tz=ax*dir;
+  const head=hit.along>=hit.reach*T.hamSweet&&Math.abs(omega)*hit.along>=T.hamSwing;
   if(head){
-    const ox=tx*.75+Math.cos(a)*.45,oz=tz*.75+Math.sin(a)*.45,ol=Math.hypot(ox,oz)||1;
+    const ox=tx*.75+ax*.45,oz=tz*.75+az*.45,ol=Math.hypot(ox,oz)||1;
     const sp=T.hrSp*(1+T.hrSpPer*n)*btPow();
     m.kick.set(ox/ol*sp,0,oz/ol*sp);
-    m.batT=SIMT+T.batFly*1.5;m.batN=T.batChain+1+Math.floor(T.batChainPer*n);
-    hitMeteor(m);if(!m.dead) hitMeteor(m);burst(m.p,TYPES[7].c,12,1);
+    m.batT=SIMT+T.batFly*1.5; m.batN=T.batChain+1+Math.floor(T.batChainPer*n);
+    hitMeteor(m); if(!m.dead) hitMeteor(m); burst(m.p,TYPES[7].c,12,1);
   }else{
-    m.kick.set(tx*T.batSp,0,tz*T.batSp);m.batT=SIMT+.4;m.batN=0;hitMeteor(m);
+    m.kick.set(tx*T.batSp,0,tz*T.batSp); m.batT=SIMT+.4; m.batN=0; hitMeteor(m);
   }
 }
 // 질량과 실제 안쪽 충돌속도에 따라 방패 에너지 소모. 고속/대형 운석이 자연스러운 카운터.

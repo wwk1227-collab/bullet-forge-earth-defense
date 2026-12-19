@@ -11,6 +11,6 @@ const id=x=>els[x]??=el();const document={body:el(),documentElement:el(),createE
 THREE.WebGLRenderer=class{shadowMap={};domElement=el();setSize(){}setPixelRatio(){}render(){}getPixelRatio(){return 1}};
 Object.assign(global,{ResizeObserver:class{observe(){}},document,window:global,THREE,innerWidth:480,innerHeight:820,devicePixelRatio:1,addEventListener:blank,requestAnimationFrame:blank,localStorage:{getItem:()=>null,setItem:blank},matchMedia:()=>({matches:false}),location:{search:''},getComputedStyle:()=>({getPropertyValue:()=>''})});
 for(const [i,s] of scripts.entries()){new vm.Script(s);if(!i) continue;try{vm.runInThisContext(s,{filename:'game'+i})}catch(e){console.log(e.stack.split('\n').slice(0,6).join('\n'));process.exit(1)}}
-vm.runInThisContext(fs.readFileSync(__dirname+'/test_weapon_cases.js','utf8'));
+vm.runInThisContext(fs.readFileSync(process.argv[2]||__dirname+'/test_weapon_cases.js','utf8'));
 
 process.exit(0);

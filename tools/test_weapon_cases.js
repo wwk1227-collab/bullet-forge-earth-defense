@@ -3,20 +3,75 @@ function fresh(t){
   setSel(t); traitsReset(); for(const m of M) if(!m.dead) removeMeteor(m); M.length=0;
   for(const b of B) if(!b.dead) kill(b); B.length=0;
   PL.x=35;PL.z=0;player.position.set(35,1.2,0);pHead=0;pSpd=0;SIMT=10;
-  boostKey=false;BOOSTVIS=false; backKey=false;strafe=0;WHEEL.on=false;TGT=new THREE.Vector3(50,0,0);
+  boostKey=false;BOOSTVIS=false; fuel=1; exhausted=false; boost4Release(); BOOST4.type=-1; backKey=false;strafe=0;SPINV=0;AIMOFF=0;SPINACC=0;SPINRET=false;WHEEL.on=false;WHEEL.a=0; player.rotation.y=-Math.PI/2; TGT=new THREE.Vector3(50,0,0);
 }
 function rock(x,z,hp=1000,kind='large'){const m=spawnMeteor(kind,{quiet:true});m.p.set(x,1,z);m.hp=hp;m.v.set(0,0,0);m.kick.set(0,0,0);return m;}
-for(const t of [2,4]){
- fresh(t); const m=rock(35,5);BT.p=btMax();boostKey=true;cycleSummon();boostKey=false;
- assert(WPN.on&&BT.p===0,'create'); const c=WPN.c0;
- assert(m.hp<1000,'wave');SIMT+=1;
- for(let i=0;i<40;i++){SIMT+=.025;cycleSwordStep(.025,Math.PI,20);}
- assert(WC.used===0,'target-only no swing');
- backKey=true;
- for(let i=0;i<500&&WPN.on;i++){SIMT+=.025;cycleSwordStep(.025,Math.PI,20);}
- assert(!WPN.on&&WC.used===cycleHits(),'all swings break');assert(B.length>0,'fragments');assert(m.hp<1000-c,'sweep damage');
- BT.p=btMax()*.5;cycleSummon();assert(WPN.on&&BT.p===0&&WC.used===0,'auto remake');
- console.log('sword',t,'pass',m.hp,'children',B.length);
+const near=(a,b,msg)=>assert(Math.abs(a-b)<1e-7,msg+' '+a+' != '+b);
+for(const t of [2,4,7]){
+  fresh(t); let mx=btMax();
+  fuel=0; BT.p=mx*.13; boostKey=true;
+  assert(boost4Step(.1)&&BOOST4.source==='reserve','partial reserve works without normal fuel');
+  const spent=mx*WPNMANUAL.reserveDrain*.1;
+  near(BT.p,mx*.13-spent,'reserve drain'); near(WPN.c,spent,'exact transfer'); near(fuel,0,'no normal drain');
+  const prior=BT.p; BOOSTVIS=true; SIMT+=.1; traitStep(.1); near(BT.p,prior,'no reserve self recharge');
+  for(let j=0;j<20;j++) boost4Step(.1);
+  near(BT.p,0,'reserved depleted'); near(WPN.c,mx*.13,'all reserved energy transferred'); assert(!BOOST4.active,'both empty blocked');
+  fresh(t); mx=btMax(); fuel=.12; BT.p=0; boostKey=true;
+  assert(boost4Step(.1)&&BOOST4.source==='normal'&&!WPN.on,'normal selected no instant weapon');
+  near(fuel,.12-.1*CTRL.boostDrain,'normal drain'); near(BT.p,mx/BTCFG.fillT*.1,'normal charge');
+  for(let j=0;j<10;j++) boost4Step(.1); const stored=BT.p;
+  assert(stored>0&&!BOOST4.active&&!WPN.on,'normal exhausted, held does not switch');
+  for(let j=0;j<10;j++)boost4Step(.1); near(BT.p,stored,'no held free recharge');
+  boostKey=false; boost4Step(.1); const norm=fuel;
+  boostKey=true; assert(boost4Step(.1)&&BOOST4.source==='reserve'&&WPN.on,'release selects reserve');
+  near(fuel,norm,'normal kept on reserve'); near(BT.p+WPN.c,stored,'1:1 conservation');
+  fresh(t); mx=btMax(); BT.p=mx*.01;fuel=.5;boostKey=true;
+  assert(boost4Step(.1),'last reserve'); near(fuel,.5,'no double consumption');near(WPN.c,mx*.01,'last fraction deposited');
+  assert(boost4Step(.1)&&BOOST4.source==='normal','reserve to normal after exhausted');
+  const w=WPN.c;for(let j=0;j<3;j++)boost4Step(.1);
+  near(WPN.c,w,'normal charging does not feed existing weapon');
+  fresh(t);fuel=0;BT.p=0;boostKey=true;assert(!boost4Step(.1)&&!WPN.on,'no energy no boost');
+  fresh(t); fuel=0;BT.p=btMax()*.2;boostKey=true;TGT=null;
+  assert(!boost4Step(.1),'no target no consume'); near(BT.p,btMax()*.2,'no target preserved');
+  TGT=new THREE.Vector3(60,0,0);movePlayer(.05);assert(BOOST4.active&&pSpd>0&&WPN.on,'actual reserve movement from zero normal fuel');
+  const old=WPN.c;const left=BT.p;boost4Step(.05);near(WPN.c-old,left-BT.p,'recharge existing weapon');
+  fresh(t);mx=btMax();cycleDeposit(mx*.99);BT.p=mx*.5;fuel=0;boostKey=true;boost4Step(.1);near(WPN.c,mx,'weapon charge cap');near(BT.p,mx*.5-mx*WPNMANUAL.reserveDrain*.1,'overflow used only as movement');
+  fresh(t);mx=btMax();cycleDeposit(mx*.2);assert(manualRemaining()===Math.ceil(.2*cycleHits()-1e-8),'partial charge gives proportional slots');cycleDeposit(mx*.4);assert(manualRemaining()===Math.ceil(.6*cycleHits()-1e-8),'recharge restores slots');cycleDeposit(mx);assert(manualRemaining()===cycleHits(),'full count capped');
+  console.log('fuel source and conservation',t,'pass');
+}
+// 실제 수동 궤적만 판정: 정지한 꼬리/근처 적/부스터 키로 자동 공격하지 않음.
+for(const t of [2,4,7]){
+  fresh(t);const full=btMax(); cycleDeposit(full); SIMT+=1;
+  const L=t===2?TRAIT.tri.L:t===4?TRAIT.star.L:TRAIT2.hamL;
+  const path=a=>[[35,0],[35+Math.cos(a)*L,Math.sin(a)*L]];
+  const n=cycleHits(); let last=null;
+  for(let k=0;k<n;k++){
+    if(last){ removeMeteor(last); M.length=0; }
+    SIMT+=.5; manualStrikeStep(.25,-.5,path(-.5),.35);
+    last=rock(35+L*.8,0,1000);
+    boostKey=true;BOOSTVIS=true;backKey=true;
+    manualStrikeStep(.1,-.5,path(-.5),.35);
+    assert(WC.used===k&&last.hp===1000,'no auto attack '+t);
+    SIMT+=.1; assert(manualStrikeStep(.1,.5,path(.5),.35),'swept manual contact '+t+' '+k);
+    assert(WC.used===k+1,'one strike deduct '+t);
+    near(WPN.c,full*(n-k-1)/n,'charge conserved per strike');
+    if(k<n-1){ assert(last.hp<1000&&WPN.on,'manual damage'); SIMT+=.02;
+      manualStrikeStep(.02,.51,path(.51),.35); assert(WC.used===k+1,'no double hit same contact');
+    }
+  }
+  assert(!WPN.on&&B.length>0&&WC.used===n,'final shatter '+t);
+  assert(t!==7||last.kick.length()>0,'hammer keeps kick');
+  assert(!WPN.on,'does not automatically summon until reserve deposit');
+  cycleDeposit(1); assert(WPN.on&&WC.used===0,'new weapon only on deposit');
+  fresh(t);cycleDeposit(btMax()*.25); const partialN=manualRemaining(); SIMT+=1;
+  for(let k=0;k<partialN;k++){
+    if(k){removeMeteor(last);M.length=0;}
+    SIMT+=.5;manualStrikeStep(.25,-.5,path(-.5),.35);
+    last=rock(35+L*.8,0,1000);SIMT+=.1;assert(manualStrikeStep(.1,.5,path(.5),.35),'partial manual contact');
+    assert(manualRemaining()===partialN-k-1,'one slot per partial attack');
+  }
+  assert(!WPN.on&&B.length>0,'partial last attack breaks');
+  console.log('manual swept contact and final fragments',t,'pass');
 }
 fresh(1);let m=rock(42,0);BT.p=btMax();boostKey=true;cycleSummon();boostKey=false;
 assert(WPN.on&&m.kick.x>0,'shield create push');shieldR=11;
@@ -29,10 +84,10 @@ traitsReset();assert(!WPN.on&&WC.type===-1&&BT.p===0,'reset');
 console.log('shield pass',a,b);
 // WPN-001 시각 회귀: 실제 게임 갱신에서 충전만 줄여 길이·선 개수 검사.
 for(const t of [2,4]){
- fresh(t);BT.p=btMax()*.7;boostKey=true;cycleSummon();boostKey=false;
+ fresh(t);cycleDeposit(btMax());
  for(let j=0;j<40;j++){SIMT+=1/60;traitStep(1/60);}
  const length=bladeLen,c=WPN.c0;
- assert(length>0,'initial blade length');
+ near(length,t===2?28:22,'fixed full blade length');
  if(t===4) assert(weaponStrokes[4].group.children.filter(o=>o.visible).length===5,'star 5 strokes');
  if(t===2) assert(PTR.filter(o=>o.visible).length===10,'triangle 10 markers');
  WPN.c=c*(cycleHits()-1)/cycleHits();WC.used=1;traitStep(1/60);
@@ -69,21 +124,37 @@ assert(mr.hp===1000,'visual bend does not deal damage');
 mr.p.set(80,1,0);
 for(let j=0;j<60;j++)drawWeaponStrokes(4,[[35,0],[45,0]],3,1,1/60,true);
 assert(max()<bending*.001,'bend recovers');
-fresh(7); BT.p=btMax();boostKey=true;cycleSummon();boostKey=false;
-for(let j=0;j<40;j++){SIMT+=1/60;traitStep(1/60);}
-const hl=hamL;assert(hl>0,'hammer created');
-assert(weaponStrokes[7].group.children.filter(o=>o.visible).length===3,'hammer 3 strokes');
-const hm=rock(35,12);
-backKey=true;
-for(let j=0;j<500&&WC.used<1;j++){SIMT+=1/60;traitStep(1/60);}
-assert(WPN.on&&WC.used===1&&hamL===hl,'hammer reach fixed after first swing');
-assert(weaponStrokes[7].group.children.filter(o=>o.visible).length===2,'hammer 2 remaining strokes');
-assert(hm.kick.length()>0,'hammer home run/push');
-hm.p.set(35,0,12); // hold target close for the rest of this deterministic test
-for(let j=0;j<500&&WPN.on;j++){SIMT+=1/60;traitStep(1/60);}
-assert(!WPN.on&&hamL===0&&B.length>0&&WC.used===3,'hammer final swing shatters');
-console.log('meteor bend, recovery and hammer shatter pass');
+fresh(7); cycleDeposit(btMax());
+for(let j=0;j<40;j++){ SIMT+=1/60; traitStep(1/60); }
+near(hamL,18,'hammer reach 18'); assert(weaponStrokes[7].group.children.filter(o=>o.visible).length===3,'hammer 3 strokes');
+WPN.c*=2/3;WC.used=1;traitStep(1/60);
+near(hamL,18,'hammer length fixed');assert(weaponStrokes[7].group.children.filter(o=>o.visible).length===2,'hammer 2 remaining strokes');
+console.log('meteor bend, recovery and hammer length pass');
+for(const t of [2,4,7]){
+ fresh(t);const mx=btMax();cycleDeposit(mx*.25);
+ for(let i=0;i<40;i++){SIMT+=1/60;traitStep(1/60);}
+ const visible=()=>t===2?PTR.filter(o=>o.visible).length:weaponStrokes[t].group.children.filter(o=>o.visible).length;
+ assert(visible()===Math.ceil(.25*cycleHits()-1e-8),'partial geometry '+t);
+ cycleDeposit(mx*.45);SIMT+=1/60;traitStep(1/60);assert(visible()===Math.ceil(.7*cycleHits()-1e-8),'recharged geometry '+t);
+ // Real contact in the displayed weapon while manually turning body (not direct synthetic collision call).
+ const L=t===2?28:t===4?22:18;
+ const base=Math.PI;const m=rock(35+Math.cos(base-.2)*L*.65,Math.sin(base-.2)*L*.65,1000,'comet');
+ const before=WPN.c; for(let i=0;i<35&&WPN.c===before;i++){player.rotation.y+=.06;SIMT+=1/60;traitStep(1/60);}
+ assert(WPN.c<before&&m.hp<1000,'actual natural body rotation hits '+t);
+ assert(visible()===manualRemaining(),'geometry deduct after contact '+t);
+}
 
+// 확인: 실제 꼬리 각도는 타깃 유무가 아니라 몸체의 회전으로만 부드럽게 변한다.
+for(const t of [2,4]){
+ fresh(t);cycleDeposit(btMax()*.5);for(let i=0;i<40;i++){SIMT+=1/60;traitStep(1/60);}
+ const base=BA[0], tip=BA[BA.length-1];const m=rock(35,12);
+ backKey=true;boostKey=true;BOOSTVIS=true;for(let i=0;i<30;i++){SIMT+=1/60;traitStep(1/60);}
+ near(BA[0],base,'no target angle override');near(BA[BA.length-1],tip,'no automatic tail turn');
+ assert(WC.used===0&&m.hp===1000,'no attack merely from booster');
+ player.rotation.y+=.75;SIMT+=1/60;traitStep(1/60);
+ assert(Math.abs(wrapWpn(BA[0]-base))>.5,'body turns');
+ assert(Math.abs(wrapWpn(BA[BA.length-1]-BA[0]))>.01,'natural tail lag preserved');
+}
 fresh(3);const h=rock(36,0);BOOSTVIS=true;boostKey=true;
 for(let j=0;j<60;j++){SIMT+=1/60;traitStep(1/60);}
 assert(hanuiCount()===1&&HVX[0].x===35,'fixed vortex created');
@@ -99,15 +170,15 @@ BOOSTVIS=true;boostKey=true;traitStep(1/60);assert(hanuiCount()===2,'second fixe
 traitsReset();assert(hanuiCount()===0,'vortex reset');
 console.log('Hanui fixed vortex, no follow/throw, multiple/reset pass');
 assert(GAMECFG.attMax===32&&hexOpen(3,{0:0,1:0,2:0}),'fourth slot stays open');
-assert(WPNCYCLE.swingRate[2]>WPNCYCLE.swingRate[4]&&WPNCYCLE.swingRate[4]>WPNCYCLE.swingRate[7],'rotation speed ordering');
+assert(TRAIT.tri.L===28&&TRAIT.star.L===22&&TRAIT2.hamL===18,'requested reach');
 for(let u=0;u<8;u++) for(let n=45;n<85;n++) for(let l=0;l<4;l++){
  const m=attachmentPitch(u,n,l);
  assert(m===n||(l===3&&u!==5&&u!==7&&m===n-12),'only fourth pitch fold, chord pitch class retained');
 }
 console.log('fourth slot and attachment pitch mapping pass');
 for(const t of [2,4,1,7,0,3,5,6]){
- fresh(t); GAME.on=true; GAME.over=false; BOOSTVIS=true; boostKey=true;
- for(let i=0;i<180;i++){SIMT+=1/60;traitStep(1/60);}
+ fresh(t); GAME.on=true; GAME.over=false; BOOSTVIS=true; boostKey=true; if(cycleStrike()) BT.p=btMax()*.3;
+ for(let i=0;i<180;i++){SIMT+=1/60;if(cycleStrike())boost4Step(1/60);traitStep(1/60);}
  console.log('trait smoke',t,WPN.on,B.length);
 }
 for(const t of [2,4,1,7,0,3,5,6]){

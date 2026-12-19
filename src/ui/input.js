@@ -18,6 +18,29 @@ function buffStep(b,boost,st,t,dt){ if(!BOOSTPOST.types.includes(t)) return boos
 let SPIN=0, SPINV=0, AIMOFF=0, SPINACC=0, SPINRET=false;   /* 제자리 회전: 레버 왼쪽·오른쪽으로 몸을 돌림 (옆걸음 대신). SPINV = 도는 속도, AIMOFF = 목표원 쪽에서 몸이 돌아간 각도 (레버 놓아도 남음 → 옆을 보고 쏘며 목표원으로 = 측면 이동 사격. 레버 아래로 톡 = 다시 정면) */
 let backKey=false, LOCK=null, SHOTM=null, fuel=1, exhausted=false, boostKey=false, strafe=0, fireHeld=false, fireT=0, danger=0, FOLLOW=true;
 // 잡은 반쪽: 0=파랑, 1=빨강. heldAng=잡은 반쪽 가운데 방향(화면 각도). 손을 떼도 목표원은 LINGER초 남아 있다가 사라짐
+// WPN-004, 시아·윤슬·우리 전용. 누른 한 세션에서 일반→탄으로 자동 전환하지 않는다.
+const BOOST4={type:-1,source:'none',active:false,fraction:0};
+function boost4Release(){ BOOST4.source='none'; BOOST4.active=false; BOOST4.fraction=0; }
+function boost4Step(dt){
+  if(BOOST4.type!==sel){ boost4Release(); BOOST4.type=sel; exhausted=false; }
+  BOOST4.active=false; BOOST4.fraction=0;
+  if(!boostKey){ boost4Release(); fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; return false; }
+  if(!TGT||dt<=0) return false;
+  if(BOOST4.source==='none') BOOST4.source=BT.p>1e-9?'reserve':'normal';
+  // 탄 바닥에서 다음 프레임부터 일반 연료로. 역방향은 오직 입력을 떼고 다시 누를 때만 가능.
+  if(BOOST4.source==='reserve'&&BT.p<=1e-9){ BT.p=0; BOOST4.source='normal'; }
+  if(BOOST4.source==='reserve'){
+    const demand=btMax()*WPNMANUAL.reserveDrain*dt, used=Math.min(BT.p,demand);
+    BT.p=Math.max(0,BT.p-used);
+    if(used>0){ cycleDeposit(used); BOOST4.active=true; BOOST4.fraction=used/demand; exhausted=false; }
+  }else if(BOOST4.source==='normal'&&fuel>0){
+    const used=Math.min(fuel,dt*CTRL.boostDrain);
+    fuel=Math.max(0,fuel-used);
+    BT.p=Math.min(btMax(),BT.p+btMax()/BTCFG.fillT*(used/CTRL.boostDrain));
+    BOOST4.active=used>0; BOOST4.fraction=used/(dt*CTRL.boostDrain); exhausted=fuel<=0;
+  }else exhausted=true; // held normal source cannot consume newly refilled reserve
+  return BOOST4.active;
+}
 let restAng=null, held=null, heldAng=Math.PI/2, fv={x:0,y:0}, lastF=null, relT=0, lastShotT=-9; const LINGER=CTRL.linger;
 const gripPx=()=>Math.max(CTRL.gripMin,Math.min(CTRL.gripMax,innerWidth*CTRL.gripW));
 function screenToWorld(x,y,out){ const r=cv.getBoundingClientRect(); ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera); return ray.ray.intersectPlane(plane,out||new THREE.Vector3()); }
@@ -55,7 +78,7 @@ function syncTouches(e){ const live=new Set([...e.touches].map(t=>'t'+t.identifi
   for(const id of [...ACTIVE]) if(String(id).startsWith('t')&&!live.has(id)) gUp({pointerId:id});
   if(lvPid!==null&&String(lvPid).startsWith('t')&&!live.has(lvPid)) lvUpF({pointerId:lvPid}); }
 // 앱을 내렸다 올리거나 화면이 가려지면 입력 상태를 전부 초기화
-function resetInput(){ ACTIVE.clear(); if(tPid!==null){ tPid=null; touching=false; relT=performance.now(); } if(lvPid!==null) lvUpF({pointerId:lvPid}); boostKey=false; strafe=0; backKey=false; }
+function resetInput(){ ACTIVE.clear(); if(tPid!==null){ tPid=null; touching=false; relT=performance.now(); } if(lvPid!==null) lvUpF({pointerId:lvPid}); boostKey=false; if(cycleStrike()) boost4Release(); strafe=0; backKey=false; }
 addEventListener('blur',resetInput); document.addEventListener('visibilitychange',()=>{ if(document.hidden) resetInput(); });
 cv.addEventListener('touchstart',e=>{ e.preventDefault(); syncTouches(e); for(const t of e.changedTouches) gDown(T2P(t)); },{passive:false});
 cv.addEventListener('touchmove',e=>{ e.preventDefault(); for(const t of e.changedTouches) gMove(T2P(t)); },{passive:false});
@@ -82,7 +105,7 @@ const WHG=(()=>{ const D=Math.PI/180, f=v=>v.toFixed(1), P=(r,a)=>f(r*Math.cos(a
   pad.insertAdjacentHTML('afterbegin','<div class="padHit"></div>'+g); return pad.querySelector('.whg'); })();
 function lever(x,y){ const r=Math.hypot(x,y), m=Math.min(1,r); const nx=r?x/r*m:0, ny=r?y/r*m:0; knob.style.transform=`translate(${nx*44}px,${ny*44}px)`;
   /* 위 = 부스터, 아래 = 사격 모드 (쏘는 운석에서 거리 벌리기), 옆 = 옆걸음 (어느 모드든) */
-  boostKey=ny<-.38; strafe=nx<-.38?-1:nx>.38?1:0;   /* 대각선 = 엑셀+옆걸음 동시 (범위 조금 넓힘) */ const down=ny>.45; backKey=down; lvDown=down;
+  boostKey=ny<-.38; if(!boostKey&&cycleStrike()) boost4Release(); strafe=nx<-.38?-1:nx>.38?1:0;   /* 대각선 = 엑셀+옆걸음 동시 (범위 조금 넓힘) */ const down=ny>.45; backKey=down; lvDown=down;
   pad.querySelector('.u').classList.toggle('on',boostKey); pad.querySelector('.d').classList.toggle('on',down); pad.querySelector('.l').classList.toggle('on',strafe<0); pad.querySelector('.r').classList.toggle('on',strafe>0); }
 function leverAt(e){ const r=pad.getBoundingClientRect(); lever((e.clientX-(r.left+r.width/2))/50,(e.clientY-(r.top+r.height/2))/50); }
 /* 스티어링 휠: 레버 양옆 손잡이를 잡으면 휠 모드 (잡은 손가락이 패드 중심 둘레로 돈 각도만큼 휠·말이 돎). 놓으면 휠이 원래대로 풀리고 말도 정면으로 */
@@ -97,7 +120,7 @@ function lvDownF(e){ lvPid=e.pointerId; pad.classList.add('held'); lastInput=per
   leverAt(e); }
 function lvMoveF(e){ if(e.pointerId===lvPid){ lastInput=performance.now(); if(WHEEL.on){ const [x,y]=padXY(e), an=Math.atan2(y,x), dr=Math.hypot(x,y)-WHEEL.r0, dz=CTRL.wheelDead; WHEEL.a+=wrapA(an-WHEEL.last); WHEEL.last=an;
     WHEEL.mv=Math.abs(dr)>dz?WHEEL.side*Math.sign(dr)*Math.min(1,(Math.abs(dr)-dz)/CTRL.wheelPull):0; return; }   /* 손잡이를 바깥으로 당기면 그 손잡이 쪽, 안으로 밀면 반대쪽으로 옆걸음 (휠 기준 = 몸 기준 옆) */ leverAt(e); } }
-function lvUpF(e){ if(e.pointerId!==lvPid) return; lvPid=null; pad.classList.remove('held','wh'); if(WHEEL.on){ WHEEL.on=false; WHEEL.mv=0; if(WHEEL.base!=null){ WHEEL.a=-AIMOFF/CTRL.wheelK; WHEEL.base=null; }   /* 놓으면 지금 목표원 기준 각도로 바꿔서 정면 복귀 */ if(WHEEL.go){ WHEEL.go=0; boostKey=false; backKey=false; pad.classList.remove('wu','wd'); } WHEEL.a=wrapA(WHEEL.a); return; } lever(0,0); }
+function lvUpF(e){ if(e.pointerId!==lvPid) return; lvPid=null; pad.classList.remove('held','wh'); if(WHEEL.on){ WHEEL.on=false; WHEEL.mv=0; if(WHEEL.base!=null){ WHEEL.a=-AIMOFF/CTRL.wheelK; WHEEL.base=null; }   /* 놓으면 지금 목표원 기준 각도로 바꿔서 정면 복귀 */ if(WHEEL.go){ WHEEL.go=0; boostKey=false; if(cycleStrike()) boost4Release(); backKey=false; pad.classList.remove('wu','wd'); } WHEEL.a=wrapA(WHEEL.a); return; } lever(0,0); }
 pad.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') return; e.preventDefault(); e.stopPropagation(); try{pad.setPointerCapture(e.pointerId);}catch(_){} lvDownF(e); });
 pad.addEventListener('pointermove',e=>{ if(e.pointerType!=='touch') lvMoveF(e); });
 ['pointerup','pointercancel'].forEach(n=>pad.addEventListener(n,e=>{ if(e.pointerType!=='touch') lvUpF(e); }));
@@ -108,7 +131,7 @@ let lightShot=false;
 // 키보드: 방향키 또는 WASD (e.code 로 봐서 한글 입력 상태여도 됨). ↑/W 부스터 · ←→/AD 옆걸음 · ↓/S 뒤로
 const KEYMAP={ArrowUp:'u',KeyW:'u',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowDown:'d',KeyS:'d'};
 addEventListener('keydown',e=>{ if(e.repeat) return; const k=KEYMAP[e.code]||KEYMAP[e.key]; if(k==='u') boostKey=true; if(k==='l') strafe=-1; if(k==='r') strafe=1; if(k==='d') backKey=true; });
-addEventListener('keyup',e=>{ const k=KEYMAP[e.code]||KEYMAP[e.key]; if(k==='u') boostKey=false; if(k==='l'&&strafe<0) strafe=0; if(k==='r'&&strafe>0) strafe=0; if(k==='d') backKey=false; });
+addEventListener('keyup',e=>{ const k=KEYMAP[e.code]||KEYMAP[e.key]; if(k==='u'){boostKey=false; if(cycleStrike()) boost4Release();} if(k==='l'&&strafe<0) strafe=0; if(k==='r'&&strafe>0) strafe=0; if(k==='d') backKey=false; });
 const rangeOfMain=()=>Math.min(RG_CAP,TYPES[sel].rg*Math.pow(MAINVOL/BASE_V[sel],RG_EXP));
 function aimPoint(){ if(!TGT) return null; const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz), mx=rangeOfMain(); return d<=mx?{x:TGT.x,z:TGT.z}:{x:PL.x+dx*mx/d,z:PL.z+dz*mx/d}; }
 const scrS=()=>Math.min(innerWidth,innerHeight)/370*.84;   // 원작 화면 배율
@@ -125,12 +148,20 @@ function movePlayer(dt){
   const wGo=WHEEL.on&&WHEEL.go&&TGT?WHEEL.go:0, wD=TGT?Math.hypot(TGT.x-PL.x,TGT.z-PL.z):0;
   if(wGo) boostKey=true;   /* 빨강·파랑 = 부스터 (빨강 몸 정면으로, 파랑 몸 뒤로) */
   const wF=[-Math.sin(player.rotation.y),-Math.cos(player.rotation.y)];   /* 몸 정면 (x,z) */
-  const boosting=boostKey && !exhausted && fuel>0 && !!TGT; BOOSTVIS=boosting&&pSpd>2;
-  BUFF=buffStep(BUFF,boosting,BPOST,sel,dt);   /* 부스터 버프 (탄통·회복·연사): 이동형은 부스터 중, 도착형은 부스터 끝난 뒤 */
-  if(boosting){ fuel=Math.max(0,fuel-dt*CTRL.boostDrain); if(fuel===0) exhausted=true; } else if(!boostKey){ fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; }   // 원작: 초당 0.42 닳고 0.36 참. 바닥나면 손을 떼야 다시 씀
+  let boosting;
+  if(cycleStrike()) boosting=boost4Step(dt);
+  else{
+    BOOST4.type=-1; boost4Release();
+    boosting=boostKey && !exhausted && fuel>0 && !!TGT;
+    if(boosting){ fuel=Math.max(0,fuel-dt*CTRL.boostDrain); if(fuel===0) exhausted=true; } else if(!boostKey){ fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; }
+  }
+  BOOSTVIS=boosting&&pSpd>2;
+  const boostFraction=cycleStrike()?BOOST4.fraction:(boosting?1:0);
+  if(cycleStrike()&&boosting&&boostFraction<1){ BUFF=buffStep(BUFF,true,BPOST,sel,dt*boostFraction); BUFF=buffStep(BUFF,false,BPOST,sel,dt*(1-boostFraction)); }
+  else BUFF=buffStep(BUFF,boosting,BPOST,sel,dt);
   const mo=MOT[sel], BM=CTRL.boostMax-(mo.s-1)/9*CTRL.boostSpan, TOP=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, stop=Math.min(STOP_PX,gripPx()*.5)*pxWorld();   // 원작: 목표원 중심에서 화면 약 64px(원작 월드 72) 떨어진 곳에서 멈춤. 바짝 붙지 않고 조준원 바깥쯤에 섬
   let req=0, want=pHead;
-  if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5) want=Math.atan2(dz,dx); req=boosting?TOP*BM:(d<stop?0:Math.min(TOP,(d-stop)*TOP/Math.max(.5,gripR()-stop)));   /* 큰 원 테두리에서 최고속 (예전 ×1.5 는 큰 원 밖 한참 가야 최고속) */
+  if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5) want=Math.atan2(dz,dx); req=boosting?(cycleStrike()?TOP*(1+(BM-1)*boostFraction):TOP*BM):(d<stop?0:Math.min(TOP,(d-stop)*TOP/Math.max(.5,gripR()-stop)));   /* 큰 원 테두리에서 최고속 (예전 ×1.5 는 큰 원 밖 한참 가야 최고속) */
     /* 부스터 돌진: 목표원 가까이에서 부스터면 되돌아서지 않고 앞으로 */
     if(boosting && d<stop*CTRL.boostThru) want=aroundEarth(pHead,CTRL.maxR*2);
     else want=aroundEarth(want,d); }   // 부스터 배율: 느린 탄일수록 큼 (1.5~2배)
@@ -141,10 +172,10 @@ function movePlayer(dt){
   /* 이동 모드(기본): 조준원에 운석이 있어도 안 멈추고 목표원으로 가며 쏨. 사격 모드(▼)면 앞으로는 안 감 */
   if(backKey && !boosting) req=0;
   let bRev=0; if(CTRL.backRev&&backKey&&!boosting&&TGT){ const d=Math.hypot(TGT.x-PL.x,TGT.z-PL.z); const px=d/pxWorld(); bRev=Math.max(0,Math.min(1,(CTRL.backFar-px)/(CTRL.backFar-CTRL.backNear))); }
-  if(wGo){ req=(boosting?TOP*BM:TOP)*(wGo<0?CTRL.goBack:1); want=aroundEarth(Math.atan2(wF[1]*wGo,wF[0]*wGo),CTRL.maxR*2); }   /* 휠 파랑: 몸 정면 반대쪽으로 일반 속도 × goBack 후진 */
+  if(wGo){ req=(boosting?(cycleStrike()?TOP*(1+(BM-1)*boostFraction):TOP*BM):TOP)*(wGo<0?CTRL.goBack:1); want=aroundEarth(Math.atan2(wF[1]*wGo,wF[0]*wGo),CTRL.maxR*2); }   /* 휠 파랑: 몸 정면 반대쪽으로 일반 속도 × goBack 후진 */
   if(wGo) pHead=want;   /* 휠로 갈 땐 몸 방향 그대로 바로 (선회 지연 없음) */
   let dA=Math.atan2(Math.sin(want-pHead),Math.cos(want-pHead)); const turn=(CTRL.turnBase+mo.t*CTRL.turnPer)*dt; /* 선회: 탄마다 다름. 남은 각도에 비례해서 부드럽게 (최대 선회력까지) → 지구 둘레에서 좌우로 떨지 않음 */ pHead+=Math.max(-turn,Math.min(turn,dA*Math.min(1,dt*CTRL.turnSmooth)));
-  const step=(req>pSpd?(CTRL.accelBase+mo.a*CTRL.accelPer)*CTRL.unit:CTRL.decel)*dt*(boosting?2:1); /* 가속: 탄마다 다름, 감속은 공통 */ pSpd+=Math.max(-step,Math.min(step,req-pSpd)); if(req===0&&TGT&&!boosting&&Math.hypot(TGT.x-PL.x,TGT.z-PL.z)<stop) pSpd=0;   // 원작 가속·감속, 작은 원 안이면 바로 멈춤
+  const step=(req>pSpd?(CTRL.accelBase+mo.a*CTRL.accelPer)*CTRL.unit:CTRL.decel)*dt*(1+boostFraction); /* 가속: 탄마다 다름, 감속은 공통 */ pSpd+=Math.max(-step,Math.min(step,req-pSpd)); if(req===0&&TGT&&!boosting&&Math.hypot(TGT.x-PL.x,TGT.z-PL.z)<stop) pSpd=0;   // 원작 가속·감속, 작은 원 안이면 바로 멈춤
   PL.x+=Math.cos(pHead)*pSpd*dt; PL.z+=Math.sin(pHead)*pSpd*dt;
   /* ▼ 사격 모드: 큰 원 안에서 쏘는 운석이 사거리×keep 보다 가까우면 그 운석 반대쪽으로 물러나며 쏨 (거리 두기)
      쏠 운석이 없으면 제자리에서 조준원 쪽으로 쏨 */
@@ -159,7 +190,7 @@ function movePlayer(dt){
   if(CTRL.wheelMove&&WHEEL.on&&WHEEL.mv){ const r=player.rotation.y, fx=-Math.sin(r), fz=-Math.cos(r), k=WHEEL.mv*CTRL.wheelSide;   /* 휠 옆걸음: 말 몸 기준 옆으로 (90° 돌렸으면 화면에선 앞뒤) */
     let [sx,sz]=slideEarth(-fz*k,fx*k); PL.x+=sx*CTRL.wheelSp*dt; PL.z+=sz*CTRL.wheelSp*dt; }
   if(strafe&&!CTRL.spin){ let fx=Math.cos(pHead), fz=Math.sin(pHead); if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5){ fx=dx/d; fz=dz/d; } }
-    let [sx,sz]=slideEarth(-fz*strafe,fx*strafe); const sv=9*(boostKey&&!exhausted&&fuel>0?CTRL.strafeBoost:1); PL.x+=sx*sv*dt; PL.z+=sz*sv*dt; }   /* 부스터 중엔 옆걸음도 빠르게 */
+    let [sx,sz]=slideEarth(-fz*strafe,fx*strafe); const sv=9*(cycleStrike()?1+(CTRL.strafeBoost-1)*boostFraction:(boostKey&&!exhausted&&fuel>0?CTRL.strafeBoost:1)); PL.x+=sx*sv*dt; PL.z+=sz*sv*dt; }   /* 부스터 중엔 옆걸음도 빠르게 */
   const r=Math.hypot(PL.x,PL.z); if(r<CTRL.minR){ PL.x*=CTRL.minR/r; PL.z*=CTRL.minR/r;
     /* 지구에 닿으면 안쪽으로 파고드는 방향만 빼고 둘레로 미끄러짐 (속도 유지) */
     const ux=PL.x/CTRL.minR, uz=PL.z/CTRL.minR, hx=Math.cos(pHead), hz=Math.sin(pHead), inw=hx*ux+hz*uz; if(inw<0){ let tx=hx-inw*ux, tz=hz-inw*uz; if(Math.hypot(tx,tz)<.05){ const sd=EAR_SIDE||1; tx=-uz*sd; tz=ux*sd; } pHead=Math.atan2(tz,tx); } } if(r>CTRL.maxR){ PL.x*=CTRL.maxR/r; PL.z*=CTRL.maxR/r; }   // 원작 비율: 지구 반경의 약 12배까지
