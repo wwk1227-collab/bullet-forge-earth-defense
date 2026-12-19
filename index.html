@@ -347,6 +347,11 @@ h1{font-size:16px;margin:0;font-weight:700}
   <label>자동 밸런스 방식<select id="sBMode"><option value="size">시작 크기 먼저, 그다음 효율 (5회)</option><option value="eff">효율만 (3회)</option></select><span></span></label>
   <button id="bBench" style="width:100%;margin:6px 0">자동 밸런스 시작</button><div id="benchOut" style="font-size:12px;overflow-x:auto"></div>
   <details class="stats"><summary>탄 시작 스탯 (발사 간격 · 장탄 · 1발 장전 · 기본 사거리 · 성향 · 효율 · 뭉침 지수 · 시작 크기)</summary><table id="stTab"></table><label>사거리 증가 지수<input id="sRgE" type="range" min="0" max="100" step="5" value="70"><output id="oRgE">0.70</output></label><div style="font-size:12px;color:var(--dim);margin:-2px 0 4px">사거리 = 기본 사거리 × (부피 ÷ 기본 부피)^지수. 자탄 낼 때 줄어드는 것도 같은 지수</div></details>
+  <details class="stats" id="btSettings"><summary>캐릭터별 부스터 탄통량</summary>
+    <div id="btCapFields"></div>
+    <button id="bBtReset" type="button">8종 모두 60으로 초기화</button>
+    <div style="font-size:12px;color:var(--dim);margin:4px 0">일반탄과 독립된 시험값. 선택 중인 말의 값을 바꾸면 진행 중인 부스터 기술을 초기화합니다. 페이지를 다시 열면 기본값 60으로 돌아갑니다.</div>
+  </details>
   <label>운석 레벨<input id="sThk" type="range" min="1" max="10" value="4"><output id="oThk">4</output></label>
   <div style="font-size:12px;color:var(--dim);margin:-2px 0 4px" id="lvInfo"></div>
   <label>반동<input id="sRec" type="range" min="0" max="30" value="8"><output id="oRec">8</output></label>

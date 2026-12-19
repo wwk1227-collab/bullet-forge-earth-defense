@@ -57,7 +57,7 @@ function manualTailPoints(length,x,z){
 // quantity, speed and lifetime; standard pierce, fan, explosion, no new damage factor.
 function manualFragments(pts,charge,target,base,omega){
   if(charge<=0) return;
-  const k=Math.max(1,Math.round(MAINVOL*WPNCFG.kidK*charge/btMax()));
+  const k=Math.max(1,Math.round(btVolume()*WPNCFG.kidK*charge/btMax()));
   const bb=bundles(k,bsOf(k)), ow=CUR; CUR=player;
   bb.forEach((nn,i)=>{
     let q=pts[Math.floor((i+.5)*pts.length/bb.length)]||pts[0];

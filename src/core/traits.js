@@ -1,4 +1,4 @@
-// WPN-006: 4종 근접 무기는 weapon_cycle.js의 공통 수동 무기 시스템.
+// BST-001 / WPN-006: 4종 근접 무기는 weapon_cycle.js의 공통 수동 무기 시스템.
 const mainInj=()=>GAME.on?GAME.gains.filter(g=>g.mode==='inject'&&g.id===sel).length:INJ;
 let drawn=false;
 const BA=[], SWTR=[];
@@ -6,12 +6,23 @@ const CLONES=[], CPATH=[]; let cloneDist=0, SGAIM='near';
 const ghostMat=new THREE.MeshBasicMaterial({color:'#9fd3ff',transparent:true,opacity:.45,depthWrite:false});
 /* 부스터 탄통 (BT): 부스터로 생기는 무기·자탄 전용. 부스터 쓰는 동안 참 */
 const BT={p:0};
-function btMax(){ return Math.max(BTCFG.min,(typeof MAINVOL!=='undefined'&&MAINVOL>0?MAINVOL:5)*BTCFG.mul); }
+// BST-001: BT 자체와 기존 기술의 발사 기준량 모두 일반 MAINVOL과 분리.
+function btMax(t=sel){ return BT_CAP[t]; }
+function btVolume(t=sel){ return btMax(t)/BTCFG.unitsPerGrain; }
+// 시험 패널 편집은 새 실험으로 취급. 해당 말의 진행 중 기술만 초기화한다.
+function setBtCapacity(t,value){
+  if(!Number.isInteger(t)||t<0||t>=BT_CAP.length||!Number.isFinite(value)||value<1) return false;
+  const v=Math.max(1,Math.min(600,Math.round(value)));
+  if(BT_CAP[t]===v)return true;
+  BT_CAP[t]=v;
+  if(t===sel)traitsReset();
+  return true;
+}
 const WPN={on:false,c:0,c0:0,spawnMax:0,pop:-9}; let WPNCTX=false;
 function btFill(){ if(WPNCTX&&cycleStrike()) return WPN.on?Math.min(1,WPN.c/btMax()):0; return Math.min(1,BT.p/btMax()); }
 function btUse(f){ const c=f*btMax(); if(BT.p>=c){ BT.p-=c; return true; } return false; }
 /* 충전 c 만큼 자탄을 pts 자리들에서 사방으로 (갓 태어난 자탄) */
-function chgScatter(t,pts,c){ const k=Math.max(1,Math.round(MAINVOL*WPNCFG.kidK*Math.max(.15,c/btMax()))), bb=bundles(k,bsOf(k)), ow=CUR; CUR=player;
+function chgScatter(t,pts,c){ const k=Math.max(1,Math.round(btVolume(t)*WPNCFG.kidK*Math.max(.15,c/btMax()))), bb=bundles(k,bsOf(k)), ow=CUR; CUR=player;
   bb.forEach((nn,i)=>{ const q=pts[Math.floor((i+.5)/bb.length*pts.length)]||pts[0], a=Math.random()*Math.PI*2; spawnBullet(t,new THREE.Vector3(q[0],1.2,q[1]),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,n:nn,sp:WPNCFG.kidSp,life:WPNCFG.kidLife}); });
   if(pts.length) burst(new THREE.Vector3(pts[pts.length>>1][0],1.2,pts[pts.length>>1][1]),TYPES[t].c,10,.7); CUR=ow; }
 /* 기존 게이지 비례 위력 (홈런/다른 특성 유지). */
@@ -42,14 +53,14 @@ function miniGSet(g,x,z,r,w,f,ac){ f=Math.max(0,Math.min(1,f)); g.position.set(x
 function rmC(c){ scene.remove(c.o); if(c.g) scene.remove(c.g); }
 function cloneBreak(c){ const p=c.o.position; chgScatter(5,[[p.x,p.z]],c.c); rmC(c); const i=CLONES.indexOf(c); if(i>=0) CLONES.splice(i,1); }
 /* 분신 마지막 한 발: 남은 충전 전부를 운석 쪽 넓은 산탄으로 (갓 태어난 자탄, 알 수·탄각 = 산탄 규칙 × blastK) */
-function cloneBlast(c,m){ const p=c.o.position, N=Math.max(1,Math.round(MAINVOL*CHG.blastK*Math.max(.25,c.c/btMax()))), bb=sgBundles(N), an=shotgunAngles(bb.length,N*CHG.blastW), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
+function cloneBlast(c,m){ const p=c.o.position, N=Math.max(1,Math.round(btVolume(5)*CHG.blastK*Math.max(.25,c.c/btMax()))), bb=sgBundles(N), an=shotgunAngles(bb.length,N*CHG.blastW), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
   bb.forEach((nn,i)=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn))); CUR=ow; burst(p,'#9fd3ff',18,1.1); c.c=0; rmC(c); const i=CLONES.indexOf(c); if(i>=0) CLONES.splice(i,1); }
 function cloneDive(c){ const m=nearest(c.o.position,CHG.diveR,null); if(m){ c.dive=true; c.tg=m; } }   /* 근처 운석 없으면 기차에 남아 기다림 */
 /* 유노 분신 포탑 (하늬 회오리처럼): 부스터 켜는 순간 그 자리에 분신이 놓임. 부스터 쓰는 동안 차는 게이지가 그 분신 탄약 (실시간으로 커짐).
    부스터 끝나면 본체 게이지는 사라지고(분신으로 감) 분신은 그 자리에서 근처(turR) 운석을 알아서 쏨 (한 발 cloneCost, turCd 마다).
    30% 이하면 마지막 한 발 = 넓은 산탄 퐉 하고 사라짐. 최대 개수면 가장 오래된 분신이 마지막 한 발 쏘고 자리 내줌 */
 let curClone=null;
-function turShoot(c,m){ const mx=btMax(), cost=CHG.cloneCost*mx, p=c.o.position, pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,c.c/mx), N=Math.max(1,Math.floor(MAINVOL*pw)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
+function turShoot(c,m){ const mx=btMax(), cost=CHG.cloneCost*mx, p=c.o.position, pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,c.c/mx), N=Math.max(1,Math.floor(btVolume(5)*pw)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
   bb.forEach((nn,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); CUR=ow; c.c-=cost; burst(from,TYPES[5].c,4,.4); }
 function cloneTurStep(dt,n){ const max=Math.min(CHG.cloneMax,1+Math.floor(n/TRAIT.clonePerInj)), mx=btMax();
   if(sel!==5){ if(CLONES.length){ for(const c of CLONES) rmC(c); CLONES.length=0; } curClone=null; cloneWas=BOOSTVIS; return; }
@@ -87,9 +98,9 @@ function cloneStep2(dt,n){ const max=Math.min(CHG.cloneMax,1+Math.floor(n/TRAIT.
 function cloneShoot(c,target){ const p=c.o.position; let tg=null;
   if(SGAIM==='near'){ const m=nearest(p,RG_CAP,null); if(m) tg=m.p; } if(!tg) tg=target;
   if(CHG.on){ if(c.dive) return; const cost=CHG.cloneCost*btMax(); if(!tg) return; if(c.c<=CHG.cloneLow*btMax()){ cloneDive(c); return; }   /* 30% 이하 = 마지막 한 발은 자폭 */
-    c.c-=cost; const pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,(c.c+cost)/btMax()), dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(), N=Math.max(1,Math.floor(MAINVOL*pw)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
+    c.c-=cost; const pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,(c.c+cost)/btMax()), dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(), N=Math.max(1,Math.floor(btVolume(5)*pw)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
     bb.forEach((nn,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); CUR=ow; if(c.c<=CHG.cloneLow*btMax()) cloneDive(c); return; }
-  const pw=btPow(); if(tg && btUse(BTCFG.clone)){ const dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(),   /* 분신 만들기는 공짜, 분신이 쏘는 탄은 부스터 탄에서 (게이지 따라 탄 수 줄어듦) */ N=Math.max(1,Math.floor(MAINVOL*pw)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
+  const pw=btPow(); if(tg && btUse(BTCFG.clone)){ const dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(),   /* 분신 만들기는 공짜, 분신이 쏘는 탄은 부스터 탄에서 (게이지 따라 탄 수 줄어듦) */ N=Math.max(1,Math.floor(btVolume(5)*pw)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
     bb.forEach((nn,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); CUR=ow;
     c.s--; c.o.scale.setScalar(.55+.45*c.s/TRAIT.cloneShots); if(c.s<=0){ burst(p,'#9fd3ff',6,.5); rmC(c); CLONES.splice(CLONES.indexOf(c),1); } }
   }   /* 분신 하나당 cloneShots 번 쏘면 흩어짐 → 쏠수록 분신이 하나씩 줄어듦 (쏠 때마다 작아짐) */

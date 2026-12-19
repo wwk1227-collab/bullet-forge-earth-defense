@@ -10,6 +10,17 @@ tog('#bFollow',on=>{ FOLLOW=on; resize(); });
 $('#sCamZ').addEventListener('input',e=>{ ZM=+e.target.value/100; });
 $('#bCamMode').addEventListener('click',()=>{ const o=['orig','mid','center','target','player']; CAMMODE=o[(o.indexOf(CAMMODE)+1)%o.length]; $('#bCamMode').textContent=CAMNAME[CAMMODE]; });
 $('#stTab').innerHTML='<tr><th>탄</th><th>발사 간격</th><th>장탄</th><th>1발 장전</th><th>기본 사거리</th><th>성향</th><th>효율</th><th>뭉침 지수</th><th>시작 크기 (구슬)</th></tr>'+TYPES.map((T,i)=>`<tr><td>${T.n}</td><td><input type="number" step="0.02" min="0.05" data-i="${i}" data-k="cd" value="${TYPES[i].cd}"></td><td><input type="number" step="1" min="1" data-i="${i}" data-k="ammo" value="${START[i].ammo}"></td><td><input type="number" step="0.02" min="0.02" data-i="${i}" data-k="rl" value="${START[i].rl}"></td><td><input type="number" step="1" min="4" data-i="${i}" data-k="rg" value="${T.rg}"></td><td><input type="number" step="0.1" min="0" max="1" data-i="${i}" data-k="per" value="${PER[i]}"></td><td><input type="number" step="0.05" min="0.1" data-i="${i}" data-k="eff" value="${EFF[i].toFixed(2)}"></td><td><input type="number" step="0.05" min="0" max="1" data-i="${i}" data-k="cl" value="${CL_E[i]}"></td><td><input type="number" step="1" min="1" max="20" data-i="${i}" data-k="bv" value="${BASE_V[i]}"></td></tr>`).join('');
+// BST-001: 캐릭터별 기술 탄통 시험값. START/BASE_V는 손대지 않는다.
+const btCapFields=$('#btCapFields'), BT_NAMES=['은아','여울','시아','하늬','윤슬','유노','태을','우리'];
+function renderBtCapacityFields(){
+  btCapFields.innerHTML=BT_NAMES.map((name,i)=>`<label for="btCap${i}">${name} · ${TYPES[i].n}<input id="btCap${i}" type="number" min="1" max="600" step="1" inputmode="numeric" data-bt="${i}" value="${BT_CAP[i]}"><span></span></label>`).join('');
+}
+renderBtCapacityFields();
+btCapFields.addEventListener('change',e=>{
+  const el=e.target;if(el.dataset.bt===undefined)return;
+  const t=+el.dataset.bt;setBtCapacity(t,+el.value);el.value=btMax(t);
+});
+$('#bBtReset').addEventListener('click',()=>{for(let i=0;i<BT_CAP.length;i++)setBtCapacity(i,BT_CAP_DEFAULT);renderBtCapacityFields();});
 $('#sRgE').addEventListener('input',e=>{ RG_EXP=+e.target.value/100; $('#oRgE').textContent=RG_EXP.toFixed(2); });
 $('#stTab').addEventListener('input',e=>{ const el=e.target; if(!el.dataset.k) return; const v=+el.value, k=el.dataset.k, i=+el.dataset.i; if(k==='per'){ PER[i]=Math.max(0,Math.min(1,v)); buildAtt(); return; } if(k==='cl'){ CL_E[i]=Math.max(0,Math.min(1,v)); return; } if(k==='bv'){ BASE_V[i]=Math.max(1,Math.round(v)); buildHalo(); buildAtt(); return; } if(v>0){ if(k==='eff'){ EFF[i]=v; return; } if(el.dataset.k==='rg') TYPES[+el.dataset.i].rg=v; else if(k==='cd'){ TYPES[i].cd=v; } else { START[+el.dataset.i][el.dataset.k]=v; buildAtt(); } } });
 $('#bFold').addEventListener('click',()=>{ const sb=$('#sbody'), open=sb.hidden; sb.hidden=!open; $('#stressP').classList.toggle('folded',!open); $('#bFold').textContent=open?'접기':'펼치기'; $('#bFold').setAttribute('aria-expanded',open); });

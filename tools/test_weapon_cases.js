@@ -110,7 +110,7 @@ console.log('ring: five outer-first attacks, ricochet, no shield/pulse/disk pass
 for(const t of [1,2,4,7]){
   fresh(t);cycleDeposit(btMax());
   for(let j=0;j<40;j++){SIMT+=1/60;traitStep(1/60);}
-  near(WC.length,t===1?7:t===2?18:t===4?14:11,'fixed maximum reach');
+  near(WC.length,t===1?7:t===2?16:t===4?14:13,'fixed maximum reach');
   const st=weaponStrokes[t],g=st.group,count=()=>g.children.filter(o=>o.visible).length;
   assert(count()===5,'five visible layers');
   WPN.c=btMax()*.8;traitStep(1/60);assert(count()===4,'one layer spent');
@@ -168,7 +168,7 @@ for(const t of [1,2,4,7]){
 // Body rotation, natural lag, no automatic swinging in the actual update.
 for(const t of [2,4,7]){
   fresh(t);cycleDeposit(btMax()*.5);for(let i=0;i<40;i++){SIMT+=1/60;traitStep(1/60);}
-  const base=BA[0],tip=BA[BA.length-1],L=t===2?18:t===4?14:11;
+  const base=BA[0],tip=BA[BA.length-1],L=t===2?16:t===4?14:13;
   const m=rock(35+Math.cos(base-.2)*L*.65,Math.sin(base-.2)*L*.65,1000,'comet');
   backKey=true;boostKey=true;BOOSTVIS=true;for(let i=0;i<30;i++){SIMT+=1/60;traitStep(1/60);}
   near(BA[0],base,'no target angle override');near(BA[BA.length-1],tip,'no automatic tail turn');
@@ -193,7 +193,7 @@ BOOSTVIS=true;boostKey=true;traitStep(1/60);assert(hanuiCount()===2,'second fixe
 traitsReset();assert(hanuiCount()===0,'vortex reset');
 console.log('Hanui fixed vortex, no follow/throw, multiple/reset pass');
 assert(GAMECFG.attMax===32&&hexOpen(3,{0:0,1:0,2:0}),'fourth slot stays open');
-assert(TRAIT.tri.L===18&&TRAIT.star.L===14&&TRAIT2.hamL===11&&WPNCYCLE.ringR===7,'requested reach');
+assert(TRAIT.tri.L===16&&TRAIT.star.L===14&&TRAIT2.hamL===13&&WPNCYCLE.ringR===7,'requested reach');
 for(let u=0;u<8;u++) for(let n=45;n<85;n++) for(let l=0;l<4;l++){
  const m=attachmentPitch(u,n,l);
  assert(m===n||(l===3&&u!==5&&u!==7&&m===n-12),'only fourth pitch fold, chord pitch class retained');
