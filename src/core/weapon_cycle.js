@@ -1,5 +1,8 @@
-// WPN-001: 검·방패 충전 순환. 방망이와 다른 소환물에는 적용하지 않는다.
+// WPN-002: 검·방망이·방패 충전 순환. 다른 소환물은 기존 방식.
 const cycleSword=()=>WPNCFG.on&&(sel===2||sel===4);
+const cycleHammer=()=>WPNCFG.on&&sel===7;
+const cycleStrike=()=>cycleSword()||cycleHammer();
+const cycleHits=()=>WPNCYCLE.hits[sel];
 const cycleShield=()=>WPNCFG.on&&CHG.on&&sel===1;
 const WC={type:-1,ready:false,sw:null,angle:0,cd:0,used:0,lastFire:-Infinity};
 const wrapWpn=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -41,12 +44,12 @@ function cycleWave(shieldMode){
 function cycleCreate(){
   WPN.on=true; WPN.spawnMax=btMax(); WPN.c=WPN.c0=BT.p; BT.p=0; WPN.pop=SIMT;
   WC.ready=false; WC.used=0; WC.sw=null; WC.cd=0; WC.angle=pHead+Math.PI;
-  bladeLen=0; shieldR=0; BLADEP=null; BA.length=0; SWTR.length=0;
-  cycleWave(cycleShield());
+  bladeLen=0; hamL=0; shieldR=0; BLADEP=null; BA.length=0; SWTR.length=0;
+  if(!cycleHammer()) cycleWave(cycleShield());
 }
 // 최초 소환은 부스터 입력으로, 파괴 뒤는 남은 충전이 충분하면 자동으로 교체.
 function cycleSummon(){
-  if(!cycleSword()&&!cycleShield()) return;
+  if(!cycleStrike()&&!cycleShield()) return;
   if(WC.type!==sel){ cycleReset(); WC.type=sel; }
   if(WPN.on) return;
   if(boostKey||BOOSTVIS) WC.ready=true;
@@ -54,7 +57,7 @@ function cycleSummon(){
 }
 function cycleBreak(){
   WPN.on=false; WPN.c=0; WC.ready=true; WC.sw=null;
-  bladeLen=0; shieldR=0; BLADEP=null; SWTR.length=0;
+  bladeLen=0; hamL=0; shieldR=0; BLADEP=null; SWTR.length=0;
   for(const D of DENTS){ if(D.m) D.m.dentOn=false; D.m=null; D.hold=0; }
 }
 // 산탄처럼 자탄 수를 분배하되, 가장 가까운 운석으로 각각 발사한다.
@@ -87,12 +90,13 @@ function cycleSwordStep(dt,base,reach){
     const a=Math.atan2(m.p.z-PL.z,m.p.x-PL.x), d=wrapWpn(a-base);
     const dir=d<0?-1:1;
     const arc=d+dir*C.followThrough;
-    const spend=WPN.c0/C.hits;
-    WC.sw={from:base,arc,elapsed:0,prev:0,hit:new Set(),spend,reach};
+    const spend=Math.min(WPN.c,WPN.c0/cycleHits());
+    const duration=Math.abs(arc)/C.swingRate[sel];
+    WC.sw={from:base,arc,elapsed:0,prev:0,hit:new Set(),spend,reach,duration};
   }
   const s=WC.sw;
-  s.elapsed=Math.min(C.swingTime,s.elapsed+dt);
-  const next=s.arc*s.elapsed/C.swingTime;
+  s.elapsed=Math.min(s.duration,s.elapsed+dt);
+  const next=s.arc*s.elapsed/s.duration;
   const ow=CUR; CUR=player;
   for(const m of M){
     if(m.dead||s.hit.has(m)) continue;
@@ -101,12 +105,13 @@ function cycleSwordStep(dt,base,reach){
     const a=wrapWpn(Math.atan2(dz,dx)-s.from), pad=Math.asin(Math.min(1,(m.r*.55+C.hitPad)/Math.max(d,.01)));
     const lo=Math.min(s.prev,next)-pad,hi=Math.max(s.prev,next)+pad;
     if(![a,a+Math.PI*2,a-Math.PI*2].some(v=>v>=lo&&v<=hi)) continue;
-    s.hit.add(m); hitMeteor(m,s.spend);
+    s.hit.add(m);
+    if(cycleHammer()) cycleHammerImpact(m,d,s); else hitMeteor(m,s.spend);
   }
   CUR=ow; s.prev=next; WC.angle=s.from+next;
-  if(s.elapsed>=C.swingTime){
+  if(s.elapsed>=s.duration){
     WPN.c=Math.max(0,WPN.c-s.spend); WC.used++; WC.sw=null; WC.cd=C.swingGap;
-    if(WC.used>=C.hits){
+    if(WC.used>=cycleHits()){
       const pts=Array.from({length:TRAIT.bendN+1},(_,i)=>{
         const r=s.reach*i/TRAIT.bendN;
         return [PL.x+Math.cos(WC.angle)*r,PL.z+Math.sin(WC.angle)*r];
@@ -117,6 +122,22 @@ function cycleSwordStep(dt,base,reach){
     }
   }
   return WC.angle;
+}
+// 육각은 휘두르는 동안 기존 방망이의 홈런/연쇄 역할 유지.
+// 회전 한 번당 차감은 공통 순환에서만 하고, 충돌 개수마다 중복 차감하지 않는다.
+function cycleHammerImpact(m,d,s){
+  const T=TRAIT2,n=mainInj(),a=Math.atan2(m.p.z-PL.z,m.p.x-PL.x);
+  const dir=Math.sign(s.arc),tx=-Math.sin(a)*dir,tz=Math.cos(a)*dir;
+  const head=d>=s.reach*T.hamSweet && WPNCYCLE.swingRate[7]*d>=T.hamSwing;
+  if(head){
+    const ox=tx*.75+Math.cos(a)*.45,oz=tz*.75+Math.sin(a)*.45,ol=Math.hypot(ox,oz)||1;
+    const sp=T.hrSp*(1+T.hrSpPer*n)*btPow();
+    m.kick.set(ox/ol*sp,0,oz/ol*sp);
+    m.batT=SIMT+T.batFly*1.5;m.batN=T.batChain+1+Math.floor(T.batChainPer*n);
+    hitMeteor(m);if(!m.dead) hitMeteor(m);burst(m.p,TYPES[7].c,12,1);
+  }else{
+    m.kick.set(tx*T.batSp,0,tz*T.batSp);m.batT=SIMT+.4;m.batN=0;hitMeteor(m);
+  }
 }
 // 질량과 실제 안쪽 충돌속도에 따라 방패 에너지 소모. 고속/대형 운석이 자연스러운 카운터.
 function cycleShieldCost(m,ux,uz){

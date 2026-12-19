@@ -84,18 +84,18 @@ function traitStep2(dt,n){
   else if(sel===7 && BOOSTVIS){ hamL=Math.min(T.hamL,hamL+T.hamGrow*dt); hamT=T.hamHold+T.hamHoldPer*n; hamOn=true; } else { hamT=Math.max(0,hamT-dt); if(BT.p<=0) hamOn=false; if(!hamOn) hamL=Math.max(0,hamL-T.hamL*3*dt); }   /* 한 번 꺼내면 부스터 탄 있는 동안 계속 듦 (폭 = 게이지), hamT 는 무적 시간만 */
   const hamVisible=sel===7&&hamL>.3;
   if(!hamVisible){ hamA=null; hideWeaponStrokes(7); }
-  if(hamVisible){ const want=((Math.abs(SPINV)>.5||Math.abs(AIMOFF)>.02)?Math.atan2(-Math.cos(player.rotation.y),-Math.sin(player.rotation.y)):pHead)+Math.PI;   /* 돌 땐 몸 따라 방망이가 원을 그림 */ if(hamA===null) hamA=want; const step=Math.atan2(Math.sin(want-hamA),Math.cos(want-hamA)); hamA=want;   /* 유성검처럼 말 뒤에 딱 붙어 같이 돎: 선회하면 그대로 후려침 */
+  if(hamVisible){ let want=((Math.abs(SPINV)>.5||Math.abs(AIMOFF)>.02)?Math.atan2(-Math.cos(player.rotation.y),-Math.sin(player.rotation.y)):pHead)+Math.PI; if(cycleHammer()) want=cycleSwordStep(dt,want,hamL);   /* 돌 땐 몸 따라 방망이가 원을 그림 */ if(hamA===null) hamA=want; const step=Math.atan2(Math.sin(want-hamA),Math.cos(want-hamA)); hamA=want;   /* 유성검처럼 말 뒤에 딱 붙어 같이 돎: 선회하면 그대로 후려침 */
     const om=step/Math.max(dt,1e-3), dsw=om>=0?1:-1, ang=hamA, ax=Math.cos(ang), az=Math.sin(ang), hr=T.hamHead*(1+T.hamHeadPer*n)*Math.min(1,hamL/T.hamL);
    
     const tx=-az*dsw, tz=ax*dsw;   /* 휘두르는 방향 */
-    for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const rx=m.p.x-UPP.x, rz=m.p.z-UPP.z, t=Math.max(0,Math.min(hamL,rx*ax+rz*az)), dx=rx-ax*t, dz=rz-az*t, d=Math.hypot(dx,dz), f=t/Math.max(.01,hamL), rad=T.hamWid*(.4+.6*btFill())/2;
+    if(!cycleHammer()) for(const m of M){ if(m.dead||(m.batT||0)>SIMT) continue; const rx=m.p.x-UPP.x, rz=m.p.z-UPP.z, t=Math.max(0,Math.min(hamL,rx*ax+rz*az)), dx=rx-ax*t, dz=rz-az*t, d=Math.hypot(dx,dz), f=t/Math.max(.01,hamL), rad=T.hamWid*(.4+.6*btFill())/2;
       if(d>rad+m.r*.55) continue; const hpw=btPow(), head=f>=T.hamSweet && Math.abs(om)*t>=T.hamSwing && btUse(BTCFG.homerun), ow=CUR; CUR=player;   /* 굵은 끝 쪽(hamSweet 넘게)이 빠르게 휘둘릴 때(끝 속도 hamSwing 이상) 맞으면 홈런 */
       if(head){ const sp=T.hrSp*(1+T.hrSpPer*n)*hpw, ox=tx*.75+ax*.45, oz=tz*.75+az*.45, ol=Math.hypot(ox,oz)||1; m.kick.set(ox/ol*sp,0,oz/ol*sp); m.batT=SIMT+T.batFly*1.5; m.batN=T.batChain+1+Math.floor(T.batChainPer*n); hitMeteor(m); if(!m.dead) hitMeteor(m); burst(m.p,TYPES[7].c,12,1); }
       else { m.kick.set(tx*T.batSp,0,tz*T.batSp); m.batT=SIMT+.4; m.batN=0; hitMeteor(m); }
       CUR=ow; }
     const f=WPNCFG.on?WPN.c/Math.max(WPN.c0,1e-8):btFill();
-    const count=Math.max(1,Math.ceil(f*WPNVIS.lines-1e-8));
-    drawWeaponStrokes(7,[[UPP.x,UPP.z],[UPP.x+ax*hamL,UPP.z+az*hamL]],count,T.hamWid,dt,false);
+    const count=cycleHammer()?cycleHits()-WC.used:Math.max(1,Math.ceil(f*WPNVIS.lines[7]-1e-8));
+    if(hamL>.3&&count>0) drawWeaponStrokes(7,[[UPP.x,UPP.z],[UPP.x+ax*hamL,UPP.z+az*hamL]],count,T.hamWid,dt,false); else hideWeaponStrokes(7);
   }
   WPNCTX=false;
   /* 팔각 터렛: 부스터로 달리면 지나간 자리에 모탄을 떨궈 터렛을 세움 (공짜). 근처(turR)에 운석이 오면 부스터 탄으로 자탄 묶음을 쏨

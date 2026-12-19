@@ -9,7 +9,7 @@ function hideWeaponStrokes(type){
 function weaponStrokeState(type){
   if(weaponStrokes[type]) return weaponStrokes[type];
   const C=WPNVIS,N=C.segments,group=new THREE.Group();
-  for(let k=0;k<C.lines;k++){
+  for(let k=0;k<C.lines[type];k++){
     const g=new THREE.BufferGeometry(),idx=[];
     g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((N+1)*6),3));
     for(let j=0;j<N;j++){
@@ -45,7 +45,7 @@ function drawWeaponStrokes(type,points,count,span,dt,taper){
   const C=WPNVIS,N=C.segments,s=weaponStrokeState(type),group=s.group;
   if(s.pop!==WPN.pop){ s.bend.fill(0);s.pop=WPN.pop; }
   group.visible=true;
-  count=Math.max(1,Math.min(C.lines,count));
+  count=Math.max(1,Math.min(C.lines[type],count));
   const p0=points[0];
   // 근접 무기 자체에 닿을 수 있는 운석만 검사.
   let reach=0;
@@ -59,13 +59,13 @@ function drawWeaponStrokes(type,points,count,span,dt,taper){
     const dx=b[0]-a[0],dz=b[1]-a[1],d=Math.hypot(dx,dz)||1;
     const nx=-dz/d,nz=dx/d;
     s.bend[j]=j===0?0:strokeBend(x,z,nx,nz,rocks,s.bend[j],dt);
-    const w=C.width/2, spread=taper?Math.min(1,(1-f)*5):1;
-    for(let l=0;l<C.lines;l++){
+    const w=C.width[type]/2, spread=taper?Math.min(1,(1-f)*5):1;
+    for(let l=0;l<C.lines[type];l++){
       const o=group.children[l];
       o.visible=l<count;
       if(!o.visible) continue;
       const pa=o.geometry.attributes.position;
-      const offset=(l-(count-1)/2)*span/Math.max(1,C.lines-1)*spread+s.bend[j];
+      const offset=(l-(count-1)/2)*span/Math.max(1,C.lines[type]-1)*spread+s.bend[j];
       pa.setXYZ(j*2,x+nx*(offset-w),1.32,z+nz*(offset-w));
       pa.setXYZ(j*2+1,x+nx*(offset+w),1.32,z+nz*(offset+w));
     }
