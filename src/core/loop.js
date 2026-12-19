@@ -180,10 +180,10 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   hg.beginPath(); hg.moveTo(as.x-8,as.y); hg.lineTo(as.x+8,as.y); hg.moveTo(as.x,as.y-8); hg.lineTo(as.x,as.y+8); hg.stroke();
   // 줄: 한 가닥. 말 밑에서 시작해 조준원으로, 진행 방향으로 휨. 평소 하늘색 · 부스터 주황 · 사격 노랑 · 부딪힐 것 같으면 빨강 깜빡
   const reach=Math.min(Math.hypot(AP.x-PL.x,AP.z-PL.z)*.55,14)*Math.min(1,pSpd/3+.2), cw=toScreen(PL.x+Math.cos(pHead)*reach,PL.z+Math.sin(pHead)*reach,.05);
-  const boosting=boostKey&&!exhausted&&fuel>0, shooting=performance.now()-lastShotT<160;
+  const boosting=cycleStrike()?BOOST4.active:boostKey&&!exhausted&&fuel>0, shooting=performance.now()-lastShotT<160;
   // 큰 원 위쪽 호 (안→밖): 부스터 · 탄 · 부스터 탄통 · 레벨업 경험치. 경험치 호 끝에 레벨. 그 위에 말 속도, 그 위에 남은 시간
   { const k=tankOf(player), ammo=Math.max(0,Math.min(1,k.p/Math.max(1,tankMax(player)))), xp=GAME.on?(GAME.lv+GAME.picks>=gameMaxLv()?1:Math.min(1,GAME.xp/xpNeed(GAME.lv+GAME.picks))):0;
-    const arcs=[[fuel,exhausted?'#a0603a':'#ff9e42',boosting],[ammo,'#ffdc57',shooting],[btFill(),'#c9a7ff',BT.p>0],[xp,'#5eead4',GAME.on&&GAME.picks>0]];
+    const arcs=[[fuel,exhausted?'#a0603a':'#ff9e42',boosting&&(!cycleStrike()||BOOST4.source==='normal')],[ammo,'#ffdc57',shooting],[btFill(),'#c9a7ff',cycleStrike()?boosting&&BOOST4.source==='reserve':BT.p>0],[xp,'#5eead4',GAME.on&&GAME.picks>0]];
     hg.lineCap='butt'; arcs.forEach(([f,col,on],i)=>{ const r=R+7+i*6; hg.globalAlpha=fade*.25; hg.strokeStyle='#f3e6d4'; hg.lineWidth=1; hg.beginPath(); hg.arc(c.x,c.y,r,Math.PI,Math.PI*2); hg.stroke();
       if(f>0){ hg.globalAlpha=fade*(on?1:.75); hg.strokeStyle=col; hg.lineWidth=4; hg.beginPath(); hg.arc(c.x,c.y,r,Math.PI,Math.PI+Math.PI*f); hg.stroke(); } });
     hg.globalAlpha=fade; const top=c.y-R-7-3*6;

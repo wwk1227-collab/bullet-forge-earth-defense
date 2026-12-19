@@ -13,8 +13,9 @@ function autoStep(dt){
   else { TGT=TGT||new THREE.Vector3(); TGT.set(PL.x,1.2,PL.z); }
   /* 부스터: 멀거나, 탄통이 바닥이거나 (부스터 = 탄 빨리 참), 부스터 탄 게이지가 낮을 때 (특성 다시 채움). 한 번 켜면 hold 초는 유지 */
   const tk=tankOf(player), fill=tk.p/Math.max(1e-6,tankMax(player)), far=best?Math.hypot(best.p.x-PL.x,best.p.z-PL.z):0;
-  const want=fuel>AUTOCFG.fuel && !exhausted && (far>AUTOCFG.far || fill<AUTOCFG.lowAmmo || btFill()<AUTOCFG.lowBT);
+  const available=cycleStrike()?(BT.p>1e-9||fuel>AUTOCFG.fuel):fuel>AUTOCFG.fuel&&!exhausted;
+  const want=available && (far>AUTOCFG.far || fill<AUTOCFG.lowAmmo || btFill()<AUTOCFG.lowBT);
   AUTO.hold=Math.max(0,AUTO.hold-dt);
   if(want && !boostKey){ boostKey=true; AUTO.hold=AUTOCFG.hold; }
-  else if(boostKey && AUTO.hold<=0 && (!want || fuel<=0 || exhausted)) boostKey=false;
+  else if(boostKey && AUTO.hold<=0 && (!want || (cycleStrike()?(!BOOST4.active&&BOOST4.source!=='none'):fuel<=0||exhausted))) boostKey=false;
 }

@@ -153,7 +153,7 @@ const HEX={ pxMax:56, att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.
 // 1렙(n=0)부터 쓸만하게. 부스터 능력이 켜져 있는 동안 말은 무적 (관통 · 산탄)
 // 파편 유성검: 부스터 중 bladeGrow/초로 자라 최대 bladeL. 닿을 때마다 한 대 + 탄통에서 (본 탄 크기 × swordK × swordHit)개 값의 탄을 써서 별 자탄. 굵기 = bladeW0 + bladeWPer × n. 같은 운석은 bladeTick 초마다
 // 검 휨: 마디 bendN 개 (세모 장식은 마디마다). 검 길이 = 최대 × (bladeLMin + 나머지 × 부스터 탄 게이지). tri(세모)·star(별) 각각 길이 L, 앞쪽(from 비율까지)은 K0, 뒤쪽은 K 빠르기로 따라옴 (클수록 뻣뻣). 세모 = 전체가 잘 휨·더 김, 별 = 거의 곧고 끝 35%만 궤적처럼
-// 수리검 끌고 오기: 부스터 중 반경 dragR + dragRPer × n 안 운석을 최대 dragMax + dragPer × n 개 낚아챔. 지나온 길을 dragGap 점 간격으로 줄지어 따라옴, dragTick 초마다 한 대, 끝나면 dragFling 속도로 놓음
+// 하늬 부스터는 HANUI 고정 회오리만 사용. 이전 운석 추종 제거.
 // 산탄: 부스터 중 cloneGap 거리마다 분신. 최대 1 + n÷clonePerInj 개 (cloneMax 까지). 내가 쏠 때 같이 쏘고, 분신 하나당 cloneShots 번 쏘면 흩어짐 (쏠수록 하나씩 줄어듦)
 // 부스터 = 모든 걸 잠깐 올려줌: 부스터 쓰는 동안 BUFF 가 up 속도로 1까지 차고, 떼면 down 속도로 빠짐 (잔향)
 // cap 탄통 최대치(장탄량) · pump 탄 회복(재장전) 속도 · fire 발사 속도. AI 동료도 같은 배수
@@ -165,11 +165,14 @@ const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:
 // 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
 const FLOOR={ bright:1.18, shadow:.5 };
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
+// WPN-006: 공통 5회 근접 무기, 반경/길이는 테스트 수치.
+const WPNCYCLE={hits:{1:5,2:5,4:5,7:5},ringR:7,grow:.22,waveR:8};
+const WPNMANUAL={reserveDrain:CTRL.boostDrain,turnMin:.5,ringMoveMin:.5,hitGap:.18,hitPad:.35,sweepStep:1.5,sweepMax:8};
+const WPNKID={pierce:1,bounce:1,fan:1.1};
 const WPNCFG={ on:true, full:.98, near:24, breakAt:.5, kidK:2, kidSp:18, kidLife:.9 };
-/* 충전 소환 (여울·유노·은아): 부스터 멈출 때 게이지를 담아 만들어지고, 쓰면 닳고, 바닥나면 자탄으로 흩어지며 사라짐
-   여울 방패 = 무기 규칙 그대로 (WPNCFG). 유노 분신: 멈출 때마다 게이지(cloneMin 이상)를 담은 분신 하나 → 기차로 따라다니며 내가 쏠 때 같이 쏨(한 발 BTCFG.clone)
+/* 충전 소환 (유노·은아): 부스터 멈출 때 게이지를 담아 만들어지고, 쓰면 닳고, 바닥나면 자탄으로 흩어지며 사라짐
+   유노 분신: 멈출 때마다 게이지(cloneMin 이상)를 담은 분신 하나 → 기차로 따라다니며 내가 쏠 때 같이 쏨(한 발 BTCFG.clone)
    최대 개수(1 + 주입÷clonePerInj, cloneMax)면 게이지 안 씀, 대신 남은 탄 cloneLow(30%) 이하 분신이 있으면 터트리고 새로
-   여울 방패: 한 번 밀어낼 때 BTCFG.shove × (운석 반경/shoveRef)² × 현재 질량 (shoveMin~shoveMax). 현재 질량 = METMASS × 난이도 배율. 바깥 띠(gaugeGap 밖, 폭 gaugeW)에 남은 방패 게이지
    은아 무사: 오각이라 다섯 명이 다섯 번씩 (escCost .2)
    (바뀜) 유노: 최대 4, 한 발 cloneCost(게이지의 1/4 → 가득이면 3발 + 자폭). 충전 cloneLow(30%) 이하가 되면 기차에서 빠져 가까운 운석(diveR 안)에 자폭 돌진 → diveHit 대 + 남은 충전만큼 자탄
    (바뀜) 유노 마지막 한 발 = 돌진 대신 운석 앞 diveStop(7) 거리에서 멈춰 남은 충전 × blastK 를 넓은 산탄(탄각은 부피 × blastW 만큼)으로 퐉. 띠는 은아처럼 보는 쪽 앞 가운데
@@ -202,7 +205,9 @@ const BOOSTBUF={ cap:1, pump:2.5, fire:1, up:4, down:1.1 };
 // 게이지가 줄면 바깥 자탄부터 fling 속도로 풀려 flingT 초 날아감
 // idleOnly: 놀고 있는 자탄만 · R: 0 이면 어디 있든, 0보다 크면 말 반경 R 안만
 const MAGCFG={ on:true, release:true, relMin:.6, relNear:22, relSp:24, relLife:1.1, relTwist:.35,   /* 부스터 멈추면 모은 자탄 사방으로 (속도·수명·비틀림) */ pullSp:34, idleOnly:true, idleV:2, R:20, grab:2.2, max:16, per:2, cap:40,  rPer:.04, prec:.35, rings:[{r:4.4,share:.3,spin:5,ecc:.85,tilt:.3,rot:.3},{r:5.4,share:.25,spin:-3.6,ecc:.92,tilt:.45,rot:1.4},{r:6.4,share:.25,spin:2.8,ecc:.8,tilt:-.4,rot:2.6},{r:7.4,share:.2,spin:-2.2,ecc:.88,tilt:.35,rot:3.7}], fling:20, flingT:.8 };
-const BTCFG={ low:.35, fillT:1.2, mul:6, min:20, sword:.11, homerun:.2, shove:.09, turret:.04, suck:.01, eat:.006, escort:.12, clone:.14, drag:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
+// BST-001: 기본 부스터 탄통 독립. 순서 = TYPES. 구슬 환산비 6은 기술 발사량용(일반탄 수치와 무관).
+const BT_CAP_DEFAULT=60, BT_CAP=TYPES.map(()=>BT_CAP_DEFAULT);
+const BTCFG={ low:.35, fillT:1.2, unitsPerGrain:6, sword:.11, homerun:.2, shove:.09, turret:.04, suck:.01, eat:.006, escort:.12, clone:.14 };   /* 부스터가 1.2초면 차니까 넉넉히 씀 (예전 ×1.8) */
 // 버프 타이밍 두 무리. 도착형(post): 부스터 중엔 이동 속도만, 부스터 끝난 뒤 hold 초 동안 사격 버프 → 지점에 도착해 연사 폭딜 (피해 약하고 이동 사격 명중률 낮은 애들: 유도·원·세모·별)
 // 이동형(나머지: 수리검·산탄·집속·폭발): 부스터 쓰는 동안 바로 사격 버프 → 이동 중 탄이 많이 나와 대충 쏴도 맞고 범위가 덜 겹침
 const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
@@ -210,16 +215,14 @@ const BOOSTPOST={ types:[0,1,2,4], hold:2.5 };
 /* 세모 꼬리 검: K 22→70 (덜 휨: 길어서 잘 휘면 돌 때 범위가 작아졌음) */
 const TRAIT={ triWhip:false, whipW:1.5, swTrail:.35,   // 세모 검: 다시 꼬리로 (제자리 회전으로 휘두름), swTrail 검 끝 궤적 남는 시간(초)
     // 세모 검 = 목표원 쪽으로 줄과 똑같이 곧게 뻗는 검 (false 면 예전처럼 뒤 꼬리), whipW 굵기 배
-  bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:16, triPtr0:4, triPtrPer:1, triPierce:3, triVolSp:30, bendN:18, bladeLMin:.3, tri:{ L:28, K0:22, K:22, from:0, taper:.97 }   /* 시아 검: 예전 용꼬리로 되돌림 (길이 28, 마디가 궤도 따라 부드럽게). 스프링 휨(spK…)은 사용자가 별로라 뺌 — 다시 쓰려면 spK:60, spC:4, spLag:.13, spMax:2.2, spPow:1.4 */, star:{ L:22, K0:400, K:26, from:.65, taper:.97 }, bladeWMax:2, dragR:5, dragRPer:.3, dragMax:4, dragPer:1, dragGap:4, dragTick:.4, dragFling:22, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.1, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, cloneFol:2.8, cloneEvery:.15, clonePerInj:2, cloneMax:6, cloneShots:3, cloneLife:3 };
+  bladeGrow:30, swordK:3, swordHit:.12, swordHold:3, swordHoldPer:.15, ptrN0:6, ptrPer:1, ptrMax:16, triPtr0:4, triPtrPer:1, triPierce:3, triVolSp:30, bendN:18, bladeLMin:.3, tri:{ L:16, K0:22, K:22, from:0, taper:.97 }   /* 시아 검: 예전 용꼬리로 되돌림 (길이 16, 마디가 궤도 따라 부드럽게). 스프링 휨(spK…)은 사용자가 별로라 뺌 — 다시 쓰려면 spK:60, spC:4, spLag:.13, spMax:2.2, spPow:1.4 */, star:{ L:14, K0:400, K:26, from:.65, taper:.97 }, bladeWMax:2, ptrD0:.4, ptrDPer:.15, ptrR:.45, bladeL:22, bladeW0:.1, bladeWPer:.06, bladeD0:.4, bladeDPer:.15, bladeTick:.15, cloneGap:7, cloneFol:2.8, cloneEvery:.15, clonePerInj:2, cloneMax:6, cloneShots:3, cloneLife:3 };
 
 // 본체 특성 2 (core/traits2.js), n = 본 탄 주입 횟수
-// 원 보호막: 부스터 중 반경이 검처럼 자라 최대 shieldR 11 (검 길이의 절반), 끝나면 shieldShrink 초에 걸쳐 줄어듦. 얇은 선 shieldLayers 겹. 원이 지구(반경 earthR)에 걸리면 말이 밀려남. 원 안 운석을 밀치기 정도로 (batSp 14) batSp(×(1+batSpPer×n)) 로 쳐냄. 날아가는 운석(batFly 초, 속도 batMin 이상)이 부딪히면 둘 다 한 대 + 맞은 운석도 튕김, 연쇄 batChain + batChainPer×n 번
 // 육각 방망이 (납작한 직사각형 자, 눕혀서): 부스터 중 hamGrow/초로 자라 길이 hamL (유성검과 같은 22), 폭 hamWid. 끝 쪽 hamSweet 넘는 부분이 홈런 구간. 끝나도 hamHold + hamHoldPer×n 초 더 듦 (무적). 유성검처럼 말 뒤에 딱 붙어 같이 돎. 끝이 초당 hamSwing 넘게 휘둘릴 때만 홈런. 머리 반경 hamHead(×(1+hamHeadPer×n)) 에 맞으면 hrSp(×(1+hrSpPer×n)) 로 홈런 + 두 대, 연쇄 +1. 자루는 batSp 로 살짝 밀침
 // 팔각 터렛: 부스터 중 mineGap 거리마다 터렛 (최대 mineMax + minePer×n, 공짜). 말 뒤 꼬리를 tailGap 간격으로 줄줄이 따라옴 (빗자루). 꼬리 길이(터렛 수) = 부스터 탄 게이지만큼 (줄면 끝부터 떨어짐). 빨아들이는 동안 터렛 하나당 초당 suck, 먹을 때 자탄 하나당 eat, 쏠 때 turret 만큼 부스터 탄 씀. 반경 turPull 안 내 자탄을 빨아들이고 turEat 안이면 먹음. 반경 turR 안 운석에 turCd 초마다 먹은 자탄을 mineK + mineKPer×n 묶음으로 발사 탄창 turCap0 + turCapPer×n 개 (가득 차면 안 빨아들임). 먹은 걸 다 쏘면 사라짐, 하나도 못 먹으면 turLife 초 뒤 사라짐
 // 오각 호위탄 (모탄 모양 오각을 escScale 크기로): 부스터 중 escGap 초마다 하나 (최대 escMax + escPer×n, 주입 2번마다 1개 늘고 escCap 5개까지, 공짜), 반경 escR 로 공전. 부딪히면 한 대 + 유도 자탄 escK + escKPer×n 개 (부스터 탄 escort 씀). 부스터 탄이 바닥나면 사라짐
-const TRAIT2={ dent:true, dentT:.16, dentMax:2.2, dentMin:.3, dentW:1.6, dentK:260, dentC:9, dentSnap:14, dentBoost:.35,   /* 원 장막: 닿으면 dentT 초 동안 최대 dentMax 만큼 움푹 → 확 펴지며 밀어냄 (깊이만큼 dentBoost 더 세게). 스프링 dentK·dentC, 너비 = 운석 크기×dentW */
-  shieldR:11, shieldShrink:3, shieldLayers:4, shieldGap:.35, shieldLineW:.012, earthR:6.5, earthPush:5, batSp:14, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
-  hamL:14, hamGrow:30, hamWid:1.4, hamSweet:.66, hamHold:1.5, hamHoldPer:.1, hamSwing:12, hamHead:1.3, hamHeadPer:.06, hrSp:70, hrSpPer:.05,
+const TRAIT2={ earthR:6.5, batSp:14, batSpPer:.05, batFly:1.2, batMin:8, batChain:2, batChainPer:.5, batHitK:.8,
+  hamL:13, hamGrow:30, hamWid:1.4, hamSweet:.66, hamHold:1.5, hamHoldPer:.1, hamSwing:12, hamHead:1.3, hamHeadPer:.06, hrSp:70, hrSpPer:.05,
   turretOn:false,   /* 팔각 터렛은 자성체로 바뀌며 끔 */
   mineGap:4, mineMax:4, minePer:.5, mineSeek:40, mineK:3, mineKPer:.5, turR:16, turCd:.6, turLife:8, turLifeMax:16, turEat:1.4, turPull:9, turPullK:14, turEatLife:.4, tailGap:2.6, turCap0:8, turCapPer:2, tailPts:120, tailK:12,
   escGap:.25, escMax:1, escPer:.5, escCap:5, escScale:.6, escR:4.4, escSpin:6, escSeek:45, escK:3, escKPer:.5 };
@@ -248,7 +251,7 @@ const MUSIC_MIX = {
   // 같은 악기가 이어질 때 첫 음 기준 음량
   roll:[1,.68,.46,.32],
   // 서로 다른 악기로 쌓은 4층의 음량과 높은 음의 추가 감쇠
-  fourth:.78, bright:.78, brightStart:76, brightEnd:88,
+  fourth:.78, bright:.78, brightStart:76, brightEnd:88, fourthPitchTop:79, fourthTailHold:.48, fourthTailFade:.38,
   octave:[12,12,24,12,24,24,12,0]
 };
 

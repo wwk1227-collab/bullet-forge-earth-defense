@@ -1,0 +1,239 @@
+// WPN-006: 수동 근접 4종의 공통 연료 이전, 생성, 접촉, 소모 및 자탄.
+const cycleSword=()=>WPNCFG.on&&(sel===2||sel===4);
+const cycleHammer=()=>WPNCFG.on&&sel===7;
+const cycleRing=()=>WPNCFG.on&&sel===1;
+const cycleStrike=()=>cycleSword()||cycleHammer()||cycleRing();
+const cycleHits=()=>WPNCYCLE.hits[sel];
+const manualUnit=()=>btMax()/cycleHits();
+const manualRemaining=()=>WPN.on&&WPN.c>0?Math.min(cycleHits(),Math.max(1,Math.ceil(WPN.c/manualUnit()-1e-8))):0;
+const WC={type:-1,cd:0,used:0,prev:null,prevRaw:null,origin:null,angle:null,length:0,earth:null,contacts:new Set()};
+const wrapWpn=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function resetWeaponPath(){
+  Object.assign(WC,{prev:null,prevRaw:null,origin:null,angle:null,length:0,earth:null});
+  WC.contacts.clear(); BA.length=0; SWTR.length=0; drawn=false;
+  for(const t of [1,2,4,7]) hideWeaponStrokes(t);
+}
+function cycleReset(){
+  resetWeaponPath(); Object.assign(WC,{type:-1,cd:0,used:0});
+  Object.assign(WPN,{on:false,c:0,c0:0,spawnMax:0,pop:-9});
+  WPNCTX=false;
+}
+function cycleBreak(){ WPN.on=false; WPN.c=0; resetWeaponPath(); }
+function cycleDeposit(charge){
+  if(!cycleStrike()||!(charge>0)) return;
+  if(WC.type!==sel){ cycleReset(); WC.type=sel; }
+  if(!WPN.on){
+    resetWeaponPath(); Object.assign(WPN,{on:true,c:0,c0:0,spawnMax:btMax(),pop:SIMT}); WC.used=0; WC.cd=0;
+  }
+  WPN.c=Math.min(btMax(),WPN.c+charge); WPN.c0=Math.max(WPN.c0,WPN.c); WPN.spawnMax=btMax();
+}
+function cycleTarget(x,z,r){
+  let best=null,bd=r;
+  for(const m of M){
+    if(m.dead) continue;
+    const d=Math.hypot(m.p.x-x,m.p.z-z)-m.r*.55;
+    if(d<bd){bd=d;best=m;}
+  }
+  return best;
+}
+// WPN-005: the same natural angular lag as Yunseul's tested weapon, for all three.
+function manualTailAngles(base,dt){
+  const N=TRAIT.bendN, SW=TRAIT.star;
+  if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
+  BA[0]=base;
+  for(let k=1;k<=N;k++){
+    const K=k/N<SW.from?SW.K0:SW.K;
+    BA[k]+=wrapWpn(BA[k-1]-BA[k])*(1-Math.exp(-dt*K));
+  }
+}
+function manualTailPoints(length,x,z){
+  const N=TRAIT.bendN, seg=length/N, pts=[[x,z]];
+  for(let k=1;k<=N;k++){
+    x+=Math.cos(BA[k])*seg; z+=Math.sin(BA[k])*seg; pts.push([x,z]);
+  }
+  return pts;
+}
+// One spent stroke releases its typed children. Retain the previous charge-based child
+// quantity, speed and lifetime; standard pierce, fan, explosion, no new damage factor.
+function manualFragments(pts,charge,target,base,omega){
+  if(charge<=0) return;
+  const k=Math.max(1,Math.round(btVolume()*WPNCFG.kidK*charge/btMax()));
+  const bb=bundles(k,bsOf(k)), ow=CUR; CUR=player;
+  bb.forEach((nn,i)=>{
+    let q=pts[Math.floor((i+.5)*pts.length/bb.length)]||pts[0];
+    if(cycleRing()&&target){
+      // 원형 검은 타격 위치 인근에서 자탄이 튀어나온다.
+      let j=0,d=Infinity; for(let v=0;v<pts.length-1;v++){const r=Math.hypot(target.p.x-pts[v][0],target.p.z-pts[v][1]);if(r<d){d=r;j=v;}}
+      q=pts[(j+i-Math.floor(bb.length/2)+pts.length-1)%(pts.length-1)];
+    }
+    const m=target&&!target.dead?target:cycleTarget(q[0],q[1],WPNCFG.near);
+    const dx=m?m.p.x-q[0]:0,dz=m?m.p.z-q[1]:0;
+    let a=Math.hypot(dx,dz)>.001?Math.atan2(dz,dx):base+Math.sign(omega)*Math.PI/2;
+    if(sel===4&&bb.length>1) a+=WPNKID.fan*(-1+2*i/(bb.length-1));
+    spawnBullet(sel,new THREE.Vector3(q[0],1.2,q[1]),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),
+      {kid:true,n:nn,sp:WPNCFG.kidSp,life:WPNCFG.kidLife,kp:sel===2?WPNKID.pierce:0,kb:sel===1?WPNKID.bounce:0,boom:sel===7});
+  });
+  CUR=ow;
+}
+// 실제 휘어진 검 / 봉 중심선 접촉 테스트. 표적을 향해 무기 각도를 강제 변경하지 않는다.
+function manualContact(m,points,r){
+  let best=Infinity,along=0,total=0;
+  for(let k=1;k<points.length;k++){
+    const a=points[k-1],b=points[k],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+    const f=len?Math.max(0,Math.min(1,((m.p.x-a[0])*dx+(m.p.z-a[1])*dz)/(len*len))):0;
+    const d=Math.hypot(m.p.x-a[0]-f*dx,m.p.z-a[1]-f*dz);
+    if(d<best){ best=d; along=total+len*f; }
+    total+=len;
+  }
+  return best<=r?{distance:best,along,reach:total}:null;
+}
+// 시험 판정: 실제 회전 중 처음 닿은 적 1개를 1회 공격으로 계산. 계속 겹치는 적은
+// 분리 후 재접촉 전까지 재차감 금지. 빠른 회전에서는 프레임 사이의 실제 궤적도 검사.
+function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
+  if(!cycleStrike()||!WPN.on) return false;
+  const C=WPNMANUAL, prev=WC.prev, old=WC.angle, prevRaw=WC.prevRaw, oldOrigin=WC.origin;
+  WC.prev=points; WC.prevRaw=raw; WC.origin=origin; WC.angle=base; WC.cd=Math.max(0,WC.cd-dt);
+  if(!prev||prev.length!==points.length||old===null||dt<=0||SIMT-WPN.pop<WPNCYCLE.grow) return false;
+  let omega=wrapWpn(base-old)/dt;
+  // 휘어진 꼬리가 한 박자 늦게 돌아올 때도 실제 마디의 회전만 반영한다.
+  for(let i=1;!cycleRing()&&i<raw.length;i++){
+    const a=raw[i-1],b=raw[i],pa=prevRaw[i-1],pb=prevRaw[i];
+    const w=wrapWpn(Math.atan2(b[1]-a[1],b[0]-a[0])-Math.atan2(pb[1]-pa[1],pb[0]-pa[0]))/dt;
+    if(Math.abs(w)>Math.abs(omega)) omega=w;
+  }
+  for(const m of WC.contacts){
+    if(m.dead||!manualContact(m,points,m.r*.55+width+C.hitPad+.3)) WC.contacts.delete(m);
+  }
+  const moving=cycleRing()&&oldOrigin&&Math.hypot(origin[0]-oldOrigin[0],origin[1]-oldOrigin[1])/dt>=C.ringMoveMin;
+  if((Math.abs(omega)<C.turnMin&&!moving)||WC.cd>1e-8) return false;
+  let travel=0, reach=0;
+  for(let i=0;i<points.length;i++){
+    travel=Math.max(travel,Math.hypot(points[i][0]-prev[i][0],points[i][1]-prev[i][1]));
+    reach=Math.max(reach,Math.hypot(points[i][0]-points[0][0],points[i][1]-points[0][1]));
+  }
+  const steps=Math.max(1,Math.min(C.sweepMax,Math.ceil(travel/C.sweepStep)));
+  let chosen=null;
+  for(let j=1;j<=steps&&!chosen;j++){
+    const f=j/steps, path=points.map((p,i)=>[prev[i][0]+(p[0]-prev[i][0])*f,prev[i][1]+(p[1]-prev[i][1])*f]);
+    for(const m of M){
+      if(m.dead||WC.contacts.has(m)||(cycleHammer()&&(m.batT||0)>SIMT)) continue;
+      const r=m.r*.55+width+C.hitPad;
+      if(Math.hypot(m.p.x-path[0][0],m.p.z-path[0][1])>reach+r+travel) continue;
+      const hit=manualContact(m,path,r);
+      if(hit&&(!chosen||hit.distance<chosen.hit.distance)) chosen={m,hit,path};
+    }
+  }
+  if(!chosen) return false;
+  const {m,hit}=chosen;
+  const spend=Math.min(WPN.c,manualUnit());
+  const ow=CUR; CUR=player;
+  if(cycleHammer()) manualHammerImpact(m,hit,base,omega);
+  else if(cycleRing()) hitMeteor(m);
+  else hitMeteor(m,spend);
+  CUR=ow;
+  WC.contacts.add(m); WPN.c=Math.max(0,WPN.c-spend); if(WPN.c<1e-9) WPN.c=0; WC.used++; WC.cd=C.hitGap;
+  manualFragments(chosen.path,spend,m,base,omega);
+  if(WPN.c===0){
+    ringFx(new THREE.Vector3(PL.x,1.2,PL.z),TYPES[sel].c,WPNCYCLE.waveR,WPNCYCLE.grow,'boom');
+    cycleBreak();
+  }
+  return true;
+}
+// 육각 홈런은 실제 회전의 타격점 속도와 끝부분 여부로 판정. 기존 연쇄/밀침 유지.
+function manualHammerImpact(m,hit,ang,omega){
+  const T=TRAIT2,n=mainInj(),dir=Math.sign(omega)||1,ax=Math.cos(ang),az=Math.sin(ang),tx=-az*dir,tz=ax*dir;
+  const head=hit.along>=hit.reach*T.hamSweet&&Math.abs(omega)*hit.along>=T.hamSwing;
+  if(head){
+    const ox=tx*.75+ax*.45,oz=tz*.75+az*.45,ol=Math.hypot(ox,oz)||1;
+    const sp=T.hrSp*(1+T.hrSpPer*n)*btPow();
+    m.kick.set(ox/ol*sp,0,oz/ol*sp);
+    m.batT=SIMT+T.batFly*1.5; m.batN=T.batChain+1+Math.floor(T.batChainPer*n);
+    hitMeteor(m); if(!m.dead) hitMeteor(m); burst(m.p,TYPES[7].c,12,1);
+  }else{
+    m.kick.set(tx*T.batSp,0,tz*T.batSp); m.batT=SIMT+.4; m.batN=0; hitMeteor(m);
+  }
+}
+
+// 하나의 샘플 경로를 렌더링·충돌에 공용. 원은 고정된 표본 방향을 사용해서
+// 회전이나 겹 수 변화가 가짜 이동으로 계산되지 않도록 한다.
+function weaponSample(points,N){
+  const last=points.length-1;
+  return Array.from({length:N+1},(_,j)=>{
+    const h=j/N*last,k=Math.min(last-1,Math.floor(h)),f=h-k,a=points[k],b=points[k+1];
+    return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+  });
+}
+function weaponRingPath(x,z,r,N=WPNVIS.ringSegments){
+  return Array.from({length:N+1},(_,j)=>{const a=j/N*Math.PI*2;return [x+r*Math.cos(a),z+r*Math.sin(a)];});
+}
+function weaponNormal(points,j,closed){
+  const last=points.length-1, a=points[j===0?(closed?last-1:0):j-1], b=points[j===last?(closed?1:last):j+1],
+    dx=b[0]-a[0],dz=b[1]-a[1],d=Math.hypot(dx,dz)||1;
+  return [-dz/d,dx/d];
+}
+// 지구와 겹치는 구간은 진입/이탈 방향 사이의 짧은 호를 따라 휜다.
+// 닿아 있을 때 표면을 강제 보장하고, 해제 뒤 변형량은 완만하게 감소.
+function weaponEarthPath(points,span,dt,state,closed=false){
+  const C=WPNVIS,last=points.length-1,r=TRAIT2.earthR+span*.65+C.earthGap;
+  const target=points.map(p=>p.slice()), inside=p=>Math.hypot(...p)<r;
+  const angle=p=>Math.atan2(p[1],p[0]);
+  let j=0;
+  while(j<=last){
+    if(!inside(points[j])){j++;continue;}
+    const start=j;
+    while(j<=last&&inside(points[j]))j++;
+    const end=j-1,left=points[Math.max(0,start-1)],right=points[Math.min(last,j)];
+    const a=Math.hypot(...left)>1e-6?angle(left):Math.atan2(PL.z,PL.x);
+    const b=Math.hypot(...right)>1e-6?angle(right):a;
+    const delta=wrapWpn(b-a);
+    for(let k=start;k<=end;k++){
+      const f=(k-start+1)/(end-start+2),ang=a+delta*f;
+      target[k]=[r*Math.cos(ang),r*Math.sin(ang)];
+    }
+  }
+  if(!state.offsets||state.offsets.length!==points.length) state.offsets=points.map(()=>[0,0]);
+  const out=points.map((p,i)=>{
+    const to=target[i],o=state.offsets[i],dx=to[0]-p[0],dz=to[1]-p[1];
+    const rate=Math.hypot(dx,dz)>Math.hypot(...o)?C.bendIn:C.bendOut,f=1-Math.exp(-rate*dt);
+    // 충돌 구간에서는 지구를 뚫지 않도록 안전 경로 우선, 접촉 직전/해제는 감쇠.
+    if(inside(p)){o[0]=dx;o[1]=dz;}
+    else {o[0]+=(dx-o[0])*f;o[1]+=(dz-o[1])*f;}
+    let x=p[0]+o[0],z=p[1]+o[1],d=Math.hypot(x,z);
+    if(d<r){const a=d>1e-6?Math.atan2(z,x):angle(to);x=r*Math.cos(a);z=r*Math.sin(a);o[0]=x-p[0];o[1]=z-p[1];}
+    return [x,z];
+  });
+  if(closed){out[last]=out[0].slice();state.offsets[last]=state.offsets[0].slice();}
+  return out;
+}
+function weaponOffsetPath(points,offset,closed){
+  return points.map((p,j)=>{const [nx,nz]=weaponNormal(points,j,closed);return [p[0]+nx*offset,p[1]+nz*offset];});
+}
+function manualWeaponStep(dt,n){
+  drawn=cycleSword()&&WPN.on; // 기존 검 SFX 동작은 보존.
+  if(!cycleStrike()||!WPN.on){ for(const t of [1,2,4,7]) hideWeaponStrokes(t); return; }
+  const ring=cycleRing(),max=ring?WPNCYCLE.ringR:sel===2?TRAIT.tri.L:sel===4?TRAIT.star.L:TRAIT2.hamL;
+  const grow=Math.min(1,Math.max(0,(SIMT-WPN.pop)/WPNCYCLE.grow+dt/WPNCYCLE.grow));
+  WC.length=max*grow;
+  const wid=Math.min(TRAIT.bladeWMax,TRAIT.bladeW0+TRAIT.bladeWPer*n);
+  const span=ring?WPNVIS.ringSpan*grow:cycleHammer()?TRAIT2.hamWid:Math.max(WPNVIS.minSpan,wid*2.4);
+  const base=Math.atan2(-Math.cos(player.rotation.y),-Math.sin(player.rotation.y))+Math.PI;
+  const x=player.position.x,z=player.position.z;
+  let raw;
+  if(ring){raw=weaponRingPath(x,z,Math.max(.01,WC.length-span/2));}
+  else{manualTailAngles(base,dt);raw=weaponSample(manualTailPoints(WC.length,x,z),WPNVIS.segments);}
+  WC.earth=WC.earth||{};
+  const safe=weaponEarthPath(raw,span,dt,WC.earth,ring);
+  // 원형 검은 실제 남은 겹만 타격. 선형 검은 기존 중심선 판정을 유지한다.
+  const count=manualRemaining(),lost=5-count,spacing=span/4;
+  const hitPath=ring?weaponOffsetPath(safe,lost*spacing/2,true):safe;
+  const hitWidth=ring?(count-1)*spacing/2:cycleHammer()?TRAIT2.hamWid/2:wid;
+  WPNCTX=true;
+  manualStrikeStep(dt,base,hitPath,hitWidth,raw,[x,z]);
+  WPNCTX=false;
+  if(!WPN.on){drawn=false;return;}
+  drawWeaponStrokes(sel,safe,manualRemaining(),span,dt);
+  if(cycleSword()){
+    const tip=safe[safe.length-1];SWTR.unshift({x:tip[0],z:tip[1],t:SIMT});
+    while(SWTR.length&&(SIMT-SWTR[SWTR.length-1].t>TRAIT.swTrail||SWTR.length>60)) SWTR.pop();
+  }
+}
