@@ -130,7 +130,8 @@ for(const t of [1,2,4,7]){
     for(let l=1;l<5;l++)assert(dist(mid(l,j),mid(l-1,j))>=(widths(l,j)+widths(l-1,j))/2-1e-5,'non-overlap');
   }
   const root=dist(mid(0,0),mid(4,0)),tip=dist(mid(0,N),mid(4,N));
-  assert(Math.abs(root-1.4)<1e-5,'full root span');
+  if(t===1)assert(Math.abs(root-1.4)<1e-5,'full ring root span');
+  else assert(Math.abs(root+(widths(0,0)+widths(4,0))/2-1.4*2*WPNVIS.bladeProfile.halfSpan)<1e-5,'full blade envelope');
   assert(t===1||t===7?Math.abs(tip-root)<1e-5:tip<1e-5,'shape tip');
   for(const o of g.children){const c=o.geometry.attributes.color,e=N*2;assert(!o.material.transparent&&o.material.vertexColors,'opaque gradient');assert(c.getX(e)>=c.getX(0)&&c.getY(e)>=c.getY(0)&&c.getZ(e)>=c.getZ(0),'tip brighter or ring seam');}
   if(t===1){
