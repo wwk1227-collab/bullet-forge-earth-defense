@@ -531,7 +531,7 @@ const SPAWN={
 // 주입 나눠 갖기: 같은 탄 총이 N개면 각자 주입 ÷ N^SPLIT_EXP 만큼 큼. 1 = N빵, 0.5 = √N빵, 0 = 나누지 않음
 let SPLIT_EXP=.5;
 /* 발열 줄이기 (PRF-001): fps 화면 그리기 상한 (0 = 제한 없음, 120Hz 폰에서도 60) · softShadow 부드러운 그림자 (꺼면 일반 그림자) · kidShadow 자탄 그림자 (모탄·말·지구 그림자는 그대로) */
-const PERF={ fps:60, softShadow:false, kidShadow:false, pr:2, audioRate:0, audioLite:false };   /* audioLite: 음악 가볍게 (현 소리 되먹임 → 발진기, 효과음 잔향 짧게, 효과음 간격 2배·먼 소리 필터 생략) */   /* audioRate: 오디오 계산 빈도 (0 = 기기 기본 44100/48000, 24000 = 음악 가볍게) */   /* pr: 화면 해상도 상한 (기기 화소 배수) */
+const PERF={ fps:60, softShadow:false, kidShadow:false, pr:1.5, audioRate:24000, audioLite:true };   /* 디렉터 확정 2026-12-20: 해상도 1.5배, 음악 가볍게 기본 */   /* audioLite: 음악 가볍게 (현 소리 되먹임 → 발진기, 효과음 잔향 짧게, 효과음 간격 2배·먼 소리 필터 생략) */   /* audioRate: 오디오 계산 빈도 (0 = 기기 기본 44100/48000, 24000 = 음악 가볍게) */   /* pr: 화면 해상도 상한 (기기 화소 배수) */
 const GAMECFG={ round:300, maxLv:[25,25,25,25,25,25,25,25], xpBase:6, xpGrow:3,
   invuln:.9, startInvuln:2, diff:{easy:.8,normal:1,hard:1.3}, pickTime:6, pickRand:true, hitR:1.3, attMax:32 };
 // 벌집 부착 칸 (게임 모드): 말 둘레 8방향(정면부터 시계 방향 45°씩), 육각 칸을 동그랗게 돌려 배치. 한 방향에 최대 4칸 = 4연발. 1칸째는 늘 열림, 붙이면 2칸째가 열리고, 2칸째에 붙이면 바깥 2칸이 열림
@@ -4117,9 +4117,9 @@ let LABSTAT={fps:0,upd:0,ren:0};
 (function(){
   const on=/TEST/.test(document.title)||(()=>{ try{ return localStorage.getItem('heatlab')==='1'; }catch(_){ return false; } })();
   if(!on) return;
-  let S={shadow:true,kidShadow:PERF.kidShadow,pr:2,fps:PERF.fps||60,music:true,fx:true,lite2:true};
+  let S={shadow:true,kidShadow:PERF.kidShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite};
   try{ Object.assign(S,JSON.parse(localStorage.getItem('heatlab_cfg')||'{}')); }catch(_){}
-  PERF.audioRate=S.lite2?24000:0; PERF.audioLite=!!S.lite2;   /* 음악 엔진이 처음 켜질 때 읽음 (이미 켜졌으면 새로고침 후 적용) */
+  PERF.audioRate=S.lite3?24000:0; PERF.audioLite=!!S.lite3;   /* 음악 엔진이 처음 켜질 때 읽음 (이미 켜졌으면 새로고침 후 적용) */
   const save=()=>{ try{ localStorage.setItem('heatlab_cfg',JSON.stringify(S)); }catch(_){} };
   function apply(){
     sun.castShadow=S.shadow; if(typeof catcher!=='undefined') catcher.visible=S.shadow; renderer.shadowMap.needsUpdate=true;
@@ -4135,14 +4135,14 @@ let LABSTAT={fps:0,upd:0,ren:0};
   document.head.appendChild(st);
   const b=document.createElement('button'); b.id='hlB'; b.textContent='🔥'; b.title='발열 실험';
   const p=document.createElement('div'); p.id='hlP';
-  const rows=[['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','음악'],['lite2','음악 가볍게'],['fx','화면 효과']];
+  const rows=[['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','음악'],['lite3','음악 가볍게'],['fx','화면 효과']];
   p.innerHTML='<div id="hlM">측정 중…</div>'+rows.map(([k,n])=>`<div class="r"><span>${n}</span><button data-k="${k}"></button></div>`).join('')+'<div id="hlN" style="color:#ffd08a;margin-top:4px"></div><div style="opacity:.7;margin-top:6px">하나씩 바꾸고 3~4분 해보며 비교</div>';
   document.body.append(b,p);
   const lab=()=>p.querySelectorAll('button').forEach(x=>{ const k=x.dataset.k, v=S[k];
-    x.textContent=k==='pr'?v+'배':k==='fps'?v+'fps':(v?'켜짐':'꺼짐'); x.classList.toggle('on',k==='pr'?v>=2:k==='fps'?v>=60:!!v); });
+    x.textContent=k==='pr'?v+'배':k==='fps'?v+'fps':(v?'켜짐':'꺼짐'); x.classList.toggle('on',k==='pr'?v>=PERF.pr:k==='fps'?v>=60:!!v); });
   p.addEventListener('click',e=>{ const x=e.target.closest('button'); if(!x) return; const k=x.dataset.k;
     if(k==='pr') S.pr=S.pr>=2?1.5:S.pr>=1.5?1:2; else if(k==='fps') S.fps=S.fps>=60?30:60; else S[k]=!S[k];
-    save(); apply(); lab(); if(k==='lite2'&&MUSIC.now&&MUSIC.now()>0){ const n=p.querySelector('#hlN'); n.textContent='음악 가볍게: 새로고침하면 적용'; } });
+    save(); apply(); lab(); if(k==='lite3'&&MUSIC.now&&MUSIC.now()>0){ const n=p.querySelector('#hlN'); n.textContent='음악 가볍게: 새로고침하면 적용'; } });
   b.addEventListener('click',()=>p.classList.toggle('open'));
   ['touchstart','pointerdown'].forEach(ev=>{ b.addEventListener(ev,e=>e.stopPropagation()); p.addEventListener(ev,e=>e.stopPropagation()); });
   setInterval(()=>{ if(!p.classList.contains('open')) return; const kids=B.filter(x=>!x.dead&&x.kid).length;
