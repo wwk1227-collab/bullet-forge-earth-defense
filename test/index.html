@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="c4ec36726875814809ea6f8ad522436474aee503">
+<meta name="uju-test-source" content="8b20a96c96f1f358cd25747961066baec5c186f1">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -532,6 +532,8 @@ const SPAWN={
 // 체력 = 얻은 카드 수. 맞으면 마지막 카드가 빠지고 invuln초 무적. 카드 없이 맞으면 끝
 // 주입 나눠 갖기: 같은 탄 총이 N개면 각자 주입 ÷ N^SPLIT_EXP 만큼 큼. 1 = N빵, 0.5 = √N빵, 0 = 나누지 않음
 let SPLIT_EXP=.5;
+/* 발열 줄이기 (PRF-001): fps 화면 그리기 상한 (0 = 제한 없음, 120Hz 폰에서도 60) · softShadow 부드러운 그림자 (꺼면 일반 그림자) · kidShadow 자탄 그림자 (모탄·말·지구 그림자는 그대로) */
+const PERF={ fps:60, softShadow:false, kidShadow:false };
 const GAMECFG={ round:300, maxLv:[25,25,25,25,25,25,25,25], xpBase:6, xpGrow:3,
   invuln:.9, startInvuln:2, diff:{easy:.8,normal:1,hard:1.3}, pickTime:6, pickRand:true, hitR:1.3, attMax:32 };
 // 벌집 부착 칸 (게임 모드): 말 둘레 8방향(정면부터 시계 방향 45°씩), 육각 칸을 동그랗게 돌려 배치. 한 방향에 최대 4칸 = 4연발. 1칸째는 늘 열림, 붙이면 2칸째가 열리고, 2칸째에 붙이면 바깥 2칸이 열림
@@ -730,7 +732,7 @@ if(!window.THREE){ $('#err').hidden=false; throw new Error('three.js를 불러�
 // 배치 규칙은 AGENTS.md
 const stage = $('#stage');
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = PERF.softShadow?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;   /* PRF-001: 부드러운 그림자는 그림자 맵을 여러 번 찍어 비쌈 */
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(42, 1, .1, 600);
@@ -821,7 +823,7 @@ const kidGeo=new THREE.TetrahedronGeometry(.34), KID=TYPES.map(t=>grad(kidGeo.cl
 const bladeGeo=grad(new THREE.BoxGeometry(.8,.12,.26),lighten(TYPES[3].c,.45),darken(TYPES[3].c,.2));
 function shuriken(){ const g=new THREE.Group(); for(let i=0;i<4;i++){ const a=i*Math.PI/2, m=mesh(bladeGeo,MAT[3]); m.position.set(Math.cos(a)*.45,0,Math.sin(a)*.45); m.rotation.y=-a+.55; g.add(m);} g.add(mesh(grad(new THREE.OctahedronGeometry(.26),lighten(TYPES[3].c,.5),TYPES[3].c),MAT[3])); return g; }
 // 자탄 인스턴싱: 탄 종류마다 한 번에 그리기
-const ICAP=9000, INSTM=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(KID[i],MAT[i],ICAP); m.count=0; m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; });
+const ICAP=9000, INSTM=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(KID[i],MAT[i],ICAP); m.count=0; m.castShadow=PERF.kidShadow; m.frustumCulled=false; scene.add(m); return m; });
 const dummy=new THREE.Object3D();
 /* 묶음 자탄 (구슬 여러 개가 한 덩어리): 모탄 모양(오각·원·세모…)의 납작한 판 3장을 위 작은 원 · 중간 원 · 아래 큰 원으로 쌓음 (아래로 갈수록 넓고 어두움). 디스크·카드처럼 누워서 옆으로 날아감. 모탄처럼 보이는 크기는 작게, 판정은 크게(∛구슬수),
    판정 범위는 그 탄 색의 어두운 원으로 바닥에 표시. 예전 묶음(사면체 여러 개 흩뿌림)은 까슬거려서 바꿈. 숫자는 balance.js 의 PUCK */
@@ -835,7 +837,7 @@ function puckGeo(c,t){ const pos=[],nor=[],col=[],cc=[lighten(c,.45),c,darken(c,
   for(let i=0;i<3;i++){ const g=flatGeo(t,PUCK.r*PUCK.rs[i],PUCK.h,i===2?PUCK.rim*2.2:0); g.translate(0,(1-i)*(PUCK.h+PUCK.gap),0);   /* 모탄 모양으로 3장, 맨 아래 큰 장은 어두운 테두리만 (가운데가 돋보이게) */
     const a=g.attributes.position,n=g.attributes.normal; k.set(cc[i]); for(let j=0;j<a.count;j++){ pos.push(a.getX(j),a.getY(j),a.getZ(j)); nor.push(n.getX(j),n.getY(j),n.getZ(j)); col.push(k.r,k.g,k.b); } g.dispose(); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); return g; }
-const PCAP=3000, INSTP=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(puckGeo(t.c,i),MAT[i],PCAP); m.count=0; m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; });
+const PCAP=3000, INSTP=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(puckGeo(t.c,i),MAT[i],PCAP); m.count=0; m.castShadow=PERF.kidShadow; m.frustumCulled=false; scene.add(m); return m; });
 const judgeGeo=new THREE.RingGeometry(.82,1,32).rotateX(-Math.PI/2);   /* 판정 범위는 테두리 고리로 (꽉 찬 원은 어두운 바닥에 묻혀 안 보였음) */
 const INSTJ=TYPES.map(t=>{ const m=new THREE.InstancedMesh(judgeGeo,new THREE.MeshBasicMaterial({color:darken(t.c,PUCK.judgeDark),transparent:true,opacity:PUCK.judgeA,depthWrite:false}),PCAP); m.count=0; m.frustumCulled=false; scene.add(m); return m; });
 const _UP=new THREE.Vector3(0,1,0),_pd=new THREE.Vector3();
@@ -4111,7 +4113,9 @@ mixEl.addEventListener('click',e=>{ if(e.target.closest('.core')&&!e.target.clos
 const clock=new THREE.Clock(); let fa=0,fn=0,updMs=0,renMs=0,peakKids=0;
 const kinds=['comet','normal','normal','large'];
 let SIMT=0, LASTKIDS=0;
+let TICKLAST=0;
 function tick(){
+  if(PERF.fps>0&&!BENCH){ const n_=performance.now(); if(n_-TICKLAST<1000/PERF.fps-2){ requestAnimationFrame(tick); return; } TICKLAST=n_; }   /* PRF-001: 화면 그리기 상한 (120Hz 폰도 60) */
   const t0=performance.now(), rdt=Math.min(clock.getDelta(),.05);
   if(BENCH){ BENCH.fr=(BENCH.fr||0)+1; do { SIMT+=1/30; simStep(1/30,SIMT,t0); benchStep(1/30); } while(BENCH && performance.now()-t0<45); } // 측정 중: 한 프레임에 45ms 동안 최대한 빨리 돌림
   else if(BOTTEST.active){
