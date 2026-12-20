@@ -4,7 +4,9 @@
 const clock=new THREE.Clock(); let fa=0,fn=0,updMs=0,renMs=0,peakKids=0;
 const kinds=['comet','normal','normal','large'];
 let SIMT=0, LASTKIDS=0;
+let TICKLAST=0;
 function tick(){
+  if(PERF.fps>0&&!BENCH){ const n_=performance.now(); if(n_-TICKLAST<1000/PERF.fps-2){ requestAnimationFrame(tick); return; } TICKLAST=n_; }   /* PRF-001: 화면 그리기 상한 (120Hz 폰도 60) */
   const t0=performance.now(), rdt=Math.min(clock.getDelta(),.05);
   if(BENCH){ BENCH.fr=(BENCH.fr||0)+1; do { SIMT+=1/30; simStep(1/30,SIMT,t0); benchStep(1/30); } while(BENCH && performance.now()-t0<45); } // 측정 중: 한 프레임에 45ms 동안 최대한 빨리 돌림
   else if(BOTTEST.active){

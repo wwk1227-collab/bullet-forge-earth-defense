@@ -2,7 +2,7 @@
 // 배치 규칙은 AGENTS.md
 const stage = $('#stage');
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = PERF.softShadow?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;   /* PRF-001: 부드러운 그림자는 그림자 맵을 여러 번 찍어 비쌈 */
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(42, 1, .1, 600);
@@ -93,7 +93,7 @@ const kidGeo=new THREE.TetrahedronGeometry(.34), KID=TYPES.map(t=>grad(kidGeo.cl
 const bladeGeo=grad(new THREE.BoxGeometry(.8,.12,.26),lighten(TYPES[3].c,.45),darken(TYPES[3].c,.2));
 function shuriken(){ const g=new THREE.Group(); for(let i=0;i<4;i++){ const a=i*Math.PI/2, m=mesh(bladeGeo,MAT[3]); m.position.set(Math.cos(a)*.45,0,Math.sin(a)*.45); m.rotation.y=-a+.55; g.add(m);} g.add(mesh(grad(new THREE.OctahedronGeometry(.26),lighten(TYPES[3].c,.5),TYPES[3].c),MAT[3])); return g; }
 // 자탄 인스턴싱: 탄 종류마다 한 번에 그리기
-const ICAP=9000, INSTM=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(KID[i],MAT[i],ICAP); m.count=0; m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; });
+const ICAP=9000, INSTM=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(KID[i],MAT[i],ICAP); m.count=0; m.castShadow=PERF.kidShadow; m.frustumCulled=false; scene.add(m); return m; });
 const dummy=new THREE.Object3D();
 /* 묶음 자탄 (구슬 여러 개가 한 덩어리): 모탄 모양(오각·원·세모…)의 납작한 판 3장을 위 작은 원 · 중간 원 · 아래 큰 원으로 쌓음 (아래로 갈수록 넓고 어두움). 디스크·카드처럼 누워서 옆으로 날아감. 모탄처럼 보이는 크기는 작게, 판정은 크게(∛구슬수),
    판정 범위는 그 탄 색의 어두운 원으로 바닥에 표시. 예전 묶음(사면체 여러 개 흩뿌림)은 까슬거려서 바꿈. 숫자는 balance.js 의 PUCK */
@@ -107,7 +107,7 @@ function puckGeo(c,t){ const pos=[],nor=[],col=[],cc=[lighten(c,.45),c,darken(c,
   for(let i=0;i<3;i++){ const g=flatGeo(t,PUCK.r*PUCK.rs[i],PUCK.h,i===2?PUCK.rim*2.2:0); g.translate(0,(1-i)*(PUCK.h+PUCK.gap),0);   /* 모탄 모양으로 3장, 맨 아래 큰 장은 어두운 테두리만 (가운데가 돋보이게) */
     const a=g.attributes.position,n=g.attributes.normal; k.set(cc[i]); for(let j=0;j<a.count;j++){ pos.push(a.getX(j),a.getY(j),a.getZ(j)); nor.push(n.getX(j),n.getY(j),n.getZ(j)); col.push(k.r,k.g,k.b); } g.dispose(); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); return g; }
-const PCAP=3000, INSTP=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(puckGeo(t.c,i),MAT[i],PCAP); m.count=0; m.castShadow=true; m.frustumCulled=false; scene.add(m); return m; });
+const PCAP=3000, INSTP=TYPES.map((t,i)=>{ const m=new THREE.InstancedMesh(puckGeo(t.c,i),MAT[i],PCAP); m.count=0; m.castShadow=PERF.kidShadow; m.frustumCulled=false; scene.add(m); return m; });
 const judgeGeo=new THREE.RingGeometry(.82,1,32).rotateX(-Math.PI/2);   /* 판정 범위는 테두리 고리로 (꽉 찬 원은 어두운 바닥에 묻혀 안 보였음) */
 const INSTJ=TYPES.map(t=>{ const m=new THREE.InstancedMesh(judgeGeo,new THREE.MeshBasicMaterial({color:darken(t.c,PUCK.judgeDark),transparent:true,opacity:PUCK.judgeA,depthWrite:false}),PCAP); m.count=0; m.frustumCulled=false; scene.add(m); return m; });
 const _UP=new THREE.Vector3(0,1,0),_pd=new THREE.Vector3();
