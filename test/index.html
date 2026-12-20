@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="406ae3cfa430c2295a0fef9fb2456f37650ba8c2">
+<meta name="uju-test-source" content="cfbea7031c7a9de73dc1aa27227ad54ff0d802fc">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -501,7 +501,18 @@ const CTRL={
 };
 
 // ── 운석 ──
-const KINDS={comet:{size:10,th:1,sp:9.5}, normal:{size:30,th:1,sp:3.1}, large:{size:50,th:2,sp:1.9}};
+/* MON-002 (2026-12-20): size = 예전 크기(경험치 size÷10 · 지구 피해 size÷10×2 그대로 쓰는 값, 캐릭터 성장 안 바뀌게), R = 보이는·맞는 크기(반지름 0.5+R×0.042),
+   hp = 레벨당 체력(한 번 맞을 때 −1), sp = 속도, mass = 밀림 질량 배수(보통 1, 밀어내기는 보통 반지름 1.76 기준으로 이 배수만큼 덜 밀림), th = 껍질(2면 반쯤 깎이면 껍질 깨짐)
+   기획안(가장 큰 일반=100, 일반 속도·질량=1)을 R은 ÷2, 체력은 일반 3 기준 ×1.5(디렉터), 혜성 속도는 9.5 유지(디렉터)로 옮김. heavy = 새 고속 중량 운석 */
+const KINDS={comet:{size:10,R:15,hp:1.5,th:1,sp:9.5,mass:.3}, normal:{size:30,R:30,hp:3,th:1,sp:3.1,mass:1}, large:{size:50,R:50,hp:12,th:2,sp:1.86,mass:3},
+  heavy:{size:40,R:40,hp:7.5,th:2,sp:6.2,mass:2.5}};
+/* 예전 값 보존 (비교·롤백): MON-002 이전 KINDS·METX 크기·체력·속도 */
+const METOLD={ KINDS:{comet:{size:10,th:1,sp:9.5}, normal:{size:30,th:1,sp:3.1}, large:{size:50,th:2,sp:1.9}}, mix:[.25,.5,.25,0],
+  METX:{unlock:{drill:2,tango:2,spiral:6,spike:8}, chance:.22, drill:{size:30,th:1.4,sp:4.6}, tango:{hp:60,scale:[1.8,3.2]}, spiral:{size:30,th:1,sp:2.3,sep:1.5}, spike:{size:40,th:1,sp:2.1}} };
+/* 시간대별 기본 운석 구성 (MON-002 §6): [끝 초, 혜성, 보통, 큰 것, 고속 중량] 비중. 갈수록 소형↓ 대형·고속 중량↑ */
+const KMIX=[[60,.35,.5,.15,0],[120,.3,.45,.2,.05],[180,.2,.4,.28,.12],[240,.15,.35,.32,.18],[300,.1,.3,.35,.25]];
+/* 난이도별 운석 체력·속도 배수 (MON-002 §7, 검증방이 정할 값. 지금은 모두 1 = 변화 없음). 운석 수·질량 배수는 예전대로 GAMECFG.diff */
+const DIFFX={ easy:{hp:1,sp:1}, normal:{hp:1,sp:1}, hard:{hp:1,sp:1} };
 // 달 (ui/moon.js, 장식): 지구 중심에서 orbit 거리를 period 초에 한 바퀴, 높이 y (말 1.2 보다 살짝 위), 반지름 r, 궤도 기울기 tilt
 const MOON={ orbit:10.5, y:3.2, r:.95, period:40, tilt:.06, color:'#e6e0d2', glow:.05 };
 // 운석 밝기: 스스로 빛나는 정도 glow (색 glowC). 카이퍼 벨트 조각보다 운석이 밝아 눈에 띄게
@@ -559,7 +570,7 @@ const HEX={ pxMax:56, att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.
 // 휘는 정도는 탄 속도와 상관없이 같게 (끌림 × (속도/vRef)²): 느린 나선탄이 지구에 붙잡혀 뱅뱅 도는 문제 방지
 // 도는 높이 r0 = 제일 작은 운석(혜성)이 지구에 부딪히기 직전 그 운석 한가운데가 지나는 거리 (6.7 + 반지름/2 ≈ 7.2) → 지구 코앞 운석을 스치며 돎
 // 지구는 탄을 붙잡지 않고 보냄: 중력으로 속도가 줄지 않음 (휘기만 하고, 빨라지는 건 처음 속도의 maxK 배까지)
-const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:25 };
+const GRAV={ R:22, K:3200, r0:6.7+(.5+10*.042)*.5,   /* 예전 혜성 크기 10 기준 그대로 (MON-002에서 혜성 R이 커져도 중력 우물 안 바뀜) */ maxK:1.4, vRef:25 };
 // 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
 const FLOOR={ bright:1.18, shadow:.5, discMul:.94 };   /* discMul: 안쪽 판을 불투명으로 바꾸며 예전 투명도(.92)만큼 어둡게 맞춤 (PRF-001) */
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
@@ -679,12 +690,17 @@ const PUCK={ r:.4, rs:[.55,.78,1], rim:.03,   // rim = 맨 아래 테두리 고�
    drill: 곧게 날아옴, 원 밀쳐내기·모든 밀림을 뚫음 · tango: 둘이 손잡고 빙글빙글(강강수월래) 큰 호로 옴, 바깥쪽 금속 등에 맞으면 back 배만 박힘
    spiral: 둘이 짝, 스크류바처럼 위아래로 감아 돌며 살짝 호로 옴, 둘이 가운데서 겹칠 때(약점) weak 배, 아니면 base 배
    spike: 부수면 가시 n개가 사방으로 날아감 (적 탄: 말·지구에 맞으면 피해), 가시는 klife 초 뒤 사라짐 */
-const METX={ unlock:{drill:2,tango:2,spiral:6,spike:8}, chance:.22,
-  drill:{size:30,th:1.4,sp:4.6},
-  tango:{size:30,th:1,sp:2.4,sep:1.7,spin:2.4,arc:.85,back:.25,   /* (예전 짝 탱고 값, 지금은 안 씀) */
-    first:30, every:40, hp:60, scale:[1.8,3.2], R0:[80,115], minR:9, inSp:[.35,.7], orbW:[.08,.16], spin:[.8,2.6], field:2.4, gapCos:.42 },   /* 보스 탱고: every 초마다 하나까지, hp×크기×레벨, 시작 궤도 R0 에서 inSp/초로 나선 접근, 자전 spin rad/s, 자기장 반지름 = 핵×field, 틈 = 껍질 축과 각이 gapCos 보다 작게 벌어진 탄만 통과 */
-  spiral:{size:30,th:1,sp:2.3,sep:1.5,spin:3.2,arc:.35,weak:3,base:.5,weakCos:.35},
-  spike:{size:40,th:1,sp:2.1,n:8,ksp:8,klife:2.2,kr:.45} };
+const METX={ unlock:{drill:1,tango:1,spiral:1,spike:1}, chance:0,   /* MON-002: 인원 제한 없앰(1인도 넷 다), 무작위 섞기(chance) 대신 METPLAN 일정표로 나옴 */
+  drill:{size:30,R:55,hp:33,th:1,sp:4.34,mass:6},
+  tango:{size:30,R:60,hp:30,mass:5,sp:2.4,sep:1.7,spin:2.4,arc:.85,back:.25,   /* (예전 짝 탱고 값, 지금은 안 씀) */
+    first:30, every:40, scale:[1,1], R0:[80,115], minR:9, inSp:[.35,.7], orbW:[.08,.16], spin:[.8,2.6], field:2.4, gapCos:.42 },   /* 보스 탱고: R 60 고정(예전 크기 1.8~3.2배 무작위 → 약 30% 작게), hp 레벨당 30(예전 60×크기배수), 시작 궤도 R0 에서 inSp/초로 나선 접근 */
+  spiral:{size:30,R:45,hp:27,th:1,sp:2.48,mass:4.5,sep:1.1,spin:3.2,arc:.35,weak:3,base:.5,weakCos:.35},   /* 둘이 한 쌍: hp 27을 둘이 나눔(13.5씩), R은 한 개 기준 45(둘이 겹치지 않게), sep = 반지름 배수 */
+  spike:{size:40,R:57.5,hp:27,th:1,sp:2.17,mass:4.5,n:8,ksp:8,klife:2.2,kr:.45} };
+/* 특수 운석 일정표 (MON-002 §4·§5): 한 판(300초) 동안 종류마다 per × 인원수 번. 시간대별 비율 bands [시작, 끝, 비율]로 나눠 뿌림(반올림으로 빠지는 종류 없게),
+   lastAt 초 뒤엔 새로 안 냄(끝나기 전에 못 잡는 운석 방지), 같은 종류 연달아 안 나오게 섞음, 방향은 8방향을 돌아가며.
+   maxAlive: 동시에 살아 있는 최대 (종류별·전체), 막히면 retry 초 뒤 다시. weight: 특수 운석 하나를 보통 운석 몇 개로 칠지(그만큼 보통 운석을 덜 냄, 부하 관리) */
+const METPLAN={ per:{tango:1,spike:1,drill:1,spiral:1}, bands:[[0,60,0],[60,120,.15],[120,180,.25],[180,240,.25],[240,300,.35]], lastAt:270,
+  maxAlive:{tango:3,spike:3,drill:3,spiral:2,all:7}, retry:3, weight:3 };
 /* 스튜디오 캐릭터 모델 (ui/toon.js · mixer.js): 캐릭터 번호(말 순서) → {url GLB, scale, x·y·z 말 옆 자리, ry 돌림, anim 춤 이름, head 머리 뼈 이름(얼굴 SDF용),
    mats:{재질이름:{kind:'face'|'hair'|'skin'|'cloth', ramp, rampRow, ilm, sdf, shadow, rim, rimI, spec, specI, step, soft}}}. all = 모두에 같은 모델 (시험용). 아직 비어 있음 */
 const CHARMODEL={};
@@ -926,28 +942,31 @@ let METEOR_MAP=null;   /* 화풍에서 미세한 결 그림을 넣음 (ui/style.
 const crustMat=mat({roughness:1}), trailGeo=new THREE.SphereGeometry(.5,10,8);
 const M=[]; let score=0, shield=100;
 // 운석 질량: 기본값 1.7에 선택한 난이도의 배율을 적용한다.
-function meteorMass(){ return METMASS*(GAMECFG.diff[DIFF]||1); }
+function meteorMass(m){ return METMASS*(GAMECFG.diff[DIFF]||1)*(m&&m.mass||1); }   /* m 주면 운석 종류별 질량 배수까지 (MON-002) */
+function diffX(){ return (typeof DIFFX!=='undefined'&&DIFFX[DIFF])||{hp:1,sp:1}; }   /* 난이도별 운석 체력·속도 배수 (MON-002, 기본 1) */
 // 같은 종류의 검도 큰 운석에 더 큰 피해를 주고 더 빨리 닳는다.
 function bladeMass(m){ return meteorMass()*Math.max(CHG.bladeMassMin,
   Math.min(CHG.bladeMassMax,Math.pow((m.r||1)/CHG.shoveRef,CHG.bladeMassExp))); }
 // 운석 레벨 (체력 = 크기÷10 × 두께 × 레벨). 평소엔 한 판(5분) 동안 1분마다 1씩 올라감. 과부하·측정 땐 패널의 운석 레벨
 function metLv(){ return (STRESS||BENCH)?THICK:Math.min(SPAWN.levelMax,1+Math.floor((SIMT%SPAWN.round)/SPAWN.levelEvery)); }
 function spawnMeteor(kind,opt={}){
-  const k=KINDS[kind], r=.5+k.size*.042, s=Math.random()*6|0;
+  const k=KINDS[kind], r=.5+(k.R||k.size)*.042, s=Math.random()*6|0, dx=GAME.on?diffX():{hp:1,sp:1};
   const core=mesh(CORES[s], mat({roughness:1,emissive:METLOOK.glowC,emissiveIntensity:METLOOK.glow,map:METEOR_MAP}));
   core.scale.setScalar(r);
   // 출현: 8방향(±20°)에서 근·중·원거리. 판이 진행될수록 근거리가 늘어남 (원작: 16%→36%). 근거리는 분홍 표시 뒤 0.8초 멈췄다 출발, 말 바로 옆엔 안 나옴
   let a, R, band='far';
   if(BENCH){ a=Math.random()*Math.PI*2; R=SPAWN.benchR[0]+Math.random()*(SPAWN.benchR[1]-SPAWN.benchR[0]); }
-  else { const wave=(SIMT%SPAWN.round)/SPAWN.round, q=Math.random(), pn=SPAWN.nearStart+SPAWN.nearGrow*wave; band=q<pn?'near':q<pn+SPAWN.mid?'mid':'far';
-    for(let tries=0;tries<6;tries++){ a=((Math.random()*SPAWN.dirs|0)*(360/SPAWN.dirs)+(Math.random()*2*SPAWN.jitter-SPAWN.jitter))*Math.PI/180; const RB=band==='near'?SPAWN.nearR:band==='mid'?SPAWN.midR:SPAWN.farR; R=RB[0]+Math.random()*(RB[1]-RB[0]);
+  else { const wave=(SIMT%SPAWN.round)/SPAWN.round, q=Math.random(), pn=SPAWN.nearStart+SPAWN.nearGrow*wave; band=opt.band||(q<pn?'near':q<pn+SPAWN.mid?'mid':'far');
+    for(let tries=0;tries<6;tries++){ a=((Math.random()*SPAWN.dirs|0)*(360/SPAWN.dirs)+(Math.random()*2*SPAWN.jitter-SPAWN.jitter))*Math.PI/180; if(opt.dir!=null) a=(opt.dir*(360/SPAWN.dirs)+(Math.random()*2*SPAWN.jitter-SPAWN.jitter))*Math.PI/180;   /* 특수 운석: 정해진 방향 (MON-002 방향 분산) */ const RB=band==='near'?SPAWN.nearR:band==='mid'?SPAWN.midR:SPAWN.farR; R=RB[0]+Math.random()*(RB[1]-RB[0]);
       if(band!=='near'||Math.hypot(Math.cos(a)*R-PL.x,Math.sin(a)*R-PL.z)>SPAWN.avoid) break; } }
   core.position.set(Math.cos(a)*R, r+.8, Math.sin(a)*R); scene.add(core);
   const to=new THREE.Vector3(-core.position.x,0,-core.position.z).normalize();
   const tan=new THREE.Vector3(-to.z,0,to.x).multiplyScalar(Math.random()<.5?-1:1);
-  const m={o:core,p:core.position,r,size:k.size,sp:k.sp,phase:Math.random()*6.28,stun:band==='near'?SPAWN.stun:0,lv:metLv(),hp:k.size/10*k.th*metLv(),v:to.multiplyScalar(k.sp).add(tan.multiplyScalar(k.sp*.35)),kick:new THREE.Vector3(),spin:new THREE.Vector3(Math.random(),Math.random(),Math.random()).multiplyScalar(1.2),flash:0,trail:[]};
+  const hp0=(k.hp!=null?k.hp:k.size/10*k.th)*dx.hp, sp0=k.sp*dx.sp;
+  const m={o:core,p:core.position,r,size:k.size,kind,mass:k.mass||1,th:k.th||1,hp1:hp0/(k.th||1),sp:sp0,phase:Math.random()*6.28,stun:band==='near'?SPAWN.stun:0,lv:metLv(),hp:hp0*metLv(),v:to.multiplyScalar(sp0).add(tan.multiplyScalar(sp0*.35)),kick:new THREE.Vector3(),spin:new THREE.Vector3(Math.random(),Math.random(),Math.random()).multiplyScalar(1.2),flash:0,trail:[]};
   if(k.th>1){ m.crust=mesh(CRUSTS[s],crustMat); m.crust.scale.setScalar(1.2); core.add(m.crust); }
-  if(kind==='comet' && !STRESS){ for(let i=0;i<7;i++){ const t=new THREE.Mesh(trailGeo,new THREE.MeshStandardMaterial({color:'#dbe8f5',roughness:1,transparent:true,opacity:.55-i*.07,depthWrite:false})); t.scale.setScalar(1.1-i*.12); scene.add(t); m.trail.push(t); } }
+  m.hpMax=m.hp;
+  if((kind==='comet'||kind==='heavy') && !STRESS){ for(let i=0;i<(kind==='heavy'?3:7);i++){ const t=new THREE.Mesh(trailGeo,new THREE.MeshStandardMaterial({color:'#dbe8f5',roughness:1,transparent:true,opacity:.55-i*.07,depthWrite:false})); t.scale.setScalar(1.1-i*.12); scene.add(t); m.trail.push(t); } }
   if(band==='near'&&!opt.quiet) ringFx(core.position,'#fa8eb6',2.6,.8,'warn');
   if(opt.quiet) m.stun=0;
   M.push(m); return m;
@@ -955,7 +974,7 @@ function spawnMeteor(kind,opt={}){
 function removeMeteor(m){ m.dead=true; scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
 function hitMeteor(m,damage=1){
   if(m.dead) return; if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++; m.hp-=(typeof metXDmg==='function'?metXDmg(m):1)*damage; m.flash=1; burst(m.p,'#8a6447',3,.55);
-  if(m.crust && m.hp<=m.size/10*m.lv){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
+  if(m.crust && m.hp<=m.hpMax/(m.th||2)){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
   if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); if(m.mx==='spike'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m); removeMeteor(m); }
 }
 
@@ -981,10 +1000,10 @@ function metXPick(){ if(!GAME.on||GAME.over||STRESS||BENCH) return false; const 
 const BOSSES=[]; let bossT=-1e9;
 const rnd=(r)=>r[0]+Math.random()*(r[1]-r[0]);
 const fieldMat=new THREE.MeshBasicMaterial({color:'#8fd3ff',transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});
-function metXBoss(){ const K=METX.tango; if(BOSSES.some(m=>!m.dead)||SIMT-bossT<K.every||SIMT-(GAME.t0||0)<K.first) return false; bossT=SIMT;
-  const sc=rnd(K.scale), m=spawnMeteor('normal',{quiet:true}); m.mx='tangoB'; m.spin.set(0,0,0);
-  m.r*=sc; m.o.scale.multiplyScalar(sc); m.size=K.size*sc; m.hp=K.hp*sc*m.lv; m.hpMax=m.hp; m.sp=0;
-  const B={R:rnd(K.R0),a:Math.random()*Math.PI*2,dir:Math.random()<.5?-1:1,w:rnd(K.orbW),inSp:rnd(K.inSp),spin:rnd(K.spin)*(Math.random()<.5?-1:1),ang:0,sc,fR:m.r*K.field};
+function metXBoss(plan){ const K=METX.tango; if(!plan&&(BOSSES.some(m=>!m.dead)||SIMT-bossT<K.every||SIMT-(GAME.t0||0)<K.first)) return false; bossT=SIMT;   /* 일정표(plan)로 부르면 시간·동시 제한은 일정표가 맡음 */
+  const m=spawnMeteor('normal',{quiet:true}), r1=.5+K.R*.042, sc=r1/m.r; m.mx='tangoB'; m.spin.set(0,0,0);
+  m.r=r1; m.o.scale.setScalar(r1); m.size=K.size; m.hp=K.hp*diffX().hp*m.lv; m.hp1=K.hp*diffX().hp; m.hpMax=m.hp; m.mass=K.mass||1; m.sp=0;   /* MON-002: 크기 R 고정, 체력 레벨당 hp */
+  const B={R:rnd(K.R0),a:Math.random()*Math.PI*2,dir:Math.random()<.5?-1:1,w:rnd(K.orbW),inSp:rnd(K.inSp)*diffX().sp,spin:rnd(K.spin)*(Math.random()<.5?-1:1),ang:0,sc,fR:m.r*K.field};
   m.boss=B; B.shells=[0,1].map(()=>{ const sh=new THREE.Mesh(shellGeoX,metalMat); sh.scale.setScalar(m.r*1.25); scene.add(sh); return sh; });
   B.ring=new THREE.Mesh(new THREE.RingGeometry(B.fR*.96,B.fR,64).rotateX(-Math.PI/2),fieldMat.clone()); scene.add(B.ring);
   BOSSES.push(m); metXBossStep(m,0); return true; }
@@ -1004,32 +1023,34 @@ function metXField(b){ for(const m of BOSSES){ if(m.dead||b.hit.has(m)) continue
     if(al<METX.tango.gapCos){ b.gapOK=m; continue; }   /* 껍질 사이 틈으로 들어옴 → 핵까지 감 */
     b.hit.add(m); const tx=-nz, tz=nx, sgn=(ux*tx+uz*tz)>=0?1:-1; b.v.x=tx*sgn*sp; b.v.z=tz*sgn*sp; b.p.x=m.p.x+nx*B.fR*1.02; b.p.z=m.p.z+nz*B.fR*1.02;   /* 옆으로 흐름 */
     burst(b.p,'#8fd3ff',1,.25); } }
-function baseX(kind,K,opt){ const m=spawnMeteor('normal',Object.assign({quiet:true},opt)); m.mx=kind; m.size=K.size; m.hp=K.size/10*K.th*m.lv; m.sp=K.sp; return m; }
-function metXOne(kind){ const K=METX[kind], m=baseX(kind,K);
+function baseX(kind,K,opt,hpK=1){ const m=spawnMeteor('normal',Object.assign({quiet:true,band:Math.random()<.5?'mid':'far'},opt)), dx=diffX(); m.mx=kind; m.size=K.size;   /* size = 예전 크기(경험치·지구 피해) */
+  if(K.R!=null){ m.r=.5+K.R*.042; m.o.scale.setScalar(m.r); } m.mass=K.mass||1; m.th=K.th||1;
+  const h=(K.hp!=null?K.hp:K.size/10*K.th)*dx.hp*hpK; m.hp=h*m.lv; m.hp1=h; m.hpMax=m.hp; m.sp=K.sp*dx.sp; return m; }   /* MON-002: 보이는·맞는 크기 R, 레벨당 체력 hp, 질량, 난이도 배수 */
+function metXOne(kind,opt){ const K=METX[kind], m=baseX(kind,K,opt);
   if(kind==='drill'){ m.spin.set(0,0,0); const d=new THREE.Mesh(coneGeoX,metalMat); d.position.x=1.25; m.o.add(d); m.drillO=d;
-    const to=new THREE.Vector3(-m.p.x,0,-m.p.z).normalize(); m.v.copy(to).multiplyScalar(K.sp); m.o.rotation.set(0,-Math.atan2(to.z,to.x),0); }
+    const to=new THREE.Vector3(-m.p.x,0,-m.p.z).normalize(); m.v.copy(to).multiplyScalar(m.sp); m.o.rotation.set(0,-Math.atan2(to.z,to.x),0); }
   if(kind==='spike'){ for(let i=0;i<9;i++){ const c=new THREE.Mesh(spikeGeoX,metalMat), a=i*2.4, y=Math.cos(i*1.7)*.6; const dir=new THREE.Vector3(Math.cos(a),y,Math.sin(a)).normalize();
     c.position.copy(dir).multiplyScalar(1); c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir); m.o.add(c); } }
   return m; }
-function metXPair(kind){ const K=METX[kind], a=baseX(kind,K), b=baseX(kind,K,{}); b.p.copy(a.p); b.lv=a.lv; b.hp=a.hp;
+function metXPair(kind,opt){ const K=METX[kind], a=baseX(kind,K,opt,.5), b=baseX(kind,K,{},.5); b.p.copy(a.p); b.lv=a.lv; b.hp=a.hp; b.hpMax=a.hpMax;   /* 둘이 체력을 반씩 */
   const c=a.p.clone(), to=new THREE.Vector3(-c.x,0,-c.z).normalize(), side=Math.random()<.5?-1:1;
-  const P={kind,c,y:c.y,to,side,ang:Math.random()*6.28,t:-1,ms:[a,b]};
+  const P={kind,c,y:c.y,to,side,ang:Math.random()*6.28,t:-1,ms:[a,b],sep:(K.R!=null?K.sep*a.r:K.sep),sp:a.sp};   /* sep: R 있으면 반지름 배수 */
   [a,b].forEach((m,i)=>{ m.pair=P; m.pi=i; m.spin.set(0,0,0);
     if(kind==='tango'){ const sh=new THREE.Mesh(shellGeoX,metalMat); m.o.add(sh); m.shell=sh; } });
-  if(kind==='spiral'){ P.core=new THREE.Mesh(new THREE.SphereGeometry(.55,14,10),weakMat.clone()); P.core.renderOrder=5; scene.add(P.core); }
+  if(kind==='spiral'){ P.core=new THREE.Mesh(new THREE.SphereGeometry(.55,14,10),weakMat.clone()); P.core.renderOrder=5; P.cs=a.r/1.76; P.core.scale.setScalar(P.cs); scene.add(P.core); }
   metXPairStep(P,0); }
 function metXPairStep(P,dt){ if(P.t===SIMT) return; P.t=SIMT; const K=METX[P.kind];
   const alive=P.ms.filter(m=>!m.dead); if(alive.length<2){ if(P.core){ scene.remove(P.core); P.core=null; } alive.forEach(m=>{ m.pair=null; if(m.shell){ m.o.remove(m.shell); m.shell=null; } }); return; }
   const d=Math.hypot(P.c.x,P.c.z)||1, nx=-P.c.x/d, nz=-P.c.z/d, tx=-nz*P.side, tz=nx*P.side;
   const kick=new THREE.Vector3(); P.ms.forEach(m=>{ kick.add(m.kick); m.kick.multiplyScalar(Math.exp(-3*dt)); });
-  P.c.x+=((nx+tx*K.arc)*K.sp+kick.x*.5)*dt; P.c.z+=((nz+tz*K.arc)*K.sp+kick.z*.5)*dt; P.ang+=K.spin*dt;
+  P.c.x+=((nx+tx*K.arc)*P.sp+kick.x*.5)*dt; P.c.z+=((nz+tz*K.arc)*P.sp+kick.z*.5)*dt; P.ang+=K.spin*dt;
   const ca=Math.cos(P.ang), sa=Math.sin(P.ang);
   P.ms.forEach((m,i)=>{ const s=i?1:-1;
-    if(P.kind==='tango'){ m.p.set(P.c.x+ca*K.sep*s,P.y,P.c.z+sa*K.sep*s);   /* 강강수월래: 가운데를 두고 빙글빙글 */
+    if(P.kind==='tango'){ m.p.set(P.c.x+ca*P.sep*s,P.y,P.c.z+sa*P.sep*s);   /* 강강수월래: 가운데를 두고 빙글빙글 */
       if(m.shell){ m.shell.rotation.set(0,-Math.atan2(sa*s,ca*s)+Math.PI/2,0); m.o.rotation.set(0,0,0); } }
-    else { const px=-nz, pz=nx; m.p.set(P.c.x+px*ca*K.sep*s, P.y+sa*K.sep*s*.8, P.c.z+pz*ca*K.sep*s); m.o.rotation.x+=dt*4; }   /* 스크류바: 옆·위아래로 감아 돎 */
-    m.v.set(nx*K.sp,0,nz*K.sp); });
-  if(P.core){ P.core.position.set(P.c.x,P.y,P.c.z); const w=Math.abs(ca)<K.weakCos; P.core.material.opacity=w?.95:.35; P.core.scale.setScalar(w?1.35:1); } }
+    else { const px=-nz, pz=nx; m.p.set(P.c.x+px*ca*P.sep*s, P.y+sa*P.sep*s*.8, P.c.z+pz*ca*P.sep*s); m.o.rotation.x+=dt*4; }   /* 스크류바: 옆·위아래로 감아 돎 */
+    m.v.set(nx*P.sp,0,nz*P.sp); });
+  if(P.core){ P.core.position.set(P.c.x,P.y,P.c.z); const w=Math.abs(ca)<K.weakCos; P.core.material.opacity=w?.95:.35; P.core.scale.setScalar((P.cs||1)*(w?1.35:1)); } }
 function metXMove(m,dt){ if(m.boss){ metXBossStep(m,dt); return true; } const K=METX[m.mx]; if(!K) return false;
   if(m.pair){ metXPairStep(m.pair,dt); return true; }
   if(m.mx==='drill'){ m.kick.set(0,0,0); m.p.addScaledVector(m.v,dt); if(m.drillO) m.drillO.rotation.x+=dt*14; return true; }   /* 드릴: 곧게, 밀리지 않음 */
@@ -1041,6 +1062,29 @@ function metXDmg(m){ if(m.pair&&m.pair.kind==='spiral'){ const K=METX.spiral; re
 function metXSpikeBurst(m){ const K=METX.spike; for(let i=0;i<K.n;i++){ const a=i*Math.PI*2/K.n+Math.random()*.3, s=spawnMeteor('comet',{quiet:true});
   s.mx='shard'; s.p.set(m.p.x,m.p.y,m.p.z); s.r=K.kr; s.size=5; s.hp=1; s.lv=1; s.ttl=K.klife; s.sp=0; s.v.set(Math.cos(a)*K.ksp,0,Math.sin(a)*K.ksp);
   s.trail.forEach(t=>{scene.remove(t);t.material.dispose();}); s.trail.length=0; s.o.material.dispose(); s.o.material=metalMat.clone(); s.o.scale.setScalar(K.kr); } }
+
+/* ── MON-002 특수 운석 일정표: 판 시작 때 METPLAN 으로 [시각, 종류] 목록을 만들고, 시각이 되면 냄 (동시 제한에 막히면 retry 초 뒤 다시, lastAt 넘으면 버림) ── */
+let XPLAN=null; const METXSTAT={};   /* METXSTAT: 종류별 {plan 계획, spawn 실제로 나옴, drop 못 냄} (검증용, 콘솔에서 METXSTAT) */
+function metXPlanBuild(){ const C=METPLAN, np=Math.max(1,GAME.players||1), ks=Object.keys(C.per), cnt={}; let N=0;
+  ks.forEach(k=>{ cnt[k]=Math.max(0,Math.round(C.per[k]*np)); N+=cnt[k]; METXSTAT[k]={plan:cnt[k],spawn:0,drop:0}; });
+  /* 시간대별 개수: 비율 × 총수, 큰 나머지부터 하나씩 (합이 정확히 N) */
+  const raw=C.bands.map(b=>b[2]*N), nb=raw.map(Math.floor); let left=N-nb.reduce((a,b)=>a+b,0);
+  raw.map((v,i)=>[v-Math.floor(v),i]).filter(x=>C.bands[x[1]][2]>0).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){ nb[i]++; left--; } });
+  /* 종류 순서: 남은 게 가장 많은 종류부터, 바로 앞과 같은 종류는 피함 */
+  const rem=Object.assign({},cnt), seq=[]; let last=null;
+  for(let i=0;i<N;i++){ const c=ks.filter(k=>rem[k]>0).sort((a,b)=>rem[b]-rem[a]||Math.random()-.5); const k=c.find(x=>x!==last)||c[0]; rem[k]--; seq.push(k); last=k; }
+  const ev=[]; let q=0, dir=Math.random()*8|0;
+  C.bands.forEach((b,bi)=>{ const n=nb[bi], t0=b[0], t1=Math.min(b[1],C.lastAt); for(let i=0;i<n;i++){ const t=t0+(t1-t0)*(i+.3+Math.random()*.4)/n; dir=(dir+3)%8; ev.push({t,k:seq[q++],dir}); } });
+  ev.sort((a,b)=>a.t-b.t); return {t0:GAME.t0,ev}; }
+function metXAlive(){ const a={all:0}; for(const m of M){ if(m.dead||!m.mx) continue; const k=m.mx==='tangoB'?'tango':m.mx; if(!METX[k]) continue; if(m.pair&&m.pi===1&&!m.pair.ms[0].dead) continue; a[k]=(a[k]||0)+1; a.all++; } return a; }   /* 짝은 하나로 셈 */
+function metXPlanStep(){ if(!GAME.on||GAME.over||STRESS||BENCH||typeof METPLAN==='undefined') return 0;
+  if(!XPLAN||XPLAN.t0!==GAME.t0) XPLAN=metXPlanBuild();
+  const C=METPLAN, gt=SIMT-(GAME.t0||0); let al=metXAlive();
+  for(const e of XPLAN.ev){ if(e.done||e.t>gt) continue;
+    if((al[e.k]||0)>=(C.maxAlive[e.k]||9)||al.all>=C.maxAlive.all){ e.t+=C.retry; if(e.t>C.lastAt){ e.done=true; METXSTAT[e.k].drop++; } continue; }
+    e.done=true; const opt={dir:e.dir}; if(e.k==='tango') metXBoss(true); else if(e.k==='spiral') metXPair('spiral',opt); else metXOne(e.k,opt);
+    METXSTAT[e.k].spawn++; al=metXAlive(); }
+  return al.all*(C.weight-1); }   /* 살아 있는 특수 운석 하나를 보통 운석 weight 개로 침 (이미 1개로 세어지니 weight−1 더함) */
 </script>
 <script>
 // 화풍: 'dream' = 몽환 우주 (남색 + 노이즈 결 + 파스텔 그라데이션 + 빛 번짐 + 동심원) · 'base' = 예전 그대로
@@ -1512,7 +1556,7 @@ function onHit(b,m){
   if(b.mag) kidBoom(b.p,b.n0);
   hitMeteor(m);
   /* 밀어내기: 모탄이 맞힌 운석을 날아온 방향으로 밂. 빠를수록(가속 배율)·탄이 클수록 세게, 운석이 무거울수록(크기 × meteorMass(), 난이도 반영) 덜 밀림 */
-  if(!b.kid&&KNOCK>0&&m.kick&&!m.dead){ const sp=Math.hypot(b.v.x,b.v.z)||1, f=KNOCK*spdR(b)*Math.cbrt(Math.max(1,b.g||1))/(Math.max(.5,m.r)*meteorMass()); m.kick.x+=b.v.x/sp*f; m.kick.z+=b.v.z/sp*f; m.kickBy=b.owner; }
+  if(!b.kid&&KNOCK>0&&m.kick&&!m.dead){ const sp=Math.hypot(b.v.x,b.v.z)||1, f=KNOCK*spdR(b)*Math.cbrt(Math.max(1,b.g||1))/((m.mass?1.76:Math.max(.5,m.r))*meteorMass(m))   /* MON-002: 종류별 질량이 있으면 보통 운석 반지름(1.76) × 질량 배수로 나눔 (크기 대신 질량으로 밀림) */; m.kick.x+=b.v.x/sp*f; m.kick.z+=b.v.z/sp*f; m.kickBy=b.owner; }
   if(!b.kid&&SPD_DMG>0){ const x=(spdR(b)-1)*SPD_DMG; let e=Math.floor(x)+(Math.random()<x%1?1:0); while(e-->0&&!m.dead) hitMeteor(m); }   /* 가속 붙은 만큼 더 세게 (빠를수록 추가 타격) */
   if(b.kid&&KID_FRESH>0){ const fr=Math.max(0,1-(SIMT-(b.t0??SIMT))/KID_FRESH)*KID_FRESHK; let e=Math.round((b.n||1)*fr); while(e-->0&&!m.dead) hitMeteor(m); }   /* 자탄은 갓 태어났을 때 제일 셈: 나오자마자 맞으면 2배, KID_FRESH 초에 걸쳐 1배로 (근거리 한 방) */
   if(b.kid){ let n=(b.n||1)-1; while(n>0 && !m.dead){ hitMeteor(m); n--; }   // 묶음: 처음 맞은 운석에 몰아서 때림
@@ -4273,7 +4317,10 @@ let LABSTAT={fps:0,upd:0,ren:0};
 // 배치 규칙은 AGENTS.md
 // 루프
 const clock=new THREE.Clock(); let fa=0,fn=0,updMs=0,renMs=0,peakKids=0;
-const kinds=['comet','normal','normal','large'];
+const kinds=['comet','normal','normal','large'];   /* (예전 고정 구성 1:2:1, 측정·과부하 때 그대로) */
+function kindPick(){ if(!GAME.on||STRESS||BENCH||typeof KMIX==='undefined') return kinds[Math.random()*4|0];   /* MON-002: 시간대별 구성 KMIX */
+  const t=SIMT-(GAME.t0||0), row=KMIX.find(r=>t<r[0])||KMIX[KMIX.length-1], w=row.slice(1), sum=w.reduce((a,b)=>a+b,0); let q=Math.random()*sum;
+  const ks=['comet','normal','large','heavy']; for(let i=0;i<4;i++){ q-=w[i]; if(q<0) return ks[i]; } return 'normal'; }
 let SIMT=0, LASTKIDS=0;
 let TICKLAST=0;
 function tick(){
@@ -4295,7 +4342,8 @@ function simStep(dt,t,now){ checks=0;
   // 운석 수 유지
   let alive=0; for(const m of M) if(!m.dead) alive++;
   const want=STRESS||BENCH?MCOUNT:Math.round((SPAWN.countStart+SPAWN.countGrow*((SIMT%SPAWN.round)/SPAWN.round))*(GAME.on?GAMECFG.diff[DIFF]:1));   // 평소: 맵이 넓어진 만큼 16개로 시작해 5분 동안 40개까지
-  for(let i=0;i<Math.min(8,want-alive);i++){ if(!metXPick()) spawnMeteor(kinds[Math.random()*4|0]); }   /* 특이 운석 (metx.js): 레벨 따라 드릴·탱고·스파이럴·스파이크가 섞여 나옴 */
+  if(typeof metXPlanStep==='function') alive+=metXPlanStep();   /* MON-002: 특수 운석 일정표 (살아 있는 특수 운석 × weight 만큼 보통 운석을 덜 냄) */
+  for(let i=0;i<Math.min(8,want-alive);i++){ if(!metXPick()) spawnMeteor(kindPick()); }   /* 특이 운석 (metx.js): 레벨 따라 드릴·탱고·스파이럴·스파이크가 섞여 나옴 */
   buildGrid();
 
   for(const l of LATER){ l.at-=dt; if(l.at<=0){ l.fn(); l.done=true; } }
@@ -4342,7 +4390,7 @@ function simStep(dt,t,now){ checks=0;
       if(m.fragD>=FRAG_STEP){ m.fragD-=FRAG_STEP; m.frag--; const ow=CUR; CUR=m.fragOw||player; burst(m.p,'#d9b07a',5,.7); hitMeteor(m); CUR=ow; if(m.dead) continue; } }
     m.o.rotation.x+=m.spin.x*dt; m.o.rotation.y+=m.spin.y*dt;
     if(m.flash>0){ m.flash=Math.max(0,m.flash-dt*6); m.o.material.emissiveIntensity=METLOOK.glow+m.flash*.22; }   /* 운석 기본 밝기 METLOOK.glow + 맞으면 번쩍 */
-    m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.size/10))));
+    m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.hp1||m.size/10))));
     if(m.trail.length){ for(let i=m.trail.length-1;i>0;i--) m.trail[i].position.lerp(m.trail[i-1].position,.5); m.trail[0].position.copy(m.p); }
     if(Math.hypot(m.p.x,m.p.z)>(BENCH?SPAWN.benchRemove:SPAWN.removeR)){ if(BENCH && m.kickBy===player && BENCH.T>=BENCH.warm) BENCH.hits+=Math.max(0,m.hp); removeMeteor(m); continue; } /* 밀어내서 쫓아낸 운석은 남은 체력만큼 처리한 걸로 침 */ // 밀려서 화면 밖으로 나간 운석은 지우고 새로 뿌림 (안 지우면 운석 수가 꽉 차서 새 운석이 안 옴)
     if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-m.size/10*2); burst(m.p,'#ff4650',14,1.2); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on&&!GAME.practice) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
