@@ -86,7 +86,7 @@ function sched(s,t){
   /* 2 세모파 리드 */
   for(const h of P_.hook)if(h[0]===lb%8&&h[1]===st){const o=osc('triangle',hz(h[2]),t,h[3]||.45,out(2),.11,.012);nz(t,.04,out(2),.015,'bandpass',hz(h[2])*2,4);   /* 시아: 맑은 숨 */if(P_.sec.ch===CH&&bar===3&&st===6)o.frequency.exponentialRampToValueAtTime(hz(h[2]-1),t+.4);mark(2,t);}   /* 작고 부드럽게, 벤드는 반음만 */
   /* 3 하늬 (수리검): 따뜻한 봄 · 하늬바람에 벚꽃잎이 흩날림. 따뜻한 화음이 천천히 피어나고(떨림 없음), 마디마다 꽃잎이 아무 때나 톡톡 흩날림 */
-  if(st===0){for(const m of ch.t.slice(0,4))for(const [ty,pk] of [['triangle',.028],['sine',.02]]){const o=ctx.createOscillator();o.type=ty;o.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk*MUSIC_DETAIL.pad,t+1.1);g.gain.setValueAtTime(pk*MUSIC_DETAIL.pad,t+S16*16-.2);g.gain.linearRampToValueAtTime(0,t+S16*16+.5);o.connect(g).connect(out(3));o.start(t);o.stop(t+S16*16+.6);}
+  if(st===0){for(const m of ch.t.slice(0,4))for(const [ty,pk] of (typeof PERF!=='undefined'&&PERF.audioLite?[['triangle',.04]]:[['triangle',.028],['sine',.02]])){   /* MUS-004 가볍게: 패드 2겹→1겹 (크기 맞춤) */ const o=ctx.createOscillator();o.type=ty;o.frequency.value=hz(m);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk*MUSIC_DETAIL.pad,t+1.1);g.gain.setValueAtTime(pk*MUSIC_DETAIL.pad,t+S16*16-.2);g.gain.linearRampToValueAtTime(0,t+S16*16+.5);o.connect(g).connect(out(3));o.start(t);o.stop(t+S16*16+.6);}
     lay[3].f.frequency.setTargetAtTime(boosting?CUT[3]*2.5:CUT[3],t,.3); petals(ch,t+S16*2,5,.014,out(3),S16*13); mark(3,t);}
   /* 4 칼림바 아르페지오 */
   /* 차분하게: 다른 레이어와 같은 높이, 작게, 여운 길게, 반짝 튀는 고음은 드물게 */

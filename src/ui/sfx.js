@@ -9,8 +9,9 @@ const SFX=(function(){
     const cv=ctx.createConvolver(); cv.buffer=ir; const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=1500; const out=ctx.createGain(); out.gain.value=SFXCFG.verb;
     hp.connect(cv).connect(out); return {in:hp,out}; }
   /* 자리: 화면 왼쪽·오른쪽으로 살짝 (한쪽 헤드셋에서도 들리게 ±pan), 내 말에서 멀수록 작고 흐리게 */
-  function io(name,pos){ const C=SFXCFG; if(!C.on||typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null;
-    const c=C[name]||{}, now=o.ctx.currentTime; const lite=typeof PERF!=='undefined'&&PERF.audioLite; if(c.gap&&now-(last[name]||-9)<c.gap*(lite?2:1)) return null; last[name]=now;
+  const mineNow=()=>typeof CUR==='undefined'||typeof player==='undefined'||CUR===player;   /* 지금 처리 중인 탄이 내 것인가 (AI 동료면 false) */
+  function io(name,pos,mine=true){ const C=SFXCFG; if(!C.on||typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null;
+    const c=C[name]||{}, now=o.ctx.currentTime; const lite=typeof PERF!=='undefined'&&PERF.audioLite&&(!mine||name==='fire'), key=mine?name:name+'_ai';   /* 발사음은 내 것도 가볍게 (디렉터: 마법 같은 애들이라 줄여도 됨) */ if(c.gap&&now-(last[key]||-9)<c.gap*(lite?2:1)) return null; last[key]=now;   /* MUS-004: 음악 가볍게는 AI 동료 소리만 간격 2배·필터 생략, 내 탄 소리는 그대로 */
     if(busCtx!==o.ctx){ bus=o.ctx.createGain(); bus.connect(o.master); verb=mkVerb(o.ctx); verb.out.connect(o.master); busCtx=o.ctx; } bus.gain.value=C.vol;
     const g=o.ctx.createGain(); let v=c.g==null?1:c.g, tail=g;
     if(pos&&typeof toScreen==='function'){ const sc=toScreen(pos.x,pos.z,pos.y||0), pn=o.ctx.createStereoPanner(); pn.pan.value=Math.max(-1,Math.min(1,(sc.x/innerWidth*2-1)))*C.pan;
@@ -35,11 +36,11 @@ const SFX=(function(){
   ];
   function onFire(t){ const o=io('fire'); if(!o) return; const ch=o.ch.t, m=ch[arp++%ch.length]; SHOT[t]?SHOT[t](o,m,o.t):SHOT[0](o,m,o.t); }
   function onHit(){ const o=io('hit'); if(!o) return; tone(o,'triangle',o.ch.r+24,o.t,.06,.04,.002,-3); puff(o,o.t,.03,.02,'lowpass',900); }
-  function onKill(p){ const o=io('kill',p); if(!o) return; const recent=performance.now()-LH.at<60, S=recent?Math.min(3,LH.s):1, v=Math.min(1.1,.92+.08*S), r=o.ch.r+36-(S>1.5?5:0);   /* 격파음도 마지막 타격 세기 따라 */
+  function onKill(p,mine=true){ const o=io('kill',p,mine); if(!o) return; const recent=performance.now()-LH.at<60, S=recent?Math.min(3,LH.s):1, v=Math.min(1.1,.92+.08*S), r=o.ch.r+36-(S>1.5?5:0);   /* 격파음도 마지막 타격 세기 따라 */
     tone(o,'sine',r,o.t,.35+.08*S,.05*v,.003); tone(o,'sine',r+7,o.t+.04,.3,.03*v,.003); puff(o,o.t,.12+.04*S,.04*v,'bandpass',1200-120*Math.min(2,S-1),.8);
     if(recent&&LH.fresh) [12,19].forEach((d,i)=>tone(o,'sine',r+d,o.t+.03+i*.04,.18,.022,.002));   /* 갓 태어난 자탄으로 깨면 반짝 두 음 */
     if(S>1.8) puff(o,o.t,.25,.018*Math.min(1.5,S-1.4),'lowpass',500,.7); }
-  function onBoom(p){ const o=io('boom',p); if(!o) return; puff(o,o.t,.3,.1,'lowpass',800,.7); tone(o,'sine',o.ch.r+24,o.t,.22,.1,.006,-5); tone(o,'sine',o.ch.t[2]+12,o.t+.03,.3,.025,.01); }   /* 펑 대신 둥근 '퐁' + 화음 한 음 */
+  function onBoom(p,mine=true){ const o=io('boom',p,mine); if(!o) return; puff(o,o.t,.3,.1,'lowpass',800,.7); tone(o,'sine',o.ch.r+24,o.t,.22,.1,.006,-5); tone(o,'sine',o.ch.t[2]+12,o.t+.03,.3,.025,.01); }   /* 펑 대신 둥근 '퐁' + 화음 한 음 */
   function onEarth(){ const o=io('earth'); if(!o) return; tone(o,'sine',o.ch.r+24,o.t,.4,.14,.003,-5); tone(o,'triangle',o.ch.t[0]+12,o.t+.02,.5,.03,.01); tone(o,'triangle',o.ch.t[0]+13,o.t+.02,.5,.025,.01); }
   function onLvUp(){ const o=io('lvup'); if(!o) return; o.ch.t.slice(0,4).forEach((m,i)=>tone(o,'sine',m+12,o.t+i*.07,.5,.05,.004)); }
   function onTake(){ const o=io('take'); if(!o) return; const m=o.ch.t[4]+12; tone(o,'sine',m,o.t,.3,.05,.003); tone(o,'sine',m+5,o.t+.09,.45,.05,.003); }
@@ -70,12 +71,12 @@ const SFX=(function(){
   /* 게임 함수 감싸기 */
   function wrap(name,before,after){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ let pre; try{ pre=before&&before.apply(this,arguments); }catch(e){} const r=f.apply(this,arguments); try{ after&&after.call(this,pre,arguments,r); }catch(e){} return r; }; }
   wrap('fire',null,(p,a)=>{ if(a[2]===player) onFire(a[0]); });
-  wrap('hitMeteor',(m)=>m&&!m.dead,(was,a)=>{ const m=a[0]; if(was&&m.dead) onKill(m.p); });   /* 맞음 소리는 탄 쪽(onHit)에서 */
+  wrap('hitMeteor',(m)=>m&&!m.dead,(was,a)=>{ const m=a[0]; if(was&&m.dead) onKill(m.p,mineNow()); });   /* 맞음 소리는 탄 쪽(onHit)에서 */
   wrap('onHit',(b)=>{ if(b&&b.owner===player) onImpact(b); });
   ['shards','arriveKids','spit'].forEach(n=>wrap(n,(b)=>{ if(b&&b.owner===player) onSplit(b.t,b.p); }));
   wrap('swordBurst',()=>onSplit(sel));
   wrap('btUse',null,(p,a,r)=>{ if(r&&GAME.on) onBtShot(); });
-  wrap('explode',null,(p,a)=>onBoom(a[0])); wrap('kidBoom',null,(p,a)=>onBoom(a[0]));
+  wrap('explode',null,(p,a)=>onBoom(a[0],mineNow())); wrap('kidBoom',null,(p,a)=>onBoom(a[0],mineNow()));
   wrap('gameTake',null,()=>onTake()); wrap('gameHit',null,()=>onHurt()); wrap('gameEnd',null,(p,a)=>onEnd(!!a[0]));
   /* 레벨업(고를 카드 생김)·지구 맞음은 상태를 보고 잡음 */
   let pk=0, eh=0, am=-1, bf=0, dr=false; setInterval(()=>{ if(typeof GAME==='undefined') return; if(GAME.on&&GAME.picks>pk) onLvUp(); pk=GAME.picks;

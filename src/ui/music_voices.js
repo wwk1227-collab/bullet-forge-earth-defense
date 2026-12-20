@@ -8,8 +8,8 @@ const BEDG=[1.15,1,1.15,1.25,.87,.7,1.05,1.1];   /* 행성별 크기 맞춤 (지
 function bTone(type,m,t,len,pk,att,dest,det=0){note(8,t,hz(m));const o=ctx.createOscillator();o.type=type;o.frequency.value=hz(m);o.detune.value=det;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+att);g.gain.setValueAtTime(pk,t+len-.25);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);o.stop(t+len+.05);return o;}
 let AIRBUS=null, TONEBUS=null;   /* 바탕 안에서: 공기(바람·숨) 소리는 AIRBUS 로, 음 소리는 TONEBUS 로 → 따로 크기 조절 */
 function bWind(t,len,pk,type,f0,f1,q,dest){ if(BEDNOWIND) return; if(dest&&dest===TONEBUS&&AIRBUS) dest=AIRBUS;const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+len);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.5);g.gain.linearRampToValueAtTime(0,t+len);sN.connect(f).connect(g).connect(dest);sN.start(t,Math.random()*.5);sN.stop(t+len+.05);}
-function bMoon(m,t,len,pk,dest,vr=4.5){note(8,t,hz(m));const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=vr;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
-  const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.55);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);vib.start(t);o.stop(t+len+.05);vib.stop(t+len+.05);}
+function bMoon(m,t,len,pk,dest,vr=4.5){note(8,t,hz(m));const lite=typeof PERF!=='undefined'&&PERF.audioLite;const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);let vib=null;if(!lite){vib=ctx.createOscillator();vib.frequency.value=vr;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);}else o.detune.value=(Math.random()-.5)*8;   /* MUS-004 가볍게: 떨림 발진기 없이 살짝 어긋난 음정만 */
+  const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.55);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);o.stop(t+len+.05);if(vib){vib.start(t);vib.stop(t+len+.05);}}
 const BEDS=[
   /* 명왕성 (은아, 숨은 꽃잎): 멀고 작은 빛. 아주 작은 높은 사인이 느리게 번지고, 2마디마다 꽃잎 세 장이 높은 데서 내려앉음 (한 박 뒤 메아리처럼 반만 한 번 더) + 4마디마다 얼음 숨 */
   (ch,t,B,bar,o)=>{bTone('sine',ch.r+12,t,B+.3,.022,.9,o); bTone('sine',ch.r+24,t,B+.3,.009,1.4,o,4);
@@ -43,8 +43,8 @@ const BED_NEPTUNE=[  /* 해왕성: 깊고 차가운 바다. 근음·5도 사인�
     if(bar%2===0)bWind(t,B*2,.018,'lowpass',180,320,.7,o); if(bar%4===1)bMoon(ch.t[3]+12,t,B*1.6,.008,o,3);}][0];
 /* 우주 바탕: 누구를 골라도 늘 맨 아래 깔리는 공통 바탕 (그 위에 고른 말의 행성 바탕). 넓고 멀고 차갑게, 아주 작게:
    높은 근음·5도·9도가 천천히 부풀었다 가라앉고, 마디마다 먼 별빛 한두 점이 아무 때나 반짝, 4마디마다 아주 먼 우주 바람 */
-function bedSpace(ch,t,B,bar,o){ for(const [m,pk] of [[ch.r+24,.008],[ch.r+31,.006],[ch.r+38,.004]]) bMoon(m,t,B*1.15,pk,o,.2);
-  const n=1+(Math.random()<.5?1:0); for(let i=0;i<n;i++){ const m=ch.t[Math.random()*ch.t.length|0]+24, tt=t+S16*(Math.random()*14|0); osc('sine',hz(m),tt,1.6,o,.004,.004); note(8,tt,hz(m)); }
+function bedSpace(ch,t,B,bar,o){ const lite=typeof PERF!=='undefined'&&PERF.audioLite; for(const [m,pk] of (lite?[[ch.r+24,.011],[ch.r+31,.007]]:[[ch.r+24,.008],[ch.r+31,.006],[ch.r+38,.004]])) bMoon(m,t,B*(lite?1.02:1.15),pk,o,.2);   /* MUS-004 가볍게: 우주 바탕 3겹→2겹, 다음 마디와 덜 겹침 */
+  const n=lite?(Math.random()<.5?1:0):1+(Math.random()<.5?1:0); for(let i=0;i<n;i++){ const m=ch.t[Math.random()*ch.t.length|0]+24, tt=t+S16*(Math.random()*14|0); osc('sine',hz(m),tt,1.6,o,.004,.004); note(8,tt,hz(m)); }
   if(bar%4===0) bWind(t,B*2,.006,'bandpass',1800,900,.5,o); }
 /* 행성 바탕 덧칠 (지구만큼 풍성하게 + 행성마다 귀에 걸리는 표시음 하나씩). 지구(1)는 그대로 */
 const BEDX=[
