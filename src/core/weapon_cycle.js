@@ -18,12 +18,12 @@ function cycleReset(){
   Object.assign(WPN,{on:false,c:0,c0:0,spawnMax:0,pop:-9});
   WPNCTX=false;
 }
-function cycleBreak(){ WPN.on=false; WPN.c=0; resetWeaponPath(); }
+function cycleBreak(){ if(WPN.on&&PERF.coreSix) SFXPHYS.bladeEdge(false); WPN.on=false; WPN.c=0; resetWeaponPath(); }
 function cycleDeposit(charge){
   if(!cycleStrike()||!(charge>0)) return;
   if(WC.type!==sel){ cycleReset(); WC.type=sel; }
   if(!WPN.on){
-    resetWeaponPath(); Object.assign(WPN,{on:true,c:0,c0:0,spawnMax:btMax(),pop:SIMT}); WC.used=0; WC.cd=0;
+    resetWeaponPath(); Object.assign(WPN,{on:true,c:0,c0:0,spawnMax:btMax(),pop:SIMT}); if(PERF.coreSix) SFXPHYS.bladeEdge(true); WC.used=0; WC.cd=0;
   }
   WPN.c=Math.min(btMax(),WPN.c+charge); WPN.c0=Math.max(WPN.c0,WPN.c); WPN.spawnMax=btMax();
 }
@@ -94,7 +94,7 @@ function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   const C=WPNMANUAL, prev=WC.prev, old=WC.angle, prevRaw=WC.prevRaw, oldOrigin=WC.origin;
   WC.prev=points; WC.prevRaw=raw; WC.origin=origin; WC.angle=base; WC.cd=Math.max(0,WC.cd-dt);
   if(!prev||prev.length!==points.length||old===null||dt<=0||SIMT-WPN.pop<WPNCYCLE.grow) return false;
-  let omega=wrapWpn(base-old)/dt;
+  let omega=wrapWpn(base-old)/dt; if(PERF.coreSix&&cycleSword()) SFXPHYS.bladeTurn(omega,dt);
   // 휘어진 꼬리가 한 박자 늦게 돌아올 때도 실제 마디의 회전만 반영한다.
   for(let i=1;!cycleRing()&&i<raw.length;i++){
     const a=raw[i-1],b=raw[i],pa=prevRaw[i-1],pb=prevRaw[i];

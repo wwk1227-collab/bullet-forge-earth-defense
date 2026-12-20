@@ -56,7 +56,7 @@ function tankMax(u){ if(MODEL==='v2'){ const live=u!==player&&GAME.on&&AI.some(a
 function tankOf(u){ const d=u.userData; if(!d.tank) d.tank={p:tankMax(u),last:-9}; return d.tank; }
 /* 부스터 버프 = 탄통 빨리 참: 내 말은 BUFF, AI 는 자기 버프(a.buf) 로 (AI 탄통으로 바뀌며 빠졌던 것 복구) */
 const unitBuf=u=>{ if(u===player) return BUFF; const a=AI.find(q=>q.o===u&&q.game); return a?(a.buf||0):0; };
-function tankFill(u,dt,t){ const k=tankOf(u), mx=tankMax(u); if(k.p>mx) k.p=mx; const pb=bufK('pump',unitBuf(u)); k.p=Math.min(mx,k.p+pump(u)*pb*dt); // 탱크: 쏘는 중에도 펌프는 계속 돎 (장전 대기는 예전 '탄 1발씩' 방식에만)
+function tankFill(u,dt,t){ if(PERF.coreSix&&u===player) SFXPHYS.ammoCheck(); const k=tankOf(u), mx=tankMax(u); if(k.p>mx) k.p=mx; const pb=bufK('pump',unitBuf(u)); k.p=Math.min(mx,k.p+pump(u)*pb*dt); // 탱크: 쏘는 중에도 펌프는 계속 돎 (장전 대기는 예전 '탄 1발씩' 방식에만)
   // 탄가난 방지: 모든 총이 원하는 구슬(초당)이 펌프보다 많으면, 탄통이 여유 기준 밑으로 내려갈수록 모든 총의 연사를 고르게 늦춰서 펌프에 맞춤. 바닥나서 끊기는 일이 없음
   const d=u.userData; if(FIRE<=0){ d.slow=1; return; }
   const live=u!==player&&GAME.on&&AI.some(a=>a.o===u&&a.game);

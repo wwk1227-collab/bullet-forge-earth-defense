@@ -39,7 +39,7 @@ function simStep(dt,t,now){ checks=0;
   // 본체: 발사 간격 + 장탄 + 장전 (마지막 사격 후 장전 대기 뒤 한 발씩)
   if(RLM==='tank') for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) tankFill(u,dt,t);
   const gun=(u,target)=>{ const d=u.userData;
-    if(RLM==='tank'){ const k=tankOf(u), c=cost(MAINVOL,sel); d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && k.p>=c){ const tg=target(); if(tg){ fire(sel,tg,u); k.p-=c; k.last=t; d.cd=TYPES[sel].cd/FIRE/MAINFR*(d.slow||1)/(u===player?bufK('fire'):1); return true; } } return false; }
+    if(RLM==='tank'){ const k=tankOf(u), c=cost(MAINVOL,sel); d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && k.p>=c){ const tg=target(); if(tg){ fire(sel,tg,u); k.p-=c; if(PERF.coreSix&&u===player) SFXPHYS.ammoCheck(); k.last=t; d.cd=TYPES[sel].cd/FIRE/MAINFR*(d.slow||1)/(u===player?bufK('fire'):1); return true; } } return false; }
     if(!d.mag) d.mag={ammo:mainAmmo(),last:-9,rt:0}; reload(d.mag,mainAmmo(),START[sel].rl,dt,t);
     d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && d.mag.ammo>0){ const tg=target(); if(tg){ fire(sel,tg,u); d.mag.ammo--; d.mag.last=t; d.cd=TYPES[sel].cd/FIRE; return true; } } return false; };
   for(const a of AI){ if(!a.o.visible||a.game) continue; a.a+=dt*(.25-a.r*.004); const off=recoil(a.o,dt); a.o.position.set(Math.cos(a.a)*a.r+off.x,1.2+Math.sin(t*2+a.r)*.12,Math.sin(a.a)*a.r+off.z);
@@ -51,7 +51,7 @@ function simStep(dt,t,now){ checks=0;
   /* 혼자 막기 테스트 중엔 내 말은 안 쏨 (AI 하나만 지구를 지킴) */
   if(SWEEP.active && !SWEEP.self){}
   else if(AP && !BENCH){
-    if(lightShot){ lightShot=false; const k=tankOf(player), c=cost(MAINVOL*.35,sel); if(RLM!=='tank'||k.p>=c){ fire(sel,AP,player,.35); if(RLM==='tank') k.p-=c; player.userData.cd=Math.max(player.userData.cd||0,.08); } } // ▼ 톡: 자탄 적은 가벼운 모탄
+    if(lightShot){ lightShot=false; const k=tankOf(player), c=cost(MAINVOL*.35,sel); if(RLM!=='tank'||k.p>=c){ fire(sel,AP,player,.35); if(RLM==='tank'){ k.p-=c; if(PERF.coreSix) SFXPHYS.ammoCheck(); } player.userData.cd=Math.max(player.userData.cd||0,.08); } } // ▼ 톡: 자탄 적은 가벼운 모탄
     /* 조준원 안 운석을 먼저 쏨 (멈추지는 않음). SHOTM = 지금 쏘는 운석, 사격 모드에서 거리 벌릴 기준 */
     else if(LOCK && !LOCK.dead){ SHOTM=LOCK; gun(player,()=>lead(LOCK)); }
     else { const R=gripR(), rg=rangeOfMain(); let best=null,bd=1e9; for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-TGT.x,m.p.z-TGT.z); if(d>R+m.r||d>=bd) continue; const L=lead(m); if(Math.hypot(L.x-PL.x,L.z-PL.z)<=rg+m.r){ best=m; bd=d; } }
@@ -60,7 +60,7 @@ function simStep(dt,t,now){ checks=0;
   else if(STRESS || now-lastInput>4000){ if(gun(player,()=>{ const m=nearest(player.position,70); return m&&m.p; }) && !STRESS && !GAME.on && !PICKED && ++autoN%7===0) setSel((sel+1)%TYPES.length); }
   else if(RLM!=='tank' && player.userData.mag) reload(player.userData.mag,mainAmmo(),START[sel].rl,dt,t);
   // 부착한 말: 각자 발사 간격·장탄·장전
-  if(STRESS||GAME.on) for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) for(const x of (u.userData.att||[])){ x.cd-=dt; if(RLM==='tank'){ const k=tankOf(u), c=cost(x.vol,x.t); if(FIRE>0 && x.cd<=0 && k.p>=c){ fireAtt(u,x); k.p-=c; k.last=t; x.cd=TYPES[x.t].cd/FIRE/(x.fr||1)*(u.userData.slow||1)/(u===player?bufK('fire'):1); } continue; } reload(x.mag,x.max,START[x.t].rl,dt,t); if(FIRE>0 && x.cd<=0 && x.mag.ammo>0){ fireAtt(u,x); x.mag.ammo--; x.mag.last=t; x.cd=TYPES[x.t].cd/FIRE; } }
+  if(STRESS||GAME.on) for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) for(const x of (u.userData.att||[])){ x.cd-=dt; if(RLM==='tank'){ const k=tankOf(u), c=cost(x.vol,x.t); if(FIRE>0 && x.cd<=0 && k.p>=c){ fireAtt(u,x); k.p-=c; if(PERF.coreSix&&u===player) SFXPHYS.ammoCheck(); k.last=t; x.cd=TYPES[x.t].cd/FIRE/(x.fr||1)*(u.userData.slow||1)/(u===player?bufK('fire'):1); } continue; } reload(x.mag,x.max,START[x.t].rl,dt,t); if(FIRE>0 && x.cd<=0 && x.mag.ammo>0){ fireAtt(u,x); x.mag.ammo--; x.mag.last=t; x.cd=TYPES[x.t].cd/FIRE; } }
   { const off=recoil(player,dt); player.position.set(PL.x,1.2+Math.sin(t*2)*.12,PL.z);   /* 자동 사격이라 반동이 말 위치를 밀지 않음: 몸체(본체·사람·콕핏)만 뒤로 살짝 튕겼다 돌아옴 (무기·꼬리·줄은 안 흔들림) */
     const ry=player.rotation.y, c=Math.cos(ry), s=Math.sin(ry); let lx=(off.x*c-off.z*s)*RECVIS, lz=(off.x*s+off.z*c)*RECVIS; const ll=Math.hypot(lx,lz); if(ll>RECVMAX){ lx*=RECVMAX/ll; lz*=RECVMAX/ll; }
     const ud=player.userData; for(const o of [ud.body,ud.pp,ud.dome]) if(o){ o.position.x=lx; o.position.z=lz; } rangeRing.position.set(PL.x,1.1,PL.z); }   /* 보호막 고리와 같은 높이 (높이가 다르면 비스듬한 카메라에서 중심이 어긋나 보임) */

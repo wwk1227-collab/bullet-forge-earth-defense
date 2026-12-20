@@ -1438,7 +1438,7 @@ function tankMax(u){ if(MODEL==='v2'){ const live=u!==player&&GAME.on&&AI.some(a
 function tankOf(u){ const d=u.userData; if(!d.tank) d.tank={p:tankMax(u),last:-9}; return d.tank; }
 /* 부스터 버프 = 탄통 빨리 참: 내 말은 BUFF, AI 는 자기 버프(a.buf) 로 (AI 탄통으로 바뀌며 빠졌던 것 복구) */
 const unitBuf=u=>{ if(u===player) return BUFF; const a=AI.find(q=>q.o===u&&q.game); return a?(a.buf||0):0; };
-function tankFill(u,dt,t){ const k=tankOf(u), mx=tankMax(u); if(k.p>mx) k.p=mx; const pb=bufK('pump',unitBuf(u)); k.p=Math.min(mx,k.p+pump(u)*pb*dt); // 탱크: 쏘는 중에도 펌프는 계속 돎 (장전 대기는 예전 '탄 1발씩' 방식에만)
+function tankFill(u,dt,t){ if(PERF.coreSix&&u===player) SFXPHYS.ammoCheck(); const k=tankOf(u), mx=tankMax(u); if(k.p>mx) k.p=mx; const pb=bufK('pump',unitBuf(u)); k.p=Math.min(mx,k.p+pump(u)*pb*dt); // 탱크: 쏘는 중에도 펌프는 계속 돎 (장전 대기는 예전 '탄 1발씩' 방식에만)
   // 탄가난 방지: 모든 총이 원하는 구슬(초당)이 펌프보다 많으면, 탄통이 여유 기준 밑으로 내려갈수록 모든 총의 연사를 고르게 늦춰서 펌프에 맞춤. 바닥나서 끊기는 일이 없음
   const d=u.userData; if(FIRE<=0){ d.slow=1; return; }
   const live=u!==player&&GAME.on&&AI.some(a=>a.o===u&&a.game);
@@ -1914,7 +1914,7 @@ function movePlayer(dt){
     boosting=boostKey && !exhausted && fuel>0 && !!TGT;
     if(boosting){ fuel=Math.max(0,fuel-dt*CTRL.boostDrain); if(fuel===0) exhausted=true; } else if(!boostKey){ fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; }
   }
-  BOOSTVIS=boosting&&pSpd>2;
+  BOOSTVIS=boosting&&pSpd>2; if(PERF.coreSix) SFXPHYS.boostChange(!!boosting);
   const boostFraction=cycleStrike()?BOOST4.fraction:(boosting?1:0);
   if(cycleStrike()&&boosting&&boostFraction<1){ BUFF=buffStep(BUFF,true,BPOST,sel,dt*boostFraction); BUFF=buffStep(BUFF,false,BPOST,sel,dt*(1-boostFraction)); }
   else BUFF=buffStep(BUFF,boosting,BPOST,sel,dt);
@@ -2000,7 +2000,6 @@ function aroundEarth(want,d){
 }
 function pxWorld(){ const a=screenToWorld(innerWidth/2,innerHeight/2,new THREE.Vector3()), b=screenToWorld(innerWidth/2+100,innerHeight/2,new THREE.Vector3()); return a&&b?Math.hypot(b.x-a.x,b.z-a.z)/100:.05; }  // 화면 1px = 월드 몇
 function gripWorld(){ if(!tScr) return 6; const a=screenToWorld(tScr.x,tScr.y,new THREE.Vector3()), b=screenToWorld(tScr.x+gripPx(),tScr.y,new THREE.Vector3()); return a&&b?Math.hypot(b.x-a.x,b.z-a.z):6; }
-
 </script>
 <script>
 // 토글 버튼, 과부하 패널, 카메라
@@ -2411,12 +2410,12 @@ function cycleReset(){
   Object.assign(WPN,{on:false,c:0,c0:0,spawnMax:0,pop:-9});
   WPNCTX=false;
 }
-function cycleBreak(){ WPN.on=false; WPN.c=0; resetWeaponPath(); }
+function cycleBreak(){ if(WPN.on&&PERF.coreSix) SFXPHYS.bladeEdge(false); WPN.on=false; WPN.c=0; resetWeaponPath(); }
 function cycleDeposit(charge){
   if(!cycleStrike()||!(charge>0)) return;
   if(WC.type!==sel){ cycleReset(); WC.type=sel; }
   if(!WPN.on){
-    resetWeaponPath(); Object.assign(WPN,{on:true,c:0,c0:0,spawnMax:btMax(),pop:SIMT}); WC.used=0; WC.cd=0;
+    resetWeaponPath(); Object.assign(WPN,{on:true,c:0,c0:0,spawnMax:btMax(),pop:SIMT}); if(PERF.coreSix) SFXPHYS.bladeEdge(true); WC.used=0; WC.cd=0;
   }
   WPN.c=Math.min(btMax(),WPN.c+charge); WPN.c0=Math.max(WPN.c0,WPN.c); WPN.spawnMax=btMax();
 }
@@ -2487,7 +2486,7 @@ function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   const C=WPNMANUAL, prev=WC.prev, old=WC.angle, prevRaw=WC.prevRaw, oldOrigin=WC.origin;
   WC.prev=points; WC.prevRaw=raw; WC.origin=origin; WC.angle=base; WC.cd=Math.max(0,WC.cd-dt);
   if(!prev||prev.length!==points.length||old===null||dt<=0||SIMT-WPN.pop<WPNCYCLE.grow) return false;
-  let omega=wrapWpn(base-old)/dt;
+  let omega=wrapWpn(base-old)/dt; if(PERF.coreSix&&cycleSword()) SFXPHYS.bladeTurn(omega,dt);
   // 휘어진 꼬리가 한 박자 늦게 돌아올 때도 실제 마디의 회전만 반영한다.
   for(let i=1;!cycleRing()&&i<raw.length;i++){
     const a=raw[i-1],b=raw[i],pa=prevRaw[i-1],pb=prevRaw[i];
@@ -3706,7 +3705,7 @@ const SFX=(function(){
     hp.connect(cv).connect(out); return {in:hp,out}; }
   /* 자리: 화면 왼쪽·오른쪽으로 살짝 (한쪽 헤드셋에서도 들리게 ±pan), 내 말에서 멀수록 작고 흐리게 */
   const mineNow=()=>typeof CUR==='undefined'||typeof player==='undefined'||CUR===player;   /* 지금 처리 중인 탄이 내 것인가 (AI 동료면 false) */
-  function io(name,pos,mine=true){ const C=SFXCFG; if(!C.on||typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null; if(typeof PERF!=='undefined'&&PERF.sfxOnly&&(name==='fire'||name==='take'||name==='lvup')) return null; if(typeof PERF!=='undefined'&&PERF.sfxPhys&&/^(fire|imp|impK|kill|boom|hit)$/.test(name)) return null;   /* 작동음 모드: 발사·타격·격파는 sfx_phys.js 가 냄 */   /* 효과음만: 발사·업그레이드 소리 끔, 타격·격파·폭발·생성 소리만 */
+  function io(name,pos,mine=true){ if(PERF.coreSix) return null; const C=SFXCFG; if(!C.on||typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null; if(typeof PERF!=='undefined'&&PERF.sfxOnly&&(name==='fire'||name==='take'||name==='lvup')) return null; if(typeof PERF!=='undefined'&&PERF.sfxPhys&&/^(fire|imp|impK|kill|boom|hit)$/.test(name)) return null;   /* 작동음 모드: 발사·타격·격파는 sfx_phys.js 가 냄 */   /* 효과음만: 발사·업그레이드 소리 끔, 타격·격파·폭발·생성 소리만 */
     const c=C[name]||{}, now=o.ctx.currentTime; const lite=typeof PERF!=='undefined'&&PERF.audioLite&&(!mine||name==='fire'), key=mine?name:name+'_ai';   /* 발사음은 내 것도 가볍게 (디렉터: 마법 같은 애들이라 줄여도 됨) */ if(c.gap&&now-(last[key]||-9)<c.gap*(lite?2:1)) return null; last[key]=now;   /* MUS-004: 음악 가볍게는 AI 동료 소리만 간격 2배·필터 생략, 내 탄 소리는 그대로 */
     if(busCtx!==o.ctx){ bus=o.ctx.createGain(); bus.connect(o.master); verb=mkVerb(o.ctx); verb.out.connect(o.master); busCtx=o.ctx; } bus.gain.value=C.vol;
     const g=o.ctx.createGain(); let v=c.g==null?1:c.g, tail=g;
@@ -3761,7 +3760,7 @@ const SFX=(function(){
     tone(o,'sine',o.ch.t[2]+12,o.t,.2,.03,.01,5); }   /* 슈웅 */
   let hum=null;
   function onBlade(on){ const o=io('blade'); if(on&&o){ const m=o.ch.t[4]+24; tone(o,'sine',m,o.t,.6,.04,.003); tone(o,'sine',m+.15,o.t,.6,.03,.003); tone(o,'sine',m+19,o.t+.02,.4,.012,.003); puff(o,o.t,.12,.05,'highpass',5000); }   /* 샤앙 (살짝 어긋난 두 음이 반짝 맥놀이) */
-    if(on&&!hum&&typeof MUSIC!=='undefined'){ const x=MUSIC.sfxIO&&MUSIC.sfxIO(); if(x){ const os=x.ctx.createOscillator(), g=x.ctx.createGain(), lp=x.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1800;
+    if(on&&!PERF.coreSix&&!hum&&typeof MUSIC!=='undefined'){ const x=MUSIC.sfxIO&&MUSIC.sfxIO(); if(x){ const os=x.ctx.createOscillator(), g=x.ctx.createGain(), lp=x.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1800;
         os.type='triangle'; os.frequency.value=x.hz(x.ch.r+24); g.gain.setValueAtTime(0,x.ctx.currentTime); g.gain.linearRampToValueAtTime(SFXCFG.hum,x.ctx.currentTime+.4); os.connect(lp).connect(g).connect(x.master); os.start(); hum={os,g,x}; } }   /* 뽑고 있는 동안 낮게 웅 */
     if(!on&&hum){ const {os,g,x}=hum, t=x.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0,t,.12); os.stop(t+.6); hum=null; if(o) tone(o,'sine',o.ch.t[4]+12,o.t,.3,.02,.004,-3); } }
   /* 게임 함수 감싸기 */
@@ -3780,7 +3779,7 @@ const SFX=(function(){
     if(typeof btFill==='function'){ const f=btFill(); if(GAME.on&&bf<1&&f>=1) onBtFull(); bf=f; }   /* 부스터 탄 가득 */
     if(typeof drawn!=='undefined'&&drawn!==dr){ dr=drawn; onBlade(dr&&GAME.on); }   /* 검 뽑음·넣음 */
     const n=typeof EHITS!=='undefined'?EHITS.length:0; if(GAME.on&&n>eh) onEarth(); eh=n; },50);
-  return {imp:onImpact,split:onSplit,reload:onReload,btFull:onBtFull,btShot:onBtShot,blade:onBlade,fire:onFire,hit:onHit,kill:onKill,boom:onBoom,earth:onEarth,lvup:onLvUp,take:onTake,hurt:onHurt,end:onEnd};
+  return {stopHum:()=>{if(hum)onBlade(false)},imp:onImpact,split:onSplit,reload:onReload,btFull:onBtFull,btShot:onBtShot,blade:onBlade,fire:onFire,hit:onHit,kill:onKill,boom:onBoom,earth:onEarth,lvup:onLvUp,take:onTake,hurt:onHurt,end:onEnd};
 })();
 </script>
 <script>
@@ -4373,21 +4372,327 @@ const SFXPHYS=(function(){
       if(st>s.st||st<s.st-1) s.st=st; } }   /* 한 칸 떨어진 건 무시 (오르내림 반복 방지), 두 칸 넘게 떨어지면 다시 셈 */
   /* 자탄 갈라짐: 한 창(50ms) 동안 한 말에서 나온 자탄 수만큼 '파라락' (최대 8번 톡), 많을수록 길고 촘촘. 가장 많이 갈라진 말 하나 (내 말 우선) */
   const splitM=new Map();
+// 기운, 방사, 충돌, 파쇄. 모든 울림을 하나의 모노 버퍼로 미리 합친다.
+  const powers=new WeakMap();
+  let turbine=null, shotsBus=null, parentBus=null;
+  function shotOutput(ctx){
+    if(parentBus!==bus){
+      shotsBus=ctx.createGain(); shotsBus.connect(bus); parentBus=bus;
+    }
+    return shotsBus;
+  }
+  function fadeEngine(t){
+    if(!turbine)return;
+    const {src,g}=turbine; turbine=null;
+    g.gain.setTargetAtTime(0,t,.006); src.stop(t+.032);
+  }
+  function energy(o,t,key,kind=0,level=1){
+    const engine=key==='start'||key==='stop', up=key==='start';
+    const pitch=[294,247,330,220,370,174,196,147][kind]||294;
+    const blade=key==='draw'||key==='fold'||key==='cut'||key==='cleave';
+    const id=key+(blade||key==='fire'?kind:'');
+    const ctx=o.ctx, rate=ctx.sampleRate;
+    if(!powers.has(ctx)) powers.set(ctx,{});
+    const bank=powers.get(ctx);
+    if(!bank[id]){
+      const wide=key==='spread', broken=key==='break', contact=broken||key==='hit';
+      const duration=key==='draw'?(kind===2?.43:.26):key==='fold'?.44:blade?(key==='cleave'?.51:.2):engine?(up?.68:.36):broken?.39:contact?.15:wide?.205:.145;
+      const buf=ctx.createBuffer(1,Math.ceil(rate*duration),rate);
+      const data=buf.getChannelData(0);
+      let seed=875,air=0,slow=0;
+      const tau=2*Math.PI;
+      for(let i=0;i<data.length;i++){
+        const s=i/rate;
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        air+=.54*(seed/2147483648-1-air);slow+=.24*(air-slow);
+        const snap=air-slow;
+        function ring(delay,f,start,glide,decay,attack=.001){
+          const u=s-delay;
+          if(u<=0)return 0;
+          return Math.min(1,u/attack)*Math.exp(-u/decay)*Math.sin(tau*(f*u+(start-f)*glide*(1-Math.exp(-u/glide))));
+        }
+        let v=0;
+        if(blade){
+          const scale=kind===4?.84:1;
+          if(key==='draw'||key==='fold'){
+            const open=key==='draw', heavy=kind===4;
+            const soft=open&&!heavy, p=heavy?184:soft?181:253;
+            const u=open?s:duration-s;
+            const phase=soft?tau*p*(1.24*u-.043*(1-Math.exp(-u/.098))):tau*p*(1.45*u-.059*(1-Math.exp(-u/.055)));
+            const env=soft?Math.min(1,s/.026,(duration-s)/.15):Math.min(1,s/.014,(duration-s)/.05);
+            const body=.31*Math.sin(phase)+.13*Math.sin(2*phase+.27)
+              +(heavy?.19*Math.sin(.75*phase):.08*Math.sin(3*phase));
+            v=env*body*(open?.95:.72);
+            if(soft)v+=.14*ring(0,p,328,.018,.066); else if(open)v+=.21*ring(0,p,540,.009,.039);
+          }else{
+            // 방전 순간과 잔류하는 에너지
+            const flicker=.55+.45*Math.sin(tau*53*s);
+            v=.49*ring(0,174*scale,640,.005,.049)
+              +.25*ring(.002,378*scale,862,.01,.044)
+              +.19*flicker*ring(.004,672*scale,1180,.015,.054)
+              +.94*snap*flicker*Math.exp(-s/.028)
+              +.16*ring(.016,210*scale,330,.026,.055);
+            if(key==='cleave'){
+              v+=.43*ring(.031,102,235,.017,.119,.006)
+                +.21*ring(.047,294*scale,630,.035,.132,.008)
+                +.12*ring(.068,440*scale,920,.036,.102,.01);
+            }
+          }
+          if(kind===4)v+=.14*ring(.012,139,205,.029,.075,.014);
+        }else if(engine){
+          // 기운을 모아 한 번 더 밀어내는 두 박자. 종료 때는 짧게 가라앉는다.
+          if(up){
+            v=.56*ring(0,147,321,.012,.057,.004)
+              +.24*ring(.008,220,168,.025,.066,.011)
+              +.53*ring(.065,294,149,.078,.148,.034)
+              +.19*ring(.075,441,224,.078,.124,.041)
+              +.24*slow*Math.exp(-s/.039);
+          }else{
+            v=.42*ring(0,147,294,.054,.078,.009)
+              +.17*ring(.01,220,441,.054,.061,.014);
+          }
+        }else if(!contact){
+          const p=wide?174:pitch;
+          v=.56*ring(0,p,p*1.85,.008,.033,.002)
+            +.17*ring(.003,p*1.5,p*.94,.014,.034,.006)
+            +slow*(wide?.85:.45)*Math.exp(-s/.017);
+          if(wide) for(let j=0;j<3;j++)
+            v+=.24*ring(.005+j*.008,[220,294,349][j],490+j*52,.01,.038);
+          if(kind===3||kind===4) v+=.13*ring(.014,p*1.25,p*.8,.017,.032);
+        }else{
+          v=.7*ring(0,broken?92:165,470,.004,.033)
+            +.36*ring(0,610,990,.003,.014)
+            +.21*ring(.003,1175,1220,.004,.026)
+            +1.2*snap*Math.exp(-s/.009);
+          if(broken){
+            v+=.48*ring(.017,83,175,.023,.078,.004);
+            for(const [delay,f] of [[.019,880],[.035,1760],[.052,1320],[.085,2349],[.126,1175]]){
+              if(s>delay) v+=.15*ring(delay,f,f*1.04,.004,.048)+.54*snap*Math.exp(-(s-delay)/.008);
+            }
+          }
+        }
+        data[i]=(key==='fold' ? 1.02 : key==='cleave' ? .93 : engine ? 1.779 : broken ? .82 : contact ? .74 : .76)*Math.min(1,s/.00055,(duration-s)/.009)*Math.tanh(v);
+      }
+      bank[id]=buf;
+    }
+    const src=ctx.createBufferSource(); src.buffer=bank[id];
+    const out=(key==='fire'||key==='spread')?shotOutput(ctx):bus;
+    if(engine){
+      if(up){
+        const gain=shotOutput(ctx).gain;
+        gain.cancelScheduledValues(t);
+        gain.setTargetAtTime(.56,t,.005);
+        gain.setValueAtTime(.56,t+.14);
+        gain.linearRampToValueAtTime(1,t+.32);
+      }
+      fadeEngine(t);
+      const g=ctx.createGain(); src.connect(g); g.connect(bus);
+      turbine={src,g}; src.onended=()=>{if(turbine?.src===src)turbine=null;};
+    }else if(level===1) src.connect(out);
+    else { const g=ctx.createGain(); g.gain.value=level; src.connect(g); g.connect(out); }
+
+    src.start(t);
+  }
+  let dry=false,prevBoost=false;
+  function bladeEdge(open){
+    stopTurn();
+    if(!PERF.coreSix||!PERF.bladeSound||!GAME.on||GAME.over||!cycleSword())return;
+    const o=io();
+    if(o)energy(o,o.ctx.currentTime+(open?.003:.075),open?'draw':'fold',sel);
+  }
+  function allyCue(unit,key,kind,pos){
+    if(!PERF.allySound||!unit||typeof PL==='undefined'||!unit.position||!GAME.on||GAME.over)return;
+    const p=pos||unit.position, d=Math.hypot(p.x-PL.x,p.z-PL.z);
+    if(!(d<45))return;
+    const o=io();
+    if(o&&gapOk('ally',.15)) energy(o,o.ctx.currentTime+.004,key,kind,.43*(1-d/45));
+  }
+  function coreCue(key,kind=0){
+    const o=io(); if(!o) return;
+    const t=o.ctx.currentTime+.004;
+    const play=(a,b,len,level,attack=.002)=>sine(o,bus,t,a,b,len,level,attack);
+    switch(key){
+      case 'hit': if(gapOk(key,.105)) energy(o,t,key); break;
+      case 'cut': case 'cleave': if(gapOk('bladeHit',.1)) energy(o,t,key,sel); break;
+      case 'hurt': play(245,65,.34,.55); break;
+      case 'break': if(gapOk(key,.23)) energy(o,t,key); break;
+      case 'spread': case 'fire': if(gapOk(key,.13)) energy(o,t,key,kind); break;
+      case 'empty':
+        play(1620,1250,.025,.16);
+        sine(o,bus,t+.041,950,880,.032,.13);
+        break;
+      case 'start': case 'stop': energy(o,t,key); break;
+    }
+  }
+  function ammoCheck(){
+    if(!PERF.coreSix||!GAME.on||GAME.over||RLM!=='tank') return;
+    const need=cost(MAINVOL,sel), left=tankOf(player).p;
+    if(left>=need) dry=false;
+    else if(!dry){ dry=true; coreCue('empty'); }
+  }
+  function boostChange(active){
+    if(!PERF.coreSix||!GAME.on||GAME.over||active===prevBoost) return;
+    prevBoost=active; coreCue(active?'start':'stop');
+  }
+  function resetCore(){ stopTurn(); spinStop();
+    if(turbine) fadeEngine(ctxRef.currentTime);
+    dry=false; prevBoost=false; cand.launch=cand.imp=cand.kill=null; splitM.clear();
+    if(boostV&&ctxRef){
+      const {h,h2,hg}=boostV, t=ctxRef.currentTime;
+      hg.gain.cancelScheduledValues(t); hg.gain.setTargetAtTime(0,t,.01);
+      h.stop(t+.05); h2.stop(t+.05); boostV=null;
+    }
+    boostWas=false;
+    if(fly) fly.g.gain.value=0;
+  }
+
+
+
+
+
+  // 하늬 회오리. 한 바퀴마다 네 번 스치는 맥동을 1초 주기로 합성.
+  const spinBuffers=new WeakMap();
+  let spinVoice=null;
+  function spinBuffer(ctx){
+    if(spinBuffers.has(ctx))return spinBuffers.get(ctx);
+    const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate), a=b.getChannelData(0);
+    for(let i=0;i<a.length;i++){
+      const u=2*Math.PI*i/a.length, phase=4*u+.24*Math.sin(u);
+      const pulse=(.5+.5*Math.cos(phase))**3;
+      const base=196*u+2.2*Math.sin(phase)+.6*Math.sin(2*u);
+      a[i]=(.24+.29*pulse)*Math.sin(base)+.21*Math.sin(294*u+3*Math.sin(phase-.6))
+        +pulse*(.16*Math.sin(2*base)+.1*Math.sin(588*u+5*Math.sin(phase)));
+    }
+    spinBuffers.set(ctx,b); return b;
+  }
+  function spinMix(list,pos){
+    let nearest=null, distance=Infinity;
+    for(const v of list){
+      const d=Math.hypot(pos.x-v.x,pos.z-v.z);
+      if(d<v.R+32 && d<distance){nearest=v;distance=d;}
+    }
+    if(!nearest)return null;
+    const {R,life,max,spin}=nearest;
+    const edge=Math.max(0,distance-R), size=Math.min(1,R/16);
+    const end=max?Math.min(1,Math.max(0,(max-life)/.48)):1;
+    const age=max?life/max:0;
+    return {gain:(.45+.18*size)*(1-edge/32)*end,
+      rate:(spin/8)*(.82+.52*size)*(1-.32*age)*(.67+.33*end),
+      pan:Math.max(-.65,Math.min(.65,(nearest.x-pos.x)/28))};
+  }
+  function spinStop(){
+    if(!spinVoice)return;
+    const {ctx,src,g}=spinVoice;
+    if(ctx.state==='running'){
+      g.gain.setTargetAtTime(0,ctx.currentTime,.012);
+      src.stop(ctx.currentTime+.05);
+    }else src.stop();
+    spinVoice=null;
+  }
+  function spinUpdate(){
+    const mix=PERF.coreSix&&PERF.spinSound&&GAME.on&&!GAME.over&&!document.hidden&&HVX.length?spinMix(HVX,PL):null;
+    const o=mix&&io();
+    if(!o){spinStop();return;}
+    const ctx=o.ctx, t=ctx.currentTime;
+    if(spinVoice&&spinVoice.ctx!==ctx)spinStop();
+    if(!spinVoice){
+      const src=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner?.();
+      src.buffer=spinBuffer(ctx); src.loop=true; src.playbackRate.value=mix.rate;
+      g.gain.value=0; src.connect(g);
+      if(p){g.connect(p);p.connect(bus);}else g.connect(bus);
+      src.start(t);spinVoice={src,g,p,ctx};
+    }
+    const {src,g,p}=spinVoice;
+    g.gain.setTargetAtTime(mix.gain,t,.045);
+    src.playbackRate.setTargetAtTime(mix.rate,t,.075);
+    if(p)p.pan.setTargetAtTime(mix.pan,t,.05);
+  }
+
+
+  const bladeLoops=new WeakMap();
+  let turnVoice=null;
+  function bladeBuffer(ctx,kind){
+    if(!bladeLoops.has(ctx))bladeLoops.set(ctx,{});
+    const bank=bladeLoops.get(ctx);
+    if(bank[kind])return bank[kind];
+    const buffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate), data=buffer.getChannelData(0);
+    const heavy=kind===4;
+    for(let i=0;i<data.length;i++){
+      const t=2*Math.PI*i/data.length;
+      const phase=(heavy?140:166)*t+.31*Math.sin(5*t)+.13*Math.sin(13*t);
+      data[i]=(.43+.035*Math.sin(6*t))*Math.sin(phase)+.16*Math.sin(2*phase+.3)
+        +(heavy?.11*Math.sin(.75*phase):.052*Math.sin(3*phase));
+    }
+    return bank[kind]=buffer;
+  }
+  function turnMix(speed){
+    const x=Math.min(1,Math.sqrt(Math.max(0,speed-.4)/11));
+    return {rate:.84+.53*x,gain:.095+.55*x};
+  }
+  function stopTurn(){
+    if(!turnVoice)return;
+    const {src,g,ctx}=turnVoice; turnVoice=null;
+    const t=ctx.currentTime;
+    if(ctx.state==='running'){
+      g.gain.setTargetAtTime(0,t,.017);
+      src.stop(t+.085);
+    }else src.stop();
+  }
+  function turnGuard(){
+    if(turnVoice&&(!PERF.coreSix||!PERF.bladeSound||!GAME.on||GAME.over||document.hidden||
+      !WPN.on||sel!==turnVoice.kind||turnVoice.ctx.currentTime-turnVoice.last>.14||!MUSIC.sfxIO()))stopTurn();
+  }
+  function bladeTurn(omega,dt){
+    if(!PERF.coreSix||!PERF.bladeSound||!GAME.on||GAME.over||document.hidden||!WPN.on||!cycleSword()){
+      stopTurn();return;
+    }
+    const speed=Math.abs(omega);
+    if(!turnVoice&&speed<.5)return;
+    const o=io(); if(!o){stopTurn();return;}
+    const ctx=o.ctx,t=ctx.currentTime;
+    if(turnVoice&&(turnVoice.ctx!==ctx||turnVoice.kind!==sel))stopTurn();
+    if(speed<.35){
+      if(turnVoice&&t-turnVoice.last>.055)stopTurn();
+      return;
+    }
+    const m=turnMix(speed);
+    if(!turnVoice){
+      const src=ctx.createBufferSource(),g=ctx.createGain();
+      src.buffer=bladeBuffer(ctx,sel);src.loop=true;src.playbackRate.value=m.rate;
+      g.gain.value=0;src.connect(g);g.connect(bus);src.start(t);
+      turnVoice={src,g,ctx,kind:sel,next:0};
+    }
+    turnVoice.last=t;
+    if(t<turnVoice.next)return;
+    turnVoice.next=t+.025;
+    turnVoice.src.playbackRate.setTargetAtTime(m.rate,t,.05);
+    turnVoice.g.gain.setTargetAtTime(m.gain,t,.036);
+  }
+
   function split(g){ const o=io(); if(!o||!room(1)||!gapOk('split',C().splitGap)) return; const ctx=o.ctx, t0=ctx.currentTime+.004, gg=ctx.createGain(), n=Math.min(C().splitMax,g.n), v=place(o,g.p,gg)*C().split*Math.min(1.4,.7+.1*n); gg.gain.value=v; gg.connect(bus);
     const span=.03+.012*n; hold(span+.08);
     for(let i=0;i<n;i++){ const t=t0+span*(i/n)+(Math.random()-.5)*.006, f=C().splitHz*(1-C().splitDrop*(i/n))*jit(); sine(o,gg,t,f,f*.82,.06,.32*(1-.4*i/n),.002); } }   /* 위에서 아래로 흩어지는 톡톡톡 */
   /* 창(win)마다 모인 후보 중 대표 하나씩 */
-  setInterval(()=>{ if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
+  setInterval(()=>{ turnGuard(); if(PERF.coreSix){spinUpdate();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
     const mu=C().mute||''; if(cand.launch){ if(!mu.includes('launch')) launch(cand.launch); cand.launch=null; } if(cand.imp){ if(!mu.includes('imp')) impact(cand.imp); cand.imp=null; } if(cand.kill){ if(!mu.includes('kill')) kill(cand.kill); cand.kill=null; } if(splitM.size){ let best=null; for(const g of splitM.values()) if(!best||g.n*(g.mine?2:1)>best.n*(best.mine?2:1)) best=g; splitM.clear(); if(best&&best.n>=2&&!mu.includes('split')) split(best); } },50);   /* mute: 점검용으로 소리 종류 끄기 */
   function wrap(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ const r=f.apply(this,arguments); try{ if(on()) fn(r,arguments); }catch(e){} return r; }; }
   function wrapB(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ if(on()) fn(arguments); }catch(e){} return f.apply(this,arguments); }; }
   setTimeout(()=>{
-    wrap('spawnBullet',(b)=>{ if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
-    wrapB('onHit',(a)=>{ const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
+    wrap('gameStart',resetCore);
+    function shotSound(unit,kind){
+      if(!PERF.coreSix)return;
+      const key=kind===5?'spread':'fire';
+      if(unit===player) coreCue(key,kind); else allyCue(unit,key,kind);
+    }
+    wrap('fire',(_,a)=>shotSound(a[2],a[0]));
+    wrap('fireAtt',(_,a)=>shotSound(a[0],a[1]?.t));
+    wrapB('gameHit',()=>{if(PERF.coreSix)coreCue('hurt')});
+    wrap('spawnBullet',(b)=>{ if(PERF.coreSix){ return; } if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
+    wrapB('onHit',(a)=>{ if(PERF.coreSix){ return; } const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
-    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead; const r=f.apply(this,arguments); try{ if(on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
+    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&m.hp<hp){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleSword())coreCue(key==='break'?'cleave':'cut'); else if(unit===player) coreCue(key); else allyCue(unit,key,0,m.p);} try{ if(!PERF.coreSix&&on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
   },0);
-  return {on};
+  return {on,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
 })();
 </script>
 <script>
@@ -4398,28 +4703,33 @@ let LABSTAT={fps:0,upd:0,ren:0};
 (function(){
   const on=/TEST/.test(document.title)||(()=>{ try{ return localStorage.getItem('heatlab')==='1'; }catch(_){ return false; } })();
   if(!on) return;
-  let S={shadow:true,kidShadow:PERF.kidShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true};
+  let S={coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true};
   try{ Object.assign(S,JSON.parse(localStorage.getItem('heatlab_cfg')||'{}')); }catch(_){}
-  PERF.audioRate=S.lite3?24000:0; PERF.audioLite=!!S.lite3;   /* 음악 엔진이 처음 켜질 때 읽음 (이미 켜졌으면 새로고침 후 적용) */
+  PERF.bladeSound=!!S.bladeSound; PERF.spinSound=!!S.spinSound; PERF.allySound=!!S.allySound; PERF.coreSix=!!S.coreSix; if(S.coreSix) PERF.sfxOnly=PERF.sfxPhys=true; PERF.audioRate=S.lite3?24000:0; PERF.audioLite=!!S.lite3;   /* 음악 엔진이 처음 켜질 때 읽음 (이미 켜졌으면 새로고침 후 적용) */
   const save=()=>{ try{ localStorage.setItem('heatlab_cfg',JSON.stringify(S)); }catch(_){} };
   function apply(){
     sun.castShadow=S.shadow; if(typeof catcher!=='undefined') catcher.visible=S.shadow; renderer.shadowMap.needsUpdate=true;
     [...INSTM,...INSTP].forEach(m=>m.castShadow=S.kidShadow);
     PERF.pr=S.pr; PERF.fps=S.fps; if(typeof resize==='function') resize();
-    if(typeof PULSE!=='undefined') PULSE.on=S.fx; PERF.sfxOnly=!!S.sfxOnly; PERF.sfxPhys=!!S.sfxPhys; if(typeof PHYSFX!=='undefined') PHYSFX.moveTone=!!S.moveTone; if(typeof PHYSFX!=='undefined') PHYSFX.gaugeOn=!!S.gaugeOn;
+    if(typeof PULSE!=='undefined') PULSE.on=S.fx;
+    if(PERF.coreSix!==S.coreSix){ SFXPHYS.resetCore(); if(S.coreSix) SFX.stopHum(); }
+    PERF.bladeSound=!!S.bladeSound; PERF.spinSound=!!S.spinSound; PERF.allySound=!!S.allySound; PERF.coreSix=!!S.coreSix;
+    PERF.sfxOnly=PERF.coreSix||!!S.sfxOnly; PERF.sfxPhys=PERF.coreSix||!!S.sfxPhys; if(typeof PHYSFX!=='undefined') PHYSFX.moveTone=!!S.moveTone; if(typeof PHYSFX!=='undefined') PHYSFX.gaugeOn=!!S.gaugeOn;
     if(typeof MUSIC!=='undefined'&&MUSIC.toggle&&!!MUSIC.on!==S.music) MUSIC.toggle();
   }
   const st=document.createElement('style'); st.textContent=`#hlB{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 4px);width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,30,70,.7);color:#fff;font-size:17px}
-#hlP{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 44px);width:228px;padding:10px 12px;border-radius:14px;background:rgba(12,20,52,.92);color:#e8eeff;font:13px/1.35 system-ui,sans-serif;display:none}
+#hlP{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 44px);max-height:75vh;overflow:auto;width:228px;padding:10px 12px;border-radius:14px;background:rgba(12,20,52,.92);color:#e8eeff;font:13px/1.35 system-ui,sans-serif;display:none}
 #hlP.open{display:block} #hlP b{color:#fff} #hlP .r{display:flex;justify-content:space-between;align-items:center;margin:6px 0} #hlP button{min-width:64px;padding:5px 8px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:600 12px system-ui}
 #hlP button.on{background:#3b7bd8;border-color:#7fb0ff} #hlM{margin-bottom:6px;font-variant-numeric:tabular-nums}`;
   document.head.appendChild(st);
   const b=document.createElement('button'); b.id='hlB'; b.textContent='🔥'; b.title='발열 실험';
   const p=document.createElement('div'); p.id='hlP';
-  const rows=[['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','음악'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
+  const rows=[['coreSix','핵심음 모드'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','광선검'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
   p.innerHTML='<div id="hlM">측정 중…</div>'+rows.map(([k,n])=>`<div class="r"><span>${n}</span><button data-k="${k}"></button></div>`).join('')+'<div id="hlN" style="color:#ffd08a;margin-top:4px"></div><div style="opacity:.7;margin-top:6px">하나씩 바꾸고 3~4분 해보며 비교</div>';
   document.body.append(b,p);
   const lab=()=>p.querySelectorAll('button').forEach(x=>{ const k=x.dataset.k, v=S[k];
+    x.disabled=S.coreSix&&['sfxOnly','sfxPhys','moveTone','gaugeOn'].includes(k);
+    if(x.disabled){x.textContent='자동';x.classList.remove('on');return;}
     x.textContent=k==='pr'?v+'배':k==='fps'?v+'fps':(v?'켜짐':'꺼짐'); x.classList.toggle('on',k==='pr'?v>=PERF.pr:k==='fps'?v>=60:!!v); });
   p.addEventListener('click',e=>{ const x=e.target.closest('button'); if(!x) return; const k=x.dataset.k;
     if(k==='pr') S.pr=S.pr>=2?1.5:S.pr>=1.5?1:2; else if(k==='fps') S.fps=S.fps>=60?30:60; else S[k]=!S[k];
@@ -4473,7 +4783,7 @@ function simStep(dt,t,now){ checks=0;
   // 본체: 발사 간격 + 장탄 + 장전 (마지막 사격 후 장전 대기 뒤 한 발씩)
   if(RLM==='tank') for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) tankFill(u,dt,t);
   const gun=(u,target)=>{ const d=u.userData;
-    if(RLM==='tank'){ const k=tankOf(u), c=cost(MAINVOL,sel); d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && k.p>=c){ const tg=target(); if(tg){ fire(sel,tg,u); k.p-=c; k.last=t; d.cd=TYPES[sel].cd/FIRE/MAINFR*(d.slow||1)/(u===player?bufK('fire'):1); return true; } } return false; }
+    if(RLM==='tank'){ const k=tankOf(u), c=cost(MAINVOL,sel); d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && k.p>=c){ const tg=target(); if(tg){ fire(sel,tg,u); k.p-=c; if(PERF.coreSix&&u===player) SFXPHYS.ammoCheck(); k.last=t; d.cd=TYPES[sel].cd/FIRE/MAINFR*(d.slow||1)/(u===player?bufK('fire'):1); return true; } } return false; }
     if(!d.mag) d.mag={ammo:mainAmmo(),last:-9,rt:0}; reload(d.mag,mainAmmo(),START[sel].rl,dt,t);
     d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && d.mag.ammo>0){ const tg=target(); if(tg){ fire(sel,tg,u); d.mag.ammo--; d.mag.last=t; d.cd=TYPES[sel].cd/FIRE; return true; } } return false; };
   for(const a of AI){ if(!a.o.visible||a.game) continue; a.a+=dt*(.25-a.r*.004); const off=recoil(a.o,dt); a.o.position.set(Math.cos(a.a)*a.r+off.x,1.2+Math.sin(t*2+a.r)*.12,Math.sin(a.a)*a.r+off.z);
@@ -4485,7 +4795,7 @@ function simStep(dt,t,now){ checks=0;
   /* 혼자 막기 테스트 중엔 내 말은 안 쏨 (AI 하나만 지구를 지킴) */
   if(SWEEP.active && !SWEEP.self){}
   else if(AP && !BENCH){
-    if(lightShot){ lightShot=false; const k=tankOf(player), c=cost(MAINVOL*.35,sel); if(RLM!=='tank'||k.p>=c){ fire(sel,AP,player,.35); if(RLM==='tank') k.p-=c; player.userData.cd=Math.max(player.userData.cd||0,.08); } } // ▼ 톡: 자탄 적은 가벼운 모탄
+    if(lightShot){ lightShot=false; const k=tankOf(player), c=cost(MAINVOL*.35,sel); if(RLM!=='tank'||k.p>=c){ fire(sel,AP,player,.35); if(RLM==='tank'){ k.p-=c; if(PERF.coreSix) SFXPHYS.ammoCheck(); } player.userData.cd=Math.max(player.userData.cd||0,.08); } } // ▼ 톡: 자탄 적은 가벼운 모탄
     /* 조준원 안 운석을 먼저 쏨 (멈추지는 않음). SHOTM = 지금 쏘는 운석, 사격 모드에서 거리 벌릴 기준 */
     else if(LOCK && !LOCK.dead){ SHOTM=LOCK; gun(player,()=>lead(LOCK)); }
     else { const R=gripR(), rg=rangeOfMain(); let best=null,bd=1e9; for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-TGT.x,m.p.z-TGT.z); if(d>R+m.r||d>=bd) continue; const L=lead(m); if(Math.hypot(L.x-PL.x,L.z-PL.z)<=rg+m.r){ best=m; bd=d; } }
@@ -4494,7 +4804,7 @@ function simStep(dt,t,now){ checks=0;
   else if(STRESS || now-lastInput>4000){ if(gun(player,()=>{ const m=nearest(player.position,70); return m&&m.p; }) && !STRESS && !GAME.on && !PICKED && ++autoN%7===0) setSel((sel+1)%TYPES.length); }
   else if(RLM!=='tank' && player.userData.mag) reload(player.userData.mag,mainAmmo(),START[sel].rl,dt,t);
   // 부착한 말: 각자 발사 간격·장탄·장전
-  if(STRESS||GAME.on) for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) for(const x of (u.userData.att||[])){ x.cd-=dt; if(RLM==='tank'){ const k=tankOf(u), c=cost(x.vol,x.t); if(FIRE>0 && x.cd<=0 && k.p>=c){ fireAtt(u,x); k.p-=c; k.last=t; x.cd=TYPES[x.t].cd/FIRE/(x.fr||1)*(u.userData.slow||1)/(u===player?bufK('fire'):1); } continue; } reload(x.mag,x.max,START[x.t].rl,dt,t); if(FIRE>0 && x.cd<=0 && x.mag.ammo>0){ fireAtt(u,x); x.mag.ammo--; x.mag.last=t; x.cd=TYPES[x.t].cd/FIRE; } }
+  if(STRESS||GAME.on) for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) for(const x of (u.userData.att||[])){ x.cd-=dt; if(RLM==='tank'){ const k=tankOf(u), c=cost(x.vol,x.t); if(FIRE>0 && x.cd<=0 && k.p>=c){ fireAtt(u,x); k.p-=c; if(PERF.coreSix&&u===player) SFXPHYS.ammoCheck(); k.last=t; x.cd=TYPES[x.t].cd/FIRE/(x.fr||1)*(u.userData.slow||1)/(u===player?bufK('fire'):1); } continue; } reload(x.mag,x.max,START[x.t].rl,dt,t); if(FIRE>0 && x.cd<=0 && x.mag.ammo>0){ fireAtt(u,x); x.mag.ammo--; x.mag.last=t; x.cd=TYPES[x.t].cd/FIRE; } }
   { const off=recoil(player,dt); player.position.set(PL.x,1.2+Math.sin(t*2)*.12,PL.z);   /* 자동 사격이라 반동이 말 위치를 밀지 않음: 몸체(본체·사람·콕핏)만 뒤로 살짝 튕겼다 돌아옴 (무기·꼬리·줄은 안 흔들림) */
     const ry=player.rotation.y, c=Math.cos(ry), s=Math.sin(ry); let lx=(off.x*c-off.z*s)*RECVIS, lz=(off.x*s+off.z*c)*RECVIS; const ll=Math.hypot(lx,lz); if(ll>RECVMAX){ lx*=RECVMAX/ll; lz*=RECVMAX/ll; }
     const ud=player.userData; for(const o of [ud.body,ud.pp,ud.dome]) if(o){ o.position.x=lx; o.position.z=lz; } rangeRing.position.set(PL.x,1.1,PL.z); }   /* 보호막 고리와 같은 높이 (높이가 다르면 비스듬한 카메라에서 중심이 어긋나 보임) */

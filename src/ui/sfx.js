@@ -10,7 +10,7 @@ const SFX=(function(){
     hp.connect(cv).connect(out); return {in:hp,out}; }
   /* 자리: 화면 왼쪽·오른쪽으로 살짝 (한쪽 헤드셋에서도 들리게 ±pan), 내 말에서 멀수록 작고 흐리게 */
   const mineNow=()=>typeof CUR==='undefined'||typeof player==='undefined'||CUR===player;   /* 지금 처리 중인 탄이 내 것인가 (AI 동료면 false) */
-  function io(name,pos,mine=true){ const C=SFXCFG; if(!C.on||typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null; if(typeof PERF!=='undefined'&&PERF.sfxOnly&&(name==='fire'||name==='take'||name==='lvup')) return null; if(typeof PERF!=='undefined'&&PERF.sfxPhys&&/^(fire|imp|impK|kill|boom|hit)$/.test(name)) return null;   /* 작동음 모드: 발사·타격·격파는 sfx_phys.js 가 냄 */   /* 효과음만: 발사·업그레이드 소리 끔, 타격·격파·폭발·생성 소리만 */
+  function io(name,pos,mine=true){ if(PERF.coreSix) return null; const C=SFXCFG; if(!C.on||typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null; if(typeof PERF!=='undefined'&&PERF.sfxOnly&&(name==='fire'||name==='take'||name==='lvup')) return null; if(typeof PERF!=='undefined'&&PERF.sfxPhys&&/^(fire|imp|impK|kill|boom|hit)$/.test(name)) return null;   /* 작동음 모드: 발사·타격·격파는 sfx_phys.js 가 냄 */   /* 효과음만: 발사·업그레이드 소리 끔, 타격·격파·폭발·생성 소리만 */
     const c=C[name]||{}, now=o.ctx.currentTime; const lite=typeof PERF!=='undefined'&&PERF.audioLite&&(!mine||name==='fire'), key=mine?name:name+'_ai';   /* 발사음은 내 것도 가볍게 (디렉터: 마법 같은 애들이라 줄여도 됨) */ if(c.gap&&now-(last[key]||-9)<c.gap*(lite?2:1)) return null; last[key]=now;   /* MUS-004: 음악 가볍게는 AI 동료 소리만 간격 2배·필터 생략, 내 탄 소리는 그대로 */
     if(busCtx!==o.ctx){ bus=o.ctx.createGain(); bus.connect(o.master); verb=mkVerb(o.ctx); verb.out.connect(o.master); busCtx=o.ctx; } bus.gain.value=C.vol;
     const g=o.ctx.createGain(); let v=c.g==null?1:c.g, tail=g;
@@ -65,7 +65,7 @@ const SFX=(function(){
     tone(o,'sine',o.ch.t[2]+12,o.t,.2,.03,.01,5); }   /* 슈웅 */
   let hum=null;
   function onBlade(on){ const o=io('blade'); if(on&&o){ const m=o.ch.t[4]+24; tone(o,'sine',m,o.t,.6,.04,.003); tone(o,'sine',m+.15,o.t,.6,.03,.003); tone(o,'sine',m+19,o.t+.02,.4,.012,.003); puff(o,o.t,.12,.05,'highpass',5000); }   /* 샤앙 (살짝 어긋난 두 음이 반짝 맥놀이) */
-    if(on&&!hum&&typeof MUSIC!=='undefined'){ const x=MUSIC.sfxIO&&MUSIC.sfxIO(); if(x){ const os=x.ctx.createOscillator(), g=x.ctx.createGain(), lp=x.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1800;
+    if(on&&!PERF.coreSix&&!hum&&typeof MUSIC!=='undefined'){ const x=MUSIC.sfxIO&&MUSIC.sfxIO(); if(x){ const os=x.ctx.createOscillator(), g=x.ctx.createGain(), lp=x.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1800;
         os.type='triangle'; os.frequency.value=x.hz(x.ch.r+24); g.gain.setValueAtTime(0,x.ctx.currentTime); g.gain.linearRampToValueAtTime(SFXCFG.hum,x.ctx.currentTime+.4); os.connect(lp).connect(g).connect(x.master); os.start(); hum={os,g,x}; } }   /* 뽑고 있는 동안 낮게 웅 */
     if(!on&&hum){ const {os,g,x}=hum, t=x.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0,t,.12); os.stop(t+.6); hum=null; if(o) tone(o,'sine',o.ch.t[4]+12,o.t,.3,.02,.004,-3); } }
   /* 게임 함수 감싸기 */
@@ -84,5 +84,5 @@ const SFX=(function(){
     if(typeof btFill==='function'){ const f=btFill(); if(GAME.on&&bf<1&&f>=1) onBtFull(); bf=f; }   /* 부스터 탄 가득 */
     if(typeof drawn!=='undefined'&&drawn!==dr){ dr=drawn; onBlade(dr&&GAME.on); }   /* 검 뽑음·넣음 */
     const n=typeof EHITS!=='undefined'?EHITS.length:0; if(GAME.on&&n>eh) onEarth(); eh=n; },50);
-  return {imp:onImpact,split:onSplit,reload:onReload,btFull:onBtFull,btShot:onBtShot,blade:onBlade,fire:onFire,hit:onHit,kill:onKill,boom:onBoom,earth:onEarth,lvup:onLvUp,take:onTake,hurt:onHurt,end:onEnd};
+  return {stopHum:()=>{if(hum)onBlade(false)},imp:onImpact,split:onSplit,reload:onReload,btFull:onBtFull,btShot:onBtShot,blade:onBlade,fire:onFire,hit:onHit,kill:onKill,boom:onBoom,earth:onEarth,lvup:onLvUp,take:onTake,hurt:onHurt,end:onEnd};
 })();
