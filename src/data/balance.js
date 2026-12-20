@@ -165,7 +165,7 @@ const HEX={ pxMax:56, att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.
 // 지구는 탄을 붙잡지 않고 보냄: 중력으로 속도가 줄지 않음 (휘기만 하고, 빨라지는 건 처음 속도의 maxK 배까지)
 const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:25 };
 // 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
-const FLOOR={ bright:1.18, shadow:.5 };
+const FLOOR={ bright:1.18, shadow:.5, discMul:.94 };   /* discMul: 안쪽 판을 불투명으로 바꾸며 예전 투명도(.92)만큼 어둡게 맞춤 (PRF-001) */
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
 // WPN-006: 공통 5회 근접 무기, 반경/길이는 테스트 수치.
 const WPNCYCLE={hits:{1:5,2:5,4:5,7:5},ringR:7,grow:.22,waveR:8};
