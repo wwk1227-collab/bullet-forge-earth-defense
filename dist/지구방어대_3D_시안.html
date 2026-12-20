@@ -703,6 +703,10 @@ const KARMOR={ on:true, thr:6, decay:6, ramp:6, mother:3 };
    SURGE: 마지막 몰아치기. from 초부터 every 초마다 2~3방향(dirs)에서 동시에 n개씩(+ 인원당 perP개) 중거리에서 나옴
    XRUSH: 특수 운석 속도 배수, 흔들림 없이 지구로 곧장. 탱고도 빙빙 돌다 멈추지 않고 지구까지 옴(minR 0)
    EDMG: 지구에 닿았을 때 보호막 피해 % (특수 운석만, 나머지는 예전대로 size÷10×2) */
+/* 다층 장갑 (디렉터 2026-12-20: 화력이 너무 세서 특수 운석이 다가오기도 전에 녹음 → 최소 생존시간 확보). 특수 운석(큰 것)만.
+   장갑 n겹, 한 겹 체력 hp × 운석 레벨. 한 번 공격(같은 순간에 들어온 피해 전부)으로 한 겹만 깨지고 남는 피해는 버림(다음 겹으로 안 넘어감),
+   한 겹이 깨지면 gap 초 동안 피해 안 받음. 장갑이 다 벗겨지면 핵은 제한 없이 피해(형질주입 모탄 피해가 살아남) */
+const LAYERS={ on:true, gap:.35, tangoB:{n:4,hp:8}, drill:{n:4,hp:8}, spiral:{n:3,hp:8}, spike:{n:2,hp:6} };
 const SURGE={ on:true, from:240, every:12, dirs:[2,3], n:3, perP:.5, band:'mid', innerR:[16,20] };   /* band 'inner' = 말들이 지키는 고리 안쪽(innerR, 지구에서 16~20)에 분홍 경고 뒤 나옴 */
 const XRUSH={ sp:1.35, direct:true };
 const EDMG={ tangoB:20, drill:20, spiral:18, spike:15 };
@@ -995,6 +999,9 @@ function hitMeteor(m,damage=1){
     m.sh=Math.max(0,(m.sh||0)-A.decay*(SIMT-(m.shT??SIMT))); m.shT=SIMT;
     if(kid&&!front){ m.sh+=1; if(m.sh<A.thr){ if((m.tinkT||0)<SIMT){ m.tinkT=SIMT+.08; burst(m.p,'#dff1ff',2,.35); } if(typeof onArmor==='function') onArmor(m); return; } mul*=Math.min(1,(m.sh-A.thr+1)/A.ramp); }
     else if(!kid) m.sh+=A.mother; }
+  if(m.layers>0){ if(SIMT<(m.layT||0)) return;   /* 다층 장갑: 깨진 직후엔 피해 없음 */
+    m.layHp-=mul*damage; m.flash=.6; if(m.layHp<=0){ m.layers--; m.layT=SIMT+LAYERS.gap; m.layHp=m.layHp0; burst(m.p,'#e9f2ff',10,1.1); if(typeof onLayer==='function') onLayer(m); if(m.layRing) m.layRing.scale.setScalar(m.layers?1+.12*m.layers:.01); }
+    return; }   /* 남는 피해는 버림 */
   m.hp-=mul*damage; m.flash=1; burst(m.p,'#8a6447',3,.55);
   if(m.crust && m.hp<=m.hpMax/(m.th||2)){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
   if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(m.mx!=='rvb'){ if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); } if(m.mx==='spike'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m); if(m.mx==='spikeS'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m,METMINI.spikeS.n); if(typeof metXSplit==='function') metXSplit(m); if(m.mx==='rvb'){ RVBSTAT.cut++; burst(m.p,'#ffb199',8,.8); } else if(typeof metXSpit==='function') metXSpit(m); removeMeteor(m); }
@@ -1024,7 +1031,7 @@ const rnd=(r)=>r[0]+Math.random()*(r[1]-r[0]);
 const fieldMat=new THREE.MeshBasicMaterial({color:'#8fd3ff',transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});
 function metXBoss(plan){ const K=METX.tango; if(!plan&&(BOSSES.some(m=>!m.dead)||SIMT-bossT<K.every||SIMT-(GAME.t0||0)<K.first)) return false; bossT=SIMT;   /* 일정표(plan)로 부르면 시간·동시 제한은 일정표가 맡음 */
   const m=spawnMeteor('normal',{quiet:true}), r1=.5+K.R*.042, sc=r1/m.r; m.mx='tangoB'; m.spin.set(0,0,0);
-  m.r=r1; m.o.scale.setScalar(r1); m.size=K.size; m.hp=K.hp*diffX().hp*m.lv; m.hp1=K.hp*diffX().hp; m.hpMax=m.hp; m.mass=K.mass||1; m.sp=0; m.armor=!!(typeof KARMOR!=='undefined'&&KARMOR.on); if(typeof EDMG!=='undefined') m.edmg=EDMG.tangoB;   /* MON-002: 크기 R 고정, 체력 레벨당 hp, 겉 자탄 방탄(디렉터) */
+  m.r=r1; m.o.scale.setScalar(r1); m.size=K.size; m.hp=K.hp*diffX().hp*m.lv; m.hp1=K.hp*diffX().hp; m.hpMax=m.hp; m.mass=K.mass||1; m.sp=0; m.armor=!!(typeof KARMOR!=='undefined'&&KARMOR.on); if(typeof EDMG!=='undefined') m.edmg=EDMG.tangoB; addLayers(m,'tangoB');   /* MON-002: 크기 R 고정, 체력 레벨당 hp, 겉 자탄 방탄(디렉터) */
   const B={R:rnd(K.R0),a:Math.random()*Math.PI*2,dir:Math.random()<.5?-1:1,w:rnd(K.orbW),inSp:rnd(K.inSp)*diffX().sp,spin:rnd(K.spin)*(Math.random()<.5?-1:1),ang:0,sc,fR:m.r*K.field};
   m.boss=B; B.shells=[0,1].map(()=>{ const sh=new THREE.Mesh(shellGeoX,metalMat); sh.scale.setScalar(m.r*1.25); scene.add(sh); return sh; });
   B.ring=new THREE.Mesh(new THREE.RingGeometry(B.fR*.96,B.fR,64).rotateX(-Math.PI/2),fieldMat.clone()); scene.add(B.ring);
@@ -1048,6 +1055,7 @@ function metXField(b){ for(const m of BOSSES){ if(m.dead||b.hit.has(m)) continue
 function baseX(kind,K,opt,hpK=1){ const m=spawnMeteor('normal',Object.assign({quiet:true,band:Math.random()<.5?'mid':'far'},opt)), dx=diffX(); m.mx=kind; m.size=K.size;   /* size = 예전 크기(경험치·지구 피해) */
   if(K.R!=null){ m.r=.5+K.R*.042; m.o.scale.setScalar(m.r); } m.mass=K.mass||1; m.th=K.th||1;
   const h=(K.hp!=null?K.hp:K.size/10*K.th)*dx.hp*hpK; m.hp=h*m.lv; m.hp1=h; m.hpMax=m.hp; m.sp=K.sp*dx.sp;
+  if(hpK===1) addLayers(m,kind);
   if(typeof XRUSH!=='undefined'){ m.sp*=XRUSH.sp; m.direct=XRUSH.direct; } if(typeof EDMG!=='undefined'&&EDMG[kind]!=null) m.edmg=EDMG[kind]; return m; }   /* 특수 운석: 더 빠르게·곧장, 지구 피해 EDMG */   /* MON-002: 보이는·맞는 크기 R, 레벨당 체력 hp, 질량, 난이도 배수 */
 function metXOne(kind,opt){ const K=METX[kind], m=baseX(kind,K,opt);
   if(kind==='drill'){ m.spin.set(0,0,0); const d=new THREE.Mesh(coneGeoX,metalMat); d.position.x=1.25; m.o.add(d); m.drillO=d;
@@ -1152,6 +1160,11 @@ function metXSpit(m){ if(typeof RVB==='undefined'||!RVB.on||!GAME.on||STRESS||BE
   for(let i=0;i<n;i++){ const s=spawnMeteor('comet',{quiet:true}); s.mx='rvb'; s.bladeOnly=true; s.p.set(m.p.x+(Math.random()-.5)*m.r,m.p.y,m.p.z+(Math.random()-.5)*m.r); s.r=RVB.r; s.size=2; s.hp=1; s.hpMax=1; s.lv=1; s.sp=0; s.edmg=RVB.edmg; s.armor=false;
     const d=Math.hypot(s.p.x,s.p.z)||1, a=(Math.random()-.5)*.25; const nx=-s.p.x/d, nz=-s.p.z/d; s.v.set((nx*Math.cos(a)-nz*Math.sin(a))*RVB.sp,0,(nz*Math.cos(a)+nx*Math.sin(a))*RVB.sp);
     s.trail.forEach(t=>{scene.remove(t);t.material.dispose();}); s.trail.length=0; s.o.material.dispose(); s.o.material=rvbMat.clone(); s.o.scale.setScalar(RVB.r); RVBSTAT.spit++; } }
+
+/* ── 다층 장갑 (LAYERS): 큰 특수 운석에 겹 수만큼 얇은 고리를 보여주고, 한 겹씩 벗겨짐 ── */
+const layMat=new THREE.MeshBasicMaterial({color:'#e9f2ff',transparent:true,opacity:.55,side:THREE.DoubleSide});
+function addLayers(m,key){ if(typeof LAYERS==='undefined'||!LAYERS.on||!LAYERS[key]) return; const L=LAYERS[key]; m.layers=L.n; m.layHp0=L.hp*(m.lv||1)*diffX().hp; m.layHp=m.layHp0;
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,.035,6,40),layMat); ring.rotation.x=Math.PI/2; ring.scale.setScalar(1+.12*L.n); m.o.add(ring); m.layRing=ring; }   /* 고리 크기 = 남은 겹 수 */
 </script>
 <script>
 // 화풍: 'dream' = 몽환 우주 (남색 + 노이즈 결 + 파스텔 그라데이션 + 빛 번짐 + 동심원) · 'base' = 예전 그대로

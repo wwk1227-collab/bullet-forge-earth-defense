@@ -320,6 +320,10 @@ const KARMOR={ on:true, thr:6, decay:6, ramp:6, mother:3 };
    SURGE: 마지막 몰아치기. from 초부터 every 초마다 2~3방향(dirs)에서 동시에 n개씩(+ 인원당 perP개) 중거리에서 나옴
    XRUSH: 특수 운석 속도 배수, 흔들림 없이 지구로 곧장. 탱고도 빙빙 돌다 멈추지 않고 지구까지 옴(minR 0)
    EDMG: 지구에 닿았을 때 보호막 피해 % (특수 운석만, 나머지는 예전대로 size÷10×2) */
+/* 다층 장갑 (디렉터 2026-12-20: 화력이 너무 세서 특수 운석이 다가오기도 전에 녹음 → 최소 생존시간 확보). 특수 운석(큰 것)만.
+   장갑 n겹, 한 겹 체력 hp × 운석 레벨. 한 번 공격(같은 순간에 들어온 피해 전부)으로 한 겹만 깨지고 남는 피해는 버림(다음 겹으로 안 넘어감),
+   한 겹이 깨지면 gap 초 동안 피해 안 받음. 장갑이 다 벗겨지면 핵은 제한 없이 피해(형질주입 모탄 피해가 살아남) */
+const LAYERS={ on:true, gap:.35, tangoB:{n:4,hp:8}, drill:{n:4,hp:8}, spiral:{n:3,hp:8}, spike:{n:2,hp:6} };
 const SURGE={ on:true, from:240, every:12, dirs:[2,3], n:3, perP:.5, band:'mid', innerR:[16,20] };   /* band 'inner' = 말들이 지키는 고리 안쪽(innerR, 지구에서 16~20)에 분홍 경고 뒤 나옴 */
 const XRUSH={ sp:1.35, direct:true };
 const EDMG={ tangoB:20, drill:20, spiral:18, spike:15 };
