@@ -1,0 +1,39 @@
+// 발열 실험 패널 (PRF-001): 시험판(제목에 TEST)에서만 보임. 폰에서 원인을 하나씩 껐다 켜며 발열·fps 비교
+// 켜고 끌 것: 그림자 전체 · 자탄 그림자 · 해상도(2→1.5→1배) · 프레임 상한(60/30) · 음악 · 화면 효과(지구 보호막·말 파문)
+// 읽기: fps · 계산 ms(게임 논리) · 그리기 ms(그리기 명령 준비, GPU 시간 아님) · 탄/자탄/운석 수. 설정은 이 기기에 저장
+let LABSTAT={fps:0,upd:0,ren:0};
+(function(){
+  const on=/TEST/.test(document.title)||(()=>{ try{ return localStorage.getItem('heatlab')==='1'; }catch(_){ return false; } })();
+  if(!on) return;
+  let S={shadow:true,kidShadow:PERF.kidShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite};
+  try{ Object.assign(S,JSON.parse(localStorage.getItem('heatlab_cfg')||'{}')); }catch(_){}
+  PERF.audioRate=S.lite3?24000:0; PERF.audioLite=!!S.lite3;   /* 음악 엔진이 처음 켜질 때 읽음 (이미 켜졌으면 새로고침 후 적용) */
+  const save=()=>{ try{ localStorage.setItem('heatlab_cfg',JSON.stringify(S)); }catch(_){} };
+  function apply(){
+    sun.castShadow=S.shadow; if(typeof catcher!=='undefined') catcher.visible=S.shadow; renderer.shadowMap.needsUpdate=true;
+    [...INSTM,...INSTP].forEach(m=>m.castShadow=S.kidShadow);
+    PERF.pr=S.pr; PERF.fps=S.fps; if(typeof resize==='function') resize();
+    if(typeof PULSE!=='undefined') PULSE.on=S.fx;
+    if(typeof MUSIC!=='undefined'&&MUSIC.toggle&&!!MUSIC.on!==S.music) MUSIC.toggle();
+  }
+  const st=document.createElement('style'); st.textContent=`#hlB{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 4px);width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,30,70,.7);color:#fff;font-size:17px}
+#hlP{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 44px);width:228px;padding:10px 12px;border-radius:14px;background:rgba(12,20,52,.92);color:#e8eeff;font:13px/1.35 system-ui,sans-serif;display:none}
+#hlP.open{display:block} #hlP b{color:#fff} #hlP .r{display:flex;justify-content:space-between;align-items:center;margin:6px 0} #hlP button{min-width:64px;padding:5px 8px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:600 12px system-ui}
+#hlP button.on{background:#3b7bd8;border-color:#7fb0ff} #hlM{margin-bottom:6px;font-variant-numeric:tabular-nums}`;
+  document.head.appendChild(st);
+  const b=document.createElement('button'); b.id='hlB'; b.textContent='🔥'; b.title='발열 실험';
+  const p=document.createElement('div'); p.id='hlP';
+  const rows=[['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','음악'],['lite3','음악 가볍게'],['fx','화면 효과']];
+  p.innerHTML='<div id="hlM">측정 중…</div>'+rows.map(([k,n])=>`<div class="r"><span>${n}</span><button data-k="${k}"></button></div>`).join('')+'<div id="hlN" style="color:#ffd08a;margin-top:4px"></div><div style="opacity:.7;margin-top:6px">하나씩 바꾸고 3~4분 해보며 비교</div>';
+  document.body.append(b,p);
+  const lab=()=>p.querySelectorAll('button').forEach(x=>{ const k=x.dataset.k, v=S[k];
+    x.textContent=k==='pr'?v+'배':k==='fps'?v+'fps':(v?'켜짐':'꺼짐'); x.classList.toggle('on',k==='pr'?v>=PERF.pr:k==='fps'?v>=60:!!v); });
+  p.addEventListener('click',e=>{ const x=e.target.closest('button'); if(!x) return; const k=x.dataset.k;
+    if(k==='pr') S.pr=S.pr>=2?1.5:S.pr>=1.5?1:2; else if(k==='fps') S.fps=S.fps>=60?30:60; else S[k]=!S[k];
+    save(); apply(); lab(); if(k==='lite3'&&MUSIC.now&&MUSIC.now()>0){ const n=p.querySelector('#hlN'); n.textContent='음악 가볍게: 새로고침하면 적용'; } });
+  b.addEventListener('click',()=>p.classList.toggle('open'));
+  ['touchstart','pointerdown'].forEach(ev=>{ b.addEventListener(ev,e=>e.stopPropagation()); p.addEventListener(ev,e=>e.stopPropagation()); });
+  setInterval(()=>{ if(!p.classList.contains('open')) return; const kids=B.filter(x=>!x.dead&&x.kid).length;
+    p.querySelector('#hlM').innerHTML=`<b>${LABSTAT.fps} fps</b> · 계산 <b>${LABSTAT.upd.toFixed(1)}</b>ms · 그리기 <b>${LABSTAT.ren.toFixed(1)}</b>ms<br>탄 ${B.length} (자탄 ${kids}) · 운석 ${M.length} · ${GAME.players||1}인`; },500);
+  setTimeout(()=>{ apply(); lab(); },300);
+})();

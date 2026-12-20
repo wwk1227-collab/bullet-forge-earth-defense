@@ -107,6 +107,7 @@ function petals(ch,t,n,pk,dest,spread){for(let i=0;i<n;i++){const tt=t+Math.rand
 /* 원 도탄 소리 세 가지 (미끄러짐 없음) */
 let bassV=0;
 function pluckString(m,t){ /* 핑거 베이스: 줄 튕김 (Karplus-Strong) */
+  if(typeof PERF!=='undefined'&&PERF.audioLite){ const f=hz(m); osc('triangle',f,t,.38,out(1),.2,.004); osc('sine',f*2,t,.12,out(1),.07,.002); return; }   /* PRF-001 음악 가볍게: 되먹임 고리 대신 발진기 2개 */
   const f=hz(m),d=ctx.createDelay(1);d.delayTime.value=1/f;const fb=ctx.createGain();fb.gain.value=.97;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;lp.Q.value=-6;   /* 공진 끔: 안 끄면 고리에서 소리가 불어남 */
   const src=ctx.createBufferSource();src.buffer=noise;const sg=ctx.createGain();sg.gain.setValueAtTime(.55,t);sg.gain.setValueAtTime(0,t+1.2/f);
   const og=ctx.createGain();og.gain.setValueAtTime(.0001,t);og.gain.linearRampToValueAtTime(.9,t+.006);og.gain.exponentialRampToValueAtTime(.0001,t+.55);
