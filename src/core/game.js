@@ -26,7 +26,7 @@ function gameStart(){ GAME.t0=SIMT;
   for(const b of B) kill(b);
   B.length=0; LATER.length=0; PULLS.length=0;
   Object.assign(GAME,{practice:false, on:true, over:false, lv:0, xp:0, gains:[], picks:0, inv:GAMECFG.startInvuln, offer:null});
-  SIMT=0; score=0; shield=100; if(typeof EHITS!=='undefined') EHITS.length=0; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
+  SIMT=0; GAME.t0=0; GAME.seq=(GAME.seq||0)+1; if(typeof metXReset==='function') metXReset(); score=0; shield=100;   /* 판 시각 0부터 (예전엔 t0에 이전 판 시각이 남아 다시 시작하면 특수 운석이 300초 뒤로 밀림, MON-002 검증 버그 1) */ if(typeof EHITS!=='undefined') EHITS.length=0; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
   player.userData.tank=null; player.userData.cd=0;
   AI.forEach(a=>a.o.visible=false); aiStart(GAME.players);
   applyGains(); cardsHide(); resultHide(); traitsReset(); sweepSetup();

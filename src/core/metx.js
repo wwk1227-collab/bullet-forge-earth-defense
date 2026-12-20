@@ -72,6 +72,7 @@ function metXPairStep(P,dt){ if(P.t===SIMT) return; P.t=SIMT; const K=METX[P.kin
 function metXMove(m,dt){ if(m.boss){ metXBossStep(m,dt); return true; }
   if(m.wrapO){ const v=m.v.lengthSq()>.01?m.v:new THREE.Vector3(-m.p.x,0,-m.p.z); m.o.rotation.set(0,-Math.atan2(v.z,v.x),0); m.wrapO.rotation.x+=dt*METX.spiralBig.spin; }   /* 스파이럴: 회전축을 가는 쪽(지구)으로, 조각이 나사처럼 감아 돎 */
   if(typeof METMINI!=='undefined'&&METMINI[m.mx]){ if(m.mx==='drillS'){ m.kick.set(0,0,0); m.p.addScaledVector(m.v,dt); if(m.drillO) m.drillO.rotation.x+=dt*14; return true; } return false; }   /* 잔돌: 드릴만 곧게, 나머지는 보통 운석처럼 */
+  if(m.mx==='shard'){ m.p.addScaledVector(m.v,dt); m.ttl-=dt; m.o.rotation.y+=dt*10; if(m.ttl<=0) removeMeteor(m); return true; }   /* 가시: METX에 설정이 없어 아래에서 걸러져 수명이 안 줄던 것 (MON-002 검증 버그 2, MON-002 이전부터 있던 문제) */
   if(m.mx==='spiral'&&!m.pair) return false;
   const K=METX[m.mx]; if(!K) return false;
   if(m.pair){ metXPairStep(m.pair,dt); return true; }
@@ -99,10 +100,11 @@ function metXPlanBuild(){ const C=METPLAN, np=Math.max(1,GAME.players||1), ks=Ob
   for(let i=0;i<N;i++){ const c=ks.filter(k=>rem[k]>0).sort((a,b)=>rem[b]-rem[a]||Math.random()-.5); const k=c.find(x=>x!==last)||c[0]; rem[k]--; seq.push(k); last=k; }
   const ev=[]; let q=0, dir=Math.random()*8|0;
   C.bands.forEach((b,bi)=>{ const n=nb[bi], t0=b[0], t1=Math.min(b[1],C.lastAt); for(let i=0;i<n;i++){ const t=t0+(t1-t0)*(i+.3+Math.random()*.4)/n; dir=(dir+3)%8; ev.push({t,k:seq[q++],dir}); } });
-  ev.sort((a,b)=>a.t-b.t); return {t0:GAME.t0,ev}; }
+  ev.sort((a,b)=>a.t-b.t); return {seq:GAME.seq,ev}; }
+function metXReset(){ XPLAN=null; bossT=-1e9; for(const k in METXSTAT) delete METXSTAT[k]; }   /* 판 시작마다 일정표·집계(잔돌 포함) 새로 */
 function metXAlive(){ const a={all:0}; for(const m of M){ if(m.dead||!m.mx) continue; const k=m.mx==='tangoB'?'tango':m.mx; if(!METX[k]) continue; if(m.pair&&m.pi===1&&!m.pair.ms[0].dead) continue; a[k]=(a[k]||0)+1; a.all++; } return a; }   /* 짝은 하나로 셈 */
 function metXPlanStep(){ if(!GAME.on||GAME.over||STRESS||BENCH||typeof METPLAN==='undefined') return 0;
-  if(!XPLAN||XPLAN.t0!==GAME.t0) XPLAN=metXPlanBuild();
+  if(!XPLAN||XPLAN.seq!==GAME.seq) XPLAN=metXPlanBuild();   /* 판마다 새 일정표 (판 번호 GAME.seq) */
   const C=METPLAN, gt=SIMT-(GAME.t0||0); let al=metXAlive();
   for(const e of XPLAN.ev){ if(e.done||e.t>gt) continue;
     if((al[e.k]||0)>=(C.maxAlive[e.k]||9)||al.all>=C.maxAlive.all){ e.t+=C.retry; if(e.t>C.lastAt){ e.done=true; METXSTAT[e.k].drop++; } continue; }
