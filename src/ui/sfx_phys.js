@@ -43,7 +43,8 @@ const SFXPHYS=(function(){
   /* 내 말 바람 (이동 속도) + 부스터 */
   function motion(){ const o=io(); if(!o) return; const ctx=o.ctx, now=ctx.currentTime, s=typeof pSpd==='number'?pSpd:0, top=typeof MOT!=='undefined'&&MOT[sel]?(105+MOT[sel].s*8)*.1:15, r=Math.min(1.6,s/Math.max(1,top));
     if(!fly){ const src=ctx.createBufferSource(); src.buffer=noise(ctx); src.loop=true; const f=ctx.createBiquadFilter(); f.type='bandpass'; f.Q.value=.9; const g=ctx.createGain(); g.gain.value=0; src.connect(f).connect(g).connect(bus); src.start(); fly={f,g}; }
-    fly.f.frequency.setTargetAtTime(350+650*r,now,.15); fly.g.gain.setTargetAtTime(r<.15?0:C().fly*Math.min(1,r),now,.2);
+    fly.f.frequency.setTargetAtTime(350+650*r,now,.15); fly.g.gain.setTargetAtTime(r<.15||C().moveTone?0:C().fly*Math.min(1,r),now,.2);   /* 말 이동음을 켜면 바람 대신 */
+    if(C().moveTone) moveTones(o,r);
     const bo=typeof BOOSTVIS!=='undefined'&&BOOSTVIS;
     if(bo&&!boostWas){ const g=ctx.createGain(); g.connect(bus); g.gain.value=C().boost; sine(o,g,now+.005,180,620,.32,.5,.01); sine(o,g,now+.005,360,1240,.2,.15,.01);
       const h=ctx.createBufferSource(); h.buffer=noise(ctx); h.loop=true; const hf=ctx.createBiquadFilter(); hf.type='lowpass'; hf.frequency.value=700; hf.Q.value=.4; const h2=ctx.createOscillator(); h2.frequency.value=70; const lg=ctx.createGain(); lg.gain.value=.25;   /* 순음 두 개(기계음) → 낮게 깎은 바람 + 아주 작은 저음 */
@@ -53,6 +54,21 @@ const SFXPHYS=(function(){
       const g=ctx.createGain(); g.connect(bus); g.gain.value=C().boost;
       if(out){ sine(o,g,now+.01,420,95,.7,.45); hiss(o,g,now+.05,500,1,.5,.18); } else sine(o,g,now+.01,300,160,.18,.25); }
     boostWas=bo; }
+  /* 말 이동음 (실험): 속도 단계(0 멈춤·1 보통·2 빠름·3 최고)가 오를 때 지나가는 전자음 한 번, 내려갈 때 짧게. 같은 속도로 가면 조용 */
+  const tierOf=(r,prev)=>{ const th=[.3,.7,1.05], h=.06; let t=0; for(let i=0;i<3;i++) if(r>th[i]+(prev>i?-h:h)) t=i+1; return t; };   /* 경계에서 깜빡이지 않게 h만큼 늦게 바꿈 */
+  function passTone(o,p,dur,hi,lo,vol){ if(!room(1)) return; const ctx=o.ctx, t=ctx.currentTime+.01, g=ctx.createGain(), v=place(o,p,g)*vol; g.connect(bus); hold(dur);
+    const e=ctx.createGain(); e.connect(g); e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(v,t+Math.min(.06,dur*.1)); e.gain.setTargetAtTime(v*.85,t+dur*.1,dur*.15); e.gain.setTargetAtTime(0,t+dur*.4,dur*.18); e.gain.setValueAtTime(0,t+dur+.05);
+    [[1,1],[2,.18]].forEach(([m,a])=>{ const x=ctx.createOscillator(); x.type='sine'; const j=1+(Math.random()*2-1)*C().jitter*.5; x.frequency.setValueAtTime(hi*m*j,t); x.frequency.setTargetAtTime(lo*m*j,t+dur*.25,dur*.12);   /* 다가올 땐 높게, 지나가며 뚝 떨어짐 (도플러) */
+      const a_=ctx.createGain(); a_.gain.value=a; x.connect(a_).connect(e); x.start(t); x.stop(t+dur+.06); }); }
+  let pTier=0, pLast=-9; const aiM=new WeakMap();
+  function moveTones(o,r){ const c=C(), now=o.ctx.currentTime, P=typeof PL!=='undefined'?{x:PL.x,z:PL.z}:null;
+    const nt=tierOf(r,pTier); if(nt!==pTier){ if(now-pLast>(nt>pTier?c.moveGap:.4)){ pLast=now; if(nt>pTier) passTone(o,P,c.moveDur,c.moveHi,c.moveLo,c.moveVol); else if(pTier>=2) passTone(o,P,c.moveAIDur,c.moveHi*.88,c.moveLo*.9,c.moveVol*.6); } pTier=nt; }
+    if(typeof AI==='undefined') return;
+    for(const a of AI){ if(!a.game||!a.o) continue; const q=a.o.position; let s=aiM.get(a); if(!s){ aiM.set(a,{x:q.x,z:q.z,t:now,v:0,tier:0,last:-9}); continue; }
+      const dt=now-s.t; if(dt<.04) continue; const sp=Math.hypot(q.x-s.x,q.z-s.z)/dt; s.x=q.x; s.z=q.z; s.t=now; s.v+=(sp-s.v)*.35;   /* 위치 변화로 속도 (부드럽게) */
+      const mo=typeof MOT!=='undefined'&&MOT[a.t], top=mo?(105+mo.s*8)*.1:15, at=tierOf(s.v/top,s.tier);
+      if(at>s.tier&&now-s.last>c.moveGap*1.5&&gapOk('moveAI',.25)){ s.last=now; passTone(o,{x:q.x,z:q.z},c.moveAIDur,c.moveHi,c.moveLo,c.moveVol*c.moveAI); }   /* AI는 짧고 작게, 멀수록 더 작게 */
+      s.tier=at; } }
   /* 창(win)마다 모인 후보 중 대표 하나씩 */
   setInterval(()=>{ if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion();
     const mu=C().mute||''; if(cand.launch){ if(!mu.includes('launch')) launch(cand.launch); cand.launch=null; } if(cand.imp){ if(!mu.includes('imp')) impact(cand.imp); cand.imp=null; } if(cand.kill){ if(!mu.includes('kill')) kill(cand.kill); cand.kill=null; } },50);   /* mute: 점검용으로 소리 종류 끄기 */

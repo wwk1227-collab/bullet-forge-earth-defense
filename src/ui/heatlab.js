@@ -5,7 +5,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
 (function(){
   const on=/TEST/.test(document.title)||(()=>{ try{ return localStorage.getItem('heatlab')==='1'; }catch(_){ return false; } })();
   if(!on) return;
-  let S={shadow:true,kidShadow:PERF.kidShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true};
+  let S={shadow:true,kidShadow:PERF.kidShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false};
   try{ Object.assign(S,JSON.parse(localStorage.getItem('heatlab_cfg')||'{}')); }catch(_){}
   PERF.audioRate=S.lite3?24000:0; PERF.audioLite=!!S.lite3;   /* 음악 엔진이 처음 켜질 때 읽음 (이미 켜졌으면 새로고침 후 적용) */
   const save=()=>{ try{ localStorage.setItem('heatlab_cfg',JSON.stringify(S)); }catch(_){} };
@@ -13,7 +13,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
     sun.castShadow=S.shadow; if(typeof catcher!=='undefined') catcher.visible=S.shadow; renderer.shadowMap.needsUpdate=true;
     [...INSTM,...INSTP].forEach(m=>m.castShadow=S.kidShadow);
     PERF.pr=S.pr; PERF.fps=S.fps; if(typeof resize==='function') resize();
-    if(typeof PULSE!=='undefined') PULSE.on=S.fx; PERF.sfxOnly=!!S.sfxOnly; PERF.sfxPhys=!!S.sfxPhys;
+    if(typeof PULSE!=='undefined') PULSE.on=S.fx; PERF.sfxOnly=!!S.sfxOnly; PERF.sfxPhys=!!S.sfxPhys; if(typeof PHYSFX!=='undefined') PHYSFX.moveTone=!!S.moveTone;
     if(typeof MUSIC!=='undefined'&&MUSIC.toggle&&!!MUSIC.on!==S.music) MUSIC.toggle();
   }
   const st=document.createElement('style'); st.textContent=`#hlB{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 4px);width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,30,70,.7);color:#fff;font-size:17px}
@@ -23,7 +23,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
   document.head.appendChild(st);
   const b=document.createElement('button'); b.id='hlB'; b.textContent='🔥'; b.title='발열 실험';
   const p=document.createElement('div'); p.id='hlP';
-  const rows=[['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','음악'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['sfxOnly','효과음만'],['fx','화면 효과']];
+  const rows=[['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','음악'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
   p.innerHTML='<div id="hlM">측정 중…</div>'+rows.map(([k,n])=>`<div class="r"><span>${n}</span><button data-k="${k}"></button></div>`).join('')+'<div id="hlN" style="color:#ffd08a;margin-top:4px"></div><div style="opacity:.7;margin-top:6px">하나씩 바꾸고 3~4분 해보며 비교</div>';
   document.body.append(b,p);
   const lab=()=>p.querySelectorAll('button').forEach(x=>{ const k=x.dataset.k, v=S[k];
