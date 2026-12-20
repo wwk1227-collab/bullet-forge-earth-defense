@@ -144,7 +144,8 @@ let SPLIT_EXP=.5;
 /* 발열 줄이기 (PRF-001): fps 화면 그리기 상한 (0 = 제한 없음, 120Hz 폰에서도 60) · softShadow 부드러운 그림자 (꺼면 일반 그림자) · kidShadow 자탄 그림자 (모탄·말·지구 그림자는 그대로) */
 const PERF={ fps:60, softShadow:false, kidShadow:false, pr:1.5, audioRate:24000, audioLite:true, sfxOnly:false, sfxPhys:false };   /* sfxPhys: 작동음 모드 (MUS-005 실험, 시험판 패널에서 켬) */
 /* 작동음 (MUS-005, ui/sfx_phys.js): vol 전체 · cap 동시 소리 상한 · dist/far 거리 감쇠 · launch/imp/kill/fly/boost 크기 · spSlow/spFast 탄 속도 3단계 경계 */
-const PHYSFX={ vol:.45, cap:18, dist:45, far:.3, launch:.35, imp:.7, kill:.6, fly:.08, boost:.35, spSlow:13, spFast:20 };   /* sfxOnly: 효과음만 (실험) */   /* 디렉터 확정 2026-12-20: 해상도 1.5배, 음악 가볍게 기본 */   /* audioLite: 음악 가볍게 (현 소리 되먹임 → 발진기, 효과음 잔향 짧게, 효과음 간격 2배·먼 소리 필터 생략) */   /* audioRate: 오디오 계산 빈도 (0 = 기기 기본 44100/48000, 24000 = 음악 가볍게) */   /* pr: 화면 해상도 상한 (기기 화소 배수) */
+const PHYSFX={ vol:.8, cap:18, dist:45, far:.3, launch:.35, imp:.7, kill:.6, fly:.04, boost:.35, boostHum:.18, spSlow:13, spFast:20,
+  jitter:.04, launchGap:.11, impGap:{kid:.07,light:.06,heavy:.09}, killGap:.08, mute:'' };   /* 거친 소리 줄이기: jitter 음 높이 흔들기 ±4% · 종류별 최소 간격 (다다다 가글 방지) · boostHum 부스터 바람 크기 · mute 점검용 */   /* sfxOnly: 효과음만 (실험) */   /* 디렉터 확정 2026-12-20: 해상도 1.5배, 음악 가볍게 기본 */   /* audioLite: 음악 가볍게 (현 소리 되먹임 → 발진기, 효과음 잔향 짧게, 효과음 간격 2배·먼 소리 필터 생략) */   /* audioRate: 오디오 계산 빈도 (0 = 기기 기본 44100/48000, 24000 = 음악 가볍게) */   /* pr: 화면 해상도 상한 (기기 화소 배수) */
 const GAMECFG={ round:300, maxLv:[25,25,25,25,25,25,25,25], xpBase:6, xpGrow:3,
   invuln:.9, startInvuln:2, diff:{easy:.8,normal:1,hard:1.3}, pickTime:6, pickRand:true, hitR:1.3, attMax:32 };
 // 벌집 부착 칸 (게임 모드): 말 둘레 8방향(정면부터 시계 방향 45°씩), 육각 칸을 동그랗게 돌려 배치. 한 방향에 최대 4칸 = 4연발. 1칸째는 늘 열림, 붙이면 2칸째가 열리고, 2칸째에 붙이면 바깥 2칸이 열림
