@@ -62,7 +62,7 @@ function onHit(b,m){
   if(b.mag) kidBoom(b.p,b.n0);
   hitMeteor(m);
   /* 밀어내기: 모탄이 맞힌 운석을 날아온 방향으로 밂. 빠를수록(가속 배율)·탄이 클수록 세게, 운석이 무거울수록(크기 × meteorMass(), 난이도 반영) 덜 밀림 */
-  if(!b.kid&&KNOCK>0&&m.kick&&!m.dead){ const sp=Math.hypot(b.v.x,b.v.z)||1, f=KNOCK*spdR(b)*Math.cbrt(Math.max(1,b.g||1))/(Math.max(.5,m.r)*meteorMass()); m.kick.x+=b.v.x/sp*f; m.kick.z+=b.v.z/sp*f; m.kickBy=b.owner; }
+  if(!b.kid&&KNOCK>0&&m.kick&&!m.dead){ const sp=Math.hypot(b.v.x,b.v.z)||1, f=KNOCK*spdR(b)*Math.cbrt(Math.max(1,b.g||1))/((m.mass?1.76:Math.max(.5,m.r))*meteorMass(m))   /* MON-002: 종류별 질량이 있으면 보통 운석 반지름(1.76) × 질량 배수로 나눔 (크기 대신 질량으로 밀림) */; m.kick.x+=b.v.x/sp*f; m.kick.z+=b.v.z/sp*f; m.kickBy=b.owner; }
   if(!b.kid&&SPD_DMG>0){ const x=(spdR(b)-1)*SPD_DMG; let e=Math.floor(x)+(Math.random()<x%1?1:0); while(e-->0&&!m.dead) hitMeteor(m); }   /* 가속 붙은 만큼 더 세게 (빠를수록 추가 타격) */
   if(b.kid&&KID_FRESH>0){ const fr=Math.max(0,1-(SIMT-(b.t0??SIMT))/KID_FRESH)*KID_FRESHK; let e=Math.round((b.n||1)*fr); while(e-->0&&!m.dead) hitMeteor(m); }   /* 자탄은 갓 태어났을 때 제일 셈: 나오자마자 맞으면 2배, KID_FRESH 초에 걸쳐 1배로 (근거리 한 방) */
   if(b.kid){ let n=(b.n||1)-1; while(n>0 && !m.dead){ hitMeteor(m); n--; }   // 묶음: 처음 맞은 운석에 몰아서 때림

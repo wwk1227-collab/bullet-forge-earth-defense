@@ -203,12 +203,12 @@ k.column_dimensions['A'].width=14; k.column_dimensions['B'].width=30; k.column_d
 # ---------- 운석 (balance.js KINDS, SPAWN) ----------
 u=wb.create_sheet('운석')
 u['A1']='운석 (balance.js KINDS · SPAWN)'; u['A1'].font=T
-u['A2']='체력(맞아야 하는 횟수) = 크기÷10 × 두께 × 운석 레벨. 한 번 맞을 때 −10.'; u['A2'].font=D
-head(u,3,['종류 (KINDS)','크기','두께','속도','체력 (레벨 1)'])
-for i,(nm,sz,th,sp) in enumerate([('comet 혜성',10,1,9.5),('normal 보통',30,1,3.1),('large 큰 것',50,2,1.9)],4):
+u['A2']='MON-002 (2026-12-20): 체력 = 레벨당 체력(hp) × 운석 레벨 × 난이도 체력 배수. 예전 크기(size)는 경험치(÷10)·지구 피해(÷10×2)에만 씀. 보이는·맞는 반지름 = 0.5 + R×0.042'; u['A2'].font=D
+head(u,3,['종류 (KINDS)','예전 크기 size','R (보이는 크기)','체력/레벨 hp','두께 th','속도 sp','질량 mass','반지름'])
+for i,(nm,sz,R,hp,th,sp,ms) in enumerate([('comet 혜성',10,15,1.5,1,9.5,0.3),('normal 보통',30,30,3,1,3.1,1),('large 큰 것',50,50,12,2,1.86,3),('heavy 고속 중량',40,40,7.5,2,6.2,2.5)],4):
     u.cell(i,1,nm).font=N
-    for j,v in enumerate((sz,th,sp),2): x=u.cell(i,j,v); x.font=B; x.fill=IN
-    u.cell(i,5,f'=B{i}/10*C{i}').font=N
+    for j,v in enumerate((sz,R,hp,th,sp,ms),2): x=u.cell(i,j,v); x.font=B; x.fill=IN
+    u.cell(i,8,f'=0.5+C{i}*0.042').font=N; u.cell(i,8).number_format='0.00'
 head(u,8,['출현 (SPAWN.)','항목','값','값2','설명'])
 sp=[('dirs','방향 수',8,None,'8방향'),('jitter','방향 흩어짐 (±°)',20,None,''),('nearR','근거리',30,45,'분홍 표시 후 멈췄다 출발'),('midR','중거리',55,75,''),('farR','원거리',90,105,''),
 ('nearStart','근거리 비율 (시작)',0.16,None,'판이 진행될수록 + nearGrow'),('nearGrow','근거리 비율 증가',0.2,None,'5분 끝에 36%'),('mid','중거리 비율',0.3,None,'나머지는 원거리'),
@@ -221,21 +221,47 @@ for i,(a,b_,v,v2,dsc) in enumerate(sp,9):
 for i in (14,15,16): pass
 u.cell(14,3).number_format='0%'; u.cell(15,3).number_format='0%'; u.cell(16,3).number_format='0%'
 for col,w in zip('ABCDE',[16,22,8,8,34]): u.column_dimensions[col].width=w
-u['G3']='운석 질량과 검·방패 (METMASS / GAMECFG.diff / CHG)'; u['G3'].font=T
+# ---- MON-002 특수 운석 · 일정표 · 구성 · 난이도 배수 (balance.js METX · METPLAN · KMIX · DIFFX) ----
+r0=32
+u.cell(r0,1,'특수 운석 (METX, MON-002)').font=T
+head(u,r0+1,['종류','예전 크기 size','R (보이는 크기)','체력/레벨 hp','속도 sp','질량 mass','반지름','설명'])
+for i,(nm,sz,R,hp,sp,ms,d) in enumerate([('tango 탱고 (보스)',30,60,30,0,5,'나선 접근 (속도는 inSp 0.35~0.7), 껍질 틈으로만 핵. 예전: 크기 1.8~3.2배 무작위·체력 60×배수'),
+  ('spike 스파이크',40,57.5,27,2.17,4.5,'부수면 가시 8개 적탄'),('drill 드릴',30,55,33,4.34,6,'곧게 돌진, 밀리지 않음'),('spiral 스파이럴 (한 쌍)',30,45,27,2.48,4.5,'둘이 체력을 반씩(13.5), R은 한 개 기준, 간격 sep=반지름×1.1')],r0+2):
+    u.cell(i,1,nm).font=N
+    for j,v in enumerate((sz,R,hp,sp,ms),2): x=u.cell(i,j,v); x.font=B; x.fill=IN
+    u.cell(i,7,f'=0.5+C{i}*0.042').font=N; u.cell(i,7).number_format='0.00'; u.cell(i,8,d).font=N
+r1=r0+8
+u.cell(r1,1,'특수 운석 일정표 (METPLAN): 종류마다 per × 인원수 번 / 판, 인원 제한 없음 (1인도 넷 다)').font=T
+head(u,r1+1,['항목','값','설명'])
+for i,(a_,v,d) in enumerate([('per (종류마다)',1,'탱고·스파이크·드릴·스파이럴 각각 × 인원수'),('lastAt',270,'이 초 뒤엔 새로 안 냄'),('retry',3,'동시 제한에 막히면 다시 시도 (초)'),('weight',3,'특수 운석 하나 = 보통 운석 몇 개로 침 (그만큼 보통 운석 덜 냄)'),
+  ('maxAlive.tango',3,'동시 최대'),('maxAlive.spike',3,''),('maxAlive.drill',3,''),('maxAlive.spiral',2,'쌍 기준'),('maxAlive.all',7,'특수 운석 전체 동시 최대')],r1+2):
+    u.cell(i,1,a_).font=N; x=u.cell(i,2,v); x.font=B; x.fill=IN; u.cell(i,3,d).font=N
+r2=r1+12
+head(u,r2,['시간대 (초)','특수 운석 비율','혜성','보통','큰 것','고속 중량'])
+for i,(t,pr,a,b_,c,d) in enumerate([('0~60',0,.35,.5,.15,0),('60~120',.15,.3,.45,.2,.05),('120~180',.25,.2,.4,.28,.12),('180~240',.25,.15,.35,.32,.18),('240~300',.35,.1,.3,.35,.25)],r2+1):
+    u.cell(i,1,t).font=N
+    for j,v in enumerate((pr,a,b_,c,d),2): x=u.cell(i,j,v); x.font=B; x.fill=IN; x.number_format='0%'
+u.cell(r2+6,1,'특수 운석 비율 = 판 전체 특수 운석 중 그 시간대 몫 (METPLAN.bands). 혜성~고속 중량 = 기본 운석 구성 비중 (KMIX)').font=D
+r3=r2+8
+head(u,r3,['난이도 배수 (DIFFX)','체력 hp','속도 sp','설명'])
+for i,(nm,h,v) in enumerate([('easy',1,1),('normal',1,1),('hard',1,1)],r3+1):
+    u.cell(i,1,nm).font=N; x=u.cell(i,2,h); x.font=B; x.fill=IN; y=u.cell(i,3,v); y.font=B; y.fill=IN; u.cell(i,4,'검증방이 정할 값 (지금 1 = 변화 없음). 운석 수·질량 배수는 GAMECFG.diff 그대로').font=N
+u.cell(r3+5,1,'예전 값 보존: balance.js METOLD (KINDS 크기·두께·속도, 구성 1:2:1, METX 인원 해금·확률 0.22·크기·체력)').font=D
+u['K3']='운석 질량과 검·방패 (METMASS / GAMECFG.diff / CHG)'; u['K3'].font=T
 for row,(name,value,desc) in enumerate([
-    ('METMASS',1.7,'기본 질량: 기존의 170%'),
+    ('METMASS',1.7,'기본 질량: 기존의 170%. MON-002: 모탄 밀어내기는 보통 반지름 1.76 × 종류별 질량(mass)으로 나눔 (검은 예전대로 반지름)'),
     ('easy',0.8,'현재 질량 1.36배'),
     ('normal',1,'현재 질량 1.7배'),
     ('hard',1.3,'현재 질량 2.21배'),
     ('bladeMassMin',0.5,'검의 크기별 최소 배수'),
     ('bladeMassMax',1.7,'검의 크기별 최대 배수'),
     ('bladeMassExp',2,'검 크기 배수 = (반경 / 1.76)^지수')],4):
-    u.cell(row,7,name).font=N
-    c=u.cell(row,8,value); c.font=B; c.fill=IN
-    u.cell(row,9,desc).font=N
-u.column_dimensions['G'].width=20
-u.column_dimensions['H'].width=13
-u.column_dimensions['I'].width=40
+    u.cell(row,11,name).font=N
+    c=u.cell(row,12,value); c.font=B; c.fill=IN
+    u.cell(row,13,desc).font=N
+u.column_dimensions['K'].width=20
+u.column_dimensions['L'].width=13
+u.column_dimensions['M'].width=40
 g=wb.create_sheet('게임')
 g['A1']='게임 한 판 (balance.js GAMECFG)'; g['A1'].font=T
 g['A2']='경험치 = 부순 운석 크기÷10. 다음 레벨까지 = xpBase + xpGrow × 지금 레벨. 체력 = 카드 수, 맞으면 마지막 카드가 빠짐.'; g['A2'].font=D

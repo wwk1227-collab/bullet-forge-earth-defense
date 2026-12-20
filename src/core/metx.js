@@ -18,10 +18,10 @@ function metXPick(){ if(!GAME.on||GAME.over||STRESS||BENCH) return false; const 
 const BOSSES=[]; let bossT=-1e9;
 const rnd=(r)=>r[0]+Math.random()*(r[1]-r[0]);
 const fieldMat=new THREE.MeshBasicMaterial({color:'#8fd3ff',transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});
-function metXBoss(){ const K=METX.tango; if(BOSSES.some(m=>!m.dead)||SIMT-bossT<K.every||SIMT-(GAME.t0||0)<K.first) return false; bossT=SIMT;
-  const sc=rnd(K.scale), m=spawnMeteor('normal',{quiet:true}); m.mx='tangoB'; m.spin.set(0,0,0);
-  m.r*=sc; m.o.scale.multiplyScalar(sc); m.size=K.size*sc; m.hp=K.hp*sc*m.lv; m.hpMax=m.hp; m.sp=0;
-  const B={R:rnd(K.R0),a:Math.random()*Math.PI*2,dir:Math.random()<.5?-1:1,w:rnd(K.orbW),inSp:rnd(K.inSp),spin:rnd(K.spin)*(Math.random()<.5?-1:1),ang:0,sc,fR:m.r*K.field};
+function metXBoss(plan){ const K=METX.tango; if(!plan&&(BOSSES.some(m=>!m.dead)||SIMT-bossT<K.every||SIMT-(GAME.t0||0)<K.first)) return false; bossT=SIMT;   /* 일정표(plan)로 부르면 시간·동시 제한은 일정표가 맡음 */
+  const m=spawnMeteor('normal',{quiet:true}), r1=.5+K.R*.042, sc=r1/m.r; m.mx='tangoB'; m.spin.set(0,0,0);
+  m.r=r1; m.o.scale.setScalar(r1); m.size=K.size; m.hp=K.hp*diffX().hp*m.lv; m.hp1=K.hp*diffX().hp; m.hpMax=m.hp; m.mass=K.mass||1; m.sp=0;   /* MON-002: 크기 R 고정, 체력 레벨당 hp */
+  const B={R:rnd(K.R0),a:Math.random()*Math.PI*2,dir:Math.random()<.5?-1:1,w:rnd(K.orbW),inSp:rnd(K.inSp)*diffX().sp,spin:rnd(K.spin)*(Math.random()<.5?-1:1),ang:0,sc,fR:m.r*K.field};
   m.boss=B; B.shells=[0,1].map(()=>{ const sh=new THREE.Mesh(shellGeoX,metalMat); sh.scale.setScalar(m.r*1.25); scene.add(sh); return sh; });
   B.ring=new THREE.Mesh(new THREE.RingGeometry(B.fR*.96,B.fR,64).rotateX(-Math.PI/2),fieldMat.clone()); scene.add(B.ring);
   BOSSES.push(m); metXBossStep(m,0); return true; }
@@ -41,32 +41,34 @@ function metXField(b){ for(const m of BOSSES){ if(m.dead||b.hit.has(m)) continue
     if(al<METX.tango.gapCos){ b.gapOK=m; continue; }   /* 껍질 사이 틈으로 들어옴 → 핵까지 감 */
     b.hit.add(m); const tx=-nz, tz=nx, sgn=(ux*tx+uz*tz)>=0?1:-1; b.v.x=tx*sgn*sp; b.v.z=tz*sgn*sp; b.p.x=m.p.x+nx*B.fR*1.02; b.p.z=m.p.z+nz*B.fR*1.02;   /* 옆으로 흐름 */
     burst(b.p,'#8fd3ff',1,.25); } }
-function baseX(kind,K,opt){ const m=spawnMeteor('normal',Object.assign({quiet:true},opt)); m.mx=kind; m.size=K.size; m.hp=K.size/10*K.th*m.lv; m.sp=K.sp; return m; }
-function metXOne(kind){ const K=METX[kind], m=baseX(kind,K);
+function baseX(kind,K,opt,hpK=1){ const m=spawnMeteor('normal',Object.assign({quiet:true,band:Math.random()<.5?'mid':'far'},opt)), dx=diffX(); m.mx=kind; m.size=K.size;   /* size = 예전 크기(경험치·지구 피해) */
+  if(K.R!=null){ m.r=.5+K.R*.042; m.o.scale.setScalar(m.r); } m.mass=K.mass||1; m.th=K.th||1;
+  const h=(K.hp!=null?K.hp:K.size/10*K.th)*dx.hp*hpK; m.hp=h*m.lv; m.hp1=h; m.hpMax=m.hp; m.sp=K.sp*dx.sp; return m; }   /* MON-002: 보이는·맞는 크기 R, 레벨당 체력 hp, 질량, 난이도 배수 */
+function metXOne(kind,opt){ const K=METX[kind], m=baseX(kind,K,opt);
   if(kind==='drill'){ m.spin.set(0,0,0); const d=new THREE.Mesh(coneGeoX,metalMat); d.position.x=1.25; m.o.add(d); m.drillO=d;
-    const to=new THREE.Vector3(-m.p.x,0,-m.p.z).normalize(); m.v.copy(to).multiplyScalar(K.sp); m.o.rotation.set(0,-Math.atan2(to.z,to.x),0); }
+    const to=new THREE.Vector3(-m.p.x,0,-m.p.z).normalize(); m.v.copy(to).multiplyScalar(m.sp); m.o.rotation.set(0,-Math.atan2(to.z,to.x),0); }
   if(kind==='spike'){ for(let i=0;i<9;i++){ const c=new THREE.Mesh(spikeGeoX,metalMat), a=i*2.4, y=Math.cos(i*1.7)*.6; const dir=new THREE.Vector3(Math.cos(a),y,Math.sin(a)).normalize();
     c.position.copy(dir).multiplyScalar(1); c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir); m.o.add(c); } }
   return m; }
-function metXPair(kind){ const K=METX[kind], a=baseX(kind,K), b=baseX(kind,K,{}); b.p.copy(a.p); b.lv=a.lv; b.hp=a.hp;
+function metXPair(kind,opt){ const K=METX[kind], a=baseX(kind,K,opt,.5), b=baseX(kind,K,{},.5); b.p.copy(a.p); b.lv=a.lv; b.hp=a.hp; b.hpMax=a.hpMax;   /* 둘이 체력을 반씩 */
   const c=a.p.clone(), to=new THREE.Vector3(-c.x,0,-c.z).normalize(), side=Math.random()<.5?-1:1;
-  const P={kind,c,y:c.y,to,side,ang:Math.random()*6.28,t:-1,ms:[a,b]};
+  const P={kind,c,y:c.y,to,side,ang:Math.random()*6.28,t:-1,ms:[a,b],sep:(K.R!=null?K.sep*a.r:K.sep),sp:a.sp};   /* sep: R 있으면 반지름 배수 */
   [a,b].forEach((m,i)=>{ m.pair=P; m.pi=i; m.spin.set(0,0,0);
     if(kind==='tango'){ const sh=new THREE.Mesh(shellGeoX,metalMat); m.o.add(sh); m.shell=sh; } });
-  if(kind==='spiral'){ P.core=new THREE.Mesh(new THREE.SphereGeometry(.55,14,10),weakMat.clone()); P.core.renderOrder=5; scene.add(P.core); }
+  if(kind==='spiral'){ P.core=new THREE.Mesh(new THREE.SphereGeometry(.55,14,10),weakMat.clone()); P.core.renderOrder=5; P.cs=a.r/1.76; P.core.scale.setScalar(P.cs); scene.add(P.core); }
   metXPairStep(P,0); }
 function metXPairStep(P,dt){ if(P.t===SIMT) return; P.t=SIMT; const K=METX[P.kind];
   const alive=P.ms.filter(m=>!m.dead); if(alive.length<2){ if(P.core){ scene.remove(P.core); P.core=null; } alive.forEach(m=>{ m.pair=null; if(m.shell){ m.o.remove(m.shell); m.shell=null; } }); return; }
   const d=Math.hypot(P.c.x,P.c.z)||1, nx=-P.c.x/d, nz=-P.c.z/d, tx=-nz*P.side, tz=nx*P.side;
   const kick=new THREE.Vector3(); P.ms.forEach(m=>{ kick.add(m.kick); m.kick.multiplyScalar(Math.exp(-3*dt)); });
-  P.c.x+=((nx+tx*K.arc)*K.sp+kick.x*.5)*dt; P.c.z+=((nz+tz*K.arc)*K.sp+kick.z*.5)*dt; P.ang+=K.spin*dt;
+  P.c.x+=((nx+tx*K.arc)*P.sp+kick.x*.5)*dt; P.c.z+=((nz+tz*K.arc)*P.sp+kick.z*.5)*dt; P.ang+=K.spin*dt;
   const ca=Math.cos(P.ang), sa=Math.sin(P.ang);
   P.ms.forEach((m,i)=>{ const s=i?1:-1;
-    if(P.kind==='tango'){ m.p.set(P.c.x+ca*K.sep*s,P.y,P.c.z+sa*K.sep*s);   /* 강강수월래: 가운데를 두고 빙글빙글 */
+    if(P.kind==='tango'){ m.p.set(P.c.x+ca*P.sep*s,P.y,P.c.z+sa*P.sep*s);   /* 강강수월래: 가운데를 두고 빙글빙글 */
       if(m.shell){ m.shell.rotation.set(0,-Math.atan2(sa*s,ca*s)+Math.PI/2,0); m.o.rotation.set(0,0,0); } }
-    else { const px=-nz, pz=nx; m.p.set(P.c.x+px*ca*K.sep*s, P.y+sa*K.sep*s*.8, P.c.z+pz*ca*K.sep*s); m.o.rotation.x+=dt*4; }   /* 스크류바: 옆·위아래로 감아 돎 */
-    m.v.set(nx*K.sp,0,nz*K.sp); });
-  if(P.core){ P.core.position.set(P.c.x,P.y,P.c.z); const w=Math.abs(ca)<K.weakCos; P.core.material.opacity=w?.95:.35; P.core.scale.setScalar(w?1.35:1); } }
+    else { const px=-nz, pz=nx; m.p.set(P.c.x+px*ca*P.sep*s, P.y+sa*P.sep*s*.8, P.c.z+pz*ca*P.sep*s); m.o.rotation.x+=dt*4; }   /* 스크류바: 옆·위아래로 감아 돎 */
+    m.v.set(nx*P.sp,0,nz*P.sp); });
+  if(P.core){ P.core.position.set(P.c.x,P.y,P.c.z); const w=Math.abs(ca)<K.weakCos; P.core.material.opacity=w?.95:.35; P.core.scale.setScalar((P.cs||1)*(w?1.35:1)); } }
 function metXMove(m,dt){ if(m.boss){ metXBossStep(m,dt); return true; } const K=METX[m.mx]; if(!K) return false;
   if(m.pair){ metXPairStep(m.pair,dt); return true; }
   if(m.mx==='drill'){ m.kick.set(0,0,0); m.p.addScaledVector(m.v,dt); if(m.drillO) m.drillO.rotation.x+=dt*14; return true; }   /* 드릴: 곧게, 밀리지 않음 */
@@ -78,3 +80,26 @@ function metXDmg(m){ if(m.pair&&m.pair.kind==='spiral'){ const K=METX.spiral; re
 function metXSpikeBurst(m){ const K=METX.spike; for(let i=0;i<K.n;i++){ const a=i*Math.PI*2/K.n+Math.random()*.3, s=spawnMeteor('comet',{quiet:true});
   s.mx='shard'; s.p.set(m.p.x,m.p.y,m.p.z); s.r=K.kr; s.size=5; s.hp=1; s.lv=1; s.ttl=K.klife; s.sp=0; s.v.set(Math.cos(a)*K.ksp,0,Math.sin(a)*K.ksp);
   s.trail.forEach(t=>{scene.remove(t);t.material.dispose();}); s.trail.length=0; s.o.material.dispose(); s.o.material=metalMat.clone(); s.o.scale.setScalar(K.kr); } }
+
+/* ── MON-002 특수 운석 일정표: 판 시작 때 METPLAN 으로 [시각, 종류] 목록을 만들고, 시각이 되면 냄 (동시 제한에 막히면 retry 초 뒤 다시, lastAt 넘으면 버림) ── */
+let XPLAN=null; const METXSTAT={};   /* METXSTAT: 종류별 {plan 계획, spawn 실제로 나옴, drop 못 냄} (검증용, 콘솔에서 METXSTAT) */
+function metXPlanBuild(){ const C=METPLAN, np=Math.max(1,GAME.players||1), ks=Object.keys(C.per), cnt={}; let N=0;
+  ks.forEach(k=>{ cnt[k]=Math.max(0,Math.round(C.per[k]*np)); N+=cnt[k]; METXSTAT[k]={plan:cnt[k],spawn:0,drop:0}; });
+  /* 시간대별 개수: 비율 × 총수, 큰 나머지부터 하나씩 (합이 정확히 N) */
+  const raw=C.bands.map(b=>b[2]*N), nb=raw.map(Math.floor); let left=N-nb.reduce((a,b)=>a+b,0);
+  raw.map((v,i)=>[v-Math.floor(v),i]).filter(x=>C.bands[x[1]][2]>0).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){ nb[i]++; left--; } });
+  /* 종류 순서: 남은 게 가장 많은 종류부터, 바로 앞과 같은 종류는 피함 */
+  const rem=Object.assign({},cnt), seq=[]; let last=null;
+  for(let i=0;i<N;i++){ const c=ks.filter(k=>rem[k]>0).sort((a,b)=>rem[b]-rem[a]||Math.random()-.5); const k=c.find(x=>x!==last)||c[0]; rem[k]--; seq.push(k); last=k; }
+  const ev=[]; let q=0, dir=Math.random()*8|0;
+  C.bands.forEach((b,bi)=>{ const n=nb[bi], t0=b[0], t1=Math.min(b[1],C.lastAt); for(let i=0;i<n;i++){ const t=t0+(t1-t0)*(i+.3+Math.random()*.4)/n; dir=(dir+3)%8; ev.push({t,k:seq[q++],dir}); } });
+  ev.sort((a,b)=>a.t-b.t); return {t0:GAME.t0,ev}; }
+function metXAlive(){ const a={all:0}; for(const m of M){ if(m.dead||!m.mx) continue; const k=m.mx==='tangoB'?'tango':m.mx; if(!METX[k]) continue; if(m.pair&&m.pi===1&&!m.pair.ms[0].dead) continue; a[k]=(a[k]||0)+1; a.all++; } return a; }   /* 짝은 하나로 셈 */
+function metXPlanStep(){ if(!GAME.on||GAME.over||STRESS||BENCH||typeof METPLAN==='undefined') return 0;
+  if(!XPLAN||XPLAN.t0!==GAME.t0) XPLAN=metXPlanBuild();
+  const C=METPLAN, gt=SIMT-(GAME.t0||0); let al=metXAlive();
+  for(const e of XPLAN.ev){ if(e.done||e.t>gt) continue;
+    if((al[e.k]||0)>=(C.maxAlive[e.k]||9)||al.all>=C.maxAlive.all){ e.t+=C.retry; if(e.t>C.lastAt){ e.done=true; METXSTAT[e.k].drop++; } continue; }
+    e.done=true; const opt={dir:e.dir}; if(e.k==='tango') metXBoss(true); else if(e.k==='spiral') metXPair('spiral',opt); else metXOne(e.k,opt);
+    METXSTAT[e.k].spawn++; al=metXAlive(); }
+  return al.all*(C.weight-1); }   /* 살아 있는 특수 운석 하나를 보통 운석 weight 개로 침 (이미 1개로 세어지니 weight−1 더함) */

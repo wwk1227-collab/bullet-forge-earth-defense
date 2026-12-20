@@ -14,28 +14,31 @@ let METEOR_MAP=null;   /* 화풍에서 미세한 결 그림을 넣음 (ui/style.
 const crustMat=mat({roughness:1}), trailGeo=new THREE.SphereGeometry(.5,10,8);
 const M=[]; let score=0, shield=100;
 // 운석 질량: 기본값 1.7에 선택한 난이도의 배율을 적용한다.
-function meteorMass(){ return METMASS*(GAMECFG.diff[DIFF]||1); }
+function meteorMass(m){ return METMASS*(GAMECFG.diff[DIFF]||1)*(m&&m.mass||1); }   /* m 주면 운석 종류별 질량 배수까지 (MON-002) */
+function diffX(){ return (typeof DIFFX!=='undefined'&&DIFFX[DIFF])||{hp:1,sp:1}; }   /* 난이도별 운석 체력·속도 배수 (MON-002, 기본 1) */
 // 같은 종류의 검도 큰 운석에 더 큰 피해를 주고 더 빨리 닳는다.
 function bladeMass(m){ return meteorMass()*Math.max(CHG.bladeMassMin,
   Math.min(CHG.bladeMassMax,Math.pow((m.r||1)/CHG.shoveRef,CHG.bladeMassExp))); }
 // 운석 레벨 (체력 = 크기÷10 × 두께 × 레벨). 평소엔 한 판(5분) 동안 1분마다 1씩 올라감. 과부하·측정 땐 패널의 운석 레벨
 function metLv(){ return (STRESS||BENCH)?THICK:Math.min(SPAWN.levelMax,1+Math.floor((SIMT%SPAWN.round)/SPAWN.levelEvery)); }
 function spawnMeteor(kind,opt={}){
-  const k=KINDS[kind], r=.5+k.size*.042, s=Math.random()*6|0;
+  const k=KINDS[kind], r=.5+(k.R||k.size)*.042, s=Math.random()*6|0, dx=GAME.on?diffX():{hp:1,sp:1};
   const core=mesh(CORES[s], mat({roughness:1,emissive:METLOOK.glowC,emissiveIntensity:METLOOK.glow,map:METEOR_MAP}));
   core.scale.setScalar(r);
   // 출현: 8방향(±20°)에서 근·중·원거리. 판이 진행될수록 근거리가 늘어남 (원작: 16%→36%). 근거리는 분홍 표시 뒤 0.8초 멈췄다 출발, 말 바로 옆엔 안 나옴
   let a, R, band='far';
   if(BENCH){ a=Math.random()*Math.PI*2; R=SPAWN.benchR[0]+Math.random()*(SPAWN.benchR[1]-SPAWN.benchR[0]); }
-  else { const wave=(SIMT%SPAWN.round)/SPAWN.round, q=Math.random(), pn=SPAWN.nearStart+SPAWN.nearGrow*wave; band=q<pn?'near':q<pn+SPAWN.mid?'mid':'far';
-    for(let tries=0;tries<6;tries++){ a=((Math.random()*SPAWN.dirs|0)*(360/SPAWN.dirs)+(Math.random()*2*SPAWN.jitter-SPAWN.jitter))*Math.PI/180; const RB=band==='near'?SPAWN.nearR:band==='mid'?SPAWN.midR:SPAWN.farR; R=RB[0]+Math.random()*(RB[1]-RB[0]);
+  else { const wave=(SIMT%SPAWN.round)/SPAWN.round, q=Math.random(), pn=SPAWN.nearStart+SPAWN.nearGrow*wave; band=opt.band||(q<pn?'near':q<pn+SPAWN.mid?'mid':'far');
+    for(let tries=0;tries<6;tries++){ a=((Math.random()*SPAWN.dirs|0)*(360/SPAWN.dirs)+(Math.random()*2*SPAWN.jitter-SPAWN.jitter))*Math.PI/180; if(opt.dir!=null) a=(opt.dir*(360/SPAWN.dirs)+(Math.random()*2*SPAWN.jitter-SPAWN.jitter))*Math.PI/180;   /* 특수 운석: 정해진 방향 (MON-002 방향 분산) */ const RB=band==='near'?SPAWN.nearR:band==='mid'?SPAWN.midR:SPAWN.farR; R=RB[0]+Math.random()*(RB[1]-RB[0]);
       if(band!=='near'||Math.hypot(Math.cos(a)*R-PL.x,Math.sin(a)*R-PL.z)>SPAWN.avoid) break; } }
   core.position.set(Math.cos(a)*R, r+.8, Math.sin(a)*R); scene.add(core);
   const to=new THREE.Vector3(-core.position.x,0,-core.position.z).normalize();
   const tan=new THREE.Vector3(-to.z,0,to.x).multiplyScalar(Math.random()<.5?-1:1);
-  const m={o:core,p:core.position,r,size:k.size,sp:k.sp,phase:Math.random()*6.28,stun:band==='near'?SPAWN.stun:0,lv:metLv(),hp:k.size/10*k.th*metLv(),v:to.multiplyScalar(k.sp).add(tan.multiplyScalar(k.sp*.35)),kick:new THREE.Vector3(),spin:new THREE.Vector3(Math.random(),Math.random(),Math.random()).multiplyScalar(1.2),flash:0,trail:[]};
+  const hp0=(k.hp!=null?k.hp:k.size/10*k.th)*dx.hp, sp0=k.sp*dx.sp;
+  const m={o:core,p:core.position,r,size:k.size,kind,mass:k.mass||1,th:k.th||1,hp1:hp0/(k.th||1),sp:sp0,phase:Math.random()*6.28,stun:band==='near'?SPAWN.stun:0,lv:metLv(),hp:hp0*metLv(),v:to.multiplyScalar(sp0).add(tan.multiplyScalar(sp0*.35)),kick:new THREE.Vector3(),spin:new THREE.Vector3(Math.random(),Math.random(),Math.random()).multiplyScalar(1.2),flash:0,trail:[]};
   if(k.th>1){ m.crust=mesh(CRUSTS[s],crustMat); m.crust.scale.setScalar(1.2); core.add(m.crust); }
-  if(kind==='comet' && !STRESS){ for(let i=0;i<7;i++){ const t=new THREE.Mesh(trailGeo,new THREE.MeshStandardMaterial({color:'#dbe8f5',roughness:1,transparent:true,opacity:.55-i*.07,depthWrite:false})); t.scale.setScalar(1.1-i*.12); scene.add(t); m.trail.push(t); } }
+  m.hpMax=m.hp;
+  if((kind==='comet'||kind==='heavy') && !STRESS){ for(let i=0;i<(kind==='heavy'?3:7);i++){ const t=new THREE.Mesh(trailGeo,new THREE.MeshStandardMaterial({color:'#dbe8f5',roughness:1,transparent:true,opacity:.55-i*.07,depthWrite:false})); t.scale.setScalar(1.1-i*.12); scene.add(t); m.trail.push(t); } }
   if(band==='near'&&!opt.quiet) ringFx(core.position,'#fa8eb6',2.6,.8,'warn');
   if(opt.quiet) m.stun=0;
   M.push(m); return m;
@@ -43,7 +46,7 @@ function spawnMeteor(kind,opt={}){
 function removeMeteor(m){ m.dead=true; scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
 function hitMeteor(m,damage=1){
   if(m.dead) return; if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++; m.hp-=(typeof metXDmg==='function'?metXDmg(m):1)*damage; m.flash=1; burst(m.p,'#8a6447',3,.55);
-  if(m.crust && m.hp<=m.size/10*m.lv){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
+  if(m.crust && m.hp<=m.hpMax/(m.th||2)){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
   if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); if(m.mx==='spike'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m); removeMeteor(m); }
 }
 

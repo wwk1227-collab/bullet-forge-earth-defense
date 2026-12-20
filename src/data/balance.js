@@ -110,7 +110,18 @@ const CTRL={
 };
 
 // ── 운석 ──
-const KINDS={comet:{size:10,th:1,sp:9.5}, normal:{size:30,th:1,sp:3.1}, large:{size:50,th:2,sp:1.9}};
+/* MON-002 (2026-12-20): size = 예전 크기(경험치 size÷10 · 지구 피해 size÷10×2 그대로 쓰는 값, 캐릭터 성장 안 바뀌게), R = 보이는·맞는 크기(반지름 0.5+R×0.042),
+   hp = 레벨당 체력(한 번 맞을 때 −1), sp = 속도, mass = 밀림 질량 배수(보통 1, 밀어내기는 보통 반지름 1.76 기준으로 이 배수만큼 덜 밀림), th = 껍질(2면 반쯤 깎이면 껍질 깨짐)
+   기획안(가장 큰 일반=100, 일반 속도·질량=1)을 R은 ÷2, 체력은 일반 3 기준 ×1.5(디렉터), 혜성 속도는 9.5 유지(디렉터)로 옮김. heavy = 새 고속 중량 운석 */
+const KINDS={comet:{size:10,R:15,hp:1.5,th:1,sp:9.5,mass:.3}, normal:{size:30,R:30,hp:3,th:1,sp:3.1,mass:1}, large:{size:50,R:50,hp:12,th:2,sp:1.86,mass:3},
+  heavy:{size:40,R:40,hp:7.5,th:2,sp:6.2,mass:2.5}};
+/* 예전 값 보존 (비교·롤백): MON-002 이전 KINDS·METX 크기·체력·속도 */
+const METOLD={ KINDS:{comet:{size:10,th:1,sp:9.5}, normal:{size:30,th:1,sp:3.1}, large:{size:50,th:2,sp:1.9}}, mix:[.25,.5,.25,0],
+  METX:{unlock:{drill:2,tango:2,spiral:6,spike:8}, chance:.22, drill:{size:30,th:1.4,sp:4.6}, tango:{hp:60,scale:[1.8,3.2]}, spiral:{size:30,th:1,sp:2.3,sep:1.5}, spike:{size:40,th:1,sp:2.1}} };
+/* 시간대별 기본 운석 구성 (MON-002 §6): [끝 초, 혜성, 보통, 큰 것, 고속 중량] 비중. 갈수록 소형↓ 대형·고속 중량↑ */
+const KMIX=[[60,.35,.5,.15,0],[120,.3,.45,.2,.05],[180,.2,.4,.28,.12],[240,.15,.35,.32,.18],[300,.1,.3,.35,.25]];
+/* 난이도별 운석 체력·속도 배수 (MON-002 §7, 검증방이 정할 값. 지금은 모두 1 = 변화 없음). 운석 수·질량 배수는 예전대로 GAMECFG.diff */
+const DIFFX={ easy:{hp:1,sp:1}, normal:{hp:1,sp:1}, hard:{hp:1,sp:1} };
 // 달 (ui/moon.js, 장식): 지구 중심에서 orbit 거리를 period 초에 한 바퀴, 높이 y (말 1.2 보다 살짝 위), 반지름 r, 궤도 기울기 tilt
 const MOON={ orbit:10.5, y:3.2, r:.95, period:40, tilt:.06, color:'#e6e0d2', glow:.05 };
 // 운석 밝기: 스스로 빛나는 정도 glow (색 glowC). 카이퍼 벨트 조각보다 운석이 밝아 눈에 띄게
@@ -168,7 +179,7 @@ const HEX={ pxMax:56, att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.
 // 휘는 정도는 탄 속도와 상관없이 같게 (끌림 × (속도/vRef)²): 느린 나선탄이 지구에 붙잡혀 뱅뱅 도는 문제 방지
 // 도는 높이 r0 = 제일 작은 운석(혜성)이 지구에 부딪히기 직전 그 운석 한가운데가 지나는 거리 (6.7 + 반지름/2 ≈ 7.2) → 지구 코앞 운석을 스치며 돎
 // 지구는 탄을 붙잡지 않고 보냄: 중력으로 속도가 줄지 않음 (휘기만 하고, 빨라지는 건 처음 속도의 maxK 배까지)
-const GRAV={ R:22, K:3200, r0:6.7+(.5+KINDS.comet.size*.042)*.5, maxK:1.4, vRef:25 };
+const GRAV={ R:22, K:3200, r0:6.7+(.5+10*.042)*.5,   /* 예전 혜성 크기 10 기준 그대로 (MON-002에서 혜성 R이 커져도 중력 우물 안 바뀜) */ maxK:1.4, vRef:25 };
 // 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
 const FLOOR={ bright:1.18, shadow:.5, discMul:.94 };   /* discMul: 안쪽 판을 불투명으로 바꾸며 예전 투명도(.92)만큼 어둡게 맞춤 (PRF-001) */
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
@@ -288,12 +299,17 @@ const PUCK={ r:.4, rs:[.55,.78,1], rim:.03,   // rim = 맨 아래 테두리 고�
    drill: 곧게 날아옴, 원 밀쳐내기·모든 밀림을 뚫음 · tango: 둘이 손잡고 빙글빙글(강강수월래) 큰 호로 옴, 바깥쪽 금속 등에 맞으면 back 배만 박힘
    spiral: 둘이 짝, 스크류바처럼 위아래로 감아 돌며 살짝 호로 옴, 둘이 가운데서 겹칠 때(약점) weak 배, 아니면 base 배
    spike: 부수면 가시 n개가 사방으로 날아감 (적 탄: 말·지구에 맞으면 피해), 가시는 klife 초 뒤 사라짐 */
-const METX={ unlock:{drill:2,tango:2,spiral:6,spike:8}, chance:.22,
-  drill:{size:30,th:1.4,sp:4.6},
-  tango:{size:30,th:1,sp:2.4,sep:1.7,spin:2.4,arc:.85,back:.25,   /* (예전 짝 탱고 값, 지금은 안 씀) */
-    first:30, every:40, hp:60, scale:[1.8,3.2], R0:[80,115], minR:9, inSp:[.35,.7], orbW:[.08,.16], spin:[.8,2.6], field:2.4, gapCos:.42 },   /* 보스 탱고: every 초마다 하나까지, hp×크기×레벨, 시작 궤도 R0 에서 inSp/초로 나선 접근, 자전 spin rad/s, 자기장 반지름 = 핵×field, 틈 = 껍질 축과 각이 gapCos 보다 작게 벌어진 탄만 통과 */
-  spiral:{size:30,th:1,sp:2.3,sep:1.5,spin:3.2,arc:.35,weak:3,base:.5,weakCos:.35},
-  spike:{size:40,th:1,sp:2.1,n:8,ksp:8,klife:2.2,kr:.45} };
+const METX={ unlock:{drill:1,tango:1,spiral:1,spike:1}, chance:0,   /* MON-002: 인원 제한 없앰(1인도 넷 다), 무작위 섞기(chance) 대신 METPLAN 일정표로 나옴 */
+  drill:{size:30,R:55,hp:33,th:1,sp:4.34,mass:6},
+  tango:{size:30,R:60,hp:30,mass:5,sp:2.4,sep:1.7,spin:2.4,arc:.85,back:.25,   /* (예전 짝 탱고 값, 지금은 안 씀) */
+    first:30, every:40, scale:[1,1], R0:[80,115], minR:9, inSp:[.35,.7], orbW:[.08,.16], spin:[.8,2.6], field:2.4, gapCos:.42 },   /* 보스 탱고: R 60 고정(예전 크기 1.8~3.2배 무작위 → 약 30% 작게), hp 레벨당 30(예전 60×크기배수), 시작 궤도 R0 에서 inSp/초로 나선 접근 */
+  spiral:{size:30,R:45,hp:27,th:1,sp:2.48,mass:4.5,sep:1.1,spin:3.2,arc:.35,weak:3,base:.5,weakCos:.35},   /* 둘이 한 쌍: hp 27을 둘이 나눔(13.5씩), R은 한 개 기준 45(둘이 겹치지 않게), sep = 반지름 배수 */
+  spike:{size:40,R:57.5,hp:27,th:1,sp:2.17,mass:4.5,n:8,ksp:8,klife:2.2,kr:.45} };
+/* 특수 운석 일정표 (MON-002 §4·§5): 한 판(300초) 동안 종류마다 per × 인원수 번. 시간대별 비율 bands [시작, 끝, 비율]로 나눠 뿌림(반올림으로 빠지는 종류 없게),
+   lastAt 초 뒤엔 새로 안 냄(끝나기 전에 못 잡는 운석 방지), 같은 종류 연달아 안 나오게 섞음, 방향은 8방향을 돌아가며.
+   maxAlive: 동시에 살아 있는 최대 (종류별·전체), 막히면 retry 초 뒤 다시. weight: 특수 운석 하나를 보통 운석 몇 개로 칠지(그만큼 보통 운석을 덜 냄, 부하 관리) */
+const METPLAN={ per:{tango:1,spike:1,drill:1,spiral:1}, bands:[[0,60,0],[60,120,.15],[120,180,.25],[180,240,.25],[240,300,.35]], lastAt:270,
+  maxAlive:{tango:3,spike:3,drill:3,spiral:2,all:7}, retry:3, weight:3 };
 /* 스튜디오 캐릭터 모델 (ui/toon.js · mixer.js): 캐릭터 번호(말 순서) → {url GLB, scale, x·y·z 말 옆 자리, ry 돌림, anim 춤 이름, head 머리 뼈 이름(얼굴 SDF용),
    mats:{재질이름:{kind:'face'|'hair'|'skin'|'cloth', ramp, rampRow, ilm, sdf, shadow, rim, rimI, spec, specI, step, soft}}}. all = 모두에 같은 모델 (시험용). 아직 비어 있음 */
 const CHARMODEL={};
