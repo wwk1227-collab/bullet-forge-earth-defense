@@ -8,7 +8,7 @@ function forNear(p,fn){
   const cx=Math.floor(p.x/CELL)+60, cz=Math.floor(p.z/CELL)+60;
   for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++){ const a=GRID.get((cx+i)*1000+cz+j); if(a) for(const m of a){ if(!m.dead && fn(m)) return; } } }
 let checks=0;
-function nearest(p,max,skip){ let best=null,bd=max; const f=m=>{ checks++; if(skip&&skip.has(m)) return; const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<bd){bd=d;best=m;} };
+function nearest(p,max,skip){ let best=null,bd=max; const f=m=>{ checks++; if((skip&&skip.has(m))||m.bladeOnly) return; const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<bd){bd=d;best=m;} };
   if(max<=CELL) forNear(p,m=>{f(m);}); else for(const m of M) if(!m.dead) f(m); return best; }
 
 // 효과

@@ -237,3 +237,8 @@ function manualWeaponStep(dt,n){
     while(SWTR.length&&(SIMT-SWTR[SWTR.length-1].t>TRAIT.swTrail||SWTR.length>60)) SWTR.pop();
   }
 }
+
+/* 근접 특수기(검·망치) 피해 표시: 운석탄(RVB)은 이 동안 맞은 것만 깨짐 */
+{ const _ms=manualStrikeStep, _mh=manualHammerImpact;
+  manualStrikeStep=function(...a){ BLADEHIT++; try{ return _ms.apply(this,a); } finally{ BLADEHIT--; } };
+  manualHammerImpact=function(...a){ BLADEHIT++; try{ return _mh.apply(this,a); } finally{ BLADEHIT--; } }; }

@@ -302,7 +302,7 @@ const PUCK={ r:.4, rs:[.55,.78,1], rim:.03,   // rim = 맨 아래 테두리 고�
 const METX={ unlock:{drill:1,tango:1,spiral:1,spike:1}, chance:0,   /* MON-002: 인원 제한 없앰(1인도 넷 다), 무작위 섞기(chance) 대신 METPLAN 일정표로 나옴 */
   drill:{size:30,R:55,hp:33,th:1,sp:4.34,mass:6},
   tango:{size:30,R:60,hp:30,mass:5,sp:2.4,sep:1.7,spin:2.4,arc:.85,back:.25,   /* (예전 짝 탱고 값, 지금은 안 씀) */
-    first:30, every:40, scale:[1,1], R0:[80,115], minR:9, inSp:[.35,.7], orbW:[.08,.16], spin:[.8,2.6], field:2.4, gapCos:.42 },   /* 보스 탱고: R 60 고정(예전 크기 1.8~3.2배 무작위 → 약 30% 작게), hp 레벨당 30(예전 60×크기배수), 시작 궤도 R0 에서 inSp/초로 나선 접근 */
+    first:30, every:40, scale:[1,1], R0:[80,115], minR:0, inSp:[1,1.5], orbW:[.03,.06], spin:[.8,2.6], field:2.4, gapCos:.42 },   /* 보스 탱고: R 60 고정(예전 크기 1.8~3.2배 무작위 → 약 30% 작게), hp 레벨당 30(예전 60×크기배수), 시작 궤도 R0 에서 inSp/초로 나선 접근 */
   spiral:{size:30,R:45,hp:27,th:1,sp:2.48,mass:4.5,sep:1.1,spin:3.2,arc:.35,weak:3,base:.5,weakCos:.35},   /* 둘이 한 쌍: hp 27을 둘이 나눔(13.5씩), R은 한 개 기준 45(둘이 겹치지 않게), sep = 반지름 배수 */
   spike:{size:40,R:57.5,hp:16,th:1,sp:2.17,mass:4.5,n:8,ksp:8,klife:2.2,kr:.45},   /* 디렉터: 스파이크 겉은 잘 깨짐 → 체력 27→16, 방탄 없음 (잔돌이 방탄) */
   spiralBig:{size:30,R:57.5,hp:27,th:1,sp:2.48,mass:4.5,wraps:3,wrapR:1.35,spin:3,weak:2,frontCos:.55} };   /* 새 스파이럴(하나짜리): 둘레를 나사처럼 감싸 도는 조각 wraps개, 회전축은 지구 쪽. 겉 자탄 방탄, 정면(지구 쪽)에서 맞으면 약점 weak배·방탄 무시 */
@@ -316,6 +316,17 @@ const METMINI={ tangoS:{size:10,R:30,hp:4.5,sp:3.1,mass:1.5,armor:false},   /* �
 /* 자탄 방탄 (방탄복처럼): 자탄 한 발 = 충격 1, 초당 decay씩 빠짐. 충격이 thr 아래면 자탄 피해 0('팅'), 넘으면 (충격−thr+1)/ramp 만큼(최대 1) 들어감.
    모탄·검 등 자탄 아닌 피해는 다 들어가고 충격을 mother 만큼 쌓아줌 (모탄으로 깨고 자탄으로 마무리) */
 const KARMOR={ on:true, thr:6, decay:6, ramp:6, mother:3 };
+/* 지구 긴장감 (디렉터 2026-12-20: 보통에서도 후반에 지구 10~30% 깎이게). 자동 조종 기준 0~10%, 사람 10~30%를 목표로 맞춤
+   SURGE: 마지막 몰아치기. from 초부터 every 초마다 2~3방향(dirs)에서 동시에 n개씩(+ 인원당 perP개) 중거리에서 나옴
+   XRUSH: 특수 운석 속도 배수, 흔들림 없이 지구로 곧장. 탱고도 빙빙 돌다 멈추지 않고 지구까지 옴(minR 0)
+   EDMG: 지구에 닿았을 때 보호막 피해 % (특수 운석만, 나머지는 예전대로 size÷10×2) */
+const SURGE={ on:true, from:240, every:12, dirs:[2,3], n:3, perP:.5, band:'mid', innerR:[16,20] };   /* band 'inner' = 말들이 지키는 고리 안쪽(innerR, 지구에서 16~20)에 분홍 경고 뒤 나옴 */
+const XRUSH={ sp:1.35, direct:true };
+const EDMG={ tangoB:20, drill:20, spiral:18, spike:15 };
+/* 운석탄 (디렉터 2026-12-20, 슈팅 게임처럼): 운석이 깨질 때 지구 쪽으로 탄을 뱉음. 총알은 통과(못 깸), 검·망치 같은 근접 특수기로만 깸, 지구에 닿으면 edmg % 피해.
+   from 초부터, 종류별 뱉을 확률 chance, 뱉는 개수 n, 느린 속도 sp, 동시에 떠 있는 최대 cap(넘으면 안 뱉음) */
+const RVB={ on:true, from:120, chance:{large:.2,heavy:.3,mini:.3,special:1}, n:{special:3,other:1}, sp:5, r:.55, edmg:1, cap:8,
+  rate:3, rateP:1, burst:3 };   /* 1분에 뱉을 수 있는 양 = rate + 인원×rateP (모아둘 수 있는 최대 burst), 캐릭터마다 깨는 양이 달라도 지구 피해가 비슷하게 */
 /* 특수 운석 일정표 (MON-002 §4·§5): 한 판(300초) 동안 종류마다 per × 인원수 번. 시간대별 비율 bands [시작, 끝, 비율]로 나눠 뿌림(반올림으로 빠지는 종류 없게),
    lastAt 초 뒤엔 새로 안 냄(끝나기 전에 못 잡는 운석 방지), 같은 종류 연달아 안 나오게 섞음, 방향은 8방향을 돌아가며.
    maxAlive: 동시에 살아 있는 최대 (종류별·전체), 막히면 retry 초 뒤 다시. weight: 특수 운석 하나를 보통 운석 몇 개로 칠지(그만큼 보통 운석을 덜 냄, 부하 관리) */

@@ -27,7 +27,7 @@ function simStep(dt,t,now){ checks=0;
   // 운석 수 유지
   let alive=0; for(const m of M) if(!m.dead) alive++;
   const want=STRESS||BENCH?MCOUNT:Math.round((SPAWN.countStart+SPAWN.countGrow*((SIMT%SPAWN.round)/SPAWN.round))*(GAME.on?GAMECFG.diff[DIFF]:1));   // 평소: 맵이 넓어진 만큼 16개로 시작해 5분 동안 40개까지
-  if(typeof metXPlanStep==='function') alive+=metXPlanStep();   /* MON-002: 특수 운석 일정표 (살아 있는 특수 운석 × weight 만큼 보통 운석을 덜 냄) */
+  if(typeof metXPlanStep==='function') alive+=metXPlanStep(); if(typeof surgeStep==='function') surgeStep();   /* MON-002: 특수 운석 일정표 (살아 있는 특수 운석 × weight 만큼 보통 운석을 덜 냄) */
   for(let i=0;i<Math.min(8,want-alive);i++){ if(!metXPick()) spawnMeteor(kindPick()); }   /* 특이 운석 (metx.js): 레벨 따라 드릴·탱고·스파이럴·스파이크가 섞여 나옴 */
   buildGrid();
 
@@ -68,7 +68,7 @@ function simStep(dt,t,now){ checks=0;
 
   for(const m of M){ if(m.dead) continue;
     if(m.mx&&metXMove(m,dt)){ /* 특이 운석은 자기 길로 */ } else {
-    if(m.stun>0){ m.stun-=dt; m.v.set(0,0,0); } else if(m.sp){ const d=Math.hypot(m.p.x,m.p.z)||1, nx=-m.p.x/d, nz=-m.p.z/d, side=Math.sin(SIMT*SPAWN.wobbleSpd+m.phase)*SPAWN.wobble; m.v.set((nx-side*nz)*m.sp,0,(nz+side*nx)*m.sp); }   // 원작: 지구 쪽으로 오며 좌우로 살짝(±20%) 흔들림
+    if(m.stun>0){ m.stun-=dt; m.v.set(0,0,0); } else if(m.sp){ const d=Math.hypot(m.p.x,m.p.z)||1, nx=-m.p.x/d, nz=-m.p.z/d, side=m.direct?0:Math.sin(SIMT*SPAWN.wobbleSpd+m.phase)*SPAWN.wobble; m.v.set((nx-side*nz)*m.sp,0,(nz+side*nx)*m.sp); }   // 원작: 지구 쪽으로 오며 좌우로 살짝(±20%) 흔들림
     m.p.addScaledVector(m.v,dt*((m.slowT||0)>SIMT?VORT_SLOW:1)).addScaledVector(m.kick,dt); m.kick.multiplyScalar(Math.exp(-3*dt)); }
     /* 파편화된 운석: FRAG_STEP 움직일 때마다 한 조각씩 떨어져 나감 (−10) */
     if(m.frag>0){ m.fragD=(m.fragD||0)+m.v.length()*dt;
@@ -78,7 +78,7 @@ function simStep(dt,t,now){ checks=0;
     m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.hp1||m.size/10))));
     if(m.trail.length){ for(let i=m.trail.length-1;i>0;i--) m.trail[i].position.lerp(m.trail[i-1].position,.5); m.trail[0].position.copy(m.p); }
     if(Math.hypot(m.p.x,m.p.z)>(BENCH?SPAWN.benchRemove:SPAWN.removeR)){ if(BENCH && m.kickBy===player && BENCH.T>=BENCH.warm) BENCH.hits+=Math.max(0,m.hp); removeMeteor(m); continue; } /* 밀어내서 쫓아낸 운석은 남은 체력만큼 처리한 걸로 침 */ // 밀려서 화면 밖으로 나간 운석은 지우고 새로 뿌림 (안 지우면 운석 수가 꽉 차서 새 운석이 안 옴)
-    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-m.size/10*2); burst(m.p,'#ff4650',14,1.2); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on&&!GAME.practice) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
+    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-(m.edmg??m.size/10*2)); if(m.mx==='rvb'&&typeof RVBSTAT!=='undefined') RVBSTAT.earth++; burst(m.p,'#ff4650',14,1.2); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on&&!GAME.practice) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
@@ -127,7 +127,7 @@ function simStep(dt,t,now){ checks=0;
     if(b.o){ b.o.rotation.y=b.rot; if(b.t!==3) b.o.rotation.x=b.rot*.6; }
     if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
     if(!b.stuck&&BOSSES.length) metXField(b);   /* 보스 탱고 자기장 */
-    if(!b.stuck) forNear(b.p,m=>{ checks++; if(b.hit.has(m)) return false;
+    if(!b.stuck) forNear(b.p,m=>{ checks++; if(b.hit.has(m)||m.bladeOnly) return false;
       if(Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR){ b.hit.add(m); HITB=b; const r_=onHit(b,m); HITB=null; return r_; } return false; });
     if(b.dead) continue;
     if(b.p.x*b.p.x+b.p.z*b.p.z>OFF_R*OFF_R){ kill(b); continue; } // 화면 밖으로 나간 탄은 버림

@@ -30,23 +30,24 @@ function spawnMeteor(kind,opt={}){
   let a, R, band='far';
   if(BENCH){ a=Math.random()*Math.PI*2; R=SPAWN.benchR[0]+Math.random()*(SPAWN.benchR[1]-SPAWN.benchR[0]); }
   else { const wave=(SIMT%SPAWN.round)/SPAWN.round, q=Math.random(), pn=SPAWN.nearStart+SPAWN.nearGrow*wave; band=opt.band||(q<pn?'near':q<pn+SPAWN.mid?'mid':'far');
-    for(let tries=0;tries<6;tries++){ a=((Math.random()*SPAWN.dirs|0)*(360/SPAWN.dirs)+(Math.random()*2*SPAWN.jitter-SPAWN.jitter))*Math.PI/180; if(opt.dir!=null) a=(opt.dir*(360/SPAWN.dirs)+(Math.random()*2*SPAWN.jitter-SPAWN.jitter))*Math.PI/180;   /* 특수 운석: 정해진 방향 (MON-002 방향 분산) */ const RB=band==='near'?SPAWN.nearR:band==='mid'?SPAWN.midR:SPAWN.farR; R=RB[0]+Math.random()*(RB[1]-RB[0]);
+    for(let tries=0;tries<6;tries++){ a=((Math.random()*SPAWN.dirs|0)*(360/SPAWN.dirs)+(Math.random()*2*SPAWN.jitter-SPAWN.jitter))*Math.PI/180; if(opt.dir!=null) a=(opt.dir*(360/SPAWN.dirs)+(Math.random()*2*SPAWN.jitter-SPAWN.jitter))*Math.PI/180;   /* 특수 운석: 정해진 방향 (MON-002 방향 분산) */ const RB=band==='inner'&&typeof SURGE!=='undefined'?SURGE.innerR:band==='near'?SPAWN.nearR:band==='mid'?SPAWN.midR:SPAWN.farR; R=RB[0]+Math.random()*(RB[1]-RB[0]);
       if(band!=='near'||Math.hypot(Math.cos(a)*R-PL.x,Math.sin(a)*R-PL.z)>SPAWN.avoid) break; } }
   core.position.set(Math.cos(a)*R, r+.8, Math.sin(a)*R); scene.add(core);
   const to=new THREE.Vector3(-core.position.x,0,-core.position.z).normalize();
   const tan=new THREE.Vector3(-to.z,0,to.x).multiplyScalar(Math.random()<.5?-1:1);
   const hp0=(k.hp!=null?k.hp:k.size/10*k.th)*dx.hp, sp0=k.sp*dx.sp;
-  const m={o:core,p:core.position,r,size:k.size,kind,mass:k.mass||1,th:k.th||1,hp1:hp0/(k.th||1),sp:sp0,phase:Math.random()*6.28,stun:band==='near'?SPAWN.stun:0,lv:metLv(),hp:hp0*metLv(),v:to.multiplyScalar(sp0).add(tan.multiplyScalar(sp0*.35)),kick:new THREE.Vector3(),spin:new THREE.Vector3(Math.random(),Math.random(),Math.random()).multiplyScalar(1.2),flash:0,trail:[]};
+  const m={o:core,p:core.position,r,size:k.size,kind,mass:k.mass||1,th:k.th||1,hp1:hp0/(k.th||1),sp:sp0,phase:Math.random()*6.28,stun:band==='near'||band==='inner'?SPAWN.stun:0,lv:metLv(),hp:hp0*metLv(),v:to.multiplyScalar(sp0).add(tan.multiplyScalar(sp0*.35)),kick:new THREE.Vector3(),spin:new THREE.Vector3(Math.random(),Math.random(),Math.random()).multiplyScalar(1.2),flash:0,trail:[]};
   if(k.th>1){ m.crust=mesh(CRUSTS[s],crustMat); m.crust.scale.setScalar(1.2); core.add(m.crust); }
   m.hpMax=m.hp;
   if((kind==='comet'||kind==='heavy') && !STRESS){ for(let i=0;i<(kind==='heavy'?3:7);i++){ const t=new THREE.Mesh(trailGeo,new THREE.MeshStandardMaterial({color:'#dbe8f5',roughness:1,transparent:true,opacity:.55-i*.07,depthWrite:false})); t.scale.setScalar(1.1-i*.12); scene.add(t); m.trail.push(t); } }
-  if(band==='near'&&!opt.quiet) ringFx(core.position,'#fa8eb6',2.6,.8,'warn');
+  if((band==='near'||band==='inner')&&!opt.quiet) ringFx(core.position,'#fa8eb6',2.6,.8,'warn');
   if(opt.quiet) m.stun=0;
   M.push(m); return m;
 }
 function removeMeteor(m){ m.dead=true; scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
 function hitMeteor(m,damage=1){
-  if(m.dead) return; if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++;
+  if(m.dead) return; if(m.bladeOnly&&!(typeof BLADEHIT!=='undefined'&&BLADEHIT)) return;   /* 운석탄: 근접 특수기로만 */
+  if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++;
   let mul=typeof metXDmg==='function'?metXDmg(m):1;
   if(m.armor&&typeof KARMOR!=='undefined'&&KARMOR.on){ const A=KARMOR, kid=!!((HITB&&HITB.kid)||KIDHIT), front=typeof metXFront==='function'&&metXFront(m);   /* 자탄 방탄 (MON-002) */
     m.sh=Math.max(0,(m.sh||0)-A.decay*(SIMT-(m.shT??SIMT))); m.shT=SIMT;
@@ -54,6 +55,6 @@ function hitMeteor(m,damage=1){
     else if(!kid) m.sh+=A.mother; }
   m.hp-=mul*damage; m.flash=1; burst(m.p,'#8a6447',3,.55);
   if(m.crust && m.hp<=m.hpMax/(m.th||2)){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
-  if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); if(m.mx==='spike'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m); if(m.mx==='spikeS'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m,METMINI.spikeS.n); if(typeof metXSplit==='function') metXSplit(m); removeMeteor(m); }
+  if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(m.mx!=='rvb'){ if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); } if(m.mx==='spike'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m); if(m.mx==='spikeS'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m,METMINI.spikeS.n); if(typeof metXSplit==='function') metXSplit(m); if(m.mx==='rvb'){ RVBSTAT.cut++; burst(m.p,'#ffb199',8,.8); } else if(typeof metXSpit==='function') metXSpit(m); removeMeteor(m); }
 }
 

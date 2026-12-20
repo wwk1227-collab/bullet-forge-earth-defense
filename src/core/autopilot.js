@@ -7,7 +7,7 @@ function autoStep(dt){
   if(GAME.offer && GAME.picks>0){ const g=botChoose(sel,GAME.gains,AUTO.mode,GAME.offer,GAMECFG.attMax); gameTake(g.id,g.mode,g.slot); }
   /* 목표: 지구에 가장 가까운 운석 (조준원을 그 운석이 갈 자리에) */
   let best=null, bd=1e9;
-  for(const m of M){ if(m.dead) continue; const r=Math.hypot(m.p.x,m.p.z)-m.r*.5; if(r<bd){ bd=r; best=m; } }
+  for(const m of M){ if(m.dead||(m.bladeOnly&&!cycleStrike())) continue; const r=Math.hypot(m.p.x,m.p.z)-m.r*.5;   /* 운석탄은 근접 무기 캐릭터만 쫓음 */ if(r<bd){ bd=r; best=m; } }
   touching=true; relT=0;
   if(best){ const L=lead(best); TGT=TGT||new THREE.Vector3(); TGT.set(L.x,1.2,L.z); }
   else { TGT=TGT||new THREE.Vector3(); TGT.set(PL.x,1.2,PL.z); }

@@ -20,7 +20,7 @@ const rnd=(r)=>r[0]+Math.random()*(r[1]-r[0]);
 const fieldMat=new THREE.MeshBasicMaterial({color:'#8fd3ff',transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});
 function metXBoss(plan){ const K=METX.tango; if(!plan&&(BOSSES.some(m=>!m.dead)||SIMT-bossT<K.every||SIMT-(GAME.t0||0)<K.first)) return false; bossT=SIMT;   /* 일정표(plan)로 부르면 시간·동시 제한은 일정표가 맡음 */
   const m=spawnMeteor('normal',{quiet:true}), r1=.5+K.R*.042, sc=r1/m.r; m.mx='tangoB'; m.spin.set(0,0,0);
-  m.r=r1; m.o.scale.setScalar(r1); m.size=K.size; m.hp=K.hp*diffX().hp*m.lv; m.hp1=K.hp*diffX().hp; m.hpMax=m.hp; m.mass=K.mass||1; m.sp=0; m.armor=!!(typeof KARMOR!=='undefined'&&KARMOR.on);   /* MON-002: 크기 R 고정, 체력 레벨당 hp, 겉 자탄 방탄(디렉터) */
+  m.r=r1; m.o.scale.setScalar(r1); m.size=K.size; m.hp=K.hp*diffX().hp*m.lv; m.hp1=K.hp*diffX().hp; m.hpMax=m.hp; m.mass=K.mass||1; m.sp=0; m.armor=!!(typeof KARMOR!=='undefined'&&KARMOR.on); if(typeof EDMG!=='undefined') m.edmg=EDMG.tangoB;   /* MON-002: 크기 R 고정, 체력 레벨당 hp, 겉 자탄 방탄(디렉터) */
   const B={R:rnd(K.R0),a:Math.random()*Math.PI*2,dir:Math.random()<.5?-1:1,w:rnd(K.orbW),inSp:rnd(K.inSp)*diffX().sp,spin:rnd(K.spin)*(Math.random()<.5?-1:1),ang:0,sc,fR:m.r*K.field};
   m.boss=B; B.shells=[0,1].map(()=>{ const sh=new THREE.Mesh(shellGeoX,metalMat); sh.scale.setScalar(m.r*1.25); scene.add(sh); return sh; });
   B.ring=new THREE.Mesh(new THREE.RingGeometry(B.fR*.96,B.fR,64).rotateX(-Math.PI/2),fieldMat.clone()); scene.add(B.ring);
@@ -43,7 +43,8 @@ function metXField(b){ for(const m of BOSSES){ if(m.dead||b.hit.has(m)) continue
     burst(b.p,'#8fd3ff',1,.25); } }
 function baseX(kind,K,opt,hpK=1){ const m=spawnMeteor('normal',Object.assign({quiet:true,band:Math.random()<.5?'mid':'far'},opt)), dx=diffX(); m.mx=kind; m.size=K.size;   /* size = 예전 크기(경험치·지구 피해) */
   if(K.R!=null){ m.r=.5+K.R*.042; m.o.scale.setScalar(m.r); } m.mass=K.mass||1; m.th=K.th||1;
-  const h=(K.hp!=null?K.hp:K.size/10*K.th)*dx.hp*hpK; m.hp=h*m.lv; m.hp1=h; m.hpMax=m.hp; m.sp=K.sp*dx.sp; return m; }   /* MON-002: 보이는·맞는 크기 R, 레벨당 체력 hp, 질량, 난이도 배수 */
+  const h=(K.hp!=null?K.hp:K.size/10*K.th)*dx.hp*hpK; m.hp=h*m.lv; m.hp1=h; m.hpMax=m.hp; m.sp=K.sp*dx.sp;
+  if(typeof XRUSH!=='undefined'){ m.sp*=XRUSH.sp; m.direct=XRUSH.direct; } if(typeof EDMG!=='undefined'&&EDMG[kind]!=null) m.edmg=EDMG[kind]; return m; }   /* 특수 운석: 더 빠르게·곧장, 지구 피해 EDMG */   /* MON-002: 보이는·맞는 크기 R, 레벨당 체력 hp, 질량, 난이도 배수 */
 function metXOne(kind,opt){ const K=METX[kind], m=baseX(kind,K,opt);
   if(kind==='drill'){ m.spin.set(0,0,0); const d=new THREE.Mesh(coneGeoX,metalMat); d.position.x=1.25; m.o.add(d); m.drillO=d;
     const to=new THREE.Vector3(-m.p.x,0,-m.p.z).normalize(); m.v.copy(to).multiplyScalar(m.sp); m.o.rotation.set(0,-Math.atan2(to.z,to.x),0); }
@@ -72,6 +73,7 @@ function metXPairStep(P,dt){ if(P.t===SIMT) return; P.t=SIMT; const K=METX[P.kin
 function metXMove(m,dt){ if(m.boss){ metXBossStep(m,dt); return true; }
   if(m.wrapO){ const v=m.v.lengthSq()>.01?m.v:new THREE.Vector3(-m.p.x,0,-m.p.z); m.o.rotation.set(0,-Math.atan2(v.z,v.x),0); m.wrapO.rotation.x+=dt*METX.spiralBig.spin; }   /* 스파이럴: 회전축을 가는 쪽(지구)으로, 조각이 나사처럼 감아 돎 */
   if(typeof METMINI!=='undefined'&&METMINI[m.mx]){ if(m.mx==='drillS'){ m.kick.set(0,0,0); m.p.addScaledVector(m.v,dt); if(m.drillO) m.drillO.rotation.x+=dt*14; return true; } return false; }   /* 잔돌: 드릴만 곧게, 나머지는 보통 운석처럼 */
+  if(m.mx==='rvb'){ m.kick.set(0,0,0); m.p.addScaledVector(m.v,dt); m.o.scale.setScalar(m.r*(1+.25*Math.sin(SIMT*14))); return true; }   /* 운석탄: 밀리지 않고 지구로 곧장, 깜빡임 */
   if(m.mx==='shard'){ m.p.addScaledVector(m.v,dt); m.ttl-=dt; m.o.rotation.y+=dt*10; if(m.ttl<=0) removeMeteor(m); return true; }   /* 가시: METX에 설정이 없어 아래에서 걸러져 수명이 안 줄던 것 (MON-002 검증 버그 2, MON-002 이전부터 있던 문제) */
   if(m.mx==='spiral'&&!m.pair) return false;
   const K=METX[m.mx]; if(!K) return false;
@@ -101,7 +103,7 @@ function metXPlanBuild(){ const C=METPLAN, np=Math.max(1,GAME.players||1), ks=Ob
   const ev=[]; let q=0, dir=Math.random()*8|0;
   C.bands.forEach((b,bi)=>{ const n=nb[bi], t0=b[0], t1=Math.min(b[1],C.lastAt); for(let i=0;i<n;i++){ const t=t0+(t1-t0)*(i+.3+Math.random()*.4)/n; dir=(dir+3)%8; ev.push({t,k:seq[q++],dir}); } });
   ev.sort((a,b)=>a.t-b.t); return {seq:GAME.seq,ev}; }
-function metXReset(){ XPLAN=null; bossT=-1e9; for(const k in METXSTAT) delete METXSTAT[k]; }   /* 판 시작마다 일정표·집계(잔돌 포함) 새로 */
+function metXReset(){ if(typeof RVBSTAT!=='undefined'){ RVBSTAT.spit=0; RVBSTAT.cut=0; RVBSTAT.earth=0; RVBSTAT.tok=undefined; RVBSTAT.tokT=undefined; } XPLAN=null; bossT=-1e9; surgeT=-1e9; SURGESTAT.waves=0; SURGESTAT.n=0; for(const k in METXSTAT) delete METXSTAT[k]; }   /* 판 시작마다 일정표·집계(잔돌 포함) 새로 */
 function metXAlive(){ const a={all:0}; for(const m of M){ if(m.dead||!m.mx) continue; const k=m.mx==='tangoB'?'tango':m.mx; if(!METX[k]) continue; if(m.pair&&m.pi===1&&!m.pair.ms[0].dead) continue; a[k]=(a[k]||0)+1; a.all++; } return a; }   /* 짝은 하나로 셈 */
 function metXPlanStep(){ if(!GAME.on||GAME.over||STRESS||BENCH||typeof METPLAN==='undefined') return 0;
   if(!XPLAN||XPLAN.seq!==GAME.seq) XPLAN=metXPlanBuild();   /* 판마다 새 일정표 (판 번호 GAME.seq) */
@@ -129,3 +131,20 @@ function metXMini(kind,parent,a){ const K=METMINI[kind], m=spawnMeteor('normal',
   return m; }
 function metXSplit(m){ if(typeof METSPLIT==='undefined') return; const into=METSPLIT.from[m.mx]; if(!into||STRESS||BENCH) return;
   const n=METSPLIT.n[0]+Math.floor(Math.random()*(METSPLIT.n[1]-METSPLIT.n[0]+1)), a0=Math.random()*6.28; for(let i=0;i<n;i++) metXMini(into,m,a0+i*Math.PI*2/n); }
+
+/* ── 마지막 몰아치기 (SURGE, 디렉터 2026-12-20): from 초부터 every 초마다 2~3방향에서 동시에 ── */
+let surgeT=-1e9; const SURGESTAT={waves:0,n:0};
+function surgeStep(){ if(typeof SURGE==='undefined'||!SURGE.on||!GAME.on||GAME.over||STRESS||BENCH) return; const gt=SIMT-(GAME.t0||0); if(gt<SURGE.from||gt-surgeT<SURGE.every) return; surgeT=gt;
+  const k=SURGE.dirs[0]+Math.floor(Math.random()*(SURGE.dirs[1]-SURGE.dirs[0]+1)), d0=Math.random()*SPAWN.dirs|0, per=SURGE.n+Math.round(Math.max(1,GAME.players||1)*SURGE.perP);
+  for(let i=0;i<k;i++){ const dir=(d0+Math.round(i*SPAWN.dirs/k))%SPAWN.dirs; for(let j=0;j<per;j++) spawnMeteor(typeof kindPick==='function'?kindPick():'normal',{dir,band:SURGE.band}); SURGESTAT.n+=per; }
+  SURGESTAT.waves++; }
+
+/* ── 운석탄 (RVB): 깨질 때 지구 쪽으로 뱉음. 총알 통과, 근접 특수기(BLADEHIT)로만 깸 ── */
+let BLADEHIT=0; const RVBSTAT={spit:0,cut:0,earth:0}; const rvbMat=new THREE.MeshBasicMaterial({color:'#ff5a3c'});
+function metXSpit(m){ if(typeof RVB==='undefined'||!RVB.on||!GAME.on||STRESS||BENCH||m.mx==='rvb'||m.mx==='shard') return; if(SIMT-(GAME.t0||0)<RVB.from) return;
+  const sp=m.mx&&METX[m.mx==='tangoB'?'tango':m.mx]?'special':(typeof METMINI!=='undefined'&&METMINI[m.mx])?'mini':m.kind; const ch=RVB.chance[sp]||0; if(Math.random()>=ch) return;
+  const rate=(RVB.rate+RVB.rateP*Math.max(1,GAME.players||1))/60; RVBSTAT.tok=Math.min(RVB.burst,(RVBSTAT.tok??RVB.burst)+(SIMT-(RVBSTAT.tokT??SIMT))*rate); RVBSTAT.tokT=SIMT;
+  let alive=0; for(const x of M) if(!x.dead&&x.mx==='rvb') alive++; const n=Math.min(RVB.cap-alive,Math.floor(RVBSTAT.tok),sp==='special'?RVB.n.special:RVB.n.other); RVBSTAT.tok-=Math.max(0,n); 
+  for(let i=0;i<n;i++){ const s=spawnMeteor('comet',{quiet:true}); s.mx='rvb'; s.bladeOnly=true; s.p.set(m.p.x+(Math.random()-.5)*m.r,m.p.y,m.p.z+(Math.random()-.5)*m.r); s.r=RVB.r; s.size=2; s.hp=1; s.hpMax=1; s.lv=1; s.sp=0; s.edmg=RVB.edmg; s.armor=false;
+    const d=Math.hypot(s.p.x,s.p.z)||1, a=(Math.random()-.5)*.25; const nx=-s.p.x/d, nz=-s.p.z/d; s.v.set((nx*Math.cos(a)-nz*Math.sin(a))*RVB.sp,0,(nz*Math.cos(a)+nx*Math.sin(a))*RVB.sp);
+    s.trail.forEach(t=>{scene.remove(t);t.material.dispose();}); s.trail.length=0; s.o.material.dispose(); s.o.material=rvbMat.clone(); s.o.scale.setScalar(RVB.r); RVBSTAT.spit++; } }

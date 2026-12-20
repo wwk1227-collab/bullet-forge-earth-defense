@@ -111,7 +111,7 @@ function aiStep(dt){
   for(const a of AI){ if(!a.game) continue; const o=a.o, p=o.position; a.inv=Math.max(0,a.inv-dt); o.visible=a.inv<=0||Math.sin(SIMT*30)>0;
     if(a.vx===undefined) Object.assign(a,{vx:0,vz:0,side:Math.random()<.5?1:-1,sideT:0,fuel:1,boost:false,buf:0});
     /* 내 구역 안 운석 중 지구에 가장 가까운 것 */
-    let best=null, bd=1e9; for(const m of M){ if(m.dead) continue; const ma=Math.atan2(m.p.z,m.p.x); let da=Math.abs(Math.atan2(Math.sin(ma-a.home),Math.cos(ma-a.home)));
+    let best=null, bd=1e9; for(const m of M){ if(m.dead||m.bladeOnly) continue; const ma=Math.atan2(m.p.z,m.p.x); let da=Math.abs(Math.atan2(Math.sin(ma-a.home),Math.cos(ma-a.home)));
       if(!a.solo && da>AICFG.sector) continue; const r=Math.hypot(m.p.x,m.p.z); if(r<bd){ bd=r; best=m; } }
     const rg=TYPES[a.t].rg*Math.pow(Math.max(1,o.userData.vol/BASE_V[a.t]),RG_EXP);
     /* 갈 곳: 운석이 있으면 지구 쪽으로 사거리 × keep 떨어진 자리 + 옆으로 왔다갔다, 없으면 구역 가운데 */
@@ -144,7 +144,7 @@ function aiStep(dt){
     /* 경로 계산 조준: 지구에 가까운 운석부터 최대 AIM.cands 개를 실제 탄 길로 따져보고 맞을 것만 쏨 (안 맞으면 안 쏘고 탄 아낌) */
     let shot=null;
     if(a.cd<=0 && FIRE>0 && tk.p>=need){
-      if(AIM.on){ const C=M.filter(m=>!m.dead && Math.hypot(m.p.x-p.x,m.p.z-p.z)<=rg*1.1+m.r).sort((u,v)=>Math.hypot(u.p.x,u.p.z)-Math.hypot(v.p.x,v.p.z)).slice(0,AIM.cands);
+      if(AIM.on){ const C=M.filter(m=>!m.dead && !m.bladeOnly && Math.hypot(m.p.x-p.x,m.p.z-p.z)<=rg*1.1+m.r).sort((u,v)=>Math.hypot(u.p.x,u.p.z)-Math.hypot(v.p.x,v.p.z)).slice(0,AIM.cands);
         for(const m of C){ if(!a.solo){ const ma=Math.atan2(m.p.z,m.p.x); if(Math.abs(Math.atan2(Math.sin(ma-a.home),Math.cos(ma-a.home)))>AICFG.sector*1.5) continue; }
           const r=aimPath(p,a.t,o.userData.vol,m); if(r.ok){ shot=new THREE.Vector3(r.x,0,r.z); break; } }
         if(!shot) a.cd=AIM.wait; }
