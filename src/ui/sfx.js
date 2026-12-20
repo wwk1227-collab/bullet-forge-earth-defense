@@ -4,17 +4,17 @@ const SFX=(function(){
   const last={}; let arp=0, bus=null, busCtx=null;
   /* 마법 잔향: 소리 끝에 높은 빛 가루가 은은하게 번지며 사라짐 (우주라 현실 메아리 대신). 잔향판 하나를 모든 효과음이 같이 씀 */
   let verb=null;
-  function mkVerb(ctx){ const len=Math.floor(ctx.sampleRate*SFXCFG.verbLen), ir=ctx.createBuffer(2,len,ctx.sampleRate);
+  function mkVerb(ctx){ const len=Math.floor(ctx.sampleRate*SFXCFG.verbLen*(typeof PERF!=='undefined'&&PERF.audioLite?.35:1)), ir=ctx.createBuffer(2,len,ctx.sampleRate);
     for(let c=0;c<2;c++){ const d=ir.getChannelData(c); for(let i=0;i<len;i++){ const k=i/len; d[i]=(Math.random()*2-1)*Math.pow(1-k,2.6)*(i<ctx.sampleRate*.012?k*80:1); } }
     const cv=ctx.createConvolver(); cv.buffer=ir; const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=1500; const out=ctx.createGain(); out.gain.value=SFXCFG.verb;
     hp.connect(cv).connect(out); return {in:hp,out}; }
   /* 자리: 화면 왼쪽·오른쪽으로 살짝 (한쪽 헤드셋에서도 들리게 ±pan), 내 말에서 멀수록 작고 흐리게 */
   function io(name,pos){ const C=SFXCFG; if(!C.on||typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null;
-    const c=C[name]||{}, now=o.ctx.currentTime; if(c.gap&&now-(last[name]||-9)<c.gap) return null; last[name]=now;
+    const c=C[name]||{}, now=o.ctx.currentTime; const lite=typeof PERF!=='undefined'&&PERF.audioLite; if(c.gap&&now-(last[name]||-9)<c.gap*(lite?2:1)) return null; last[name]=now;
     if(busCtx!==o.ctx){ bus=o.ctx.createGain(); bus.connect(o.master); verb=mkVerb(o.ctx); verb.out.connect(o.master); busCtx=o.ctx; } bus.gain.value=C.vol;
     const g=o.ctx.createGain(); let v=c.g==null?1:c.g, tail=g;
     if(pos&&typeof toScreen==='function'){ const sc=toScreen(pos.x,pos.z,pos.y||0), pn=o.ctx.createStereoPanner(); pn.pan.value=Math.max(-1,Math.min(1,(sc.x/innerWidth*2-1)))*C.pan;
-      const d=Math.hypot(pos.x-PL.x,pos.z-PL.z); v*=Math.max(C.far,1/(1+d/C.dist)); if(d>C.dist){ const lp=o.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=Math.max(1200,6000-d*60); g.connect(lp); tail=lp; }
+      const d=Math.hypot(pos.x-PL.x,pos.z-PL.z); v*=Math.max(C.far,1/(1+d/C.dist)); if(d>C.dist&&!lite){ const lp=o.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=Math.max(1200,6000-d*60); g.connect(lp); tail=lp; }
       tail.connect(pn); tail=pn; }
     g.gain.value=v; tail.connect(bus); tail.connect(verb.in); setTimeout(()=>{try{g.disconnect();if(tail!==g)tail.disconnect();}catch(e){}},4000);
     o.t=now+.005; o.out=g; return o; }
