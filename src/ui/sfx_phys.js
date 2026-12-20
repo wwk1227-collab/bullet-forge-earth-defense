@@ -80,7 +80,7 @@ const SFXPHYS=(function(){
     let ammo=0, bt=0, xp=0; try{ const k=tankOf(player); ammo=k.p/Math.max(1,tankMax(player)); }catch(_){} try{ bt=btFill(); }catch(_){}
     try{ xp=GAME.lv+GAME.picks>=gameMaxLv()?1:GAME.xp/xpNeed(GAME.lv+GAME.picks); }catch(_){}
     const V={fuel:typeof fuel==='number'?fuel:0,ammo,bt,xp};
-    for(const k in V){ const v=Math.max(0,Math.min(1,V[k]||0)), st=Math.floor(v/c.gaugeStep+1e-6), f=c.gaugeHz[k]; let s=GS[k];
+    for(const k in V){ if((c.gaugeOff||'').includes(k)) continue; const v=Math.max(0,Math.min(1,V[k]||0)), st=Math.floor(v/c.gaugeStep+1e-6), f=c.gaugeHz[k]; let s=GS[k];
       if(!s){ GS[k]={st,full:v>=.999,last:-9}; continue; }   /* 처음 볼 땐 소리 없이 기억만 (판 시작 소리 폭탄 방지) */
       if(v>=.999&&!s.full){ s.full=true; s.st=st; if(k!=='xp') gFull(o,f); continue; }   /* 경험치가 다 차면 예전 레벨업 소리가 남 */
       if(v<.97) s.full=false;

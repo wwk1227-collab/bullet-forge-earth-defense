@@ -536,7 +536,7 @@ const PERF={ fps:60, softShadow:false, kidShadow:false, pr:1.5, audioRate:24000,
 const PHYSFX={ vol:.8, cap:18, dist:45, far:.3, launch:.35, imp:.7, kill:.6, fly:0, boost:.35, boostHum:.18, spSlow:13, spFast:20,
   jitter:.04, launchGap:.11, impGap:{kid:.07,light:.06,heavy:.09}, killGap:.08, mute:'',
   moveTone:false, moveVol:.35, moveAI:.45, moveGap:1.2, moveHi:340, moveLo:190, moveDur:2, moveAIDur:.7,
-  tail:0, gauge:.3, gaugeStep:.1, gaugeGap:.12, gaugeFull:.45, gaugeHz:{fuel:392,ammo:523,bt:659,xp:784}, gaugeOn:true };   /* 디렉터 2026-12-20: 이동·비행 소리보다 게이지 차는 소리 우선 → fly 0(이동 바람 끔), tail 0(발사음 비행 꼬리 끔). 게이지 4개(부스터·탄통·부스터 탄·경험치)가 10%씩 오를 때 '깅' 음이 한 옥타브까지 높아지고, 다 차면 '기잉~딩' */   /* 말 이동음 (실험 스위치, 기본 끔): 속도 단계가 오를 때 지나가는 전자음 한 번 (340→190Hz, 내 말 2초·AI 0.7초), 내려갈 때 짧게 */   /* 거친 소리 줄이기: jitter 음 높이 흔들기 ±4% · 종류별 최소 간격 (다다다 가글 방지) · boostHum 부스터 바람 크기 · mute 점검용 */   /* sfxOnly: 효과음만 (실험) */   /* 디렉터 확정 2026-12-20: 해상도 1.5배, 음악 가볍게 기본 */   /* audioLite: 음악 가볍게 (현 소리 되먹임 → 발진기, 효과음 잔향 짧게, 효과음 간격 2배·먼 소리 필터 생략) */   /* audioRate: 오디오 계산 빈도 (0 = 기기 기본 44100/48000, 24000 = 음악 가볍게) */   /* pr: 화면 해상도 상한 (기기 화소 배수) */
+  tail:0, gauge:.3, gaugeStep:.1, gaugeGap:.12, gaugeFull:.45, gaugeHz:{fuel:392,ammo:523,bt:659,xp:784}, gaugeOff:'ammo', gaugeOn:true };   /* 디렉터 2026-12-20: 이동·비행 소리보다 게이지 차는 소리 우선 → fly 0(이동 바람 끔), tail 0(발사음 비행 꼬리 끔). 게이지 4개(부스터·탄통·부스터 탄·경험치)가 10%씩 오를 때 '깅' 음이 한 옥타브까지 높아지고, 다 차면 '기잉~딩'. gaugeOff: 소리 안 낼 게이지 (디렉터 2026-12-20: 탄통은 발사가 자동이라 발사음이 대신 → 끔) */   /* 말 이동음 (실험 스위치, 기본 끔): 속도 단계가 오를 때 지나가는 전자음 한 번 (340→190Hz, 내 말 2초·AI 0.7초), 내려갈 때 짧게 */   /* 거친 소리 줄이기: jitter 음 높이 흔들기 ±4% · 종류별 최소 간격 (다다다 가글 방지) · boostHum 부스터 바람 크기 · mute 점검용 */   /* sfxOnly: 효과음만 (실험) */   /* 디렉터 확정 2026-12-20: 해상도 1.5배, 음악 가볍게 기본 */   /* audioLite: 음악 가볍게 (현 소리 되먹임 → 발진기, 효과음 잔향 짧게, 효과음 간격 2배·먼 소리 필터 생략) */   /* audioRate: 오디오 계산 빈도 (0 = 기기 기본 44100/48000, 24000 = 음악 가볍게) */   /* pr: 화면 해상도 상한 (기기 화소 배수) */
 const GAMECFG={ round:300, maxLv:[25,25,25,25,25,25,25,25], xpBase:6, xpGrow:3,
   invuln:.9, startInvuln:2, diff:{easy:.8,normal:1,hard:1.3}, pickTime:6, pickRand:true, hitR:1.3, attMax:32 };
 // 벌집 부착 칸 (게임 모드): 말 둘레 8방향(정면부터 시계 방향 45°씩), 육각 칸을 동그랗게 돌려 배치. 한 방향에 최대 4칸 = 4연발. 1칸째는 늘 열림, 붙이면 2칸째가 열리고, 2칸째에 붙이면 바깥 2칸이 열림
@@ -4200,7 +4200,7 @@ const SFXPHYS=(function(){
     let ammo=0, bt=0, xp=0; try{ const k=tankOf(player); ammo=k.p/Math.max(1,tankMax(player)); }catch(_){} try{ bt=btFill(); }catch(_){}
     try{ xp=GAME.lv+GAME.picks>=gameMaxLv()?1:GAME.xp/xpNeed(GAME.lv+GAME.picks); }catch(_){}
     const V={fuel:typeof fuel==='number'?fuel:0,ammo,bt,xp};
-    for(const k in V){ const v=Math.max(0,Math.min(1,V[k]||0)), st=Math.floor(v/c.gaugeStep+1e-6), f=c.gaugeHz[k]; let s=GS[k];
+    for(const k in V){ if((c.gaugeOff||'').includes(k)) continue; const v=Math.max(0,Math.min(1,V[k]||0)), st=Math.floor(v/c.gaugeStep+1e-6), f=c.gaugeHz[k]; let s=GS[k];
       if(!s){ GS[k]={st,full:v>=.999,last:-9}; continue; }   /* 처음 볼 땐 소리 없이 기억만 (판 시작 소리 폭탄 방지) */
       if(v>=.999&&!s.full){ s.full=true; s.st=st; if(k!=='xp') gFull(o,f); continue; }   /* 경험치가 다 차면 예전 레벨업 소리가 남 */
       if(v<.97) s.full=false;
