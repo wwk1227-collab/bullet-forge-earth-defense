@@ -265,9 +265,16 @@ u.cell(r6,1,'지구 긴장감 (디렉터 2026-12-20: 보통에서도 후반에 �
 head(u,r6+1,['항목','값','설명'])
 for i,(a_,v,d) in enumerate([('SURGE.from',240,'마지막 몰아치기 시작 (초)'),('SURGE.every',12,'몇 초마다'),('SURGE.dirs','2~3','동시에 오는 방향 수'),('SURGE.n',3,'방향마다 기본 개수'),('SURGE.perP',0.5,'인원 하나당 더'),('SURGE.band','mid','나오는 거리 (inner = 말 고리 안쪽 16~20)'),
   ('XRUSH.sp',1.35,'특수 운석 속도 배수, 흔들림 없이 지구로 곧장 (탱고는 빙빙 돌다 멈추지 않고 지구까지: minR 0, inSp 1~1.5, orbW 0.03~0.06)'),
-  ('EDMG.tangoB',20,'지구 피해 % (특수 운석만)'),('EDMG.drill',20,''),('EDMG.spiral',18,''),('EDMG.spike',15,''),
+  ('EDMG.tangoB',10,'지구 피해 % (특수 운석만, 보호막·장갑 뒤 20→10)'),('EDMG.drill',10,''),('EDMG.spiral',10,''),('EDMG.spike',8,''),
   ('RVB.from',120,'운석탄: 이 초부터 운석이 깨질 때 지구 쪽으로 뱉음 (총알 통과, 근접 특수기로만 깸)'),('RVB.chance.large',0.2,'큰 것이 뱉을 확률'),('RVB.chance.heavy',0.3,'고속 중량'),('RVB.chance.mini',0.3,'잔돌'),('RVB.chance.special',1,'특수 운석 (3개)'),
   ('RVB.sp',5,'운석탄 속도 (느림)'),('RVB.edmg',1,'지구에 닿으면 %'),('RVB.cap',8,'동시에 떠 있는 최대'),('RVB.rate',3,'1분에 뱉을 수 있는 양 = rate + 인원×rateP'),('RVB.rateP',1,''),('RVB.burst',3,'모아둘 수 있는 최대')],r6+2):
+    u.cell(i,1,a_).font=N; x=u.cell(i,2,v); x.font=B; x.fill=IN; u.cell(i,3,d).font=N
+r7=r6+26
+u.cell(r7,1,'보호막·다층 장갑 (KSHIELD · LAYERS, 디렉터 2026-12-20: 자탄 방탄을 그럴듯한 무적으로)').font=T
+head(u,r7+1,['항목','값','설명'])
+for i,(a_,v,d) in enumerate([('KSHIELD.thr.tangoB',20,'막이 튕겨내는 자탄 수 (이 다음 발에 깨짐)'),('KSHIELD.thr.drill',20,''),('KSHIELD.thr.spiral',20,'정면은 막 무시'),('KSHIELD.thr.spike',8,'겉이 잘 깨짐'),('KSHIELD.thr.mini',8,'방탄 잔돌 (스파이크·드릴 잔돌, 스파이럴 조각)'),
+  ('KSHIELD.open',0.5,'막이 깨진 뒤 자탄 피해가 들어가는 시간 (초)'),('KSHIELD.regen',1.5,'막이 다시 차오르는 시간 (이 동안도 튕김)'),('KSHIELD.mother',5,'모탄·검 한 방 = 자탄 몇 발 몫 (모탄·검 피해는 막과 상관없이 들어감)'),('KSHIELD.spread',0.45,'튕길 때 흘리는 각도 (라디안)'),
+  ('LAYERS.perMass',0.8,'장갑 겹 수 = 질량 × 이 값 반올림 (탱고 4·드릴 5·스파이럴 4·스파이크 4)'),('LAYERS.gap',1.5,'한 겹 깨진 뒤 아무 피해도 안 받는 시간 (막 재생과 같이)'),('LAYERS.hp (탱고·드릴·스파이럴)',8,'한 겹 체력 × 운석 레벨. 한 번 공격에 한 겹만, 남는 피해 버림'),('LAYERS.hp.spike',5,'')],r7+2):
     u.cell(i,1,a_).font=N; x=u.cell(i,2,v); x.font=B; x.fill=IN; u.cell(i,3,d).font=N
 u.cell(r3+5,1,'예전 값 보존: balance.js METOLD (KINDS 크기·두께·속도, 구성 1:2:1, METX 인원 해금·확률 0.22·크기·체력)').font=D
 u['K3']='운석 질량과 검·방패 (METMASS / GAMECFG.diff / CHG)'; u['K3'].font=T

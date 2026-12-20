@@ -323,10 +323,15 @@ const KARMOR={ on:true, thr:6, decay:6, ramp:6, mother:3 };
 /* 다층 장갑 (디렉터 2026-12-20: 화력이 너무 세서 특수 운석이 다가오기도 전에 녹음 → 최소 생존시간 확보). 특수 운석(큰 것)만.
    장갑 n겹, 한 겹 체력 hp × 운석 레벨. 한 번 공격(같은 순간에 들어온 피해 전부)으로 한 겹만 깨지고 남는 피해는 버림(다음 겹으로 안 넘어감),
    한 겹이 깨지면 gap 초 동안 피해 안 받음. 장갑이 다 벗겨지면 핵은 제한 없이 피해(형질주입 모탄 피해가 살아남) */
-const LAYERS={ on:true, gap:.35, tangoB:{n:4,hp:8}, drill:{n:4,hp:8}, spiral:{n:3,hp:8}, spike:{n:2,hp:6} };
+const LAYERS={ on:true, gap:1.5, perMass:.8, tangoB:{hp:8}, drill:{hp:8}, spiral:{hp:8}, spike:{hp:5} };   /* 겹 수 = 질량 × perMass 반올림 (탱고 4·드릴 5·스파이럴 4·스파이크 4). 디렉터: 질량 연동, 겹 사이 무적 1.5초(보호막 재생 시간과 같음) */
+/* 보호막 (디렉터 2026-12-20, 자탄 방탄을 '그럴듯한 무적'으로): 막이 있으면 자탄 thr발까지 표면에서 튕겨 나감(다른 운석을 맞힐 수 있음),
+   thr+1번째에 막이 깨지고 open 초 동안 자탄 피해가 들어감, 그 뒤 regen 초 동안 막이 다시 차오름(이 동안도 튕김). 모탄·검은 막과 상관없이 들어가고 자탄 mother발 몫으로 셈.
+   장갑 한 겹이 깨지면 바로 재생으로(한 번 깰 때 최대 한 겹). 스파이럴 정면은 막 무시. 예전 충격식 방탄(KARMOR)은 막이 있는 운석엔 안 씀 */
+const KSHIELD={ on:true, thr:{tangoB:20,drill:20,spiral:20,spike:8,mini:8}, open:.5, regen:1.5, mother:5, spread:.45,
+  color:{tangoB:'#7fc8ff',drill:'#ffad5c',spiral:'#ff8fc0',spike:'#d9e2ee',mini:'#cfe3ff'} };
 const SURGE={ on:true, from:240, every:12, dirs:[2,3], n:3, perP:.5, band:'mid', innerR:[16,20] };   /* band 'inner' = 말들이 지키는 고리 안쪽(innerR, 지구에서 16~20)에 분홍 경고 뒤 나옴 */
 const XRUSH={ sp:1.35, direct:true };
-const EDMG={ tangoB:20, drill:20, spiral:18, spike:15 };
+const EDMG={ tangoB:10, drill:10, spiral:10, spike:8 };   /* 보호막·장갑으로 지구 가까이 오게 되면서 20→10 (자동 조종 8인 세모에서 드릴 3개가 60% 깎음) */
 /* 운석탄 (디렉터 2026-12-20, 슈팅 게임처럼): 운석이 깨질 때 지구 쪽으로 탄을 뱉음. 총알은 통과(못 깸), 검·망치 같은 근접 특수기로만 깸, 지구에 닿으면 edmg % 피해.
    from 초부터, 종류별 뱉을 확률 chance, 뱉는 개수 n, 느린 속도 sp, 동시에 떠 있는 최대 cap(넘으면 안 뱉음) */
 const RVB={ on:true, from:120, chance:{large:.2,heavy:.3,mini:.3,special:1}, n:{special:3,other:1}, sp:5, r:.55, edmg:1, cap:8,

@@ -20,7 +20,7 @@ const rnd=(r)=>r[0]+Math.random()*(r[1]-r[0]);
 const fieldMat=new THREE.MeshBasicMaterial({color:'#8fd3ff',transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});
 function metXBoss(plan){ const K=METX.tango; if(!plan&&(BOSSES.some(m=>!m.dead)||SIMT-bossT<K.every||SIMT-(GAME.t0||0)<K.first)) return false; bossT=SIMT;   /* 일정표(plan)로 부르면 시간·동시 제한은 일정표가 맡음 */
   const m=spawnMeteor('normal',{quiet:true}), r1=.5+K.R*.042, sc=r1/m.r; m.mx='tangoB'; m.spin.set(0,0,0);
-  m.r=r1; m.o.scale.setScalar(r1); m.size=K.size; m.hp=K.hp*diffX().hp*m.lv; m.hp1=K.hp*diffX().hp; m.hpMax=m.hp; m.mass=K.mass||1; m.sp=0; m.armor=!!(typeof KARMOR!=='undefined'&&KARMOR.on); if(typeof EDMG!=='undefined') m.edmg=EDMG.tangoB; addLayers(m,'tangoB');   /* MON-002: 크기 R 고정, 체력 레벨당 hp, 겉 자탄 방탄(디렉터) */
+  m.r=r1; m.o.scale.setScalar(r1); m.size=K.size; m.hp=K.hp*diffX().hp*m.lv; m.hp1=K.hp*diffX().hp; m.hpMax=m.hp; m.mass=K.mass||1; m.sp=0; m.armor=!!(typeof KARMOR!=='undefined'&&KARMOR.on); if(typeof EDMG!=='undefined') m.edmg=EDMG.tangoB; addLayers(m,'tangoB'); addShield(m,'tangoB');   /* MON-002: 크기 R 고정, 체력 레벨당 hp, 겉 자탄 방탄(디렉터) */
   const B={R:rnd(K.R0),a:Math.random()*Math.PI*2,dir:Math.random()<.5?-1:1,w:rnd(K.orbW),inSp:rnd(K.inSp)*diffX().sp,spin:rnd(K.spin)*(Math.random()<.5?-1:1),ang:0,sc,fR:m.r*K.field};
   m.boss=B; B.shells=[0,1].map(()=>{ const sh=new THREE.Mesh(shellGeoX,metalMat); sh.scale.setScalar(m.r*1.25); scene.add(sh); return sh; });
   B.ring=new THREE.Mesh(new THREE.RingGeometry(B.fR*.96,B.fR,64).rotateX(-Math.PI/2),fieldMat.clone()); scene.add(B.ring);
@@ -44,7 +44,7 @@ function metXField(b){ for(const m of BOSSES){ if(m.dead||b.hit.has(m)) continue
 function baseX(kind,K,opt,hpK=1){ const m=spawnMeteor('normal',Object.assign({quiet:true,band:Math.random()<.5?'mid':'far'},opt)), dx=diffX(); m.mx=kind; m.size=K.size;   /* size = 예전 크기(경험치·지구 피해) */
   if(K.R!=null){ m.r=.5+K.R*.042; m.o.scale.setScalar(m.r); } m.mass=K.mass||1; m.th=K.th||1;
   const h=(K.hp!=null?K.hp:K.size/10*K.th)*dx.hp*hpK; m.hp=h*m.lv; m.hp1=h; m.hpMax=m.hp; m.sp=K.sp*dx.sp;
-  if(hpK===1) addLayers(m,kind);
+  if(hpK===1){ addLayers(m,kind); addShield(m,kind); }
   if(typeof XRUSH!=='undefined'){ m.sp*=XRUSH.sp; m.direct=XRUSH.direct; } if(typeof EDMG!=='undefined'&&EDMG[kind]!=null) m.edmg=EDMG[kind]; return m; }   /* 특수 운석: 더 빠르게·곧장, 지구 피해 EDMG */   /* MON-002: 보이는·맞는 크기 R, 레벨당 체력 hp, 질량, 난이도 배수 */
 function metXOne(kind,opt){ const K=METX[kind], m=baseX(kind,K,opt);
   if(kind==='drill'){ m.spin.set(0,0,0); const d=new THREE.Mesh(coneGeoX,metalMat); d.position.x=1.25; m.o.add(d); m.drillO=d;
@@ -71,7 +71,7 @@ function metXPairStep(P,dt){ if(P.t===SIMT) return; P.t=SIMT; const K=METX[P.kin
     else { const px=-nz, pz=nx; m.p.set(P.c.x+px*ca*P.sep*s, P.y+sa*P.sep*s*.8, P.c.z+pz*ca*P.sep*s); m.o.rotation.x+=dt*4; }   /* 스크류바: 옆·위아래로 감아 돎 */
     m.v.set(nx*P.sp,0,nz*P.sp); });
   if(P.core){ P.core.position.set(P.c.x,P.y,P.c.z); const w=Math.abs(ca)<K.weakCos; P.core.material.opacity=w?.95:.35; P.core.scale.setScalar((P.cs||1)*(w?1.35:1)); } }
-function metXMove(m,dt){ if(m.boss){ metXBossStep(m,dt); return true; }
+function metXMove(m,dt){ if(m.shield) shieldStep(m,dt); if(m.boss){ metXBossStep(m,dt); return true; }
   if(m.wrapO){ const v=m.v.lengthSq()>.01?m.v:new THREE.Vector3(-m.p.x,0,-m.p.z); m.o.rotation.set(0,-Math.atan2(v.z,v.x),0); m.wrapO.rotation.x+=dt*METX.spiralBig.spin; }   /* 스파이럴: 회전축을 가는 쪽(지구)으로, 조각이 나사처럼 감아 돎 */
   if(typeof METMINI!=='undefined'&&METMINI[m.mx]){ if(m.mx==='drillS'){ m.kick.set(0,0,0); m.p.addScaledVector(m.v,dt); if(m.drillO) m.drillO.rotation.x+=dt*14; return true; } return false; }   /* 잔돌: 드릴만 곧게, 나머지는 보통 운석처럼 */
   if(m.mx==='rvb'){ m.kick.set(0,0,0); m.p.addScaledVector(m.v,dt); m.o.scale.setScalar(m.r*(1+.25*Math.sin(SIMT*14))); return true; }   /* 운석탄: 밀리지 않고 지구로 곧장, 깜빡임 */
@@ -127,7 +127,7 @@ function metXMini(kind,parent,a){ const K=METMINI[kind], m=spawnMeteor('normal',
   if(kind==='spikeS'){ for(let i=0;i<4;i++){ const c=new THREE.Mesh(spikeGeoX,metalMat), dir=new THREE.Vector3(Math.cos(i*1.57+.4),Math.cos(i*2.1)*.5,Math.sin(i*1.57+.4)).normalize(); c.position.copy(dir); c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir); m.o.add(c); } }
   if(kind==='tangoS'){ const sh=new THREE.Mesh(shellGeoX,metalMat); sh.rotation.y=Math.random()*6; m.o.add(sh); }
   if(kind==='spiralM') addWraps(m,K.wraps,1.3);
-  if(m.armor) m.o.material.emissive&&m.o.material.emissive.set('#3a4a66');   /* 방탄은 살짝 푸른 금속빛 */
+  if(m.armor){ m.o.material.emissive&&m.o.material.emissive.set('#3a4a66'); addShield(m,'mini'); }   /* 방탄은 살짝 푸른 금속빛 */
   if(METXSTAT[kind]) METXSTAT[kind].spawn++; else METXSTAT[kind]={plan:0,spawn:1,drop:0};
   return m; }
 function metXSplit(m){ if(typeof METSPLIT==='undefined') return; const into=METSPLIT.from[m.mx]; if(!into||STRESS||BENCH) return;
@@ -152,5 +152,27 @@ function metXSpit(m){ if(typeof RVB==='undefined'||!RVB.on||!GAME.on||STRESS||BE
 
 /* ── 다층 장갑 (LAYERS): 큰 특수 운석에 겹 수만큼 얇은 고리를 보여주고, 한 겹씩 벗겨짐 ── */
 const layMat=new THREE.MeshBasicMaterial({color:'#e9f2ff',transparent:true,opacity:.55,side:THREE.DoubleSide});
-function addLayers(m,key){ if(typeof LAYERS==='undefined'||!LAYERS.on||!LAYERS[key]) return; const L=LAYERS[key]; m.layers=L.n; m.layHp0=L.hp*(m.lv||1)*diffX().hp; m.layHp=m.layHp0;
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,.035,6,40),layMat); ring.rotation.x=Math.PI/2; ring.scale.setScalar(1+.12*L.n); m.o.add(ring); m.layRing=ring; }   /* 고리 크기 = 남은 겹 수 */
+function addLayers(m,key){ if(typeof LAYERS==='undefined'||!LAYERS.on||!LAYERS[key]) return; const L=LAYERS[key]; m.layers=L.n??Math.max(1,Math.round((m.mass||1)*LAYERS.perMass)); m.layHp0=L.hp*(m.lv||1)*diffX().hp; m.layHp=m.layHp0;
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,.035,6,40),layMat); ring.rotation.x=Math.PI/2; ring.scale.setScalar(1+.12*m.layers); m.o.add(ring); m.layRing=ring; }   /* 고리 크기 = 남은 겹 수 */
+
+/* ── 보호막 (KSHIELD): 자탄을 튕기는 막 → 깨짐(open) → 재생(regen) ── */
+const shGeo=new THREE.SphereGeometry(1.32,24,16);
+function addShield(m,key){ if(typeof KSHIELD==='undefined'||!KSHIELD.on) return; const C=KSHIELD;
+  const mat=new THREE.MeshBasicMaterial({color:C.color[key]||C.color.mini,transparent:true,opacity:.16,depthWrite:false,blending:THREE.AdditiveBlending});
+  const b=new THREE.Mesh(shGeo,mat); m.o.add(b); m.shield={o:b,base:new THREE.Color(C.color[key]||C.color.mini),thr:C.thr[key]||C.thr.mini,n:0,st:'up',t:0,fl:0}; m.armor=false; }
+function shieldBreak(m){ const S=m.shield; S.st='open'; S.t=SIMT+KSHIELD.open; S.n=0; S.o.visible=false; burst(m.p,'#ffffff',16,1.4); burst(m.p,'#'+S.base.getHexString(),10,1.1); if(typeof onShieldBreak==='function') onShieldBreak(m); }
+function shieldRegen(m){ const S=m.shield; S.st='regen'; S.t=SIMT+KSHIELD.regen; S.n=0; S.o.visible=true; }
+/* 자탄 n발이 막에 닿음: 막혔으면 true (피해 없음). 탄(b)이 있으면 표면에서 튕겨 보냄 */
+function shieldKid(m,n,b){ const S=m.shield; if(!S||S.st==='open') return false; if(m.wrapO&&metXFront(m)) return false;   /* 스파이럴 정면 */
+  S.fl=1; if(S.st==='up'){ S.n+=n; if(S.n>S.thr){ shieldBreak(m); return false; } }   /* thr+1번째에 깨지고 이 탄부터 들어감 (안 튕김) */
+  if(b){ let nx=b.p.x-m.p.x, nz=b.p.z-m.p.z; const d=Math.hypot(nx,nz)||1; nx/=d; nz/=d; const dot=b.v.x*nx+b.v.z*nz;
+    if(dot<0){ b.v.x-=2*dot*nx; b.v.z-=2*dot*nz; } const a=(Math.random()*2-1)*KSHIELD.spread, c=Math.cos(a), s_=Math.sin(a), vx=b.v.x*c-b.v.z*s_, vz=b.v.x*s_+b.v.z*c; b.v.x=vx; b.v.z=vz;   /* 반사 + 살짝 흘림 */
+    b.p.x=m.p.x+nx*(m.r*1.32+.2); b.p.z=m.p.z+nz*(m.r*1.32+.2); b.hit.add(m); }
+  if((SIMT-(m.tinkT||0))>.06){ m.tinkT=SIMT; burst(b?b.p:m.p,'#eef6ff',2,.3); if(typeof onArmor==='function') onArmor(m); }
+  return true; }
+function shieldMother(m){ const S=m.shield; if(!S||S.st!=='up') return; S.n+=KSHIELD.mother; S.fl=1; if(S.n>S.thr) shieldBreak(m); }
+const _white=new THREE.Color('#ffffff');
+function shieldStep(m,dt){ const S=m.shield; if(!S) return; if(S.st==='open'&&SIMT>=S.t) shieldRegen(m); if(S.st==='regen'&&SIMT>=S.t){ S.st='up'; S.n=0; }
+  S.fl=Math.max(0,S.fl-dt*6); const heat=S.st==='up'?Math.min(1,S.n/S.thr):0, k=S.st==='regen'?1-(S.t-SIMT)/KSHIELD.regen:1;
+  S.o.scale.set(1,S.st==='regen'?Math.max(.05,k):1,1); S.o.position.y=S.st==='regen'?-1.32*(1-k):0;   /* 재생: 아래에서부터 차오름 */
+  S.o.material.color.copy(S.base).lerp(_white,heat*.8); S.o.material.opacity=(S.st==='regen'?.1:.14)+heat*.3+S.fl*.25; }   /* 맞을수록 하얗게 달아오름, 맞은 순간 번쩍 */

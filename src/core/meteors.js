@@ -53,8 +53,9 @@ function hitMeteor(m,damage=1){
     m.sh=Math.max(0,(m.sh||0)-A.decay*(SIMT-(m.shT??SIMT))); m.shT=SIMT;
     if(kid&&!front){ m.sh+=1; if(m.sh<A.thr){ if((m.tinkT||0)<SIMT){ m.tinkT=SIMT+.08; burst(m.p,'#dff1ff',2,.35); } if(typeof onArmor==='function') onArmor(m); return; } mul*=Math.min(1,(m.sh-A.thr+1)/A.ramp); }
     else if(!kid) m.sh+=A.mother; }
+  if(m.shield&&typeof shieldKid==='function'){ const kid=!!((HITB&&HITB.kid)||KIDHIT); if(kid){ if(shieldKid(m,1,null)) return; } else shieldMother(m); }   /* 보호막 (자탄 폭발 등 탄 없는 자탄 피해, 모탄·검) */
   if(m.layers>0){ if(SIMT<(m.layT||0)) return;   /* 다층 장갑: 깨진 직후엔 피해 없음 */
-    m.layHp-=mul*damage; m.flash=.6; if(m.layHp<=0){ m.layers--; m.layT=SIMT+LAYERS.gap; m.layHp=m.layHp0; burst(m.p,'#e9f2ff',10,1.1); if(typeof onLayer==='function') onLayer(m); if(m.layRing) m.layRing.scale.setScalar(m.layers?1+.12*m.layers:.01); }
+    m.layHp-=mul*damage; m.flash=.6; if(m.layHp<=0){ m.layers--; m.layT=SIMT+LAYERS.gap; m.layHp=m.layHp0; burst(m.p,'#e9f2ff',10,1.1); if(typeof onLayer==='function') onLayer(m); if(m.shield&&m.shield.st!=='regen') shieldRegen(m); if(m.layRing) m.layRing.scale.setScalar(m.layers?1+.12*m.layers:.01); }
     return; }   /* 남는 피해는 버림 */
   m.hp-=mul*damage; m.flash=1; burst(m.p,'#8a6447',3,.55);
   if(m.crust && m.hp<=m.hpMax/(m.th||2)){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }

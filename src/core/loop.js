@@ -128,6 +128,7 @@ function simStep(dt,t,now){ checks=0;
     if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
     if(!b.stuck&&BOSSES.length) metXField(b);   /* 보스 탱고 자기장 */
     if(!b.stuck) forNear(b.p,m=>{ checks++; if(b.hit.has(m)||m.bladeOnly) return false;
+      if(m.shield&&b.kid&&m.shield.st!=='open'&&Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r*1.32+b.hitR){ HITB=b; const bl=shieldKid(m,b.n||1,b); HITB=null; if(bl) return false; }   /* 보호막: 자탄은 막 표면에서 튕김 */
       if(Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR){ b.hit.add(m); HITB=b; const r_=onHit(b,m); HITB=null; return r_; } return false; });
     if(b.dead) continue;
     if(b.p.x*b.p.x+b.p.z*b.p.z>OFF_R*OFF_R){ kill(b); continue; } // 화면 밖으로 나간 탄은 버림
