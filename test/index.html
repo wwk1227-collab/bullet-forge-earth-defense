@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="9cda08a8a03a01fffd48bab22ee1decb0c1b616e">
+<meta name="uju-test-source" content="43299bc5287f310dbd13f5618308aaa64aee6fca">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -538,7 +538,7 @@ const PERF={ fps:60, softShadow:false, kidShadow:false, pr:1.5, audioRate:24000,
 const PHYSFX={ vol:.8, cap:18, dist:45, far:.3, launch:.35, imp:.7, kill:.6, fly:0, boost:.35, boostHum:.18, spSlow:13, spFast:20,
   jitter:.04, launchGap:.11, impGap:{kid:.07,light:.06,heavy:.09}, killGap:.08, mute:'',
   moveTone:false, moveVol:.35, moveAI:.45, moveGap:1.2, moveHi:340, moveLo:190, moveDur:2, moveAIDur:.7,
-  tail:0, gauge:.3, gaugeStep:.1, gaugeGap:.12, gaugeFull:.45, gaugeHz:{fuel:392,ammo:523,bt:659,xp:784}, gaugeOff:'ammo', gaugeOn:true };   /* 디렉터 2026-12-20: 이동·비행 소리보다 게이지 차는 소리 우선 → fly 0(이동 바람 끔), tail 0(발사음 비행 꼬리 끔). 게이지 4개(부스터·탄통·부스터 탄·경험치)가 10%씩 오를 때 '깅' 음이 한 옥타브까지 높아지고, 다 차면 '기잉~딩'. gaugeOff: 소리 안 낼 게이지 (디렉터 2026-12-20: 탄통은 발사가 자동이라 발사음이 대신 → 끔) */   /* 말 이동음 (실험 스위치, 기본 끔): 속도 단계가 오를 때 지나가는 전자음 한 번 (340→190Hz, 내 말 2초·AI 0.7초), 내려갈 때 짧게 */   /* 거친 소리 줄이기: jitter 음 높이 흔들기 ±4% · 종류별 최소 간격 (다다다 가글 방지) · boostHum 부스터 바람 크기 · mute 점검용 */   /* sfxOnly: 효과음만 (실험) */   /* 디렉터 확정 2026-12-20: 해상도 1.5배, 음악 가볍게 기본 */   /* audioLite: 음악 가볍게 (현 소리 되먹임 → 발진기, 효과음 잔향 짧게, 효과음 간격 2배·먼 소리 필터 생략) */   /* audioRate: 오디오 계산 빈도 (0 = 기기 기본 44100/48000, 24000 = 음악 가볍게) */   /* pr: 화면 해상도 상한 (기기 화소 배수) */
+  tail:0, gauge:.3, gaugeStep:.1, gaugeGap:.12, gaugeFull:.45, gaugeHz:{fuel:392,ammo:523,bt:659,xp:784}, gaugeOff:'ammo', split:.35, splitMax:8, splitGap:.09, gaugeOn:true };   /* 디렉터 2026-12-20: 이동·비행 소리보다 게이지 차는 소리 우선 → fly 0(이동 바람 끔), tail 0(발사음 비행 꼬리 끔). 게이지 4개(부스터·탄통·부스터 탄·경험치)가 10%씩 오를 때 '깅' 음이 한 옥타브까지 높아지고, 다 차면 '기잉~딩'. gaugeOff: 소리 안 낼 게이지 (디렉터 2026-12-20: 탄통은 발사가 자동이라 발사음이 대신 → 끔) */   /* 말 이동음 (실험 스위치, 기본 끔): 속도 단계가 오를 때 지나가는 전자음 한 번 (340→190Hz, 내 말 2초·AI 0.7초), 내려갈 때 짧게 */   /* 거친 소리 줄이기: jitter 음 높이 흔들기 ±4% · 종류별 최소 간격 (다다다 가글 방지) · boostHum 부스터 바람 크기 · mute 점검용 */   /* sfxOnly: 효과음만 (실험) */   /* 디렉터 확정 2026-12-20: 해상도 1.5배, 음악 가볍게 기본 */   /* audioLite: 음악 가볍게 (현 소리 되먹임 → 발진기, 효과음 잔향 짧게, 효과음 간격 2배·먼 소리 필터 생략) */   /* audioRate: 오디오 계산 빈도 (0 = 기기 기본 44100/48000, 24000 = 음악 가볍게) */   /* pr: 화면 해상도 상한 (기기 화소 배수) */
 const GAMECFG={ round:300, maxLv:[25,25,25,25,25,25,25,25], xpBase:6, xpGrow:3,
   invuln:.9, startInvuln:2, diff:{easy:.8,normal:1,hard:1.3}, pickTime:6, pickRand:true, hitR:1.3, attMax:32 };
 // 벌집 부착 칸 (게임 모드): 말 둘레 8방향(정면부터 시계 방향 45°씩), 육각 칸을 동그랗게 돌려 배치. 한 방향에 최대 4칸 = 4연발. 1칸째는 늘 열림, 붙이면 2칸째가 열리고, 2칸째에 붙이면 바깥 2칸이 열림
@@ -4208,13 +4208,18 @@ const SFXPHYS=(function(){
       if(v<.97) s.full=false;
       if(st>s.st&&now-s.last>c.gaugeGap&&v<.999){ s.last=now; gTick(o,f*Math.pow(2,v),v); }
       if(st>s.st||st<s.st-1) s.st=st; } }   /* 한 칸 떨어진 건 무시 (오르내림 반복 방지), 두 칸 넘게 떨어지면 다시 셈 */
+  /* 자탄 갈라짐: 한 창(50ms) 동안 한 말에서 나온 자탄 수만큼 '파라락' (최대 8번 톡), 많을수록 길고 촘촘. 가장 많이 갈라진 말 하나 (내 말 우선) */
+  const splitM=new Map();
+  function split(g){ const o=io(); if(!o||!room(1)||!gapOk('split',C().splitGap)) return; const ctx=o.ctx, t0=ctx.currentTime+.004, gg=ctx.createGain(), n=Math.min(C().splitMax,g.n), v=place(o,g.p,gg)*C().split*Math.min(1.4,.7+.1*n); gg.gain.value=v; gg.connect(bus);
+    const span=.03+.012*n; hold(span+.08);
+    for(let i=0;i<n;i++){ const t=t0+span*(i/n)+(Math.random()-.5)*.006, f=(2100-500*(i/n))*jit(); sine(o,gg,t,f,f*.82,.05,.32*(1-.4*i/n),.002); } }   /* 위에서 아래로 흩어지는 톡톡톡 */
   /* 창(win)마다 모인 후보 중 대표 하나씩 */
   setInterval(()=>{ if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
-    const mu=C().mute||''; if(cand.launch){ if(!mu.includes('launch')) launch(cand.launch); cand.launch=null; } if(cand.imp){ if(!mu.includes('imp')) impact(cand.imp); cand.imp=null; } if(cand.kill){ if(!mu.includes('kill')) kill(cand.kill); cand.kill=null; } },50);   /* mute: 점검용으로 소리 종류 끄기 */
+    const mu=C().mute||''; if(cand.launch){ if(!mu.includes('launch')) launch(cand.launch); cand.launch=null; } if(cand.imp){ if(!mu.includes('imp')) impact(cand.imp); cand.imp=null; } if(cand.kill){ if(!mu.includes('kill')) kill(cand.kill); cand.kill=null; } if(splitM.size){ let best=null; for(const g of splitM.values()) if(!best||g.n*(g.mine?2:1)>best.n*(best.mine?2:1)) best=g; splitM.clear(); if(best&&best.n>=2&&!mu.includes('split')) split(best); } },50);   /* mute: 점검용으로 소리 종류 끄기 */
   function wrap(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ const r=f.apply(this,arguments); try{ if(on()) fn(r,arguments); }catch(e){} return r; }; }
   function wrapB(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ if(on()) fn(arguments); }catch(e){} return f.apply(this,arguments); }; }
   setTimeout(()=>{
-    wrap('spawnBullet',(b)=>{ if(!b||b.kid) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
+    wrap('spawnBullet',(b)=>{ if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
     wrapB('onHit',(a)=>{ const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
     { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead; const r=f.apply(this,arguments); try{ if(on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
