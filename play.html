@@ -525,7 +525,9 @@ const SPAWN={
 // 주입 나눠 갖기: 같은 탄 총이 N개면 각자 주입 ÷ N^SPLIT_EXP 만큼 큼. 1 = N빵, 0.5 = √N빵, 0 = 나누지 않음
 let SPLIT_EXP=.5;
 /* 발열 줄이기 (PRF-001): fps 화면 그리기 상한 (0 = 제한 없음, 120Hz 폰에서도 60) · softShadow 부드러운 그림자 (꺼면 일반 그림자) · kidShadow 자탄 그림자 (모탄·말·지구 그림자는 그대로) */
-const PERF={ fps:60, softShadow:false, kidShadow:false, pr:1.5, audioRate:24000, audioLite:true, sfxOnly:false };   /* sfxOnly: 효과음만 (실험) */   /* 디렉터 확정 2026-12-20: 해상도 1.5배, 음악 가볍게 기본 */   /* audioLite: 음악 가볍게 (현 소리 되먹임 → 발진기, 효과음 잔향 짧게, 효과음 간격 2배·먼 소리 필터 생략) */   /* audioRate: 오디오 계산 빈도 (0 = 기기 기본 44100/48000, 24000 = 음악 가볍게) */   /* pr: 화면 해상도 상한 (기기 화소 배수) */
+const PERF={ fps:60, softShadow:false, kidShadow:false, pr:1.5, audioRate:24000, audioLite:true, sfxOnly:false, sfxPhys:false };   /* sfxPhys: 작동음 모드 (MUS-005 실험, 시험판 패널에서 켬) */
+/* 작동음 (MUS-005, ui/sfx_phys.js): vol 전체 · cap 동시 소리 상한 · dist/far 거리 감쇠 · launch/imp/kill/fly/boost 크기 · spSlow/spFast 탄 속도 3단계 경계 */
+const PHYSFX={ vol:.45, cap:18, dist:45, far:.3, launch:.35, imp:.7, kill:.6, fly:.08, boost:.35, spSlow:13, spFast:20 };   /* sfxOnly: 효과음만 (실험) */   /* 디렉터 확정 2026-12-20: 해상도 1.5배, 음악 가볍게 기본 */   /* audioLite: 음악 가볍게 (현 소리 되먹임 → 발진기, 효과음 잔향 짧게, 효과음 간격 2배·먼 소리 필터 생략) */   /* audioRate: 오디오 계산 빈도 (0 = 기기 기본 44100/48000, 24000 = 음악 가볍게) */   /* pr: 화면 해상도 상한 (기기 화소 배수) */
 const GAMECFG={ round:300, maxLv:[25,25,25,25,25,25,25,25], xpBase:6, xpGrow:3,
   invuln:.9, startInvuln:2, diff:{easy:.8,normal:1,hard:1.3}, pickTime:6, pickRand:true, hitR:1.3, attMax:32 };
 // 벌집 부착 칸 (게임 모드): 말 둘레 8방향(정면부터 시계 방향 45°씩), 육각 칸을 동그랗게 돌려 배치. 한 방향에 최대 4칸 = 4연발. 1칸째는 늘 열림, 붙이면 2칸째가 열리고, 2칸째에 붙이면 바깥 2칸이 열림
@@ -3155,7 +3157,7 @@ let BEDI=1;
 function bed(s,t,ME,stepDuration){
   S16=stepDuration;
   const P_=at(s),bar=P_.lb,st=s%16,ch=P_.ch,B=S16*16;if(st!==0)return;
-  BEDI=typeof ME==='number'?ME:1; const g=ctx.createGain();g.gain.value=BEDG[BEDI];g.connect(out(8)); g.gain.value*=BEDALL; const tb=ctx.createGain(),ab=ctx.createGain(); tb.gain.value=BEDTONE; ab.gain.value=BEDAIR; tb.connect(g); ab.connect(g); TONEBUS=tb; AIRBUS=ab;   /* 공기 크게, 음 작게 */ BEDNOWIND=BEDI!==1; BEDS[BEDI](ch,t,B,bar,tb); if(BEDX[BEDI]) BEDX[BEDI](ch,t,B,bar,tb); if(TEX[BEDI]) TEX[BEDI](ch,t,B,bar,ab); if(typeof SPACEG==='undefined'||SPACEG>0) { const sp=ctx.createGain(); sp.gain.value=SPACEK; sp.connect(g); TONEBUS=sp; AIRBUS=sp; BEDNOWIND=true; bedSpace(ch,t,B,bar,sp); BEDNOWIND=false; }
+  BEDI=typeof ME==='number'?ME:1; const g=ctx.createGain();g.gain.value=BEDG[BEDI];g.connect(out(8)); g.gain.value*=BEDALL; const tb=ctx.createGain(),ab=ctx.createGain(); tb.gain.value=BEDTONE; ab.gain.value=BEDAIR; tb.connect(g); ab.connect(g); TONEBUS=tb; AIRBUS=ab;   /* 공기 크게, 음 작게 */ BEDNOWIND=BEDI!==1; BEDS[BEDI](ch,t,B,bar,tb); if(BEDX[BEDI]) BEDX[BEDI](ch,t,B,bar,tb); if(TEX[BEDI]) TEX[BEDI](ch,t,B,bar,ab); if((typeof SPACEG==='undefined'||SPACEG>0)&&!(typeof PERF!=='undefined'&&PERF.sfxPhys)) { const sp=ctx.createGain(); sp.gain.value=SPACEK; sp.connect(g); TONEBUS=sp; AIRBUS=sp; BEDNOWIND=true; bedSpace(ch,t,B,bar,sp); BEDNOWIND=false; }
   setTimeout(()=>{try{g.disconnect();}catch(e){}},(t-ctx.currentTime+B*2.2)*1000); mark(8,t); mark(9,t+B*.5);}
 function petals(ch,t,n,pk,dest,spread){for(let i=0;i<n;i++){const tt=t+Math.random()*spread,m=ch.t[Math.floor(Math.random()*ch.t.length)]+24,x=ctx.createOscillator();x.type='sine';x.frequency.value=hz(m)*(1+(Math.random()-.5)*.003);
   const g=ctx.createGain();g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(pk*(.5+Math.random()*.5),tt+.01);g.gain.exponentialRampToValueAtTime(.0001,tt+.5+Math.random()*.4);x.connect(g).connect(dest);x.start(tt);x.stop(tt+1);}}   /* 꽃잎 흩날림: 화음 음 중 아무거나, 아무 때나 작게 톡톡 */
@@ -3376,7 +3378,7 @@ const markS=(k,t)=>{ const q=MSK[k]; q.push(t); if(q.length>8) q.shift(); };   /
 /* ── 부스터 소리: 켤 때 즈이이잉 천천히 올라가고 끌 때 내려감 (서서히 커졌다 사라짐) ── */
 let bG=null,bAir=null;
 function bInit(){ if(bG) return; bG=ctx.createGain();bG.gain.value=1;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;bG.connect(lp).connect(master); }
-function bSweep(up){ if(typeof PERF!=='undefined'&&PERF.sfxOnly) return; bInit();const now=ctx.currentTime;
+function bSweep(up){ if(typeof PERF!=='undefined'&&(PERF.sfxOnly||PERF.sfxPhys)) return; bInit();const now=ctx.currentTime;
   /* 켜고 꺼짐이 잠깐씩 깜빡이면 매번 울리지 않게 (0.8초 안에 다시 오면 무시) */
   bArpFade(up); if(now-(bSweep.last||-9)<.8) return; bSweep.last=now; const t=now+.01;
   /* 즈이이잉: 낮은 데서 천천히 올라가는 부드러운 소리, 0에서 서서히 커졌다 서서히 사라짐 (그라데이션) */
@@ -3447,7 +3449,8 @@ function tick(){
     nextSongBeat();
     if(nextT>=ctx.currentTime-.02){
       const sw=step%2?(SWING-.5)*2*S16:0, t=nextT+sw;
-      if(!(typeof PERF!=='undefined'&&PERF.sfxOnly)){   /* MUS-004 효과음만: 악보·바탕·부착·주입 음 전부 쉼 (박자는 계속 흐름) */
+      if(typeof PERF!=='undefined'&&PERF.sfxPhys&&!PERF.sfxOnly) bed(step,nextT,ME,S16);   /* MUS-005 작동음 모드: 행성 바탕음 하나만 */
+      else if(!(typeof PERF!=='undefined'&&PERF.sfxOnly)){   /* MUS-004 효과음만: 악보·바탕·부착·주입 음 전부 쉼 (박자는 계속 흐름) */
       sched(step,t);
       bed(step,nextT,ME,S16);
       supSched(step,t);
@@ -3529,7 +3532,7 @@ const SFX=(function(){
     hp.connect(cv).connect(out); return {in:hp,out}; }
   /* 자리: 화면 왼쪽·오른쪽으로 살짝 (한쪽 헤드셋에서도 들리게 ±pan), 내 말에서 멀수록 작고 흐리게 */
   const mineNow=()=>typeof CUR==='undefined'||typeof player==='undefined'||CUR===player;   /* 지금 처리 중인 탄이 내 것인가 (AI 동료면 false) */
-  function io(name,pos,mine=true){ const C=SFXCFG; if(!C.on||typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null; if(typeof PERF!=='undefined'&&PERF.sfxOnly&&(name==='fire'||name==='take'||name==='lvup')) return null;   /* 효과음만: 발사·업그레이드 소리 끔, 타격·격파·폭발·생성 소리만 */
+  function io(name,pos,mine=true){ const C=SFXCFG; if(!C.on||typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null; if(typeof PERF!=='undefined'&&PERF.sfxOnly&&(name==='fire'||name==='take'||name==='lvup')) return null; if(typeof PERF!=='undefined'&&PERF.sfxPhys&&/^(fire|imp|impK|kill|boom|hit)$/.test(name)) return null;   /* 작동음 모드: 발사·타격·격파는 sfx_phys.js 가 냄 */   /* 효과음만: 발사·업그레이드 소리 끔, 타격·격파·폭발·생성 소리만 */
     const c=C[name]||{}, now=o.ctx.currentTime; const lite=typeof PERF!=='undefined'&&PERF.audioLite&&(!mine||name==='fire'), key=mine?name:name+'_ai';   /* 발사음은 내 것도 가볍게 (디렉터: 마법 같은 애들이라 줄여도 됨) */ if(c.gap&&now-(last[key]||-9)<c.gap*(lite?2:1)) return null; last[key]=now;   /* MUS-004: 음악 가볍게는 AI 동료 소리만 간격 2배·필터 생략, 내 탄 소리는 그대로 */
     if(busCtx!==o.ctx){ bus=o.ctx.createGain(); bus.connect(o.master); verb=mkVerb(o.ctx); verb.out.connect(o.master); busCtx=o.ctx; } bus.gain.value=C.vol;
     const g=o.ctx.createGain(); let v=c.g==null?1:c.g, tail=g;
@@ -4106,6 +4109,71 @@ zoomEl.addEventListener('click',()=>{ const Z=ZOOM; if(!Z||Z.ph!=='studio') retu
 mixEl.addEventListener('click',e=>{ if(e.target.closest('.core')&&!e.target.closest('button')) mixZoom(); });
 </script>
 <script>
+// 작동음 (MUS-005): 말 개성 대신 "물리"가 들리게. PERF.sfxPhys 가 켜지면 악보 음악·예전 발사/타격/격파음 대신 이 소리
+//  · 발사+비행: 어떤 무게(모탄 g)의 탄을 어떤 속도로 쐈나 → 무거울수록 낮고 길게, 빠를수록 '쉬익' 꼬리가 밝고 짧게
+//  · 타격: 어떤 무게의 탄이 어떤 무게의 운석(반경 r × METMASS)에 부딪혔나 → 운석이 클수록 낮게, 탄이 무거울수록 길고 두껍게 (쿵/톡/틱)
+//  · 격파: 운석 크기만큼 낮은 부서짐 · 내 말 부스터: 켬(쓩)·나는 중(웅~, 속도 따라)·끝(연료 바닥이면 푸스스) · 내 말 이동 바람 (속도 3단계가 이어지게)
+//  모든 말(AI 동료 포함) 같은 규칙, 멀면 작고 흐리게. 짧은 창(win) 안에 몰린 소리는 에너지가 제일 큰 것 하나만 대표로 → 8인이어도 동시 소리 수가 일정
+//  바탕은 행성 바탕음 하나만 (우주 바탕·악보·부착음 쉼). 숫자는 balance.js PHYSFX
+const SFXPHYS=(function(){
+  const C=()=>PHYSFX, cand={launch:null,imp:null,kill:null}; let ctxRef=null, bus=null, noiseBuf=null, voices=[], fly=null, boostV=null, boostWas=false;
+  const on=()=>typeof PERF!=='undefined'&&PERF.sfxPhys;
+  function io(){ if(typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null;
+    if(ctxRef!==o.ctx){ ctxRef=o.ctx; bus=o.ctx.createGain(); bus.connect(o.master); noiseBuf=null; fly=null; boostV=null; }
+    bus.gain.value=(typeof SFXCFG!=='undefined'?SFXCFG.vol:.7)*C().vol; return o; }
+  function noise(ctx){ if(noiseBuf) return noiseBuf; const n=ctx.sampleRate*1.5|0, b=ctx.createBuffer(1,n,ctx.sampleRate), d=b.getChannelData(0); for(let i=0;i<n;i++) d[i]=Math.random()*2-1; return noiseBuf=b; }
+  /* 동시 소리 상한: 끝난 건 지우고, 다 찼으면 우선순위가 낮은 새 소리는 건너뜀 (타격은 우선) */
+  function room(pri){ const now=ctxRef.currentTime; voices=voices.filter(v=>v>now); return voices.length<C().cap||(pri>=2&&voices.length<C().cap+4); }
+  function hold(dur){ voices.push(ctxRef.currentTime+dur); }
+  function place(o,p,g){ /* 거리·좌우: 내 말에서 멀수록 작게 */ let v=1, pan=0; if(p&&typeof PL!=='undefined'){ const d=Math.hypot(p.x-PL.x,p.z-PL.z); v=Math.max(C().far,1/(1+d/C().dist));
+      if(typeof toScreen==='function'){ const sc=toScreen(p.x,p.z,p.y||0); pan=Math.max(-1,Math.min(1,sc.x/innerWidth*2-1))*.6; } }
+    const pn=o.ctx.createStereoPanner(); pn.pan.value=pan; g.connect(pn).connect(bus); return v; }
+  function sine(o,dest,t,f0,f1,dur,pk,att=.003){ const x=o.ctx.createOscillator(); x.type='sine'; x.frequency.setValueAtTime(f0,t); if(f1!==f0) x.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+    const g=o.ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(pk,t+att); g.gain.exponentialRampToValueAtTime(.0001,t+dur); x.connect(g).connect(dest); x.start(t); x.stop(t+dur+.02); }
+  function hiss(o,dest,t,fc,q,dur,pk){ const s=o.ctx.createBufferSource(); s.buffer=noise(o.ctx); s.playbackRate.value=.8+Math.random()*.4; const f=o.ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.setValueAtTime(fc,t); f.Q.value=q;
+    const g=o.ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(pk,t+dur*.35); g.gain.linearRampToValueAtTime(0,t+dur); s.connect(f).connect(g).connect(dest); s.start(t,Math.random()); s.stop(t+dur+.02); }
+  const wt=b=>b.kid?0:Math.cbrt(Math.max(1,b.g||1));              /* 탄 무게 등급 (모탄 1~ , 자탄 0) */
+  const mt=m=>Math.max(.4,(m.r||1.76)/1.76)*Math.cbrt(typeof METMASS==='number'?METMASS:1);   /* 운석 무게 (보통 운석 1) */
+  const sp=b=>Math.hypot(b.v.x,b.v.z);
+  function launch(c){ const o=io(); if(!o||!room(1)) return; const t=o.ctx.currentTime+.005, g=o.ctx.createGain(), v=place(o,c.p,g)*C().launch;
+    const heavy=Math.min(1,(c.w-1)/2.5), f0=520-300*heavy, sTier=c.s<C().spSlow?0:c.s<C().spFast?1:2, dur=.08+.18*heavy;
+    g.gain.value=v; sine(o,g,t,f0,f0*.6,dur,.5); sine(o,g,t,f0*2,f0*1.2,dur*.6,.12);
+    const tail=[.55,.38,.24][sTier], fc=[700,1400,2800][sTier]; hiss(o,g,t+.01,fc,1.2,tail,.22*(.7+.3*heavy));   /* 비행: 빠를수록 밝고 짧게 */
+    hold(Math.max(dur,tail)); }
+  function impact(c){ const o=io(); if(!o||!room(2)) return; const t=o.ctx.currentTime+.003, g=o.ctx.createGain(), v=place(o,c.p,g)*C().imp*Math.min(1.3,.75+.25*c.sr);
+    const k=Math.pow(1/c.m,.8); g.gain.value=v;   /* k: 운석이 클수록 작음 → 낮은 음 */
+    if(c.kid){ sine(o,g,t,1000*k,1000*k,.06,.35,.001); hold(.06); }
+    else if(c.w<1.6){ sine(o,g,t,320*k,250*k,.16,.45); sine(o,g,t,640*k,640*k,.06,.12); hold(.16); }
+    else { const L=Math.min(.5,.28+.06*c.w); sine(o,g,t,100*k,58*k,L,.7); sine(o,g,t,200*k,200*k,.07,.25); hiss(o,g,t,2600,1,.02,.35); hold(L); } }
+  function kill(c){ const o=io(); if(!o||!room(2)) return; const t=o.ctx.currentTime+.004, g=o.ctx.createGain(), v=place(o,c.p,g)*C().kill, k=Math.pow(1/c.m,.7);
+    g.gain.value=v; hiss(o,g,t,900*k+300,.7,.3+.1*c.m,.5); sine(o,g,t,150*k,62*k,.3+.1*c.m,.45); hold(.45); }
+  /* 내 말 바람 (이동 속도) + 부스터 */
+  function motion(){ const o=io(); if(!o) return; const ctx=o.ctx, now=ctx.currentTime, s=typeof pSpd==='number'?pSpd:0, top=typeof MOT!=='undefined'&&MOT[sel]?(105+MOT[sel].s*8)*.1:15, r=Math.min(1.6,s/Math.max(1,top));
+    if(!fly){ const src=ctx.createBufferSource(); src.buffer=noise(ctx); src.loop=true; const f=ctx.createBiquadFilter(); f.type='bandpass'; f.Q.value=.9; const g=ctx.createGain(); g.gain.value=0; src.connect(f).connect(g).connect(bus); src.start(); fly={f,g}; }
+    fly.f.frequency.setTargetAtTime(400+900*r,now,.15); fly.g.gain.setTargetAtTime(r<.15?0:C().fly*Math.min(1,r),now,.2);
+    const bo=typeof BOOSTVIS!=='undefined'&&BOOSTVIS;
+    if(bo&&!boostWas){ const g=ctx.createGain(); g.connect(bus); g.gain.value=C().boost; sine(o,g,now+.005,180,620,.32,.5,.01); sine(o,g,now+.005,360,1240,.2,.15,.01);
+      const h=ctx.createOscillator(), h2=ctx.createOscillator(), hg=ctx.createGain(); h.frequency.value=110; h2.frequency.value=220.5; hg.gain.setValueAtTime(0,now); hg.gain.linearRampToValueAtTime(C().boost*.35,now+.3); h.connect(hg); h2.connect(hg); hg.connect(bus); h.start(now); h2.start(now); boostV={h,h2,hg}; }
+    if(boostV&&bo){ boostV.h.frequency.setTargetAtTime(100+40*r,now,.2); boostV.h2.frequency.setTargetAtTime(200+80*r,now,.2); }
+    if(!bo&&boostWas&&boostV){ const out=typeof exhausted!=='undefined'&&exhausted, {h,h2,hg}=boostV; boostV=null; hg.gain.cancelScheduledValues(now); hg.gain.setValueAtTime(hg.gain.value,now); hg.gain.linearRampToValueAtTime(0,now+.15); h.stop(now+.2); h2.stop(now+.2);
+      const g=ctx.createGain(); g.connect(bus); g.gain.value=C().boost;
+      if(out){ sine(o,g,now+.01,420,95,.7,.45); hiss(o,g,now+.05,500,1,.5,.18); } else sine(o,g,now+.01,300,160,.18,.25); }
+    boostWas=bo; }
+  /* 창(win)마다 모인 후보 중 대표 하나씩 */
+  setInterval(()=>{ if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } motion();
+    if(cand.launch){ launch(cand.launch); cand.launch=null; } if(cand.imp){ impact(cand.imp); cand.imp=null; } if(cand.kill){ kill(cand.kill); cand.kill=null; } },50);
+  function wrap(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ const r=f.apply(this,arguments); try{ if(on()) fn(r,arguments); }catch(e){} return r; }; }
+  function wrapB(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ if(on()) fn(arguments); }catch(e){} return f.apply(this,arguments); }; }
+  setTimeout(()=>{
+    wrap('spawnBullet',(b)=>{ if(!b||b.kid) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
+    wrapB('onHit',(a)=>{ const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
+      if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
+    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead; const r=f.apply(this,arguments); try{ if(on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
+  },0);
+  return {on};
+})();
+</script>
+<script>
 // 발열 실험 패널 (PRF-001): 시험판(제목에 TEST)에서만 보임. 폰에서 원인을 하나씩 껐다 켜며 발열·fps 비교
 // 켜고 끌 것: 그림자 전체 · 자탄 그림자 · 해상도(2→1.5→1배) · 프레임 상한(60/30) · 음악 · 화면 효과(지구 보호막·말 파문)
 // 읽기: fps · 계산 ms(게임 논리) · 그리기 ms(그리기 명령 준비, GPU 시간 아님) · 탄/자탄/운석 수. 설정은 이 기기에 저장
@@ -4113,7 +4181,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
 (function(){
   const on=/TEST/.test(document.title)||(()=>{ try{ return localStorage.getItem('heatlab')==='1'; }catch(_){ return false; } })();
   if(!on) return;
-  let S={shadow:true,kidShadow:PERF.kidShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false};
+  let S={shadow:true,kidShadow:PERF.kidShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true};
   try{ Object.assign(S,JSON.parse(localStorage.getItem('heatlab_cfg')||'{}')); }catch(_){}
   PERF.audioRate=S.lite3?24000:0; PERF.audioLite=!!S.lite3;   /* 음악 엔진이 처음 켜질 때 읽음 (이미 켜졌으면 새로고침 후 적용) */
   const save=()=>{ try{ localStorage.setItem('heatlab_cfg',JSON.stringify(S)); }catch(_){} };
@@ -4121,7 +4189,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
     sun.castShadow=S.shadow; if(typeof catcher!=='undefined') catcher.visible=S.shadow; renderer.shadowMap.needsUpdate=true;
     [...INSTM,...INSTP].forEach(m=>m.castShadow=S.kidShadow);
     PERF.pr=S.pr; PERF.fps=S.fps; if(typeof resize==='function') resize();
-    if(typeof PULSE!=='undefined') PULSE.on=S.fx; PERF.sfxOnly=!!S.sfxOnly;
+    if(typeof PULSE!=='undefined') PULSE.on=S.fx; PERF.sfxOnly=!!S.sfxOnly; PERF.sfxPhys=!!S.sfxPhys;
     if(typeof MUSIC!=='undefined'&&MUSIC.toggle&&!!MUSIC.on!==S.music) MUSIC.toggle();
   }
   const st=document.createElement('style'); st.textContent=`#hlB{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 4px);width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,30,70,.7);color:#fff;font-size:17px}
@@ -4131,7 +4199,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
   document.head.appendChild(st);
   const b=document.createElement('button'); b.id='hlB'; b.textContent='🔥'; b.title='발열 실험';
   const p=document.createElement('div'); p.id='hlP';
-  const rows=[['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','음악'],['lite3','음악 가볍게'],['sfxOnly','효과음만'],['fx','화면 효과']];
+  const rows=[['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','음악'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['sfxOnly','효과음만'],['fx','화면 효과']];
   p.innerHTML='<div id="hlM">측정 중…</div>'+rows.map(([k,n])=>`<div class="r"><span>${n}</span><button data-k="${k}"></button></div>`).join('')+'<div id="hlN" style="color:#ffd08a;margin-top:4px"></div><div style="opacity:.7;margin-top:6px">하나씩 바꾸고 3~4분 해보며 비교</div>';
   document.body.append(b,p);
   const lab=()=>p.querySelectorAll('button').forEach(x=>{ const k=x.dataset.k, v=S[k];

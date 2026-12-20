@@ -157,7 +157,7 @@ const markS=(k,t)=>{ const q=MSK[k]; q.push(t); if(q.length>8) q.shift(); };   /
 /* ── 부스터 소리: 켤 때 즈이이잉 천천히 올라가고 끌 때 내려감 (서서히 커졌다 사라짐) ── */
 let bG=null,bAir=null;
 function bInit(){ if(bG) return; bG=ctx.createGain();bG.gain.value=1;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;bG.connect(lp).connect(master); }
-function bSweep(up){ if(typeof PERF!=='undefined'&&PERF.sfxOnly) return; bInit();const now=ctx.currentTime;
+function bSweep(up){ if(typeof PERF!=='undefined'&&(PERF.sfxOnly||PERF.sfxPhys)) return; bInit();const now=ctx.currentTime;
   /* 켜고 꺼짐이 잠깐씩 깜빡이면 매번 울리지 않게 (0.8초 안에 다시 오면 무시) */
   bArpFade(up); if(now-(bSweep.last||-9)<.8) return; bSweep.last=now; const t=now+.01;
   /* 즈이이잉: 낮은 데서 천천히 올라가는 부드러운 소리, 0에서 서서히 커졌다 서서히 사라짐 (그라데이션) */
@@ -228,7 +228,8 @@ function tick(){
     nextSongBeat();
     if(nextT>=ctx.currentTime-.02){
       const sw=step%2?(SWING-.5)*2*S16:0, t=nextT+sw;
-      if(!(typeof PERF!=='undefined'&&PERF.sfxOnly)){   /* MUS-004 효과음만: 악보·바탕·부착·주입 음 전부 쉼 (박자는 계속 흐름) */
+      if(typeof PERF!=='undefined'&&PERF.sfxPhys&&!PERF.sfxOnly) bed(step,nextT,ME,S16);   /* MUS-005 작동음 모드: 행성 바탕음 하나만 */
+      else if(!(typeof PERF!=='undefined'&&PERF.sfxOnly)){   /* MUS-004 효과음만: 악보·바탕·부착·주입 음 전부 쉼 (박자는 계속 흐름) */
       sched(step,t);
       bed(step,nextT,ME,S16);
       supSched(step,t);
