@@ -34,7 +34,7 @@ AI.forEach(a=>a.o.visible=!a.extra);
 
 function resize(){
   const w=stage.clientWidth,h=stage.clientHeight;
-  renderer.setPixelRatio(Math.min(devicePixelRatio,LOW?1:2)); renderer.setSize(w,h,false);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,LOW?1:(PERF.pr||2))); renderer.setSize(w,h,false);
   camera.aspect=w/h; const k=camera.aspect<1?Math.min(2.1,.95/camera.aspect):1;
   CAMK=k; camera.position.set(0,60*k,30*k); camera.lookAt(0,0,3); camera.updateProjectionMatrix(); if(FOLLOW) followCam(1);
 }

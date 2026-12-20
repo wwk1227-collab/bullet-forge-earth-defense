@@ -40,7 +40,7 @@ function clearTail(t){
   g.linearRampToValueAtTime(1,t+MUSIC_DETAIL.fall+MUSIC_DETAIL.rise);
 }
 function init(){
-  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  { const AC=window.AudioContext||window.webkitAudioContext, o={}; if(typeof PERF!=='undefined'&&PERF.audioRate) o.sampleRate=PERF.audioRate; try{ ctx=new AC(o); }catch(_){ ctx=new AC(); } }   /* PRF-001: 음악 가볍게 = 오디오 계산 빈도 낮춤 */
   sfxOut=ctx.createGain();sfxOut.gain.value=.85;   /* 꼭대기 찌그러짐 막기. 효과음은 여기로 바로 */
   master=ctx.createGain();master.gain.value=(typeof SFXCFG!=='undefined'&&SFXCFG.musicVol)||.7;master.connect(sfxOut);   /* 배경음 전체 볼륨 */
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;

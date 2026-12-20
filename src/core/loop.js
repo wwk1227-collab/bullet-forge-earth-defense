@@ -214,7 +214,7 @@ function post(t0,dt,kids){
   updMs+=t1-t0; renMs+=t2-t1;
   fa+=dt; fn++;
   if(fa>.5){
-    const fps=Math.round(fn/fa);
+    const fps=Math.round(fn/fa); LABSTAT.fps=fps; LABSTAT.upd=updMs/fn; LABSTAT.ren=renMs/fn;   /* 발열 실험 패널 */
     $('#fps').textContent=fps+' fps'; $('#sh').textContent=shield+'%'; $('#sc').textContent=score; $('#mlv').textContent=metLv(); gameHudDraw();
     if(STRESS){ const info=renderer.info.render; $('#mini').textContent=fps+' fps · 탄 '+B.length+' · 부착 '+ATT+' / 주입 '+INJ;
       $('#meter').innerHTML=`<b>${fps} fps</b> · 계산 <b>${(updMs/fn).toFixed(1)}ms</b> · 그리기 준비 <b>${(renMs/fn).toFixed(1)}ms</b><br>`+
