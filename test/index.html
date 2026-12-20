@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="d04e9cb4c32e1d8140627f5f84fc20646a743563">
+<meta name="uju-test-source" content="dca884e56f4bce683ebf26ec0dc39b7487e882bc">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -702,6 +702,8 @@ const WPNVIS={
   width:{1:.12,2:.12,4:.12,7:.15}, minSpan:.8, ringSpan:1.2,
   ratio:[2,4,6,4,2], keepOrder:[2,1,3,0,4], extraPx:1,
   maxGapRatio:.86, tipLight:.45, starTip:.20,
+  // WPN-007: 시각 전용. 바깥 폭은 기존 경로 반폭 .65 이내, 마지막 중앙 칼날은 넓게 남긴다.
+  bladeProfile:{halfSpan:.60,gap:.10,maxCenterWidth:.92},
   contact:.55, bendMax:2.5, bendIn:30, bendOut:12, earthGap:.12
 };
 </script>
@@ -2469,7 +2471,7 @@ function manualWeaponStep(dt,n){
 }
 </script>
 <script>
-// WPN-006: 동일한 중심 경로와 5개의 비중첩 띠를 사용하는 공통 렌더러.
+// WPN-007: 동일한 중심 경로와 최대 5개의 폭 있는 비중첩 칼날을 사용하는 공통 렌더러.
 const weaponStrokes={};
 function hideWeaponStrokes(type){
   const s=weaponStrokes[type]; if(!s) return;
@@ -2519,6 +2521,32 @@ function strokeSpread(type,f){
 function strokeActive(type,count){
   return new Set(type===1?Array.from({length:count},(_,i)=>5-count+i):WPNVIS.keepOrder.slice(0,count));
 }
+// 시각 전용: 중앙선은 중심 경로에 고정하고 남은 칼날로 폭을 재배분한다.
+// 공격/충돌의 span은 변경하지 않으며 원형 검은 기존 계산을 사용한다.
+function bladeStrokeLayout(active,span){
+  const C=WPNVIS,P=C.bladeProfile,center=2,R=C.ratio;
+  const sides=[[],[]];
+  for(const l of active){
+    if(l!==center)sides[l<center?0:1].push(l);
+  }
+  for(const side of sides)side.sort((a,b)=>Math.abs(a-center)-Math.abs(b-center));
+  const gap=span*P.gap;
+  let unit=span*P.maxCenterWidth/R[center];
+  for(const side of sides){
+    if(!side.length)continue;
+    const weight=R[center]/2+side.reduce((v,l)=>v+R[l],0);
+    unit=Math.min(unit,(span*P.halfSpan-gap*side.length)/weight);
+  }
+  const widths=R.map(v=>v*unit),offsets=R.map(()=>0);
+  for(let i=0;i<2;i++){
+    let edge=widths[center]/2;
+    for(const l of sides[i]){
+      offsets[l]=(i===0?-1:1)*(edge+gap+widths[l]/2);
+      edge+=gap+widths[l];
+    }
+  }
+  return {widths,offsets};
+}
 function drawWeaponStrokes(type,points,count,span,dt){
   const C=WPNVIS,ring=type===1,N=ring?C.ringSegments:C.segments,s=weaponStrokeState(type),group=s.group;
   if(s.pop!==WPN.pop){s.bend.fill(0);s.pop=WPN.pop;}
@@ -2527,7 +2555,8 @@ function drawWeaponStrokes(type,points,count,span,dt){
   const active=strokeActive(type,count);
   for(let l=0;l<5;l++)group.children[l].visible=active.has(l);
   if(!count)return;
-  camera.updateMatrixWorld();
+  const blades=ring?null:bladeStrokeLayout(active,span);
+  if(ring)camera.updateMatrixWorld();
   const p0=points[0];let reach=0;
   for(const p of points)reach=Math.max(reach,Math.hypot(p[0]-p0[0],p[1]-p0[1]));
   const rocks=M.filter(m=>!m.dead&&Math.hypot(m.p.x-p0[0],m.p.z-p0[1])<reach+m.r+span);
@@ -2535,16 +2564,19 @@ function drawWeaponStrokes(type,points,count,span,dt){
   for(let j=0;j<=N;j++){
     const [x,z]=path[j],[nx,nz]=weaponNormal(path,j,ring);
     s.bend[j]=!ring&&j===0?0:ring&&j===N?s.bend[0]:strokeBend(x,z,nx,nz,rocks,s.bend[j],dt,span);
-    const spacing=span/4*strokeSpread(type,j/N);
-    // 최대 인접 조합 (6+4)/2 = 5 단위. 하나의 척도로 정확한 2:4:6:4:2 보존.
-    const unit=Math.min((C.width[type]+C.extraPx*strokePixelWorld(x,z,nx,nz))/6,spacing*C.maxGapRatio/5);
+    const profile=strokeSpread(type,j/N),spacing=span/4*profile;
+    // 원형 검의 기존 폭과 간격은 그대로 유지한다.
+    const unit=ring?Math.min((C.width[type]+C.extraPx*strokePixelWorld(x,z,nx,nz))/6,
+      spacing*C.maxGapRatio/5):0;
     let cx=x+nx*s.bend[j],cz=z+nz*s.bend[j];
     const R=TRAIT2.earthR+span*.65+C.earthGap,d=Math.hypot(cx,cz);
     if(d<R){const a=d>1e-6?Math.atan2(cz,cx):Math.atan2(x===0&&z===0?PL.z:z,x===0&&z===0?PL.x:x);cx=R*Math.cos(a);cz=R*Math.sin(a);}
     // 동일한 변형/법선에 모든 띠를 함께 옮겨 간격을 유지한다.
     for(let l=0;l<5;l++){
       const o=group.children[l];if(!o.visible)continue;
-      const pa=o.geometry.attributes.position,offset=(l-2)*spacing,w=unit*C.ratio[l]/2;
+      const pa=o.geometry.attributes.position;
+      const offset=ring?(l-2)*spacing:blades.offsets[l]*profile;
+      const w=ring?unit*C.ratio[l]/2:blades.widths[l]*profile/2;
       pa.setXYZ(j*2,cx+nx*(offset-w),1.32,cz+nz*(offset-w));
       pa.setXYZ(j*2+1,cx+nx*(offset+w),1.32,cz+nz*(offset+w));
     }
