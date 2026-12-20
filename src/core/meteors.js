@@ -14,6 +14,7 @@ let METEOR_MAP=null;   /* 화풍에서 미세한 결 그림을 넣음 (ui/style.
 const crustMat=mat({roughness:1}), trailGeo=new THREE.SphereGeometry(.5,10,8);
 const M=[]; let score=0, shield=100;
 // 운석 질량: 기본값 1.7에 선택한 난이도의 배율을 적용한다.
+let KIDHIT=false;   /* 자탄 폭발 등 탄 없이 자탄 피해를 줄 때 true (방탄 판정용) */
 function meteorMass(m){ return METMASS*(GAMECFG.diff[DIFF]||1)*(m&&m.mass||1); }   /* m 주면 운석 종류별 질량 배수까지 (MON-002) */
 function diffX(){ return (typeof DIFFX!=='undefined'&&DIFFX[DIFF])||{hp:1,sp:1}; }   /* 난이도별 운석 체력·속도 배수 (MON-002, 기본 1) */
 // 같은 종류의 검도 큰 운석에 더 큰 피해를 주고 더 빨리 닳는다.
@@ -45,8 +46,14 @@ function spawnMeteor(kind,opt={}){
 }
 function removeMeteor(m){ m.dead=true; scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
 function hitMeteor(m,damage=1){
-  if(m.dead) return; if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++; m.hp-=(typeof metXDmg==='function'?metXDmg(m):1)*damage; m.flash=1; burst(m.p,'#8a6447',3,.55);
+  if(m.dead) return; if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++;
+  let mul=typeof metXDmg==='function'?metXDmg(m):1;
+  if(m.armor&&typeof KARMOR!=='undefined'&&KARMOR.on){ const A=KARMOR, kid=!!((HITB&&HITB.kid)||KIDHIT), front=typeof metXFront==='function'&&metXFront(m);   /* 자탄 방탄 (MON-002) */
+    m.sh=Math.max(0,(m.sh||0)-A.decay*(SIMT-(m.shT??SIMT))); m.shT=SIMT;
+    if(kid&&!front){ m.sh+=1; if(m.sh<A.thr){ if((m.tinkT||0)<SIMT){ m.tinkT=SIMT+.08; burst(m.p,'#dff1ff',2,.35); } if(typeof onArmor==='function') onArmor(m); return; } mul*=Math.min(1,(m.sh-A.thr+1)/A.ramp); }
+    else if(!kid) m.sh+=A.mother; }
+  m.hp-=mul*damage; m.flash=1; burst(m.p,'#8a6447',3,.55);
   if(m.crust && m.hp<=m.hpMax/(m.th||2)){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
-  if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); if(m.mx==='spike'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m); removeMeteor(m); }
+  if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); if(m.mx==='spike'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m); if(m.mx==='spikeS'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m,METMINI.spikeS.n); if(typeof metXSplit==='function') metXSplit(m); removeMeteor(m); }
 }
 

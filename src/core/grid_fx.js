@@ -18,7 +18,7 @@ function ringFx(p,c,R,life,kind){ const o=new THREE.Mesh(ringGeo,new THREE.MeshB
   FX.push({o,f,p:o.position.clone(),R,life,max:life,kind}); }
 function explode(p,g=G(),F=1){ const R=R25_BOOM*Math.pow(g/7.25,RANGE_EXP); ringFx(p,'#F28B82',R,.45+R*.01,'boom'); for(const m of M){ const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ const dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(); m.kick.addScaledVector(dir,30*F*Math.max(0,1-d/(R+m.r))); m.kickBy=CUR; /* 밀어내는 힘: 중심에서 셀수록 약해짐 */ hitMeteor(m); } } }
 // 자탄도 모탄 능력을 한 번 씀: 폭발 자탄은 작게 한 번 터지고, 나선 자탄은 작게 한 번 빨아들임 (효과 그림 없이 가볍게)
-function kidBoom(p,n=1){ const R=R25_BOOM*Math.pow(1/7.25,RANGE_EXP)*Math.cbrt(n); for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ hitMeteor(m); } } burst(p,'#F28B82',3,.5); }
+function kidBoom(p,n=1){ const R=R25_BOOM*Math.pow(1/7.25,RANGE_EXP)*Math.cbrt(n); for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ KIDHIT=true; hitMeteor(m); KIDHIT=false; } } burst(p,'#F28B82',3,.5); }
 function kidSuck(p,n=1){ const R=R25_GRAV*Math.pow(1/7.25,RANGE_EXP)*Math.cbrt(n); PULLS.push({x:p.x,z:p.z,R,life:.8,v:4}); burst(p,'#F3A6CB',3,.5); }
 function gravity(p,g=G(),F=1){ const k=Math.pow(g/7.25,RANGE_EXP); ringFx(p,'#F3A6CB',R25_GRAV*k,DUR25_GRAV*k,'grav'); FX[FX.length-1].pull=5*F; }
 

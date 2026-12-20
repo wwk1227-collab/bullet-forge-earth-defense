@@ -304,12 +304,23 @@ const METX={ unlock:{drill:1,tango:1,spiral:1,spike:1}, chance:0,   /* MON-002: 
   tango:{size:30,R:60,hp:30,mass:5,sp:2.4,sep:1.7,spin:2.4,arc:.85,back:.25,   /* (예전 짝 탱고 값, 지금은 안 씀) */
     first:30, every:40, scale:[1,1], R0:[80,115], minR:9, inSp:[.35,.7], orbW:[.08,.16], spin:[.8,2.6], field:2.4, gapCos:.42 },   /* 보스 탱고: R 60 고정(예전 크기 1.8~3.2배 무작위 → 약 30% 작게), hp 레벨당 30(예전 60×크기배수), 시작 궤도 R0 에서 inSp/초로 나선 접근 */
   spiral:{size:30,R:45,hp:27,th:1,sp:2.48,mass:4.5,sep:1.1,spin:3.2,arc:.35,weak:3,base:.5,weakCos:.35},   /* 둘이 한 쌍: hp 27을 둘이 나눔(13.5씩), R은 한 개 기준 45(둘이 겹치지 않게), sep = 반지름 배수 */
-  spike:{size:40,R:57.5,hp:27,th:1,sp:2.17,mass:4.5,n:8,ksp:8,klife:2.2,kr:.45} };
+  spike:{size:40,R:57.5,hp:16,th:1,sp:2.17,mass:4.5,n:8,ksp:8,klife:2.2,kr:.45},   /* 디렉터: 스파이크 겉은 잘 깨짐 → 체력 27→16, 방탄 없음 (잔돌이 방탄) */
+  spiralBig:{size:30,R:57.5,hp:27,th:1,sp:2.48,mass:4.5,wraps:3,wrapR:1.35,spin:3,weak:2,frontCos:.55} };   /* 새 스파이럴(하나짜리): 둘레를 나사처럼 감싸 도는 조각 wraps개, 회전축은 지구 쪽. 겉 자탄 방탄, 정면(지구 쪽)에서 맞으면 약점 weak배·방탄 무시 */
+/* 깨지면 갈라짐 (디렉터 2026-12-20): 큰 특수 운석 → 작은 버전 n개 (스파이럴은 3단: 큰 것 → 조각 → 잔돌). armor = 자탄 방탄(KARMOR) */
+const METSPLIT={ n:[2,3], from:{tangoB:'tangoS', spike:'spikeS', drill:'drillS', spiral:'spiralM', spiralM:'spiralS'}, kick:7 };
+const METMINI={ tangoS:{size:10,R:30,hp:4.5,sp:3.1,mass:1.5,armor:false},   /* 탱고 잔돌: 방탄 없음 */
+  spikeS:{size:10,R:30,hp:4.5,sp:3.1,mass:1.5,armor:true,n:3},   /* 스파이크 잔돌: 방탄, 깨지면 가시 3개 */
+  drillS:{size:10,R:30,hp:6,sp:4.6,mass:2,armor:true},   /* 드릴 잔돌: 방탄, 밀리지 않고 곧게 */
+  spiralM:{size:10,R:40,hp:6,sp:3.1,mass:2,armor:true,wraps:2},   /* 스파이럴 2단 조각: 방탄, 작은 조각 2개가 감싸 돎 */
+  spiralS:{size:10,R:20,hp:2,sp:4,mass:.6,armor:false} };   /* 스파이럴 3단 잔돌: 방탄 없음 (자탄으로 쓸어 담기) */
+/* 자탄 방탄 (방탄복처럼): 자탄 한 발 = 충격 1, 초당 decay씩 빠짐. 충격이 thr 아래면 자탄 피해 0('팅'), 넘으면 (충격−thr+1)/ramp 만큼(최대 1) 들어감.
+   모탄·검 등 자탄 아닌 피해는 다 들어가고 충격을 mother 만큼 쌓아줌 (모탄으로 깨고 자탄으로 마무리) */
+const KARMOR={ on:true, thr:6, decay:6, ramp:6, mother:3 };
 /* 특수 운석 일정표 (MON-002 §4·§5): 한 판(300초) 동안 종류마다 per × 인원수 번. 시간대별 비율 bands [시작, 끝, 비율]로 나눠 뿌림(반올림으로 빠지는 종류 없게),
    lastAt 초 뒤엔 새로 안 냄(끝나기 전에 못 잡는 운석 방지), 같은 종류 연달아 안 나오게 섞음, 방향은 8방향을 돌아가며.
    maxAlive: 동시에 살아 있는 최대 (종류별·전체), 막히면 retry 초 뒤 다시. weight: 특수 운석 하나를 보통 운석 몇 개로 칠지(그만큼 보통 운석을 덜 냄, 부하 관리) */
 const METPLAN={ per:{tango:1,spike:1,drill:1,spiral:1}, bands:[[0,60,0],[60,120,.15],[120,180,.25],[180,240,.25],[240,300,.35]], lastAt:270,
-  maxAlive:{tango:3,spike:3,drill:3,spiral:2,all:7}, retry:3, weight:3 };
+  maxAlive:{tango:3,spike:3,drill:3,spiral:3,all:7}, retry:3, weight:3 };
 /* 스튜디오 캐릭터 모델 (ui/toon.js · mixer.js): 캐릭터 번호(말 순서) → {url GLB, scale, x·y·z 말 옆 자리, ry 돌림, anim 춤 이름, head 머리 뼈 이름(얼굴 SDF용),
    mats:{재질이름:{kind:'face'|'hair'|'skin'|'cloth', ramp, rampRow, ilm, sdf, shadow, rim, rimI, spec, specI, step, soft}}}. all = 모두에 같은 모델 (시험용). 아직 비어 있음 */
 const CHARMODEL={};

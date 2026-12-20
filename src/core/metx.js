@@ -20,7 +20,7 @@ const rnd=(r)=>r[0]+Math.random()*(r[1]-r[0]);
 const fieldMat=new THREE.MeshBasicMaterial({color:'#8fd3ff',transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});
 function metXBoss(plan){ const K=METX.tango; if(!plan&&(BOSSES.some(m=>!m.dead)||SIMT-bossT<K.every||SIMT-(GAME.t0||0)<K.first)) return false; bossT=SIMT;   /* 일정표(plan)로 부르면 시간·동시 제한은 일정표가 맡음 */
   const m=spawnMeteor('normal',{quiet:true}), r1=.5+K.R*.042, sc=r1/m.r; m.mx='tangoB'; m.spin.set(0,0,0);
-  m.r=r1; m.o.scale.setScalar(r1); m.size=K.size; m.hp=K.hp*diffX().hp*m.lv; m.hp1=K.hp*diffX().hp; m.hpMax=m.hp; m.mass=K.mass||1; m.sp=0;   /* MON-002: 크기 R 고정, 체력 레벨당 hp */
+  m.r=r1; m.o.scale.setScalar(r1); m.size=K.size; m.hp=K.hp*diffX().hp*m.lv; m.hp1=K.hp*diffX().hp; m.hpMax=m.hp; m.mass=K.mass||1; m.sp=0; m.armor=!!(typeof KARMOR!=='undefined'&&KARMOR.on);   /* MON-002: 크기 R 고정, 체력 레벨당 hp, 겉 자탄 방탄(디렉터) */
   const B={R:rnd(K.R0),a:Math.random()*Math.PI*2,dir:Math.random()<.5?-1:1,w:rnd(K.orbW),inSp:rnd(K.inSp)*diffX().sp,spin:rnd(K.spin)*(Math.random()<.5?-1:1),ang:0,sc,fR:m.r*K.field};
   m.boss=B; B.shells=[0,1].map(()=>{ const sh=new THREE.Mesh(shellGeoX,metalMat); sh.scale.setScalar(m.r*1.25); scene.add(sh); return sh; });
   B.ring=new THREE.Mesh(new THREE.RingGeometry(B.fR*.96,B.fR,64).rotateX(-Math.PI/2),fieldMat.clone()); scene.add(B.ring);
@@ -69,15 +69,21 @@ function metXPairStep(P,dt){ if(P.t===SIMT) return; P.t=SIMT; const K=METX[P.kin
     else { const px=-nz, pz=nx; m.p.set(P.c.x+px*ca*P.sep*s, P.y+sa*P.sep*s*.8, P.c.z+pz*ca*P.sep*s); m.o.rotation.x+=dt*4; }   /* 스크류바: 옆·위아래로 감아 돎 */
     m.v.set(nx*P.sp,0,nz*P.sp); });
   if(P.core){ P.core.position.set(P.c.x,P.y,P.c.z); const w=Math.abs(ca)<K.weakCos; P.core.material.opacity=w?.95:.35; P.core.scale.setScalar((P.cs||1)*(w?1.35:1)); } }
-function metXMove(m,dt){ if(m.boss){ metXBossStep(m,dt); return true; } const K=METX[m.mx]; if(!K) return false;
+function metXMove(m,dt){ if(m.boss){ metXBossStep(m,dt); return true; }
+  if(m.wrapO){ const v=m.v.lengthSq()>.01?m.v:new THREE.Vector3(-m.p.x,0,-m.p.z); m.o.rotation.set(0,-Math.atan2(v.z,v.x),0); m.wrapO.rotation.x+=dt*METX.spiralBig.spin; }   /* 스파이럴: 회전축을 가는 쪽(지구)으로, 조각이 나사처럼 감아 돎 */
+  if(typeof METMINI!=='undefined'&&METMINI[m.mx]){ if(m.mx==='drillS'){ m.kick.set(0,0,0); m.p.addScaledVector(m.v,dt); if(m.drillO) m.drillO.rotation.x+=dt*14; return true; } return false; }   /* 잔돌: 드릴만 곧게, 나머지는 보통 운석처럼 */
+  if(m.mx==='spiral'&&!m.pair) return false;
+  const K=METX[m.mx]; if(!K) return false;
   if(m.pair){ metXPairStep(m.pair,dt); return true; }
   if(m.mx==='drill'){ m.kick.set(0,0,0); m.p.addScaledVector(m.v,dt); if(m.drillO) m.drillO.rotation.x+=dt*14; return true; }   /* 드릴: 곧게, 밀리지 않음 */
   if(m.mx==='shard'){ m.p.addScaledVector(m.v,dt); m.ttl-=dt; m.o.rotation.y+=dt*10; if(m.ttl<=0) removeMeteor(m); return true; }
   return false; }   /* 스파이크·짝 잃은 운석은 보통 운석처럼 */
-function metXDmg(m){ if(m.pair&&m.pair.kind==='spiral'){ const K=METX.spiral; return Math.abs(Math.cos(m.pair.ang))<K.weakCos?K.weak:K.base; }
+function metXFront(m){ if(!HITB||!m.wrapO) return false; const dx=HITB.p.x-m.p.x, dz=HITB.p.z-m.p.z, d=Math.hypot(dx,dz)||1, e=Math.hypot(m.p.x,m.p.z)||1; return (dx*-m.p.x+dz*-m.p.z)/(d*e)>(m.frontCos??.55); }   /* 탄이 지구 쪽(정면)에서 맞았나 */
+function metXDmg(m){ if(m.wrapO&&metXFront(m)) return m.weak||2;
+  if(m.pair&&m.pair.kind==='spiral'){ const K=METX.spiral; return Math.abs(Math.cos(m.pair.ang))<K.weakCos?K.weak:K.base; }
   if(m.pair&&m.pair.kind==='tango'&&HITB){ const P=m.pair, ox=m.p.x-P.c.x, oz=m.p.z-P.c.z, hx=HITB.p.x-m.p.x, hz=HITB.p.z-m.p.z; if(ox*hx+oz*hz>0) return METX.tango.back; }   /* 등(바깥쪽)에 맞음 */
   return 1; }
-function metXSpikeBurst(m){ const K=METX.spike; for(let i=0;i<K.n;i++){ const a=i*Math.PI*2/K.n+Math.random()*.3, s=spawnMeteor('comet',{quiet:true});
+function metXSpikeBurst(m,nn){ const K=METX.spike, N=nn||K.n; for(let i=0;i<N;i++){ const a=i*Math.PI*2/N+Math.random()*.3, s=spawnMeteor('comet',{quiet:true});
   s.mx='shard'; s.p.set(m.p.x,m.p.y,m.p.z); s.r=K.kr; s.size=5; s.hp=1; s.lv=1; s.ttl=K.klife; s.sp=0; s.v.set(Math.cos(a)*K.ksp,0,Math.sin(a)*K.ksp);
   s.trail.forEach(t=>{scene.remove(t);t.material.dispose();}); s.trail.length=0; s.o.material.dispose(); s.o.material=metalMat.clone(); s.o.scale.setScalar(K.kr); } }
 
@@ -100,6 +106,24 @@ function metXPlanStep(){ if(!GAME.on||GAME.over||STRESS||BENCH||typeof METPLAN==
   const C=METPLAN, gt=SIMT-(GAME.t0||0); let al=metXAlive();
   for(const e of XPLAN.ev){ if(e.done||e.t>gt) continue;
     if((al[e.k]||0)>=(C.maxAlive[e.k]||9)||al.all>=C.maxAlive.all){ e.t+=C.retry; if(e.t>C.lastAt){ e.done=true; METXSTAT[e.k].drop++; } continue; }
-    e.done=true; const opt={dir:e.dir}; if(e.k==='tango') metXBoss(true); else if(e.k==='spiral') metXPair('spiral',opt); else metXOne(e.k,opt);
+    e.done=true; const opt={dir:e.dir}; if(e.k==='tango') metXBoss(true); else if(e.k==='spiral') metXSpiral(opt); else metXOne(e.k,opt);
     METXSTAT[e.k].spawn++; al=metXAlive(); }
   return al.all*(C.weight-1); }   /* 살아 있는 특수 운석 하나를 보통 운석 weight 개로 침 (이미 1개로 세어지니 weight−1 더함) */
+
+/* ── 새 스파이럴(하나짜리, 디렉터 2026-12-20): 핵 + 둘레를 감싸 도는 조각. 겉 자탄 방탄, 정면 약점. 깨지면 조각 → 잔돌 3단 ── */
+const wrapGeoX=new THREE.DodecahedronGeometry(.42,0), noseMat=new THREE.MeshBasicMaterial({color:'#ff6b9a',transparent:true,opacity:.85});
+function addWraps(m,n,R){ const w=new THREE.Object3D(); for(let i=0;i<n;i++){ const a=i*Math.PI*2/n, c=new THREE.Mesh(wrapGeoX,metalMat); c.position.set(0,Math.cos(a)*R,Math.sin(a)*R); c.scale.set(1.5,.8,.8); w.add(c); } m.o.add(w); m.wrapO=w; m.spin.set(0,0,0); return w; }
+function metXSpiral(opt){ const K=METX.spiralBig, m=baseX('spiral',K,opt); m.armor=true; m.weak=K.weak; m.frontCos=K.frontCos; addWraps(m,K.wraps,K.wrapR);
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(.32,10,8),noseMat); nose.position.x=1.02; m.o.add(nose); return m; }   /* 분홍 코 = 정면 약점 */
+function metXMini(kind,parent,a){ const K=METMINI[kind], m=spawnMeteor('normal',{quiet:true}), dx=diffX(); m.mx=kind; m.size=K.size; m.r=.5+K.R*.042; m.o.scale.setScalar(m.r);
+  m.p.set(parent.p.x+Math.cos(a)*parent.r*.6,parent.p.y,parent.p.z+Math.sin(a)*parent.r*.6); m.lv=parent.lv||metLv(); m.hp1=K.hp*dx.hp; m.hp=m.hp1*m.lv; m.hpMax=m.hp; m.mass=K.mass; m.th=1; m.sp=K.sp*dx.sp; m.stun=0; m.armor=!!(K.armor&&KARMOR.on);
+  m.kick.set(Math.cos(a)*METSPLIT.kick,0,Math.sin(a)*METSPLIT.kick);   /* 깨진 자리에서 사방으로 튀어 나감 */
+  if(kind==='drillS'){ m.spin.set(0,0,0); const d=new THREE.Mesh(coneGeoX,metalMat); d.position.x=1.25; m.o.add(d); m.drillO=d; const to=new THREE.Vector3(-m.p.x,0,-m.p.z).normalize(); m.v.copy(to).multiplyScalar(m.sp); m.o.rotation.set(0,-Math.atan2(to.z,to.x),0); }
+  if(kind==='spikeS'){ for(let i=0;i<4;i++){ const c=new THREE.Mesh(spikeGeoX,metalMat), dir=new THREE.Vector3(Math.cos(i*1.57+.4),Math.cos(i*2.1)*.5,Math.sin(i*1.57+.4)).normalize(); c.position.copy(dir); c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir); m.o.add(c); } }
+  if(kind==='tangoS'){ const sh=new THREE.Mesh(shellGeoX,metalMat); sh.rotation.y=Math.random()*6; m.o.add(sh); }
+  if(kind==='spiralM') addWraps(m,K.wraps,1.3);
+  if(m.armor) m.o.material.emissive&&m.o.material.emissive.set('#3a4a66');   /* 방탄은 살짝 푸른 금속빛 */
+  if(METXSTAT[kind]) METXSTAT[kind].spawn++; else METXSTAT[kind]={plan:0,spawn:1,drop:0};
+  return m; }
+function metXSplit(m){ if(typeof METSPLIT==='undefined') return; const into=METSPLIT.from[m.mx]; if(!into||STRESS||BENCH) return;
+  const n=METSPLIT.n[0]+Math.floor(Math.random()*(METSPLIT.n[1]-METSPLIT.n[0]+1)), a0=Math.random()*6.28; for(let i=0;i<n;i++) metXMini(into,m,a0+i*Math.PI*2/n); }
