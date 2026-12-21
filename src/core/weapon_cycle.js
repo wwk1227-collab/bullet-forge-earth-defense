@@ -94,7 +94,11 @@ function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   const C=WPNMANUAL, prev=WC.prev, old=WC.angle, prevRaw=WC.prevRaw, oldOrigin=WC.origin;
   WC.prev=points; WC.prevRaw=raw; WC.origin=origin; WC.angle=base; WC.cd=Math.max(0,WC.cd-dt);
   if(!prev||prev.length!==points.length||old===null||dt<=0||SIMT-WPN.pop<WPNCYCLE.grow) return false;
-  let omega=wrapWpn(base-old)/dt; if(PERF.coreSix&&cycleSword()) SFXPHYS.bladeTurn(omega,dt);
+  let omega=wrapWpn(base-old)/dt;
+  if(PERF.coreSix){
+    const travelSpeed=cycleRing()&&oldOrigin?Math.hypot(origin[0]-oldOrigin[0],origin[1]-oldOrigin[1])/dt:0;
+    SFXPHYS.bladeTurn(omega,dt,travelSpeed);
+  }
   // 휘어진 꼬리가 한 박자 늦게 돌아올 때도 실제 마디의 회전만 반영한다.
   for(let i=1;!cycleRing()&&i<raw.length;i++){
     const a=raw[i-1],b=raw[i],pa=prevRaw[i-1],pb=prevRaw[i];

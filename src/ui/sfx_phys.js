@@ -129,10 +129,10 @@ const SFXPHYS=(function(){
         }
         let v=0;
         if(blade){
-          const scale=kind===4?.84:1;
+          const scale=kind===7?.68:kind===1?1.08:kind===4?.84:1;
           if(key==='draw'||key==='fold'){
-            const open=key==='draw', heavy=kind===4;
-            const soft=open&&!heavy, p=heavy?184:soft?181:253;
+            const open=key==='draw', heavy=kind===4||kind===7;
+            const soft=open&&!heavy, p=kind===7?147:kind===1?202:heavy?184:soft?181:253;
             const u=open?s:duration-s;
             const phase=soft?tau*p*(1.24*u-.043*(1-Math.exp(-u/.098))):tau*p*(1.45*u-.059*(1-Math.exp(-u/.055)));
             const env=soft?Math.min(1,s/.026,(duration-s)/.15):Math.min(1,s/.014,(duration-s)/.05);
@@ -154,6 +154,8 @@ const SFXPHYS=(function(){
                 +.12*ring(.068,440*scale,920,.036,.102,.01);
             }
           }
+          if(kind===1)v+=.13*ring(.016,392,480,.025,.067,.01);
+          if(kind===7)v+=.32*ring(.006,108,245,.012,.076,.003);
           if(kind===4)v+=.14*ring(.012,139,205,.029,.075,.014);
         }else if(engine){
           // 기운을 모아 한 번 더 밀어내는 두 박자. 종료 때는 짧게 가라앉는다.
@@ -212,7 +214,7 @@ const SFXPHYS=(function(){
   let dry=false,prevBoost=false;
   function bladeEdge(open){
     stopTurn();
-    if(!PERF.coreSix||!PERF.bladeSound||!GAME.on||GAME.over||!cycleSword())return;
+    if(!PERF.coreSix||!PERF.bladeSound||!GAME.on||GAME.over||!cycleStrike())return;
     const o=io();
     if(o)energy(o,o.ctx.currentTime+(open?.003:.075),open?'draw':'fold',sel);
   }
@@ -332,11 +334,11 @@ const SFXPHYS=(function(){
     const bank=bladeLoops.get(ctx);
     if(bank[kind])return bank[kind];
     const buffer=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate), data=buffer.getChannelData(0);
-    const heavy=kind===4;
+    const heavy=kind===4||kind===7;
     for(let i=0;i<data.length;i++){
       const t=2*Math.PI*i/data.length;
-      const phase=(heavy?140:166)*t+.31*Math.sin(5*t)+.13*Math.sin(13*t);
-      data[i]=(.43+.035*Math.sin(6*t))*Math.sin(phase)+.16*Math.sin(2*phase+.3)
+      const phase=(kind===7?120:kind===1?180:heavy?140:166)*t+.31*Math.sin(5*t)+.13*Math.sin(13*t);
+      data[i]=(.43+(kind===1?.092:.035)*Math.sin(6*t))*Math.sin(phase)+.16*Math.sin(2*phase+.3)
         +(heavy?.11*Math.sin(.75*phase):.052*Math.sin(3*phase));
     }
     return bank[kind]=buffer;
@@ -358,11 +360,13 @@ const SFXPHYS=(function(){
     if(turnVoice&&(!PERF.coreSix||!PERF.bladeSound||!GAME.on||GAME.over||document.hidden||
       !WPN.on||sel!==turnVoice.kind||turnVoice.ctx.currentTime-turnVoice.last>.14||!MUSIC.sfxIO()))stopTurn();
   }
-  function bladeTurn(omega,dt){
-    if(!PERF.coreSix||!PERF.bladeSound||!GAME.on||GAME.over||document.hidden||!WPN.on||!cycleSword()){
+  function bladeTurn(omega,dt,travelSpeed=0){
+    if(!PERF.coreSix||!PERF.bladeSound||!GAME.on||GAME.over||document.hidden||!WPN.on||!cycleStrike()){
       stopTurn();return;
     }
-    const speed=Math.abs(omega);
+    // 여울은 직진 중에도 링이 닿는다. 망치와 선형 검은 선회로만 울린다.
+    const travel=sel===1&&travelSpeed>=WPNMANUAL.ringMoveMin?Math.min(5,.5+travelSpeed*.22):0;
+    const speed=Math.hypot(omega,travel);
     if(!turnVoice&&speed<.5)return;
     const o=io(); if(!o){stopTurn();return;}
     const ctx=o.ctx,t=ctx.currentTime;
@@ -406,7 +410,7 @@ const SFXPHYS=(function(){
     wrap('spawnBullet',(b)=>{ if(PERF.coreSix){ return; } if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
     wrapB('onHit',(a)=>{ if(PERF.coreSix){ return; } const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
-    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&m.hp<hp){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleSword())coreCue(key==='break'?'cleave':'cut'); else if(unit===player) coreCue(key); else allyCue(unit,key,0,m.p);} try{ if(!PERF.coreSix&&on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
+    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&m.hp<hp){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())coreCue(key==='break'?'cleave':'cut'); else if(unit===player) coreCue(key); else allyCue(unit,key,0,m.p);} try{ if(!PERF.coreSix&&on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
   },0);
   return {on,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
 })();
