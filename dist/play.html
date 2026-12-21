@@ -4663,6 +4663,8 @@ const SFXPHYS=(function(){
     switch(key){
       case 'hit': if(gapOk(key,.105)) energy(o,t,key); break;
       case 'cut': case 'cleave': if(gapOk('bladeHit',.1)) energy(o,t,key,sel); break;
+      case 'cardPick': play(523,587,.135,.28);sine(o,bus,t+.047,784,784,.21,.16);break;
+      case 'cardUse': play(330,392,.18,.27);sine(o,bus,t+.042,494,494,.25,.21);sine(o,bus,t+.085,659,660,.37,.18);break;
       case 'hurt': play(245,65,.34,C().hurt); break;
       case 'break': if(gapOk(key,.23)) energy(o,t,key); break;
       case 'spread': case 'fire': if(gapOk(key,.13)) energy(o,t,key,kind); break;
@@ -4844,7 +4846,18 @@ const SFXPHYS=(function(){
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
     { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&m.hp<hp){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())coreCue(key==='break'?'cleave':'cut'); else if(unit===player) coreCue(key); else allyCue(unit,key,0,m.p);} try{ if(!PERF.coreSix&&on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
   },0);
-  return {on,magnetSound,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
+  // Audition existing non-core sounds without changing live mode switches.
+  function audition(key,kind){
+    const o=io();if(!o)return;
+    const f=C().gaugeHz[kind];
+    if(key==='tick')gTick(o,f*Math.sqrt(2),.5);
+    if(key==='full')gFull(o,f);
+    if(key==='move')passTone(o,PL,C().moveDur,C().moveHi,C().moveLo,C().moveVol);
+    if(key==='tail')launch({w:2,s:18,p:PL});
+    if(key==='kid'||key==='light'||key==='heavy')impact({kid:key==='kid',w:key==='heavy'?2:1,sr:1,m:1,p:PL});
+    if(key==='motor')motion();
+  }
+  return {on,audition,magnetSound,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
 })();
 </script>
 <script>
