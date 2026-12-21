@@ -1,0 +1,19 @@
+# UJU Sound Lab
+
+The lab publishes a standalone index.html and scoped offline worker. Keep the source revision in sync with the TEST build. Production files are independent. Open /soundlab/#check to render all sounds and verify repeatability and mute controls with Web Audio.
+
+## Build
+
+Use a checkout of the audio/lab-shared candidate recorded in test/README.md, with the soundlab directory from main copied into that checkout. Run all commands from that candidate root. Build tools/bundle.py and tools/play.py first. The builder verifies inclusion of both game scripts and the settings against dist/play.html. It embeds src/ui/sfx.js and src/ui/sfx_phys.js unmodified, including their gating. In core mode the latter plays the cues. The effects output chain comes from src/ui/music.js. No substitute oscillators or samples in the player.
+
+To reuse the shipped runs, run node soundlab/unpack.cjs. To record new runs, use the following commands instead.
+
+    node soundlab/capture.cjs 1 3 0 550
+    node soundlab/capture.cjs 8 2 60 123456
+    node soundlab/capture.cjs 8 3 270 482
+
+Recordings are deterministic seeded auto-play at 30 simulation steps/s. The third uses the game's easy mode. A round ending early fails capture. The harness instruments the audio entry points before throttling, using gameStart, simStep, AUTO, the real damage paths and the repository renderer stub. No invulnerability override. A frame contains events [frame, key, weapon, actor slot, relative x, relative z, detail]. Damage details include target ID, type, radius, health before and after, bullet type and child flag where available. Turn and vortex state also replay. Initial playback starts with a clean audio bus, so tails from before the clip are not included.
+
+    node soundlab/build.cjs FULL_CANDIDATE_SHA
+
+Publish index.html, sw.js and changes to source tooling on main. The worker caches the document on first online visit. Each A/B edit rerenders audio at 24 kHz. Core effects keep original reference volumes. PHYSFX.split and splitHz affect only the isolated legacy split preview. Changes stay local until a reviewed export is applied to the game. Review settings are device-local, not sent to GitHub.
