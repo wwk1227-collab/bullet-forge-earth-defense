@@ -233,7 +233,7 @@ for i,(nm,sz,R,hp,sp,ms,d) in enumerate([('tango 탱고 (보스)',30,60,30,0,5,'
 r1=r0+8
 u.cell(r1,1,'특수 운석 일정표 (METPLAN): 종류마다 per × 인원수 번 / 판, 인원 제한 없음 (1인도 넷 다)').font=T
 head(u,r1+1,['항목','값','설명'])
-for i,(a_,v,d) in enumerate([('per (종류마다)',1.5,'탱고·스파이크·드릴·스파이럴 각각 × 인원수 (MON-003: 1→1.5)'),('lastAt',270,'이 초 뒤엔 새로 안 냄'),('retry',3,'동시 제한에 막히면 다시 시도 (초)'),('weight',3,'특수 운석 하나 = 보통 운석 몇 개로 침 (그만큼 보통 운석 덜 냄)'),
+for i,(a_,v,d) in enumerate([('per (종류마다)',1.5,'종류마다 per × 인원수 버림, 최소 1 (1인 1·2인 3·4인 6·8인 12)'),('lastAt',270,'이 초 뒤엔 새로 안 냄'),('retry',3,'동시 제한에 막히면 다시 시도 (초)'),('weight',3,'특수 운석 하나 = 보통 운석 몇 개로 침 (그만큼 보통 운석 덜 냄)'),
   ('maxAlive.tango',3,'동시 최대'),('maxAlive.spike',3,''),('maxAlive.drill',3,''),('maxAlive.spiral',3,''),('maxAlive.all',7,'특수 운석 전체 동시 최대')],r1+2):
     u.cell(i,1,a_).font=N; x=u.cell(i,2,v); x.font=B; x.fill=IN; u.cell(i,3,d).font=N
 r2=r1+12
@@ -263,9 +263,9 @@ u.cell(r5+5,1,'방탄 달린 것: 탱고(겉)·새 스파이럴(겉)·스파이�
 rd=r5+7
 u.cell(rd,1,'가속 돌진 (DASH, MON-003): 중간·작은 것은 나오자마자 t초 동안 빛 꼬리(가속 이펙트)를 받으며 지구로 곧장, 그동안만 무적(탄 튕김)').font=T
 head(u,rd+1,['항목','값','설명'])
-for i,(a_,v,d) in enumerate([('DASH.t',1,'돌진·무적 시간 (초)'),('DASH.mul',1.5,'돌진 중 속도 배수'),('DASH.massExp',0.5,'속도 = 기본 × (부모 질량/자기 질량)^이 값'),('DASH.cap',1.8,'가벼워져 빨라지는 최대 배수'),('DASH.smallSpit.every',3,'작은 것이 운석탄 뱉을지 보는 간격 (초)'),('DASH.smallSpit.chance',0.25,'그때 뱉을 확률'),('METSPLIT.edmg',1,'중간·작은 것이 지구에 닿을 때 %')],rd+2):
+for i,(a_,v,d) in enumerate([('DASH.t',1,'돌진·무적 시간 (초)'),('DASH.mul',1.5,'돌진 중 속도 배수'),('DASH.massExp',0.5,'속도 = 기본 × (부모 질량/자기 질량)^이 값'),('DASH.cap',1.8,'가벼워져 빨라지는 최대 배수'),('DASH.smallSpit.every',3,'작은 것이 운석탄 뱉을지 보는 간격 (초)'),('DASH.smallSpit.chance',0.25,'그때 뱉을 확률'),('METSPLIT.edmg',1,'중간·작은 것이 지구에 닿을 때 %'),('METSPLIT.fewUpTo',2,'이 인원 이하면 갈라지는 개수 2개로 고정')],rd+2):
     u.cell(i,1,a_).font=N; x=u.cell(i,2,v); x.font=B; x.fill=IN; u.cell(i,3,d).font=N
-u.cell(rd+10,1,'운석탄 막는 몸: 말 몸통(모든 말), 터렛 몸통, 오각 호위, 팔각 자탄 회오리, 하늬 회오리 중심·도는 회오리탄, 검 3종·육각 망치(근접 특수기). 운석탄은 밀기·당기기·회오리·미끄럼에 안 걸림').font=D
+u.cell(rd+11,1,'운석탄 막는 몸: 말 몸통(모든 말), 터렛 몸통, 오각 호위, 팔각 자탄 회오리, 하늬 회오리 중심·도는 회오리탄, 검 3종·육각 망치(근접 특수기). 운석탄은 밀기·당기기·회오리·미끄럼에 안 걸림').font=D
 r6=rd+12
 u.cell(r6,1,'지구 긴장감 (디렉터 2026-12-20: 보통에서도 후반에 지구 10~30% 깎이게, 자동 조종 기준 0~10%)').font=T
 head(u,r6+1,['항목','값','설명'])
@@ -276,7 +276,7 @@ for i,(a_,v,d) in enumerate([('SURGE.from',240,'마지막 몰아치기 시작 (�
   ('RVB.sp',5,'운석탄 속도 (느림)'),('RVB.edmg',0.5,'지구에 닿으면 % (MON-003에서 1→0.5)'),('RVB.cap',8,'동시에 떠 있는 최대'),('RVB.rate',3,'1분에 뱉을 수 있는 양 = rate + 인원×rateP'),('RVB.rateP',1,''),('RVB.burst',3,'모아둘 수 있는 최대')],r6+2):
     u.cell(i,1,a_).font=N; x=u.cell(i,2,v); x.font=B; x.fill=IN; u.cell(i,3,d).font=N
 r7=r6+26
-u.cell(r7,1,'보호막·다층 장갑 (KSHIELD · LAYERS, 디렉터 2026-12-20: 자탄 방탄을 그럴듯한 무적으로)').font=T
+u.cell(r7,1,'보호막·다층 장갑 (KSHIELD · LAYERS). 2026-12-21 디렉터: 보호막 뺌(KSHIELD.on 0) → 무적(장갑 깨진 뒤 1.5초·돌진 1초)은 노란 불꽃을 두른 혜성 모양으로').font=T
 head(u,r7+1,['항목','값','설명'])
 for i,(a_,v,d) in enumerate([('KSHIELD.thr.tangoB',20,'막이 튕겨내는 자탄 수 (이 다음 발에 깨짐)'),('KSHIELD.thr.drill',20,''),('KSHIELD.thr.spiral',20,'정면은 막 무시'),('KSHIELD.thr.spike',8,'겉이 잘 깨짐'),('KSHIELD.thr.mini',8,'방탄 잔돌 (스파이크·드릴 잔돌, 스파이럴 조각)'),
   ('KSHIELD.open',0.5,'막이 깨진 뒤 자탄 피해가 들어가는 시간 (초)'),('KSHIELD.regen',1.5,'막이 다시 차오르는 시간 (이 동안도 튕김)'),('KSHIELD.mother',5,'모탄·검 한 방 = 자탄 몇 발 몫 (모탄·검 피해는 막과 상관없이 들어감)'),('KSHIELD.spread',0.45,'튕길 때 흘리는 각도 (라디안)'),

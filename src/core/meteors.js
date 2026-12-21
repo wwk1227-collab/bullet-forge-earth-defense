@@ -44,7 +44,7 @@ function spawnMeteor(kind,opt={}){
   if(opt.quiet) m.stun=0;
   M.push(m); return m;
 }
-function removeMeteor(m){ m.dead=true; if(m.dashO){ scene.remove(m.dashO); m.dashO.material.dispose(); m.dashO=null; } scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
+function removeMeteor(m){ m.dead=true; if(m.fireO&&typeof fireOff==='function') fireOff(m); scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
 function hitMeteor(m,damage=1){
   if(m.dead) return; if(m.bladeOnly&&!(typeof BLADEHIT!=='undefined'&&BLADEHIT)) return;   /* 운석탄: 근접 특수기로만 */
   if(m.dashT&&SIMT<m.dashT) return;   /* 가속 돌진 중 무적 (MON-003) */
@@ -56,7 +56,7 @@ function hitMeteor(m,damage=1){
     else if(!kid) m.sh+=A.mother; }
   if(m.shield&&typeof shieldKid==='function'){ const kid=!!((HITB&&HITB.kid)||KIDHIT); if(kid){ if(shieldKid(m,1,null)) return; } else shieldMother(m); }   /* 보호막 (자탄 폭발 등 탄 없는 자탄 피해, 모탄·검) */
   if(m.layers>0){ if(SIMT<(m.layT||0)) return;   /* 다층 장갑: 깨진 직후엔 피해 없음 */
-    m.layHp-=mul*damage; m.flash=.6; if(m.layHp<=0){ m.layers--; m.layT=SIMT+LAYERS.gap; m.layHp=m.layHp0; burst(m.p,'#e9f2ff',10,1.1); if(typeof onLayer==='function') onLayer(m); if(m.shield&&m.shield.st!=='regen') shieldRegen(m); if(m.layRing) m.layRing.scale.setScalar(m.layers?1+.12*m.layers:.01); }
+    m.layHp-=mul*damage; m.flash=.6; if(m.layHp<=0){ m.layers--; m.layT=SIMT+LAYERS.gap; m.layHp=m.layHp0; if(typeof fireOn==='function') fireOn(m,LAYERS.gap);   /* 장갑 깨진 뒤 무적 = 노란 불꽃 */ burst(m.p,'#e9f2ff',10,1.1); if(typeof onLayer==='function') onLayer(m); if(m.shield&&m.shield.st!=='regen') shieldRegen(m); if(m.layRing) m.layRing.scale.setScalar(m.layers?1+.12*m.layers:.01); }
     return; }   /* 남는 피해는 버림 */
   m.hp-=mul*damage; m.flash=1; burst(m.p,'#8a6447',3,.55);
   if(m.crust && m.hp<=m.hpMax/(m.th||2)){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }

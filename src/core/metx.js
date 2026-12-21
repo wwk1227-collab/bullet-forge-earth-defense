@@ -71,7 +71,7 @@ function metXPairStep(P,dt){ if(P.t===SIMT) return; P.t=SIMT; const K=METX[P.kin
     else { const px=-nz, pz=nx; m.p.set(P.c.x+px*ca*P.sep*s, P.y+sa*P.sep*s*.8, P.c.z+pz*ca*P.sep*s); m.o.rotation.x+=dt*4; }   /* 스크류바: 옆·위아래로 감아 돎 */
     m.v.set(nx*P.sp,0,nz*P.sp); });
   if(P.core){ P.core.position.set(P.c.x,P.y,P.c.z); const w=Math.abs(ca)<K.weakCos; P.core.material.opacity=w?.95:.35; P.core.scale.setScalar((P.cs||1)*(w?1.35:1)); } }
-function metXMove(m,dt){ if(m.shield) shieldStep(m,dt); if(m.boss){ metXBossStep(m,dt); return true; }
+function metXMove(m,dt){ if(m.shield) shieldStep(m,dt); if(m.fireO) fireStep(m,dt); if(m.boss){ metXBossStep(m,dt); return true; }
   if(m.wrapO){ const v=m.v.lengthSq()>.01?m.v:new THREE.Vector3(-m.p.x,0,-m.p.z); m.o.rotation.set(0,-Math.atan2(v.z,v.x),0); m.wrapO.rotation.x+=dt*METX.spiralBig.spin; }   /* 스파이럴: 회전축을 가는 쪽(지구)으로, 조각이 나사처럼 감아 돎 */
   if(typeof METMINI!=='undefined'&&METMINI[m.mx]){ if(m.dashT){ if(dashStep(m,dt)) return true; }
     if(/S$/.test(m.mx)&&typeof DASH!=='undefined'&&SIMT>=(m.spitT||0)){ m.spitT=SIMT+DASH.smallSpit.every; if(Math.random()<DASH.smallSpit.chance) rvbFire(m,1); }   /* 작은 것: 가끔 운석탄 */
@@ -96,7 +96,7 @@ function metXSpikeBurst(m,nn){ const K=METX.spike, N=nn||K.n; for(let i=0;i<N;i+
 /* ── MON-002 특수 운석 일정표: 판 시작 때 METPLAN 으로 [시각, 종류] 목록을 만들고, 시각이 되면 냄 (동시 제한에 막히면 retry 초 뒤 다시, lastAt 넘으면 버림) ── */
 let XPLAN=null; const METXSTAT={};   /* METXSTAT: 종류별 {plan 계획, spawn 실제로 나옴, drop 못 냄} (검증용, 콘솔에서 METXSTAT) */
 function metXPlanBuild(){ const C=METPLAN, np=Math.max(1,GAME.players||1), ks=Object.keys(C.per), cnt={}; let N=0;
-  ks.forEach(k=>{ cnt[k]=Math.max(0,Math.round(C.per[k]*np)); N+=cnt[k]; METXSTAT[k]={plan:cnt[k],spawn:0,drop:0}; });
+  ks.forEach(k=>{ cnt[k]=Math.max(1,Math.floor(C.per[k]*np+1e-6));   /* 버림 (1인은 종류마다 1개, 디렉터 2026-12-21: 1인이 너무 많음) */ N+=cnt[k]; METXSTAT[k]={plan:cnt[k],spawn:0,drop:0}; });
   /* 시간대별 개수: 비율 × 총수, 큰 나머지부터 하나씩 (합이 정확히 N) */
   const raw=C.bands.map(b=>b[2]*N), nb=raw.map(Math.floor); let left=N-nb.reduce((a,b)=>a+b,0);
   raw.map((v,i)=>[v-Math.floor(v),i]).filter(x=>C.bands[x[1]][2]>0).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){ nb[i]++; left--; } });
@@ -135,7 +135,7 @@ function metXMini(kind,parent,a){ const K=METMINI[kind], m=spawnMeteor('normal',
   if(METXSTAT[kind]) METXSTAT[kind].spawn++; else METXSTAT[kind]={plan:0,spawn:1,drop:0};
   return m; }
 function metXSplit(m){ if(typeof METSPLIT==='undefined') return; const into=METSPLIT.from[m.mx]; if(!into||STRESS||BENCH) return;
-  const n=METSPLIT.n[0]+Math.floor(Math.random()*(METSPLIT.n[1]-METSPLIT.n[0]+1)), a0=Math.random()*6.28; for(let i=0;i<n;i++) metXMini(into,m,a0+i*Math.PI*2/n); }
+  const hi=(GAME.players||1)<=(METSPLIT.fewUpTo||0)?METSPLIT.n[0]:METSPLIT.n[1], n=METSPLIT.n[0]+Math.floor(Math.random()*(hi-METSPLIT.n[0]+1)),   /* 적은 인원은 최소 개수로 */ a0=Math.random()*6.28; for(let i=0;i<n;i++) metXMini(into,m,a0+i*Math.PI*2/n); }
 
 /* ── 마지막 몰아치기 (SURGE, 디렉터 2026-12-20): from 초부터 every 초마다 2~3방향에서 동시에 ── */
 let surgeT=-1e9; const SURGESTAT={waves:0,n:0};
@@ -191,16 +191,29 @@ function rvbBlocked(m){ const x=m.p.x, z=m.p.z, hit=(px,pz,r)=>Math.hypot(px-x,p
   if(typeof HVX!=='undefined') for(const v of HVX) if(hit(v.x,v.z,1.6)) return true;   /* 하늬 회오리 중심 장치 */
   if(typeof HORB!=='undefined') for(const h of HORB) if(h.o&&hit(h.o.position.x,h.o.position.z,.7)) return true;   /* 하늬 도는 회오리탄 */
   return false; }
-/* ── 가속 돌진 (DASH): 빛 꼬리 이펙트가 보이는 동안 무적, 지구로 곧장 빠르게 ── */
-const dashGeo=new THREE.ConeGeometry(.75,1,12,1,true).rotateZ(Math.PI/2).translate(-.5,0,0);   /* 뒤로 길게 뻗는 꼬리 (로컬 −x) */
-function dashStart(m){ const mat=new THREE.MeshBasicMaterial({color:'#ffe2b8',transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
-  const tail=new THREE.Mesh(dashGeo,mat); scene.add(tail); m.dashO=tail; m.dashT=SIMT+DASH.t; m.dashL=0; }
-function dashEnd(m){ if(m.dashO){ scene.remove(m.dashO); m.dashO.material.dispose(); m.dashO=null; } m.dashT=0; }
+/* ── 무적 불꽃 (디렉터 2026-12-21: 무적일 땐 노란 불꽃을 두른 혜성처럼): 몸을 감싼 노란 빛 + 뒤로 뻗는 주황 꼬리 + 불티 ── */
+const fireTailGeo=(()=>{ const g=new THREE.ConeGeometry(.8,1,16,6,true).rotateZ(Math.PI/2).translate(-.5,0,0), p=g.attributes.position, c=new Float32Array(p.count*3);
+  for(let i=0;i<p.count;i++){ const k=Math.pow(Math.max(0,1+p.getX(i)),1.6); c[i*3]=k; c[i*3+1]=k; c[i*3+2]=k; } g.setAttribute('color',new THREE.BufferAttribute(c,3)); return g; })();   /* 머리 쪽 밝고 꼬리 끝으로 갈수록 사라짐 (더하기 섞기라 검정 = 투명) */
+const fireAuraGeo=new THREE.SphereGeometry(1.25,18,12);
+function fireOn(m,dur){ if(!m.fireO){ const add={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending};
+    const aura=new THREE.Mesh(fireAuraGeo,new THREE.MeshBasicMaterial(Object.assign({color:'#ffd34d',opacity:.5},add)));
+    const tail=new THREE.Mesh(fireTailGeo,new THREE.MeshBasicMaterial(Object.assign({color:'#ff9a2e',opacity:.55,side:THREE.DoubleSide,vertexColors:true},add)));
+    const core=new THREE.Mesh(fireTailGeo,new THREE.MeshBasicMaterial(Object.assign({color:'#fff1a8',opacity:.7,side:THREE.DoubleSide,vertexColors:true},add)));
+    const g=new THREE.Group(); g.add(aura,tail,core); scene.add(g); m.fireO={g,aura,tail,core}; }
+  m.fireT=Math.max(m.fireT||0,SIMT+dur); m.fireD=dur; m.fireL=0; }
+function fireOff(m){ const F=m.fireO; if(!F) return; scene.remove(F.g); [F.aura,F.tail,F.core].forEach(x=>x.material.dispose()); m.fireO=null; m.fireT=0; }
+function fireStep(m,dt){ const F=m.fireO; if(!F) return; if(SIMT>=m.fireT){ fireOff(m); return; }
+  let vx=m.v.x+m.kick.x, vz=m.v.z+m.kick.z; if(vx*vx+vz*vz<.01){ vx=-m.p.x; vz=-m.p.z; } const a=Math.atan2(vz,vx), k=(m.fireT-SIMT)/(m.fireD||1), fl=.85+.15*Math.sin(SIMT*40+m.phase)+.08*Math.random();
+  F.g.position.set(m.p.x,m.p.y,m.p.z); F.g.rotation.set(0,-a,0); F.aura.scale.setScalar(m.r*(1+.08*fl));
+  F.tail.scale.set(m.r*(4.5+2*k)*fl,m.r*1.35,m.r*1.35); F.core.scale.set(m.r*(2.4+1*k)*fl,m.r*.7,m.r*.7);
+  F.aura.material.opacity=.16+.2*k; F.tail.material.opacity=.5+.4*k; F.core.material.opacity=.6+.4*k;
+  if((m.fireL+=dt)>.06){ m.fireL=0; const c=Math.cos(a), s_=Math.sin(a); burst(new THREE.Vector3(m.p.x-c*m.r*1.2,m.p.y,m.p.z-s_*m.r*1.2),Math.random()<.5?'#ffcf5a':'#ff8a2a',2,.4); } }   /* 불티 */
+function fireOnNow(m){ return m.fireT&&SIMT<m.fireT; }
+/* ── 가속 돌진 (DASH): 불꽃을 두른 동안 무적, 지구로 곧장 빠르게 ── */
+function dashStart(m){ m.dashT=SIMT+DASH.t; fireOn(m,DASH.t); }
+function dashEnd(m){ m.dashT=0; }
 function dashOn(m){ return m.dashT&&SIMT<m.dashT; }
 function dashStep(m,dt){ if(!dashOn(m)){ dashEnd(m); return false; }
-  const d=Math.hypot(m.p.x,m.p.z)||1, ux=-m.p.x/d, uz=-m.p.z/d, v=m.sp*DASH.mul; m.kick.multiplyScalar(Math.max(0,1-dt*6)); m.v.set(ux*v,0,uz*v); m.p.addScaledVector(m.v,dt); m.p.addScaledVector(m.kick,dt);
-  const k=(m.dashT-SIMT)/DASH.t, o=m.dashO; o.position.set(m.p.x,m.p.y,m.p.z); o.rotation.set(0,-Math.atan2(uz,ux),0); o.scale.set(m.r*(3+2*k),m.r*.9,m.r*.9); o.material.opacity=.15+.5*k;
-  if((m.dashL+=dt)>.07){ m.dashL=0; burst(new THREE.Vector3(m.p.x-ux*m.r,m.p.y,m.p.z-uz*m.r),'#ffd59a',2,.35); }   /* 잔광 */
-  return true; }
+  const d=Math.hypot(m.p.x,m.p.z)||1, ux=-m.p.x/d, uz=-m.p.z/d, v=m.sp*DASH.mul; m.kick.multiplyScalar(Math.max(0,1-dt*6)); m.v.set(ux*v,0,uz*v); m.p.addScaledVector(m.v,dt); m.p.addScaledVector(m.kick,dt); return true; }
 /* 돌진 중엔 탄이 튕김 (피해 없음) */
 function dashBlock(m,b){ if(!dashOn(m)) return false; let nx=b.p.x-m.p.x, nz=b.p.z-m.p.z; const d=Math.hypot(nx,nz)||1; nx/=d; nz/=d; const dot=b.v.x*nx+b.v.z*nz; if(dot<0){ b.v.x-=2*dot*nx; b.v.z-=2*dot*nz; } b.hit.add(m); return true; }

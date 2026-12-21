@@ -307,7 +307,7 @@ const METX={ unlock:{drill:1,tango:1,spiral:1,spike:1}, chance:0,   /* MON-002: 
   spike:{size:40,R:57.5,hp:16,th:1,sp:2.17,mass:4.5,n:8,ksp:8,klife:2.2,kr:.45},   /* 디렉터: 스파이크 겉은 잘 깨짐 → 체력 27→16, 방탄 없음 (잔돌이 방탄) */
   spiralBig:{size:30,R:57.5,hp:27,th:1,sp:2.48,mass:4.5,wraps:3,wrapR:1.35,spin:3,weak:2,frontCos:.55} };   /* 새 스파이럴(하나짜리): 둘레를 나사처럼 감싸 도는 조각 wraps개, 회전축은 지구 쪽. 겉 자탄 방탄, 정면(지구 쪽)에서 맞으면 약점 weak배·방탄 무시 */
 /* 깨지면 갈라짐 (디렉터 2026-12-20): 큰 특수 운석 → 작은 버전 n개 (스파이럴은 3단: 큰 것 → 조각 → 잔돌). armor = 자탄 방탄(KARMOR) */
-const METSPLIT={ n:[2,3], from:{tangoB:'tangoM', tangoM:'tangoS', spike:'spikeM', spikeM:'spikeS', drill:'drillM', drillM:'drillS', spiral:'spiralM', spiralM:'spiralS'}, kick:7, edmg:1 };   /* MON-003 (디렉터 2026-12-21): 4종 모두 3단 (큰 것=운반선 → 중간 → 작은 것) */
+const METSPLIT={ n:[2,3], from:{tangoB:'tangoM', tangoM:'tangoS', spike:'spikeM', spikeM:'spikeS', drill:'drillM', drillM:'drillS', spiral:'spiralM', spiralM:'spiralS'}, kick:7, edmg:1, fewUpTo:2 };   /* fewUpTo 인원 이하면 갈라지는 개수 n[0]개로 고정 */   /* MON-003 (디렉터 2026-12-21): 4종 모두 3단 (큰 것=운반선 → 중간 → 작은 것) */
 const METMINI={ tangoM:{size:10,R:40,hp:6,sp:3.1,mass:2,armor:true},   /* 탱고 중간: 방탄 (겉 껍질 계열) */
   spikeM:{size:10,R:40,hp:5,sp:3.1,mass:2,armor:true,n:4},   /* 스파이크 중간: 방탄, 깨지면 가시 4 */
   drillM:{size:10,R:40,hp:8,sp:4.6,mass:3,armor:true},   /* 드릴 중간: 방탄, 밀리지 않고 곧게 */
@@ -333,7 +333,7 @@ const LAYERS={ on:true, gap:1.5, perMass:.8, tangoB:{hp:8}, drill:{hp:8}, spiral
 /* 보호막 (디렉터 2026-12-20, 자탄 방탄을 '그럴듯한 무적'으로): 막이 있으면 자탄 thr발까지 표면에서 튕겨 나감(다른 운석을 맞힐 수 있음),
    thr+1번째에 막이 깨지고 open 초 동안 자탄 피해가 들어감, 그 뒤 regen 초 동안 막이 다시 차오름(이 동안도 튕김). 모탄·검은 막과 상관없이 들어가고 자탄 mother발 몫으로 셈.
    장갑 한 겹이 깨지면 바로 재생으로(한 번 깰 때 최대 한 겹). 스파이럴 정면은 막 무시. 예전 충격식 방탄(KARMOR)은 막이 있는 운석엔 안 씀 */
-const KSHIELD={ on:true, thr:{tangoB:20,drill:20,spiral:20,spike:8,mini:8}, open:.5, regen:1.5, mother:5, spread:.45,
+const KSHIELD={ on:false,   /* 디렉터 2026-12-21: 운석 보호막 뺌 (무적은 노란 불꽃으로) */ thr:{tangoB:20,drill:20,spiral:20,spike:8,mini:8}, open:.5, regen:1.5, mother:5, spread:.45,
   color:{tangoB:'#7fc8ff',drill:'#ffad5c',spiral:'#ff8fc0',spike:'#d9e2ee',mini:'#cfe3ff'} };
 const SURGE={ on:true, from:240, every:12, dirs:[2,3], n:3, perP:.5, band:'mid', innerR:[16,20] };   /* band 'inner' = 말들이 지키는 고리 안쪽(innerR, 지구에서 16~20)에 분홍 경고 뒤 나옴 */
 const XRUSH={ sp:1.35, direct:true };
