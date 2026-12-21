@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id),set=(id,s)=>$(id).textContent=s,press=(el,v)=>el.setAttribute('aria-pressed',String(v));
-const fields={vol:['전체',1.2],launch:['발사',.9],imp:['타격',1.4],kill:['파괴',1.2],boost:['부스터',.8],dist:['동료 가청 거리',90,1,5],split:['자탄 분열',1],hurt:['내 피격',1.2],emptyWood:['탄 부족음 · 0 기존 / 1 나무구슬',1,1],walnut:['나무구슬',1.4],magGather:['모이기',1.4],magOrbit:['회전',1],magLaunch:['자탄 발사',1.4],splitHz:['첫 음 높이',2200,10,300]};
+const fields={vol:['전체',1.2],launch:['발사',.9],imp:['타격',1.4],kill:['파괴',1.2],boost:['부스터',.8],dist:['동료 가청 거리',90,1,5],split:['자탄 분열',1],hurt:['내 피격',1.2,.001],emptyWood:['탄 부족음 · 0 기존 / 1 나무구슬',1,1],walnut:['나무구슬',1.4],magGather:['모이기',1.4],magOrbit:['회전',1],magLaunch:['자탄 발사',1.4],splitHz:['첫 음 높이',2200,10,300]};
 const keys=Object.keys(fields), initial=()=>Object.fromEntries(keys.map(k=>[k,defaults[k]]));
 const labels={magGather:'자탄 모이기',magLaunch:'자탄 발사',magOrbit:'자탄 회전',fire:'발사',spread:'산탄',hit:'타격',break:'파괴',cut:'근접 타격',cleave:'근접 파괴',hurt:'피격',empty:'탄 부족',start:'가속',stop:'감속',draw:'무기 생성',fold:'무기 소멸',split:'자탄 분열'};
 const tracks=runs.map((r,i)=>({...r,label:['1인 · 첫 교전','8인 · 합동 전투','8인 · 마지막 몰아치기','1인 · 태을 자탄 부스터'][i],duration:30,id:'run'+i}));
@@ -178,8 +178,18 @@ if(location.hash==="#check"){const test=async()=>{
    if(!(peak>.00001&&peak<1.01))throw Error(item.label+' '+peak);
    log(item.label+' '+peak.toFixed(3));
    if(!item.key){
-    const b=(await renderScene(item,initial())).getChannelData(0);
-    if(!b.every((x,i)=>Math.abs(x-a[i])<.00001))throw Error('A/B drift');
+    const again=await renderScene(item,initial());
+    for(let ch=0;ch<2;ch++){
+      const left=buf.getChannelData(ch),right=again.getChannelData(ch);
+      let max=0,at=0;
+      for(let i=0;i<left.length;i++){
+        const delta=Math.abs(left[i]-right[i]);
+        if(!Number.isFinite(delta))throw Error('nonfinite sample');
+        if(delta>max){max=delta;at=i}
+      }
+      log('ch'+ch+' max '+max.toExponential(2)+' @ '+(at/buf.sampleRate).toFixed(3)+'s');
+      if(max>=.00001)throw Error('A/B drift '+item.label);
+    }
    }
   }
   for(const [key,name] of Object.entries({launch:'launch',hit:'imp',break:'kill',boost:'boost'})){

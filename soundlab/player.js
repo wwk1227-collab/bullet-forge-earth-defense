@@ -8,6 +8,22 @@ function renderScene(scene,values){
  const ctx={get currentTime(){return clock},state:'running',sampleRate:offline.sampleRate,destination:offline.destination};
  for(const method of ['createGain','createBuffer','createBufferSource','createOscillator','createStereoPanner','createDynamicsCompressor','createBiquadFilter'])ctx[method]=offline[method].bind(offline);
  // MIXER
+ // Keep floating-point summation order stable across OfflineAudioContext instances.
+ // Capture single-port gain inputs, deduplicate edges like AudioNode.connect,
+ // then reduce in pairs. No change to the game sources or gain settings.
+ const inputs=new Map(), nativeConnect=AudioNode.prototype.connect;
+ for(const method of ['createGain','createOscillator','createBufferSource','createBiquadFilter','createStereoPanner']){
+   const make=ctx[method];
+   ctx[method]=(...args)=>{
+     const n=make(...args);
+     n.connect=function(dest,...ports){
+       if(ports.length||!(dest instanceof GainNode))return nativeConnect.call(this,dest,...ports);
+       if(!inputs.has(dest))inputs.set(dest,new Set());
+       inputs.get(dest).add(this);return dest;
+     };
+     return n;
+   }
+ }
  const GAME={on:true,over:false},PL={x:0,z:0},WPN={on:true},cycleStrike=()=>[1,2,4,7].includes(sel);
  const MUSIC={sfxIO:()=>({ctx,master:sfxOut})},window={},document={hidden:false};
  let HVX=[];
@@ -36,6 +52,19 @@ function renderScene(scene,values){
    else if(['tick','full','move','tail','light','heavy','kid'].includes(key))fx.audition(key,scene.gauge);
    else if(actor)fx.allyCue({position:{x,z}},key,kind);
    else fx.coreCue(key,kind);
+ }
+ for(const [dest,nodes] of inputs){
+   let layer=[...nodes];
+   while(layer.length>2){
+     const next=[];
+     for(let i=0;i<layer.length;i+=2){
+       if(i+1===layer.length){next.push(layer[i]);continue}
+       const sum=offline.createGain();
+       nativeConnect.call(layer[i],sum);nativeConnect.call(layer[i+1],sum);next.push(sum);
+     }
+     layer=next;
+   }
+   for(const node of layer)nativeConnect.call(node,dest);
  }
  return offline.startRendering();
 }
