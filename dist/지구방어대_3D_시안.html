@@ -716,7 +716,7 @@ const LAYERS={ on:true, gap:1.5, perMass:.8, tangoB:{hp:8}, drill:{hp:8}, spiral
 /* 보호막 (디렉터 2026-12-20, 자탄 방탄을 '그럴듯한 무적'으로): 막이 있으면 자탄 thr발까지 표면에서 튕겨 나감(다른 운석을 맞힐 수 있음),
    thr+1번째에 막이 깨지고 open 초 동안 자탄 피해가 들어감, 그 뒤 regen 초 동안 막이 다시 차오름(이 동안도 튕김). 모탄·검은 막과 상관없이 들어가고 자탄 mother발 몫으로 셈.
    장갑 한 겹이 깨지면 바로 재생으로(한 번 깰 때 최대 한 겹). 스파이럴 정면은 막 무시. 예전 충격식 방탄(KARMOR)은 막이 있는 운석엔 안 씀 */
-const KSHIELD={ on:false,   /* 디렉터 2026-12-21: 운석 보호막 뺌 (무적은 노란 불꽃으로) */ thr:{tangoB:20,drill:20,spiral:20,spike:8,mini:8}, open:.5, regen:1.5, mother:5, spread:.45,
+const KSHIELD={ on:true, show:false,   /* 디렉터 2026-12-21: 막 모양만 뺌(show false), 자탄 튕김은 그대로 — 맞은 자리 불꽃 + 운석이 주황으로 달아오름 */ thr:{tangoB:20,drill:20,spiral:20,spike:8,mini:8}, open:.5, regen:1.5, mother:5, spread:.45,
   color:{tangoB:'#7fc8ff',drill:'#ffad5c',spiral:'#ff8fc0',spike:'#d9e2ee',mini:'#cfe3ff'} };
 const SURGE={ on:true, from:240, every:12, dirs:[2,3], n:3, perP:.5, band:'mid', innerR:[16,20] };   /* band 'inner' = 말들이 지키는 고리 안쪽(innerR, 지구에서 16~20)에 분홍 경고 뒤 나옴 */
 const XRUSH={ sp:1.35, direct:true };
@@ -1189,21 +1189,22 @@ function addLayers(m,key){ if(typeof LAYERS==='undefined'||!LAYERS.on||!LAYERS[k
 const shGeo=new THREE.SphereGeometry(1.32,24,16);
 function addShield(m,key){ if(typeof KSHIELD==='undefined'||!KSHIELD.on) return; const C=KSHIELD;
   const mat=new THREE.MeshBasicMaterial({color:C.color[key]||C.color.mini,transparent:true,opacity:.16,depthWrite:false,blending:THREE.AdditiveBlending});
-  const b=new THREE.Mesh(shGeo,mat); m.o.add(b); m.shield={o:b,base:new THREE.Color(C.color[key]||C.color.mini),thr:C.thr[key]||C.thr.mini,n:0,st:'up',t:0,fl:0}; m.armor=false; }
-function shieldBreak(m){ const S=m.shield; S.st='open'; S.t=SIMT+KSHIELD.open; S.n=0; S.o.visible=false; burst(m.p,'#ffffff',16,1.4); burst(m.p,'#'+S.base.getHexString(),10,1.1); if(typeof onShieldBreak==='function') onShieldBreak(m); }
-function shieldRegen(m){ const S=m.shield; S.st='regen'; S.t=SIMT+KSHIELD.regen; S.n=0; S.o.visible=true; }
+  const b=new THREE.Mesh(shGeo,mat); m.o.add(b); m.shield={o:b,base:new THREE.Color(C.color[key]||C.color.mini),thr:C.thr[key]||C.thr.mini,n:0,st:'up',t:0,fl:0,hide:C.show===false}; if(C.show===false) b.visible=false; m.armor=false; }
+function shieldBreak(m){ const S=m.shield; S.st='open'; S.t=SIMT+KSHIELD.open; S.n=0; S.o.visible=false; if(S.hide&&S.e0&&m.o.material.emissive){ m.o.material.emissive.copy(S.e0); m.o.material.emissiveIntensity=METLOOK.glow; } burst(m.p,'#ffffff',16,1.4); burst(m.p,'#'+S.base.getHexString(),10,1.1); if(typeof onShieldBreak==='function') onShieldBreak(m); }
+function shieldRegen(m){ const S=m.shield; S.st='regen'; S.t=SIMT+KSHIELD.regen; S.n=0; S.o.visible=!S.hide; }
 /* 자탄 n발이 막에 닿음: 막혔으면 true (피해 없음). 탄(b)이 있으면 표면에서 튕겨 보냄 */
 function shieldKid(m,n,b){ const S=m.shield; if(!S||S.st==='open') return false; if(m.wrapO&&metXFront(m)) return false;   /* 스파이럴 정면 */
   S.fl=1; if(S.st==='up'){ S.n+=n; if(S.n>S.thr){ shieldBreak(m); return false; } }   /* thr+1번째에 깨지고 이 탄부터 들어감 (안 튕김) */
   if(b){ let nx=b.p.x-m.p.x, nz=b.p.z-m.p.z; const d=Math.hypot(nx,nz)||1; nx/=d; nz/=d; const dot=b.v.x*nx+b.v.z*nz;
     if(dot<0){ b.v.x-=2*dot*nx; b.v.z-=2*dot*nz; } const a=(Math.random()*2-1)*KSHIELD.spread, c=Math.cos(a), s_=Math.sin(a), vx=b.v.x*c-b.v.z*s_, vz=b.v.x*s_+b.v.z*c; b.v.x=vx; b.v.z=vz;   /* 반사 + 살짝 흘림 */
     b.p.x=m.p.x+nx*(m.r*1.32+.2); b.p.z=m.p.z+nz*(m.r*1.32+.2); b.hit.add(m); }
-  if((SIMT-(m.tinkT||0))>.06){ m.tinkT=SIMT; burst(b?b.p:m.p,'#eef6ff',2,.3); if(typeof onArmor==='function') onArmor(m); }
+  if((SIMT-(m.tinkT||0))>.06){ m.tinkT=SIMT; burst(b?b.p:m.p,S.hide?'#ffd27a':'#eef6ff',S.hide?3:2,.35); if(typeof onArmor==='function') onArmor(m); }   /* 튕긴 자리 불꽃 */
   return true; }
 function shieldMother(m){ const S=m.shield; if(!S||S.st!=='up') return; S.n+=KSHIELD.mother; S.fl=1; if(S.n>S.thr) shieldBreak(m); }
-const _white=new THREE.Color('#ffffff');
+const _white=new THREE.Color('#ffffff'), _heatC=new THREE.Color('#ff8a2a');
 function shieldStep(m,dt){ const S=m.shield; if(!S) return; if(S.st==='open'&&SIMT>=S.t) shieldRegen(m); if(S.st==='regen'&&SIMT>=S.t){ S.st='up'; S.n=0; }
   S.fl=Math.max(0,S.fl-dt*6); const heat=S.st==='up'?Math.min(1,S.n/S.thr):0, k=S.st==='regen'?1-(S.t-SIMT)/KSHIELD.regen:1;
+  if(S.hide){ const mt=m.o.material; if(mt.emissive){ if(!S.e0) S.e0=mt.emissive.clone(); mt.emissive.copy(S.e0).lerp(_heatC,Math.min(1,heat*.9+S.fl*.3)); if(!(m.flash>0)) mt.emissiveIntensity=METLOOK.glow+heat*1.2; } return; }   /* 막 없이: 맞을수록 운석이 주황으로 달아오름, 맞은 순간 번쩍 */
   S.o.scale.set(1,S.st==='regen'?Math.max(.05,k):1,1); S.o.position.y=S.st==='regen'?-1.32*(1-k):0;   /* 재생: 아래에서부터 차오름 */
   S.o.material.color.copy(S.base).lerp(_white,heat*.8); S.o.material.opacity=(S.st==='regen'?.1:.14)+heat*.3+S.fl*.25; }   /* 맞을수록 하얗게 달아오름, 맞은 순간 번쩍 */
 
