@@ -302,7 +302,7 @@ const PUCK={ r:.4, rs:[.55,.78,1], rim:.03,   // rim = 맨 아래 테두리 고�
 const METX={ unlock:{drill:1,tango:1,spiral:1,spike:1}, chance:0,   /* MON-002: 인원 제한 없앰(1인도 넷 다), 무작위 섞기(chance) 대신 METPLAN 일정표로 나옴 */
   drill:{size:30,R:55,hp:33,th:1,sp:4.34,mass:6},
   tango:{size:30,R:60,hp:30,mass:5,sp:2.4,sep:1.7,spin:2.4,arc:.85,back:.25,   /* (예전 짝 탱고 값, 지금은 안 씀) */
-    first:30, every:40, scale:[1,1], R0:[80,115], minR:0, inSp:[1,1.5], orbW:[.03,.06], spin:[.8,2.6], field:2.4, gapCos:.42 },   /* 보스 탱고: R 60 고정(예전 크기 1.8~3.2배 무작위 → 약 30% 작게), hp 레벨당 30(예전 60×크기배수), 시작 궤도 R0 에서 inSp/초로 나선 접근 */
+    first:30, every:40, scale:[1,1], R0:[80,115], minR:0, inSp:[1.35,2], orbW:[0,0], spin:[.8,2.6], field:2.4, gapCos:.42 },   /* 보스 탱고: R 60 고정(예전 크기 1.8~3.2배 무작위 → 약 30% 작게), hp 레벨당 30(예전 60×크기배수), 시작 궤도 R0 에서 inSp/초로 나선 접근 */
   spiral:{size:30,R:45,hp:27,th:1,sp:2.48,mass:4.5,sep:1.1,spin:3.2,arc:.35,weak:3,base:.5,weakCos:.35},   /* 둘이 한 쌍: hp 27을 둘이 나눔(13.5씩), R은 한 개 기준 45(둘이 겹치지 않게), sep = 반지름 배수 */
   spike:{size:40,R:57.5,hp:16,th:1,sp:2.17,mass:4.5,n:8,ksp:8,klife:2.2,kr:.45},   /* 디렉터: 스파이크 겉은 잘 깨짐 → 체력 27→16, 방탄 없음 (잔돌이 방탄) */
   spiralBig:{size:30,R:57.5,hp:27,th:1,sp:2.48,mass:4.5,wraps:3,wrapR:1.35,spin:3,weak:2,frontCos:.55} };   /* 새 스파이럴(하나짜리): 둘레를 나사처럼 감싸 도는 조각 wraps개, 회전축은 지구 쪽. 겉 자탄 방탄, 정면(지구 쪽)에서 맞으면 약점 weak배·방탄 무시 */
