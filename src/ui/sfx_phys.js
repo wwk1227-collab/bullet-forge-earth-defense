@@ -228,6 +228,90 @@ const SFXPHYS=(function(){
     const o=io();
     if(o&&gapOk('ally',.15)) energy(o,o.ctx.currentTime+.004,key,kind,.43*(1-d/C().dist));
   }
+  // A single cached source for each gesture, regardless of pellet count.
+  const gestureBanks=new WeakMap();
+  let orbit=null;
+  function gestureBuffer(ctx,key){
+    if(!gestureBanks.has(ctx))gestureBanks.set(ctx,{});
+    const bank=gestureBanks.get(ctx);
+    if(bank[key])return bank[key];
+    const duration={walnut:.265,magGather:.235,magOrbit:1,magLaunch:.31}[key];
+    const rate=ctx.sampleRate,b=ctx.createBuffer(1,Math.round(rate*duration),rate);
+    const a=b.getChannelData(0),tau=2*Math.PI;
+    if(key==='magOrbit'){
+      for(let i=0;i<a.length;i++){
+        const u=tau*i/a.length, pulse=4*u+.46*Math.sin(u);
+        a[i]=(.32+.16*Math.cos(pulse))*Math.sin(220*u+.83*Math.sin(pulse))
+          +.19*Math.sin(330*u+1.17*Math.cos(3*u))+.08*Math.sin(440*u+.46*Math.cos(5*u));
+      }
+    }else{
+      let seed=329;
+      const tap=(start,dur,f0,f1,amp,air,attack)=>{
+        let phase=0,wood=0;
+        for(let i=0;i<dur*rate;i++){
+          const u=i/(dur*rate), j=i+Math.round(start*rate);
+          if(j>=a.length)break;
+          phase+=tau*(f0+(f1-f0)*u)/rate;
+          seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+          wood+=.46*((seed/2147483648-1)-wood);
+          const env=Math.min(1,i/(rate*attack))*Math.exp(-5*u)*(1-u);
+          a[j]+=amp*env*(Math.sin(phase)+.38*Math.sin(phase*1.62)+air*wood*Math.exp(-17*u));
+        }
+      };
+      if(key==='walnut'){
+        // Two changes of direction and a short settling bounce in a hollow shell.
+        for(const [s,f,v] of [[0,545,.54],[.025,722,.21],[.082,463,.64],[.12,620,.32],[.144,763,.19],[.183,514,.16]]){
+          tap(s,.049,f,f*.95,v,1.2,.00065);
+          tap(s,.027,1250+f*.41,1180,v*.39,.62,.00036);
+          tap(s,.079,342,330,v*.4,0,.001);
+        }
+      }else if(key==='magGather'){
+        for(let j=0;j<3;j++)tap(j*.033,.16,238+j*104,720+j*133,.37,.08,.018);
+        tap(.108,.12,650,665,.17,0,.004);
+      }else{
+        tap(0,.21,356,97,.62,.68,.002);
+        for(let j=0;j<5;j++)tap(.008+j*.019,.17,790-j*99,270,.24,.54,.005);
+      }
+      for(let i=0;i<a.length;i++)a[i]=Math.tanh(a[i]);
+    }
+    return bank[key]=b;
+  }
+  function stopOrbit(){
+    if(!orbit)return;
+    const {ctx,src,g}=orbit; orbit=null;
+    const t=ctx.currentTime;
+    if(ctx.state==='running'){
+      g.gain.setTargetAtTime(0,t,.019);src.stop(t+.095);
+    }else src.stop();
+  }
+  function magnetSound(key,fill=1){
+    if(key==='magOrbit'&&fill<=0){stopOrbit();return;}
+    if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden)return;
+    const o=io();if(!o)return;
+    const ctx=o.ctx,t=ctx.currentTime;
+    if(key==='magOrbit'){
+      if(orbit&&orbit.ctx!==ctx)stopOrbit();
+      if(!orbit){
+        const src=ctx.createBufferSource(),g=ctx.createGain();
+        src.buffer=gestureBuffer(ctx,key);src.loop=true;g.gain.value=0;
+        src.connect(g);g.connect(bus);src.start(t);orbit={src,g,ctx,fill:-1};
+      }
+      if(fill!==orbit.fill){
+        orbit.fill=fill;
+        orbit.g.gain.setTargetAtTime(C().magOrbit*(.42+.58*fill),t,.067);
+        orbit.src.playbackRate.setTargetAtTime(.78+.4*fill,t,.095);
+      }
+      return;
+    }
+    if(key==='magGather'&&!gapOk(key,.19))return;
+    const src=ctx.createBufferSource(),g=ctx.createGain();
+    src.buffer=gestureBuffer(ctx,key);g.gain.value=C()[key];
+    src.connect(g);g.connect(bus);src.start(t+.004);
+  }
+  function orbitGuard(){
+    if(orbit&&(!PERF.coreSix||!GAME.on||GAME.over||sel!==6||document.hidden||!MUSIC.sfxIO()))stopOrbit();
+  }
+
   function coreCue(key,kind=0){
     const o=io(); if(!o) return;
     const t=o.ctx.currentTime+.004;
@@ -235,10 +319,11 @@ const SFXPHYS=(function(){
     switch(key){
       case 'hit': if(gapOk(key,.105)) energy(o,t,key); break;
       case 'cut': case 'cleave': if(gapOk('bladeHit',.1)) energy(o,t,key,sel); break;
-      case 'hurt': play(245,65,.34,.55); break;
+      case 'hurt': play(245,65,.34,C().hurt); break;
       case 'break': if(gapOk(key,.23)) energy(o,t,key); break;
       case 'spread': case 'fire': if(gapOk(key,.13)) energy(o,t,key,kind); break;
       case 'empty':
+        if(C().emptyWood){magnetSound('walnut');break;}
         play(1620,1250,.025,.16);
         sine(o,bus,t+.041,950,880,.032,.13);
         break;
@@ -255,7 +340,7 @@ const SFXPHYS=(function(){
     if(!PERF.coreSix||!GAME.on||GAME.over||active===prevBoost) return;
     prevBoost=active; coreCue(active?'start':'stop');
   }
-  function resetCore(){ stopTurn(); spinStop();
+  function resetCore(){ stopOrbit(); stopTurn(); spinStop();
     if(turbine) fadeEngine(ctxRef.currentTime);
     dry=false; prevBoost=false; cand.launch=cand.imp=cand.kill=null; splitM.clear();
     if(boostV&&ctxRef){
@@ -396,7 +481,7 @@ const SFXPHYS=(function(){
     const span=.03+.012*n; hold(span+.08);
     for(let i=0;i<n;i++){ const t=t0+span*(i/n)+(Math.random()-.5)*.006, f=C().splitHz*(1-C().splitDrop*(i/n))*jit(); sine(o,gg,t,f,f*.82,.06,.32*(1-.4*i/n),.002); } }   /* 위에서 아래로 흩어지는 톡톡톡 */
   /* 창(win)마다 모인 후보 중 대표 하나씩 */
-  setInterval(()=>{ turnGuard(); if(PERF.coreSix){spinUpdate();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
+  setInterval(()=>{ orbitGuard(); turnGuard(); if(PERF.coreSix){spinUpdate();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
     const mu=C().mute||''; if(cand.launch){ if(!mu.includes('launch')) launch(cand.launch); cand.launch=null; } if(cand.imp){ if(!mu.includes('imp')) impact(cand.imp); cand.imp=null; } if(cand.kill){ if(!mu.includes('kill')) kill(cand.kill); cand.kill=null; } if(splitM.size){ let best=null; for(const g of splitM.values()) if(!best||g.n*(g.mine?2:1)>best.n*(best.mine?2:1)) best=g; splitM.clear(); if(best&&best.n>=2&&!mu.includes('split')) split(best); } },50);   /* mute: 점검용으로 소리 종류 끄기 */
   function wrap(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ const r=f.apply(this,arguments); try{ if(on()) fn(r,arguments); }catch(e){} return r; }; }
   function wrapB(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ if(on()) fn(arguments); }catch(e){} return f.apply(this,arguments); }; }
@@ -415,5 +500,5 @@ const SFXPHYS=(function(){
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
     { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&m.hp<hp){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())coreCue(key==='break'?'cleave':'cut'); else if(unit===player) coreCue(key); else allyCue(unit,key,0,m.p);} try{ if(!PERF.coreSix&&on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
   },0);
-  return {on,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
+  return {on,magnetSound,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
 })();

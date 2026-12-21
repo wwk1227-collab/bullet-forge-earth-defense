@@ -544,7 +544,7 @@ let SPLIT_EXP=.5;
 /* 발열 줄이기 (PRF-001): fps 화면 그리기 상한 (0 = 제한 없음, 120Hz 폰에서도 60) · softShadow 부드러운 그림자 (꺼면 일반 그림자) · kidShadow 자탄 그림자 (모탄·말·지구 그림자는 그대로) */
 const PERF={ fps:60, softShadow:false, kidShadow:false, pr:1.5, audioRate:24000, audioLite:true, sfxOnly:false, sfxPhys:false };   /* sfxPhys: 작동음 모드 (MUS-005 실험, 시험판 패널에서 켬) */
 /* 작동음 (MUS-005, ui/sfx_phys.js): vol 전체 · cap 동시 소리 상한 · dist/far 거리 감쇠 · launch/imp/kill/fly/boost 크기 · spSlow/spFast 탄 속도 3단계 경계 */
-const PHYSFX={ vol:.8, cap:18, dist:45, far:.3, launch:.35, imp:.7, kill:.6, fly:0, boost:.35, boostHum:.18, spSlow:13, spFast:20,
+const PHYSFX={ vol:.67, hurt:.777, emptyWood:1, walnut:.86, magGather:.69, magOrbit:.33, magLaunch:.95, cap:18, dist:45, far:.3, launch:.46, imp:.75, kill:.6, fly:0, boost:.35, boostHum:.18, spSlow:13, spFast:20,
   jitter:.04, launchGap:.11, impGap:{kid:.07,light:.06,heavy:.09}, killGap:.08, mute:'',
   moveTone:false, moveVol:.35, moveAI:.45, moveGap:1.2, moveHi:340, moveLo:190, moveDur:2, moveAIDur:.7,
   tail:0, gauge:.3, gaugeStep:.1, gaugeGap:.12, gaugeFull:.45, gaugeHz:{fuel:392,ammo:523,bt:659,xp:784}, gaugeOff:'ammo', split:.4, splitMax:8, splitGap:.09, splitHz:1150, splitDrop:.25, gaugeOn:true };   /* 디렉터 2026-12-20: 이동·비행 소리보다 게이지 차는 소리 우선 → fly 0(이동 바람 끔), tail 0(발사음 비행 꼬리 끔). 게이지 4개(부스터·탄통·부스터 탄·경험치)가 10%씩 오를 때 '깅' 음이 한 옥타브까지 높아지고, 다 차면 '기잉~딩'. gaugeOff: 소리 안 낼 게이지 (디렉터 2026-12-20: 탄통은 발사가 자동이라 발사음이 대신 → 끔) */   /* 말 이동음 (실험 스위치, 기본 끔): 속도 단계가 오를 때 지나가는 전자음 한 번 (340→190Hz, 내 말 2초·AI 0.7초), 내려갈 때 짧게 */   /* 거친 소리 줄이기: jitter 음 높이 흔들기 ±4% · 종류별 최소 간격 (다다다 가글 방지) · boostHum 부스터 바람 크기 · mute 점검용 */   /* sfxOnly: 효과음만 (실험) */   /* 디렉터 확정 2026-12-20: 해상도 1.5배, 음악 가볍게 기본 */   /* audioLite: 음악 가볍게 (현 소리 되먹임 → 발진기, 효과음 잔향 짧게, 효과음 간격 2배·먼 소리 필터 생략) */   /* audioRate: 오디오 계산 빈도 (0 = 기기 기본 44100/48000, 24000 = 음악 가볍게) */   /* pr: 화면 해상도 상한 (기기 화소 배수) */
@@ -2286,7 +2286,7 @@ function magStep(dt,n){
   const C=MAGCFG;
   for(let i=MAG.length-1;i>=0;i--) if(MAG[i].dead) MAG.splice(i,1);
   if(sel!==6){ if(MAG.length) magRelease(MAG.length); return; }
-  const cap=magCap();
+  const cap=magCap(); let gathering=false;
   /* 부스터 쓰면: 어디 있든 놀고 있는 내 자탄을 전부 끌어옴 (한 번 끌리기 시작하면 부스터 끝나도 계속 옴).
      끌려오는 자탄은 탄처럼 날아오므로 오는 길에 운석에 부딪히면 그대로 맞고 끝남. grab 안에 오면 띠에 붙음 (+게이지) */
   for(const b of B){
@@ -2295,7 +2295,7 @@ function magStep(dt,n){
     /* R>0 이면 주변(반경 R)에 있는 것만. idleOnly 면 놀고 있는 것만 */
     const dx=UPP.x-b.p.x, dz=UPP.z-b.p.z, d=Math.hypot(dx,dz);
     if(!b.pulling){ if(!BOOSTVIS) continue; if(C.R>0 && d>C.R) continue;
-      if(C.idleOnly && !((b.hover&&!b.dashed)||b.v.length()<C.idleV)) continue; b.pulling=true; }
+      if(C.idleOnly && !((b.hover&&!b.dashed)||b.v.length()<C.idleV)) continue; b.pulling=true; if(MAG.length<cap)gathering=true; }
     if(d<C.grab && MAG.length<cap){ b.pulling=false; b.mag=true; b.hover=false; b.dashed=true; b.drag=0; b.v.set(0,0,0); MAG.push(b);
       if(SPLIT.on&&SPLIT.mag&&b.n>1&&MAG.length<cap) for(const nb of kidSplit(b,cap-MAG.length+1,.6)){ nb.mag=true; nb.hover=false; nb.dashed=true; nb.drag=0; MAG.push(nb); }   /* 띠 빈자리만큼 낱개로 풀림 */
       continue; }
@@ -2305,6 +2305,7 @@ function magStep(dt,n){
   /* 도는 개수 = 게이지만큼 */
   /* 팔각 게이지 = 띠에 붙은 자탄 수 ÷ 자리 수 (띠가 곧 게이지). 들이박아 자탄이 없어지면 게이지도 줄어듦 → 꽉 찼다고 튕겨 나가는 일 없음 */
   /* 부스터 멈추면: 띠에 모은 자탄을 근처 운석들에 n빵으로 나눠 날림 (매그니토). 뿌릴 때 '새로 태어난' 걸로 쳐서 갓 태어난 자탄 피해(최대 2배)를 받음 */
+  if(gathering&&PERF.coreSix)SFXPHYS.magnetSound('magGather');
   if(magWas&&!BOOSTVIS&&MAG.length&&C.release&&MAG.length>=Math.max(1,Math.ceil(cap*C.relMin))&&M.some(m=>!m.dead&&Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)<C.relNear+m.r)){   /* + 근처(relNear)에 운석이 있을 때만 */   /* 띠가 relMin 만큼 찼을 때만 터뜨림 → 짧게 자주 써도 계속 모임 */ const ow=CUR; CUR=player;
     const near=M.filter(m=>!m.dead&&Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)<C.relNear+m.r).sort((p,q)=>Math.hypot(p.p.x-UPP.x,p.p.z-UPP.z)-Math.hypot(q.p.x-UPP.x,q.p.z-UPP.z));
     let ki=0; const car=new Map();
@@ -2313,7 +2314,10 @@ function magStep(dt,n){
       const t=Math.hypot(T.p.x-b.p.x,T.p.z-b.p.z)/C.relSp, tx=T.p.x+(T.v.x+T.kick.x)*t, tz=T.p.z+(T.v.z+T.kick.z)*t, dx=tx-b.p.x, dz=tz-b.p.z, d=Math.hypot(dx,dz)||1, tw=0, ux=dx/d, uz=dz/d;
       b.mag=false; b.pulling=false; b.hover=false; b.dashed=true; b.t0=SIMT; b.life=0; b.max=C.relLife; b.hit.clear(); b.p.y=1.2;
       b.v.set((ux*Math.cos(tw)-uz*Math.sin(tw))*C.relSp,0,(ux*Math.sin(tw)+uz*Math.cos(tw))*C.relSp); }
+    if(PERF.coreSix)SFXPHYS.magnetSound('magLaunch');
     burst(UPP,TYPES[6].c,10,.7); MAG.length=0; CUR=ow; }
+  if(PERF.coreSix&&(MAG.length||magSoundWas))SFXPHYS.magnetSound('magOrbit',MAG.length/cap);
+  magSoundWas=MAG.length>0;
   magWas=BOOSTVIS;
   BT.p=btMax()*Math.min(1,MAG.length/cap);
   /* 띠: 토성 고리처럼 세 겹 (안쪽 1 + 바깥 2). 안쪽부터 share 비율로 나눠 담음.
@@ -2326,8 +2330,8 @@ function magStep(dt,n){
       b.p.set(UPP.x+lx*co-lz*so, 1.2+Math.sin(a)*g.tilt, UPP.z+lx*so+lz*co); b.v.set(0,0,0); b.life=0; b.max=9; b.hit.clear(); }
     i0+=cnt; });
 }
-let magWas=false;
-function magReset(){ magWas=false; for(const b of B) b.pulling=false; for(const b of MAG){ b.mag=false; if(!b.dead) kill(b); } MAG.length=0; magA=0; }
+let magWas=false,magSoundWas=false;
+function magReset(){ if(magSoundWas)SFXPHYS.magnetSound("magOrbit",0); magSoundWas=false; magWas=false; for(const b of B) b.pulling=false; for(const b of MAG){ b.mag=false; if(!b.dead) kill(b); } MAG.length=0; magA=0; }
 </script>
 <script>
 // BST-001 / WPN-006: 4종 근접 무기는 weapon_cycle.js의 공통 수동 무기 시스템.
@@ -4568,6 +4572,90 @@ const SFXPHYS=(function(){
     const o=io();
     if(o&&gapOk('ally',.15)) energy(o,o.ctx.currentTime+.004,key,kind,.43*(1-d/C().dist));
   }
+  // A single cached source for each gesture, regardless of pellet count.
+  const gestureBanks=new WeakMap();
+  let orbit=null;
+  function gestureBuffer(ctx,key){
+    if(!gestureBanks.has(ctx))gestureBanks.set(ctx,{});
+    const bank=gestureBanks.get(ctx);
+    if(bank[key])return bank[key];
+    const duration={walnut:.265,magGather:.235,magOrbit:1,magLaunch:.31}[key];
+    const rate=ctx.sampleRate,b=ctx.createBuffer(1,Math.round(rate*duration),rate);
+    const a=b.getChannelData(0),tau=2*Math.PI;
+    if(key==='magOrbit'){
+      for(let i=0;i<a.length;i++){
+        const u=tau*i/a.length, pulse=4*u+.46*Math.sin(u);
+        a[i]=(.32+.16*Math.cos(pulse))*Math.sin(220*u+.83*Math.sin(pulse))
+          +.19*Math.sin(330*u+1.17*Math.cos(3*u))+.08*Math.sin(440*u+.46*Math.cos(5*u));
+      }
+    }else{
+      let seed=329;
+      const tap=(start,dur,f0,f1,amp,air,attack)=>{
+        let phase=0,wood=0;
+        for(let i=0;i<dur*rate;i++){
+          const u=i/(dur*rate), j=i+Math.round(start*rate);
+          if(j>=a.length)break;
+          phase+=tau*(f0+(f1-f0)*u)/rate;
+          seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+          wood+=.46*((seed/2147483648-1)-wood);
+          const env=Math.min(1,i/(rate*attack))*Math.exp(-5*u)*(1-u);
+          a[j]+=amp*env*(Math.sin(phase)+.38*Math.sin(phase*1.62)+air*wood*Math.exp(-17*u));
+        }
+      };
+      if(key==='walnut'){
+        // Two changes of direction and a short settling bounce in a hollow shell.
+        for(const [s,f,v] of [[0,545,.54],[.025,722,.21],[.082,463,.64],[.12,620,.32],[.144,763,.19],[.183,514,.16]]){
+          tap(s,.049,f,f*.95,v,1.2,.00065);
+          tap(s,.027,1250+f*.41,1180,v*.39,.62,.00036);
+          tap(s,.079,342,330,v*.4,0,.001);
+        }
+      }else if(key==='magGather'){
+        for(let j=0;j<3;j++)tap(j*.033,.16,238+j*104,720+j*133,.37,.08,.018);
+        tap(.108,.12,650,665,.17,0,.004);
+      }else{
+        tap(0,.21,356,97,.62,.68,.002);
+        for(let j=0;j<5;j++)tap(.008+j*.019,.17,790-j*99,270,.24,.54,.005);
+      }
+      for(let i=0;i<a.length;i++)a[i]=Math.tanh(a[i]);
+    }
+    return bank[key]=b;
+  }
+  function stopOrbit(){
+    if(!orbit)return;
+    const {ctx,src,g}=orbit; orbit=null;
+    const t=ctx.currentTime;
+    if(ctx.state==='running'){
+      g.gain.setTargetAtTime(0,t,.019);src.stop(t+.095);
+    }else src.stop();
+  }
+  function magnetSound(key,fill=1){
+    if(key==='magOrbit'&&fill<=0){stopOrbit();return;}
+    if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden)return;
+    const o=io();if(!o)return;
+    const ctx=o.ctx,t=ctx.currentTime;
+    if(key==='magOrbit'){
+      if(orbit&&orbit.ctx!==ctx)stopOrbit();
+      if(!orbit){
+        const src=ctx.createBufferSource(),g=ctx.createGain();
+        src.buffer=gestureBuffer(ctx,key);src.loop=true;g.gain.value=0;
+        src.connect(g);g.connect(bus);src.start(t);orbit={src,g,ctx,fill:-1};
+      }
+      if(fill!==orbit.fill){
+        orbit.fill=fill;
+        orbit.g.gain.setTargetAtTime(C().magOrbit*(.42+.58*fill),t,.067);
+        orbit.src.playbackRate.setTargetAtTime(.78+.4*fill,t,.095);
+      }
+      return;
+    }
+    if(key==='magGather'&&!gapOk(key,.19))return;
+    const src=ctx.createBufferSource(),g=ctx.createGain();
+    src.buffer=gestureBuffer(ctx,key);g.gain.value=C()[key];
+    src.connect(g);g.connect(bus);src.start(t+.004);
+  }
+  function orbitGuard(){
+    if(orbit&&(!PERF.coreSix||!GAME.on||GAME.over||sel!==6||document.hidden||!MUSIC.sfxIO()))stopOrbit();
+  }
+
   function coreCue(key,kind=0){
     const o=io(); if(!o) return;
     const t=o.ctx.currentTime+.004;
@@ -4575,10 +4663,11 @@ const SFXPHYS=(function(){
     switch(key){
       case 'hit': if(gapOk(key,.105)) energy(o,t,key); break;
       case 'cut': case 'cleave': if(gapOk('bladeHit',.1)) energy(o,t,key,sel); break;
-      case 'hurt': play(245,65,.34,.55); break;
+      case 'hurt': play(245,65,.34,C().hurt); break;
       case 'break': if(gapOk(key,.23)) energy(o,t,key); break;
       case 'spread': case 'fire': if(gapOk(key,.13)) energy(o,t,key,kind); break;
       case 'empty':
+        if(C().emptyWood){magnetSound('walnut');break;}
         play(1620,1250,.025,.16);
         sine(o,bus,t+.041,950,880,.032,.13);
         break;
@@ -4595,7 +4684,7 @@ const SFXPHYS=(function(){
     if(!PERF.coreSix||!GAME.on||GAME.over||active===prevBoost) return;
     prevBoost=active; coreCue(active?'start':'stop');
   }
-  function resetCore(){ stopTurn(); spinStop();
+  function resetCore(){ stopOrbit(); stopTurn(); spinStop();
     if(turbine) fadeEngine(ctxRef.currentTime);
     dry=false; prevBoost=false; cand.launch=cand.imp=cand.kill=null; splitM.clear();
     if(boostV&&ctxRef){
@@ -4736,7 +4825,7 @@ const SFXPHYS=(function(){
     const span=.03+.012*n; hold(span+.08);
     for(let i=0;i<n;i++){ const t=t0+span*(i/n)+(Math.random()-.5)*.006, f=C().splitHz*(1-C().splitDrop*(i/n))*jit(); sine(o,gg,t,f,f*.82,.06,.32*(1-.4*i/n),.002); } }   /* 위에서 아래로 흩어지는 톡톡톡 */
   /* 창(win)마다 모인 후보 중 대표 하나씩 */
-  setInterval(()=>{ turnGuard(); if(PERF.coreSix){spinUpdate();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
+  setInterval(()=>{ orbitGuard(); turnGuard(); if(PERF.coreSix){spinUpdate();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
     const mu=C().mute||''; if(cand.launch){ if(!mu.includes('launch')) launch(cand.launch); cand.launch=null; } if(cand.imp){ if(!mu.includes('imp')) impact(cand.imp); cand.imp=null; } if(cand.kill){ if(!mu.includes('kill')) kill(cand.kill); cand.kill=null; } if(splitM.size){ let best=null; for(const g of splitM.values()) if(!best||g.n*(g.mine?2:1)>best.n*(best.mine?2:1)) best=g; splitM.clear(); if(best&&best.n>=2&&!mu.includes('split')) split(best); } },50);   /* mute: 점검용으로 소리 종류 끄기 */
   function wrap(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ const r=f.apply(this,arguments); try{ if(on()) fn(r,arguments); }catch(e){} return r; }; }
   function wrapB(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ if(on()) fn(arguments); }catch(e){} return f.apply(this,arguments); }; }
@@ -4755,7 +4844,7 @@ const SFXPHYS=(function(){
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
     { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&m.hp<hp){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())coreCue(key==='break'?'cleave':'cut'); else if(unit===player) coreCue(key); else allyCue(unit,key,0,m.p);} try{ if(!PERF.coreSix&&on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
   },0);
-  return {on,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
+  return {on,magnetSound,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
 })();
 </script>
 <script>
