@@ -88,7 +88,7 @@ function simStep(dt,t,now){ checks=0;
       for(const m of M){ const dx=f.p.x-m.p.x, dz=f.p.z-m.p.z, d=Math.hypot(dx,dz); if(f.vort&&d<f.R+m.r) m.slowT=SIMT+.15; if(d<f.R&&d>.4){ const sp=(f.vort?VORT_PULL:(f.pull||5))*(d/f.R), mv=Math.min(d,sp*dt); m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } }  /* 소용돌이: 한 점으로 확 모으지 않고, 범위 안 운석을 느리게 + 살살 끌어옴 */
     if(f.life<=0){ scene.remove(f.o); scene.remove(f.f); if(f.sh) scene.remove(f.sh); f.o.material.dispose(); f.f.material.dispose(); f.dead=true; } }
   for(let i=FX.length-1;i>=0;i--) if(FX[i].dead) FX.splice(i,1);
-  for(const q of PULLS){ q.life-=dt; for(const m of M){ if(m.dead) continue; const dx=q.x-m.p.x, dz=q.z-m.p.z, d=Math.hypot(dx,dz); if(d<q.R&&d>.3){ const mv=Math.min(d,q.v*(d/q.R)*dt); m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } }
+  for(const q of PULLS){ q.life-=dt; for(const m of M){ if(m.dead||m.bladeOnly) continue; const dx=q.x-m.p.x, dz=q.z-m.p.z, d=Math.hypot(dx,dz); if(d<q.R&&d>.3){ const mv=Math.min(d,q.v*(d/q.R)*dt); m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } }
   for(let i=PULLS.length-1;i>=0;i--) if(PULLS[i].life<=0) PULLS.splice(i,1);
 
   let kids=0;
@@ -128,6 +128,7 @@ function simStep(dt,t,now){ checks=0;
     if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
     if(!b.stuck&&BOSSES.length) metXField(b);   /* 보스 탱고 자기장 */
     if(!b.stuck) forNear(b.p,m=>{ checks++; if(b.hit.has(m)||m.bladeOnly) return false;
+      if(m.dashT&&typeof dashBlock==='function'&&Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR&&dashBlock(m,b)) return false;   /* 돌진 중: 탄 튕김 */
       if(m.shield&&b.kid&&m.shield.st!=='open'&&Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r*1.32+b.hitR){ HITB=b; const bl=shieldKid(m,b.n||1,b); HITB=null; if(bl) return false; }   /* 보호막: 자탄은 막 표면에서 튕김 */
       if(Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR){ b.hit.add(m); HITB=b; const r_=onHit(b,m); HITB=null; return r_; } return false; });
     if(b.dead) continue;

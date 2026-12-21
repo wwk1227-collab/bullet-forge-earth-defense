@@ -44,9 +44,10 @@ function spawnMeteor(kind,opt={}){
   if(opt.quiet) m.stun=0;
   M.push(m); return m;
 }
-function removeMeteor(m){ m.dead=true; scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
+function removeMeteor(m){ m.dead=true; if(m.dashO){ scene.remove(m.dashO); m.dashO.material.dispose(); m.dashO=null; } scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
 function hitMeteor(m,damage=1){
   if(m.dead) return; if(m.bladeOnly&&!(typeof BLADEHIT!=='undefined'&&BLADEHIT)) return;   /* 운석탄: 근접 특수기로만 */
+  if(m.dashT&&SIMT<m.dashT) return;   /* 가속 돌진 중 무적 (MON-003) */
   if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++;
   let mul=typeof metXDmg==='function'?metXDmg(m):1;
   if(m.armor&&typeof KARMOR!=='undefined'&&KARMOR.on){ const A=KARMOR, kid=!!((HITB&&HITB.kid)||KIDHIT), front=typeof metXFront==='function'&&metXFront(m);   /* 자탄 방탄 (MON-002) */

@@ -18,7 +18,7 @@ function corridorStep(dt){
   else crRun=null;
    /* 벽은 다음 부스터 쓸 때까지 남음 (시간으로 안 사라짐) */
   /* 운석: 벽(좌·우 선분)에 닿으면 바깥으로 밀어내 벽을 따라 미끄러지게 */
-  for(const m of M){ if(m.dead) continue; const rr=m.r*.55+C.thick;
+  for(const m of M){ if(m.dead||m.bladeOnly) continue; const rr=m.r*.55+C.thick;   /* 운석탄 CC 면역 */
     for(const r of CRUNS) for(let k=0;k<r.length-1;k++){ const a=r[k], b=r[k+1];
       if(Math.abs(m.p.x-a.x)>C.w+8 && Math.abs(m.p.x-b.x)>C.w+8) continue;
       for(const sd of [1,-1]){ const ax=a.x+a.nx*C.w*sd, az=a.z+a.nz*C.w*sd, bx=b.x+b.nx*C.w*sd, bz=b.z+b.nz*C.w*sd, ux=bx-ax, uz=bz-az, l2=ux*ux+uz*uz||1;

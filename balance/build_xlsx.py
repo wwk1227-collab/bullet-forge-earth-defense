@@ -233,12 +233,12 @@ for i,(nm,sz,R,hp,sp,ms,d) in enumerate([('tango 탱고 (보스)',30,60,30,0,5,'
 r1=r0+8
 u.cell(r1,1,'특수 운석 일정표 (METPLAN): 종류마다 per × 인원수 번 / 판, 인원 제한 없음 (1인도 넷 다)').font=T
 head(u,r1+1,['항목','값','설명'])
-for i,(a_,v,d) in enumerate([('per (종류마다)',1,'탱고·스파이크·드릴·스파이럴 각각 × 인원수'),('lastAt',270,'이 초 뒤엔 새로 안 냄'),('retry',3,'동시 제한에 막히면 다시 시도 (초)'),('weight',3,'특수 운석 하나 = 보통 운석 몇 개로 침 (그만큼 보통 운석 덜 냄)'),
+for i,(a_,v,d) in enumerate([('per (종류마다)',1.5,'탱고·스파이크·드릴·스파이럴 각각 × 인원수 (MON-003: 1→1.5)'),('lastAt',270,'이 초 뒤엔 새로 안 냄'),('retry',3,'동시 제한에 막히면 다시 시도 (초)'),('weight',3,'특수 운석 하나 = 보통 운석 몇 개로 침 (그만큼 보통 운석 덜 냄)'),
   ('maxAlive.tango',3,'동시 최대'),('maxAlive.spike',3,''),('maxAlive.drill',3,''),('maxAlive.spiral',3,''),('maxAlive.all',7,'특수 운석 전체 동시 최대')],r1+2):
     u.cell(i,1,a_).font=N; x=u.cell(i,2,v); x.font=B; x.fill=IN; u.cell(i,3,d).font=N
 r2=r1+12
 head(u,r2,['시간대 (초)','특수 운석 비율','혜성','보통','큰 것','고속 중량'])
-for i,(t,pr,a,b_,c,d) in enumerate([('0~60',0,.35,.5,.15,0),('60~120',.15,.3,.45,.2,.05),('120~180',.25,.2,.4,.28,.12),('180~240',.25,.15,.35,.32,.18),('240~300',.35,.1,.3,.35,.25)],r2+1):
+for i,(t,pr,a,b_,c,d) in enumerate([('0~60',0,.35,.56,.09,0),('60~120',.15,.3,.53,.12,.05),('120~180',.25,.2,.51,.17,.12),('180~240',.25,.15,.48,.19,.18),('240~300',.35,.1,.44,.21,.25)],r2+1):
     u.cell(i,1,t).font=N
     for j,v in enumerate((pr,a,b_,c,d),2): x=u.cell(i,j,v); x.font=B; x.fill=IN; x.number_format='0%'
 u.cell(r2+6,1,'특수 운석 비율 = 판 전체 특수 운석 중 그 시간대 몫 (METPLAN.bands). 혜성~고속 중량 = 기본 운석 구성 비중 (KMIX)').font=D
@@ -247,27 +247,33 @@ head(u,r3,['난이도 배수 (DIFFX)','체력 hp','속도 sp','설명'])
 for i,(nm,h,v) in enumerate([('easy',1,1),('normal',1,1),('hard',1,1)],r3+1):
     u.cell(i,1,nm).font=N; x=u.cell(i,2,h); x.font=B; x.fill=IN; y=u.cell(i,3,v); y.font=B; y.fill=IN; u.cell(i,4,'검증방이 정할 값 (지금 1 = 변화 없음). 운석 수·질량 배수는 GAMECFG.diff 그대로').font=N
 r4=r3+7
-u.cell(r4,1,'깨지면 갈라짐 (METSPLIT · METMINI, 디렉터 2026-12-20): 큰 것 → 작은 버전 2~3개, 스파이럴은 3단 (큰 것 → 조각 → 잔돌)').font=T
+u.cell(r4,1,'깨지면 갈라짐 (METSPLIT · METMINI, MON-003 2026-12-21): 4종 모두 3단, 큰 것(운반선) → 중간 2~3 → 작은 것 2~3').font=T
 head(u,r4+1,['작은 버전','어디서','R (보이는 크기)','체력/레벨 hp','속도 sp','질량 mass','자탄 방탄','설명'])
-for i,(nm,fr,R,hp,sp,ms,ar,d) in enumerate([('tangoS 탱고 잔돌','탱고',30,4.5,3.1,1.5,'없음','껍질 조각 달림'),('spikeS 스파이크 잔돌','스파이크',30,4.5,3.1,1.5,'있음','깨지면 가시 3개'),('drillS 드릴 잔돌','드릴',30,6,4.6,2,'있음','밀리지 않고 곧게'),
+for i,(nm,fr,R,hp,sp,ms,ar,d) in enumerate([('tangoM 탱고 중간','탱고',40,6,3.1,2,'있음','껍질 조각'),('spikeM 스파이크 중간','스파이크',40,5,3.1,2,'있음','깨지면 가시 4'),('drillM 드릴 중간','드릴',40,8,4.6,3,'있음','밀리지 않고 곧게'),('tangoS 탱고 잔돌','탱고',30,4.5,3.1,1.5,'없음','껍질 조각 달림'),('spikeS 스파이크 잔돌','스파이크',30,4.5,3.1,1.5,'있음','깨지면 가시 3개'),('drillS 드릴 잔돌','드릴',30,6,4.6,2,'있음','밀리지 않고 곧게'),
   ('spiralM 스파이럴 조각','스파이럴',40,6,3.1,2,'있음','작은 조각 2개가 감아 돎, 정면 약점'),('spiralS 스파이럴 잔돌','스파이럴 조각',20,2,4,0.6,'없음','자탄으로 쓸어 담기')],r4+2):
     u.cell(i,1,nm).font=N; u.cell(i,2,fr).font=N
     for j,v in enumerate((R,hp,sp,ms),3): x=u.cell(i,j,v); x.font=B; x.fill=IN
     u.cell(i,7,ar).font=N; u.cell(i,8,d).font=N
-u.cell(r4+7,1,'갈라지는 개수 n 2~3 · 튀어 나가는 세기 kick 7 · 작은 버전 경험치·지구 피해는 예전 크기 10 (혜성과 같음)').font=D
-r5=r4+9
+u.cell(r4+10,1,'갈라지는 개수 n 2~3 · 튀어 나가는 세기 kick 7 · 중간·작은 것 경험치 = 혜성과 같음, 지구 피해 METSPLIT.edmg 1%').font=D
+r5=r4+12
 head(u,r5,['자탄 방탄 (KARMOR)','값','설명'])
 for i,(a_,v,d) in enumerate([('thr',6,'충격이 이 아래면 자탄 피해 0 (팅). 자탄 한 발 = 충격 1'),('decay',6,'초당 빠지는 충격'),('ramp',6,'기준을 넘은 뒤 다 들어가기까지 (충격−thr+1)/ramp'),('mother',3,'모탄·검 등 자탄 아닌 피해가 쌓는 충격 (다 들어감)')],r5+1):
     u.cell(i,1,a_).font=N; x=u.cell(i,2,v); x.font=B; x.fill=IN; u.cell(i,3,d).font=N
 u.cell(r5+5,1,'방탄 달린 것: 탱고(겉)·새 스파이럴(겉)·스파이럴 조각·스파이크 잔돌·드릴 잔돌').font=D
-r6=r5+7
+rd=r5+7
+u.cell(rd,1,'가속 돌진 (DASH, MON-003): 중간·작은 것은 나오자마자 t초 동안 빛 꼬리(가속 이펙트)를 받으며 지구로 곧장, 그동안만 무적(탄 튕김)').font=T
+head(u,rd+1,['항목','값','설명'])
+for i,(a_,v,d) in enumerate([('DASH.t',1,'돌진·무적 시간 (초)'),('DASH.mul',1.5,'돌진 중 속도 배수'),('DASH.massExp',0.5,'속도 = 기본 × (부모 질량/자기 질량)^이 값'),('DASH.cap',1.8,'가벼워져 빨라지는 최대 배수'),('DASH.smallSpit.every',3,'작은 것이 운석탄 뱉을지 보는 간격 (초)'),('DASH.smallSpit.chance',0.25,'그때 뱉을 확률'),('METSPLIT.edmg',1,'중간·작은 것이 지구에 닿을 때 %')],rd+2):
+    u.cell(i,1,a_).font=N; x=u.cell(i,2,v); x.font=B; x.fill=IN; u.cell(i,3,d).font=N
+u.cell(rd+10,1,'운석탄 막는 몸: 말 몸통(모든 말), 터렛 몸통, 오각 호위, 팔각 자탄 회오리, 하늬 회오리 중심·도는 회오리탄, 검 3종·육각 망치(근접 특수기). 운석탄은 밀기·당기기·회오리·미끄럼에 안 걸림').font=D
+r6=rd+12
 u.cell(r6,1,'지구 긴장감 (디렉터 2026-12-20: 보통에서도 후반에 지구 10~30% 깎이게, 자동 조종 기준 0~10%)').font=T
 head(u,r6+1,['항목','값','설명'])
 for i,(a_,v,d) in enumerate([('SURGE.from',240,'마지막 몰아치기 시작 (초)'),('SURGE.every',12,'몇 초마다'),('SURGE.dirs','2~3','동시에 오는 방향 수'),('SURGE.n',3,'방향마다 기본 개수'),('SURGE.perP',0.5,'인원 하나당 더'),('SURGE.band','mid','나오는 거리 (inner = 말 고리 안쪽 16~20)'),
   ('XRUSH.sp',1.35,'특수 운석 속도 배수, 흔들림 없이 지구로 곧장 (탱고도 돌지 않고 곧장: minR 0, inSp 1.35~2, orbW 0, 껍질 회전은 그대로)'),
-  ('EDMG.tangoB',10,'지구 피해 % (특수 운석만, 보호막·장갑 뒤 20→10)'),('EDMG.drill',10,''),('EDMG.spiral',10,''),('EDMG.spike',8,''),
+  ('EDMG.tangoB',5,'지구 피해 % (특수 운석만, 20→10→5: 보호막·장갑·운반선 뒤)'),('EDMG.drill',5,''),('EDMG.spiral',5,''),('EDMG.spike',4,''),
   ('RVB.from',120,'운석탄: 이 초부터 운석이 깨질 때 지구 쪽으로 뱉음 (총알 통과, 근접 특수기로만 깸)'),('RVB.chance.large',0.2,'큰 것이 뱉을 확률'),('RVB.chance.heavy',0.3,'고속 중량'),('RVB.chance.mini',0.3,'잔돌'),('RVB.chance.special',1,'특수 운석 (3개)'),
-  ('RVB.sp',5,'운석탄 속도 (느림)'),('RVB.edmg',1,'지구에 닿으면 %'),('RVB.cap',8,'동시에 떠 있는 최대'),('RVB.rate',3,'1분에 뱉을 수 있는 양 = rate + 인원×rateP'),('RVB.rateP',1,''),('RVB.burst',3,'모아둘 수 있는 최대')],r6+2):
+  ('RVB.sp',5,'운석탄 속도 (느림)'),('RVB.edmg',0.5,'지구에 닿으면 % (MON-003에서 1→0.5)'),('RVB.cap',8,'동시에 떠 있는 최대'),('RVB.rate',3,'1분에 뱉을 수 있는 양 = rate + 인원×rateP'),('RVB.rateP',1,''),('RVB.burst',3,'모아둘 수 있는 최대')],r6+2):
     u.cell(i,1,a_).font=N; x=u.cell(i,2,v); x.font=B; x.fill=IN; u.cell(i,3,d).font=N
 r7=r6+26
 u.cell(r7,1,'보호막·다층 장갑 (KSHIELD · LAYERS, 디렉터 2026-12-20: 자탄 방탄을 그럴듯한 무적으로)').font=T

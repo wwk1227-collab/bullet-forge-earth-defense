@@ -119,7 +119,7 @@ const KINDS={comet:{size:10,R:15,hp:1.5,th:1,sp:9.5,mass:.3}, normal:{size:30,R:
 const METOLD={ KINDS:{comet:{size:10,th:1,sp:9.5}, normal:{size:30,th:1,sp:3.1}, large:{size:50,th:2,sp:1.9}}, mix:[.25,.5,.25,0],
   METX:{unlock:{drill:2,tango:2,spiral:6,spike:8}, chance:.22, drill:{size:30,th:1.4,sp:4.6}, tango:{hp:60,scale:[1.8,3.2]}, spiral:{size:30,th:1,sp:2.3,sep:1.5}, spike:{size:40,th:1,sp:2.1}} };
 /* 시간대별 기본 운석 구성 (MON-002 §6): [끝 초, 혜성, 보통, 큰 것, 고속 중량] 비중. 갈수록 소형↓ 대형·고속 중량↑ */
-const KMIX=[[60,.35,.5,.15,0],[120,.3,.45,.2,.05],[180,.2,.4,.28,.12],[240,.15,.35,.32,.18],[300,.1,.3,.35,.25]];
+const KMIX=[[60,.35,.56,.09,0],[120,.3,.53,.12,.05],[180,.2,.51,.17,.12],[240,.15,.48,.19,.18],[300,.1,.44,.21,.25]];   /* MON-003: 일반 큰 운석 비중 ×0.6 (빠진 만큼 보통으로) */
 /* 난이도별 운석 체력·속도 배수 (MON-002 §7, 검증방이 정할 값. 지금은 모두 1 = 변화 없음). 운석 수·질량 배수는 예전대로 GAMECFG.diff */
 const DIFFX={ easy:{hp:1,sp:1}, normal:{hp:1,sp:1}, hard:{hp:1,sp:1} };
 // 달 (ui/moon.js, 장식): 지구 중심에서 orbit 거리를 period 초에 한 바퀴, 높이 y (말 1.2 보다 살짝 위), 반지름 r, 궤도 기울기 tilt
@@ -307,8 +307,11 @@ const METX={ unlock:{drill:1,tango:1,spiral:1,spike:1}, chance:0,   /* MON-002: 
   spike:{size:40,R:57.5,hp:16,th:1,sp:2.17,mass:4.5,n:8,ksp:8,klife:2.2,kr:.45},   /* 디렉터: 스파이크 겉은 잘 깨짐 → 체력 27→16, 방탄 없음 (잔돌이 방탄) */
   spiralBig:{size:30,R:57.5,hp:27,th:1,sp:2.48,mass:4.5,wraps:3,wrapR:1.35,spin:3,weak:2,frontCos:.55} };   /* 새 스파이럴(하나짜리): 둘레를 나사처럼 감싸 도는 조각 wraps개, 회전축은 지구 쪽. 겉 자탄 방탄, 정면(지구 쪽)에서 맞으면 약점 weak배·방탄 무시 */
 /* 깨지면 갈라짐 (디렉터 2026-12-20): 큰 특수 운석 → 작은 버전 n개 (스파이럴은 3단: 큰 것 → 조각 → 잔돌). armor = 자탄 방탄(KARMOR) */
-const METSPLIT={ n:[2,3], from:{tangoB:'tangoS', spike:'spikeS', drill:'drillS', spiral:'spiralM', spiralM:'spiralS'}, kick:7 };
-const METMINI={ tangoS:{size:10,R:30,hp:4.5,sp:3.1,mass:1.5,armor:false},   /* 탱고 잔돌: 방탄 없음 */
+const METSPLIT={ n:[2,3], from:{tangoB:'tangoM', tangoM:'tangoS', spike:'spikeM', spikeM:'spikeS', drill:'drillM', drillM:'drillS', spiral:'spiralM', spiralM:'spiralS'}, kick:7, edmg:1 };   /* MON-003 (디렉터 2026-12-21): 4종 모두 3단 (큰 것=운반선 → 중간 → 작은 것) */
+const METMINI={ tangoM:{size:10,R:40,hp:6,sp:3.1,mass:2,armor:true},   /* 탱고 중간: 방탄 (겉 껍질 계열) */
+  spikeM:{size:10,R:40,hp:5,sp:3.1,mass:2,armor:true,n:4},   /* 스파이크 중간: 방탄, 깨지면 가시 4 */
+  drillM:{size:10,R:40,hp:8,sp:4.6,mass:3,armor:true},   /* 드릴 중간: 방탄, 밀리지 않고 곧게 */
+  tangoS:{size:10,R:30,hp:4.5,sp:3.1,mass:1.5,armor:false},   /* 탱고 잔돌: 방탄 없음 */
   spikeS:{size:10,R:30,hp:4.5,sp:3.1,mass:1.5,armor:true,n:3},   /* 스파이크 잔돌: 방탄, 깨지면 가시 3개 */
   drillS:{size:10,R:30,hp:6,sp:4.6,mass:2,armor:true},   /* 드릴 잔돌: 방탄, 밀리지 않고 곧게 */
   spiralM:{size:10,R:40,hp:6,sp:3.1,mass:2,armor:true,wraps:2},   /* 스파이럴 2단 조각: 방탄, 작은 조각 2개가 감싸 돎 */
@@ -316,6 +319,9 @@ const METMINI={ tangoS:{size:10,R:30,hp:4.5,sp:3.1,mass:1.5,armor:false},   /* �
 /* 자탄 방탄 (방탄복처럼): 자탄 한 발 = 충격 1, 초당 decay씩 빠짐. 충격이 thr 아래면 자탄 피해 0('팅'), 넘으면 (충격−thr+1)/ramp 만큼(최대 1) 들어감.
    모탄·검 등 자탄 아닌 피해는 다 들어가고 충격을 mother 만큼 쌓아줌 (모탄으로 깨고 자탄으로 마무리) */
 const KARMOR={ on:true, thr:6, decay:6, ramp:6, mother:3 };
+/* 갈라질 때 가속 돌진 (MON-003, 디렉터): 중간·작은 덩어리는 나오자마자 t초 동안 가속 이펙트(빛 꼬리)를 받으며 지구로 곧장 돌진, 그동안만 무적(탄은 튕김).
+   속도 = 기본 속도 × min(cap, (부모 질량/자기 질량)^massExp) (가벼워진 만큼 빠름), 돌진 중엔 × mul. 작은 것은 every초마다 chance 확률로 운석탄 1개 */
+const DASH={ on:true, t:1, mul:1.5, massExp:.5, cap:1.8, smallSpit:{every:3,chance:.25} };
 /* 지구 긴장감 (디렉터 2026-12-20: 보통에서도 후반에 지구 10~30% 깎이게). 자동 조종 기준 0~10%, 사람 10~30%를 목표로 맞춤
    SURGE: 마지막 몰아치기. from 초부터 every 초마다 2~3방향(dirs)에서 동시에 n개씩(+ 인원당 perP개) 중거리에서 나옴
    XRUSH: 특수 운석 속도 배수, 흔들림 없이 지구로 곧장. 탱고도 빙빙 돌다 멈추지 않고 지구까지 옴(minR 0)
@@ -331,15 +337,15 @@ const KSHIELD={ on:true, thr:{tangoB:20,drill:20,spiral:20,spike:8,mini:8}, open
   color:{tangoB:'#7fc8ff',drill:'#ffad5c',spiral:'#ff8fc0',spike:'#d9e2ee',mini:'#cfe3ff'} };
 const SURGE={ on:true, from:240, every:12, dirs:[2,3], n:3, perP:.5, band:'mid', innerR:[16,20] };   /* band 'inner' = 말들이 지키는 고리 안쪽(innerR, 지구에서 16~20)에 분홍 경고 뒤 나옴 */
 const XRUSH={ sp:1.35, direct:true };
-const EDMG={ tangoB:10, drill:10, spiral:10, spike:8 };   /* 보호막·장갑으로 지구 가까이 오게 되면서 20→10 (자동 조종 8인 세모에서 드릴 3개가 60% 깎음) */
+const EDMG={ tangoB:5, drill:5, spiral:5, spike:4 };   /* MON-003: 운반선이 지구 가까이 오게 되면서 10→5 */   /* 보호막·장갑으로 지구 가까이 오게 되면서 20→10 (자동 조종 8인 세모에서 드릴 3개가 60% 깎음) */
 /* 운석탄 (디렉터 2026-12-20, 슈팅 게임처럼): 운석이 깨질 때 지구 쪽으로 탄을 뱉음. 총알은 통과(못 깸), 검·망치 같은 근접 특수기로만 깸, 지구에 닿으면 edmg % 피해.
    from 초부터, 종류별 뱉을 확률 chance, 뱉는 개수 n, 느린 속도 sp, 동시에 떠 있는 최대 cap(넘으면 안 뱉음) */
-const RVB={ on:true, from:120, chance:{large:.2,heavy:.3,mini:.3,special:1}, n:{special:3,other:1}, sp:5, r:.55, edmg:1, cap:8,
+const RVB={ on:true, from:120, chance:{large:.2,heavy:.3,mini:.3,special:1}, n:{special:3,other:1}, sp:5, r:.55, edmg:.5, cap:8,
   rate:3, rateP:1, burst:3 };   /* 1분에 뱉을 수 있는 양 = rate + 인원×rateP (모아둘 수 있는 최대 burst), 캐릭터마다 깨는 양이 달라도 지구 피해가 비슷하게 */
 /* 특수 운석 일정표 (MON-002 §4·§5): 한 판(300초) 동안 종류마다 per × 인원수 번. 시간대별 비율 bands [시작, 끝, 비율]로 나눠 뿌림(반올림으로 빠지는 종류 없게),
    lastAt 초 뒤엔 새로 안 냄(끝나기 전에 못 잡는 운석 방지), 같은 종류 연달아 안 나오게 섞음, 방향은 8방향을 돌아가며.
    maxAlive: 동시에 살아 있는 최대 (종류별·전체), 막히면 retry 초 뒤 다시. weight: 특수 운석 하나를 보통 운석 몇 개로 칠지(그만큼 보통 운석을 덜 냄, 부하 관리) */
-const METPLAN={ per:{tango:1,spike:1,drill:1,spiral:1}, bands:[[0,60,0],[60,120,.15],[120,180,.25],[180,240,.25],[240,300,.35]], lastAt:270,
+const METPLAN={ per:{tango:1.5,spike:1.5,drill:1.5,spiral:1.5},   /* MON-003: 특수 운석 늘림 (×1 → ×1.5) */ bands:[[0,60,0],[60,120,.15],[120,180,.25],[180,240,.25],[240,300,.35]], lastAt:270,
   maxAlive:{tango:3,spike:3,drill:3,spiral:3,all:7}, retry:3, weight:3 };
 /* 스튜디오 캐릭터 모델 (ui/toon.js · mixer.js): 캐릭터 번호(말 순서) → {url GLB, scale, x·y·z 말 옆 자리, ry 돌림, anim 춤 이름, head 머리 뼈 이름(얼굴 SDF용),
    mats:{재질이름:{kind:'face'|'hair'|'skin'|'cloth', ramp, rampRow, ilm, sdf, shadow, rim, rimI, spec, specI, step, soft}}}. all = 모두에 같은 모델 (시험용). 아직 비어 있음 */

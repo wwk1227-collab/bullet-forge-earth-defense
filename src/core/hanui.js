@@ -38,7 +38,7 @@ function hanuiDrop(dt,n){ const H=HANUI;
   for(let i=HVX.length-1;i>=0;i--){ const V=HVX[i]; const growing=V===hvCur; if(!growing){ V.life+=dt; if(V.life>=V.max){ burst(new THREE.Vector3(V.x,1,V.z),'#F3A6CB',10,.8); scene.remove(V.sh); scene.remove(V.ring); scene.remove(V.timer); HVX.splice(i,1); continue; } }
     const q=growing?0:V.life/V.max; V.sh.rotation.y+=dt*V.spin*(1+V.R*.06)*(1-.65*q); V.sh.scale.setScalar(.6+V.R*.09); V.ring.scale.setScalar(V.R); V.timer.scale.setScalar(V.R*1.12); V.timer.geometry.setDrawRange(0,Math.max(2,Math.round(129*(growing?1:1-q)))); V.ring.material.opacity=.38*(1-q*.7)*(.8+.2*Math.sin(SIMT*6));
     V.tk-=dt; const hit=V.tk<=0; if(hit) V.tk=H.dTick;
-    for(const m of M){ if(m.dead) continue; const dx=V.x-m.p.x, dz=V.z-m.p.z, d=Math.hypot(dx,dz); if(d>V.R+m.r*.5) continue;
+    for(const m of M){ if(m.dead||m.bladeOnly) continue; const dx=V.x-m.p.x, dz=V.z-m.p.z, d=Math.hypot(dx,dz); if(d>V.R+m.r*.5) continue;   /* 운석탄은 회오리에 안 끌림 (CC 면역) */
       const k=H.dPull*(1-d/(V.R+1)); m.p.x+=(dx/(d||1)*k-dz/(d||1)*k*.6)*dt; m.p.z+=(dz/(d||1)*k+dx/(d||1)*k*.6)*dt;   /* 가운데로 + 빙글 */
       if(m.v) m.v.multiplyScalar(Math.max(0,1-dt*H.dSlow));
       if(hit){ const ow=CUR; CUR=player; let h=1+Math.floor(n*H.dHitPer); while(h-->0&&!m.dead) hitMeteor(m); CUR=ow; } } } }
