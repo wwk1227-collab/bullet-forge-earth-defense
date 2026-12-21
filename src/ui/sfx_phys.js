@@ -194,6 +194,9 @@ const SFXPHYS=(function(){
       bank[id]=buf;
     }
     const src=ctx.createBufferSource(); src.buffer=bank[id];
+    // Keep original reference levels. PHYSFX values now drive the core mixer too.
+    const cfg=C();
+    level*=engine?cfg.boost/.35:blade?1:broken?cfg.kill/.6:contact?cfg.imp/.7:cfg.launch/.35;
     const out=(key==='fire'||key==='spread')?shotOutput(ctx):bus;
     if(engine){
       if(up){
@@ -204,7 +207,7 @@ const SFXPHYS=(function(){
         gain.linearRampToValueAtTime(1,t+.32);
       }
       fadeEngine(t);
-      const g=ctx.createGain(); src.connect(g); g.connect(bus);
+      const g=ctx.createGain(); g.gain.value=level; src.connect(g); g.connect(bus);
       turbine={src,g}; src.onended=()=>{if(turbine?.src===src)turbine=null;};
     }else if(level===1) src.connect(out);
     else { const g=ctx.createGain(); g.gain.value=level; src.connect(g); g.connect(out); }
@@ -221,9 +224,9 @@ const SFXPHYS=(function(){
   function allyCue(unit,key,kind,pos){
     if(!PERF.allySound||!unit||typeof PL==='undefined'||!unit.position||!GAME.on||GAME.over)return;
     const p=pos||unit.position, d=Math.hypot(p.x-PL.x,p.z-PL.z);
-    if(!(d<45))return;
+    if(!(d<C().dist))return;
     const o=io();
-    if(o&&gapOk('ally',.15)) energy(o,o.ctx.currentTime+.004,key,kind,.43*(1-d/45));
+    if(o&&gapOk('ally',.15)) energy(o,o.ctx.currentTime+.004,key,kind,.43*(1-d/C().dist));
   }
   function coreCue(key,kind=0){
     const o=io(); if(!o) return;
@@ -412,5 +415,5 @@ const SFXPHYS=(function(){
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
     { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&m.hp<hp){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())coreCue(key==='break'?'cleave':'cut'); else if(unit===player) coreCue(key); else allyCue(unit,key,0,m.p);} try{ if(!PERF.coreSix&&on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
   },0);
-  return {on,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
+  return {on,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
 })();
