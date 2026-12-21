@@ -14,7 +14,14 @@ function renderScene(scene,values){
  const setInterval=()=>0,setTimeout=()=>0;
  // EXACT
  const fx=SFXPHYS;
- let tick=0;
+ let tick=0,BOOSTVIS=false,exhausted=false,pSpd=9;
+ if(scene.key==='tail')PHYSFX.tail=.8;
+ if(scene.key==='bed'){
+   const noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+   const samples=noise.getChannelData(0);
+   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+   createMusicVoices({ctx,noise,at:()=>({lb:0,ch:{r:48,t:[48,52,55,60,64]}}),env,hz,mark:()=>{},note:()=>{},out:()=>sfxOut}).bed(0,.01,1,.125);
+ }
  for(const [frame,key,kind,actor,x,z,data] of scene.events){
    const when=frame/scene.fps;
    while(tick<=when){clock=tick;fx.turnGuard();tick+=.05}
@@ -24,6 +31,9 @@ function renderScene(scene,values){
    }else if(key==='turn')fx.bladeTurn(data[0],1/scene.fps,data[1]);
    else if(key==='draw'||key==='fold'){ WPN.on=key==='draw';fx.bladeEdge(WPN.on) }
    else if(key==='split')fx.split({n:kind,p:PL});
+   else if(key.startsWith('mag'))fx.magnetSound(key,data?.[0]??1);
+   else if(key==='motor'){BOOSTVIS=data[0];exhausted=data[1];fx.audition(key)}
+   else if(['tick','full','move','tail','light','heavy','kid'].includes(key))fx.audition(key,scene.gauge);
    else if(actor)fx.allyCue({position:{x,z}},key,kind);
    else fx.coreCue(key,kind);
  }
@@ -33,7 +43,11 @@ Object.assign(PERF,{sfxPhys:true,coreSix:true,sfxOnly:true,allySound:true,spinSo
 const defaults={...PHYSFX};
 function isolated(key,hero){
  const events=[],add=(f,k,data=null)=>events.push([f,k,hero,0,0,0,data]);
- if(key==='blade'){
+ if(key==='bed'||key==='flight'){}
+ else if(key==='motor'||key==='deplete'){add(0,'motor',[true,false]);add(key==='motor'?65:14,'motor',[false,key==='deplete'])}
+ else if(key==='magOrbit'){add(0,key,[.2]);add(18,key,[.55]);add(37,key,[1]);add(78,key,[0])}
+ else if(key==='swing'||key==='miss'){for(let f=1;f<37;f++)add(f,'turn',[f<26?4+f/3:0,0])}
+ else if(key==='blade'){
    add(0,'draw');for(let f=10;f<75;f++){add(f,'turn',[f<60?2+f/6:0,0]);if(f===41)add(f,'cut')}
    add(75,'fold');
  }else if(key==='spin'){
@@ -41,5 +55,5 @@ function isolated(key,hero){
  }else if(key==='boost'){add(0,'start');add(36,'stop')}
  else if(key==='split')events.push([0,'split',8,0,0,0,null]);
  else add(0,key==='launch'?(hero===5?'spread':'fire'):key);
- return {events,hero,fps:30,duration:['blade','spin'].includes(key)?3.2:key==='boost'?2:1.1};
+ return {events,hero,fps:30,duration:key==='bed'?5:['blade','spin','magOrbit','motor','move','tail'].includes(key)?3.2:['boost','swing','miss','deplete'].includes(key)?2:1.1};
 }

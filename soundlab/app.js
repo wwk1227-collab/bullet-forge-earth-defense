@@ -1,21 +1,47 @@
 const $=id=>document.getElementById(id),set=(id,s)=>$(id).textContent=s,press=(el,v)=>el.setAttribute('aria-pressed',String(v));
-const fields={vol:['전체',1.2],launch:['발사',.9],imp:['타격',1.4],kill:['파괴',1.2],boost:['부스터',.8],dist:['동료 가청 거리',90,1,5],split:['자탄 분열',1],splitHz:['첫 음 높이',2200,10,300]};
+const fields={vol:['전체',1.2],launch:['발사',.9],imp:['타격',1.4],kill:['파괴',1.2],boost:['부스터',.8],dist:['동료 가청 거리',90,1,5],split:['자탄 분열',1],hurt:['내 피격',1.2],emptyWood:['탄 부족음 · 0 기존 / 1 나무구슬',1,1],walnut:['나무구슬',1.4],magGather:['모이기',1.4],magOrbit:['회전',1],magLaunch:['자탄 발사',1.4],splitHz:['첫 음 높이',2200,10,300]};
 const keys=Object.keys(fields), initial=()=>Object.fromEntries(keys.map(k=>[k,defaults[k]]));
-const labels={fire:'발사',spread:'산탄',hit:'타격',break:'파괴',cut:'근접 타격',cleave:'근접 파괴',hurt:'피격',empty:'탄 부족',start:'가속',stop:'감속',draw:'무기 생성',fold:'무기 소멸',split:'자탄 분열'};
-const tracks=runs.map((r,i)=>({...r,label:['1인 · 첫 교전','8인 · 합동 전투','8인 · 마지막 몰아치기'][i],duration:30,id:'run'+i}));
-const sounds=[];
-function addSound(key,hero,label){sounds.push({...isolated(key,hero),label,id:key+hero,key})}
-CHARNAME.forEach((name,i)=>addSound('launch',i,name+' · 발사'));
-for(const [k,l] of Object.entries({hit:'운석 타격',break:'운석 파괴',hurt:'내 피격',empty:'탄 부족',boost:'부스터 켜기 · 끄기'}))addSound(k,0,l);
-for(const i of [1,2,4,7]) addSound('blade',i,CHARNAME[i]+' · '+(i===1?'원형 검':i===7?'망치':'광선검'));
-addSound('spin',3,'하늬 · 회오리');addSound('split',0,'자탄 분열 · 후보');
+const labels={magGather:'자탄 모이기',magLaunch:'자탄 발사',magOrbit:'자탄 회전',fire:'발사',spread:'산탄',hit:'타격',break:'파괴',cut:'근접 타격',cleave:'근접 파괴',hurt:'피격',empty:'탄 부족',start:'가속',stop:'감속',draw:'무기 생성',fold:'무기 소멸',split:'자탄 분열'};
+const tracks=runs.map((r,i)=>({...r,label:['1인 · 첫 교전','8인 · 합동 전투','8인 · 마지막 몰아치기','1인 · 태을 자탄 부스터'][i],duration:30,id:'run'+i}));
+const groups=['타격 시','발사 시','파괴 시','이동 시','자원 사용과 생산 시','카드 선택과 사용'],sounds=[];
+const off='핵심음 모드에서 꺼짐 · 미리 듣기',candidate='시안 · 게임에는 아직 연결 안 됨';
+function add(group,key,label,hero=0,info='',gauge=''){
+ sounds.push({...isolated(key,hero),label,id:key+hero+gauge,key,group,info,gauge})
+}
+add(1,'hit','운석 타격');add(1,'hurt','내 피격');
+add(1,'kid','12 · 자탄 타격',0,off);add(1,'light','13 · 가벼운 모탄 타격',0,off);add(1,'heavy','14 · 무거운 모탄 타격',0,off);
+for(const i of [1,2,4,7]){
+ const n=CHARNAME[i]+' · ';
+ add(1,'blade',n+(i===1?'원형 검':i===7?'망치':'광선검')+' 연속 듣기',i);
+ for(const [k,l] of Object.entries({draw:'17 · 뽑기',fold:'17 · 넣기',swing:'18 · 휘두르기',cut:'19 · 운석 때리기',miss:'20 · 헛침'}))
+   add(1,k,n+l,i,k==='miss'?'타격 없이 선회음만 재생해.':'');
+ add(3,'cleave',n+'근접 파괴',i)
+}
+CHARNAME.forEach((name,i)=>add(2,'launch','08 · '+name+' 모탄 발사',i));
+add(2,'magGather','태을 · 부스터 자탄 모이기',6);
+add(2,'magOrbit','태을 · 자탄 회전',6);
+add(2,'magLaunch','태을 · 자탄 발사',6);
+add(2,'split','09 · 자탄 분열',0,off);add(2,'tail','10 · 모탄 비행',0,'발사음과 비행 꼬리 미리 듣기 · 게임에서는 꼬리 꺼짐');
+add(2,'flight','11 · 자탄 비행 (무음)',0,'전용 효과음이 없어. 이동 중에는 조용하게 유지해.');
+add(2,'spin','하늬 · 회오리',3);
+add(3,'break','15 · 운석 파괴');
+add(4,'boost','부스터 켜기 · 끄기');
+add(4,'move','01 · 속도 상승',0,off);add(4,'start','02 · 부스터 켜기');
+add(4,'motor','03 · 부스터 지속',0,off);add(4,'deplete','04 · 연료 소진 종료',0,off);
+add(4,'stop','05 · 직접 종료');add(4,'bed','16 · 행성 바탕음 (지구)',0,off);
+add(5,'empty','탄 부족');
+for(const [g,n] of Object.entries({fuel:'연료',ammo:'탄통',bt:'부스터 탄',xp:'경험치'})){
+ add(5,'tick','06 · '+n+' 10% 충전',0,off,g);add(5,'full','07 · '+n+' 가득 참',0,off,g)
+}
+add(6,'cardPick','카드 선택',0,candidate);add(6,'cardUse','카드 사용',0,candidate);
+const preset=s=>s==='A'?initial():{...initial(),vol:.8,launch:.35,imp:.7,hurt:.55,emptyWood:0};
 const choices=['확정','수정','제외'],storage='uju.lab.v1';
-let data={A:initial(),B:initial(),notes:{}},side='A',scene=tracks[0],repeat=false;
+let data={A:initial(),B:preset('B'),notes:{}},side='A',scene=tracks[0],repeat=false;
 function validate(d){
  const clean={notes:{}};
  for(const s of ['A','B']){
    clean[s]=initial();
-   for(const k of keys){const v=d[s][k];if(!Number.isFinite(v)||v<(fields[k][3]||0)||v>fields[k][1])throw Error(k);clean[s][k]=v}
+   for(const k of keys){const v=d[s][k]??preset(s)[k];if(!Number.isFinite(v)||v<(fields[k][3]||0)||v>fields[k][1])throw Error(k);clean[s][k]=v}
  }
  for(const item of [...tracks,...sounds])for(const s of ['A','B']){
    const id=item.id+s,n=d.notes[id];if(n)clean.notes[id]={v:choices.includes(n.v)?n.v:'',m:String(n.m||'').slice(0,3000)};
@@ -42,7 +68,7 @@ function stop(at=elapsed()){
  if(source){source.onended=null;source.stop();source.disconnect();source=null}
  pos=at;playing=false;set('play','▶ 재생');draw()
 }
-async function play(){
+async function play(){if(scene.key==='flight')return;
  stop();if(pos>=scene.duration-.005)pos=0;
  const id=token;
  playing=true;set('notice','');set('play','준비 중…');
@@ -72,7 +98,7 @@ $('seek').onchange=()=>{if(seeking)play();seeking=false};
 function change(s){if(side===s)return;const resume=playing;stop();side=s;panel();if(resume)play()}
 $('aa').onclick=()=>change('A');$('bb').onclick=()=>change('B');
 function replaceSet(d){const resume=playing;stop();data[side]=d;save();panel();if(resume)play()}
-$('reset').onclick=()=>replaceSet(initial());
+$('reset').onclick=()=>replaceSet(preset(side));
 $('clone').onclick=()=>{if(confirm('B의 수치를 A와 같게 바꿀까?')){side='B';replaceSet({...data.A})}};
 const note=()=>data.notes[scene.id+side]??={m:'',v:''};
 $('memo').oninput=e=>{note().m=e.target.value;save()};
@@ -84,7 +110,7 @@ function panel(){
  $('verdict').replaceChildren(...choices.map(v=>{
    const b=document.createElement('button');b.textContent=v;press(b,note().v===v);
    b.onclick=()=>{note().v=note().v===v?'':v;save();panel()};return b}));
- const list=scene.key==='split'?['vol','split','splitHz']:!scene.key?keys.slice(0,6):['vol',...({launch:['launch'],hit:['imp'],break:['kill'],boost:['boost']}[scene.key]||[])];
+ const list=scene.key==='split'?['vol','split','splitHz']:!scene.key?keys.filter(k=>!['split','splitHz'].includes(k)):['vol',...({launch:['launch'],hit:['imp'],break:['kill'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
  $('sliders').replaceChildren(...list.map(k=>{
    const [label,max,step=.01,min=0]=fields[k],el=document.createElement('label');
    el.className='slider';el.innerHTML='<span class="row"><span>'+label+' <code>PHYSFX.'+k+'</code></span><output></output></span><input type="range">';
@@ -95,9 +121,10 @@ function panel(){
    return el;
  }));
  set('tag',scene.key?'SFX  /  '+String(sounds.indexOf(scene)+1).padStart(2,'0'):'REPLAY  /  0'+(tracks.indexOf(scene)+1));
- set('title',scene.label);set('meta',scene.key?(scene.key==='split'?'기존 분열음 · 핵심음 모드에서는 꺼짐':'게임 효과음 단독 청취'):
+ set('title',scene.label);set('meta',scene.key?(scene.info||'게임 효과음 단독 청취'):
  CHARNAME[scene.hero]+' · '+(scene.difficulty==='easy'?'쉬움':'보통')+' · '+fmt(scene.from)+' – '+fmt(scene.from+30));
- set('info',scene.key?'게임 코드에서 직접 재생해.':scene.roster.map((v,i)=>(i?'동료 '+i:'나')+' '+CHARNAME[v]).join(' / '));
+ for(const id of ['play','restart','repeat','seek'])$(id).disabled=scene.key==='flight';
+ set('info',scene.key?groups[scene.group-1]:scene.roster.map((v,i)=>(i?'동료 '+i:'나')+' '+CHARNAME[v]).join(' / '));
 }
 function fmt(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
 let bars=[],marks=[];
@@ -111,9 +138,15 @@ function pick(item){
  }
  panel();draw();
 }
+let group=1;
 function mode(single){
+ $('groups').hidden=!single;
+ if(single)$('groups').replaceChildren(...groups.map((name,i)=>{
+   const b=document.createElement('button');b.textContent=(i+1)+'. '+name;press(b,group===i+1);
+   b.onclick=()=>{group=i+1;mode(true)};return b;
+ }));
  press($('battle'),!single);press($('single'),single);
- const items=single?sounds:tracks;
+ const items=single?sounds.filter(x=>x.group===group):tracks;
  $('pick').replaceChildren(...items.map((it,i)=>new Option(it.label,i)));
  $('pick').onchange=e=>pick(items[+e.target.value]);pick(items[0])
 }
@@ -139,7 +172,7 @@ if(location.hash==="#check"){const test=async()=>{
  const log=s=>out.textContent+=s+'\n';
  try{
   for(const item of [...tracks,...sounds]){
-   const buf=await renderScene(item,initial());
+   if(item.key==="flight")continue;const buf=await renderScene(item,initial());
    const a=buf.getChannelData(0);
    const peak=a.reduce((v,x)=>Math.max(v,Math.abs(x)),0);
    if(!(peak>.00001&&peak<1.01))throw Error(item.label+' '+peak);

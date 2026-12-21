@@ -11,6 +11,7 @@ To reuse the shipped runs, run node soundlab/unpack.cjs. To record new runs, use
     node soundlab/capture.cjs 1 3 0 550
     node soundlab/capture.cjs 8 2 60 123456
     node soundlab/capture.cjs 8 3 270 482
+    node soundlab/capture.cjs 1 6 0 550
 
 Recordings are deterministic seeded auto-play at 30 simulation steps/s. The third uses the game's easy mode. A round ending early fails capture. The harness instruments the audio entry points before throttling, using gameStart, simStep, AUTO, the real damage paths and the repository renderer stub. No invulnerability override. A frame contains events [frame, key, weapon, actor slot, relative x, relative z, detail]. Damage details include target ID, type, radius, health before and after, bullet type and child flag where available. Turn and vortex state also replay. Initial playback starts with a clean audio bus, so tails from before the clip are not included.
 

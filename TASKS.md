@@ -395,3 +395,7 @@
 ### UJU Sound Lab · Codex
 - 디렉터 요청. /soundlab/ 게임 코드 공유, 30초 자동 플레이 기록 3개와 A/B 청취. 후보 audio/lab-shared 05de58ad9297b4c2881705dd5984334aee5ee28e (MON-003 ee9690f 기반). /test/ 기본 소리 유지, 정식 미병합.
 - 판정·메모·PHYSFX A/B는 브라우저 저장. 설정 내보내기 후 검토해 수치 반영. 이후 시험판 빌드 시 공유 믹서와 soundlab/README.md 참고.
+
+## UJU 사운드랩 · Codex 시험 기록
+- audio/lab-shared 453ed1709711848cf69de69ba57634a7e7d5781a 기준. PHYSFX A, 피격 강조, 탄 부족 나무구슬, 태을 자탄 모임·회전·발사.
+- 개별 청취 6그룹, 체크표 01–20, 태을 30초 전투 추가. 카드 두 음은 청취용 시안. 정식 미반영.

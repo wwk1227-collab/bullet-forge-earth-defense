@@ -8,6 +8,7 @@ const ready=[];global.setInterval=()=>0;global.setTimeout=fn=>{if(String(fn).inc
 for(let s of scripts.slice(1)){
  if(s.includes('const SFXPHYS=')){
    for(const [head,hook] of [
+     ['magnetSound(key,fill=1)',"if(key!=='magOrbit'||window.lastFill!==fill){emit(key,sel,player,null,[fill]);window.lastFill=fill;}return;"],
      ['coreCue(key,kind=0)',"emit(key,kind,player);return;"],
      ['allyCue(unit,key,kind,pos)',"emit(key,kind,unit,pos);return;"],
      ['bladeEdge(open)',"if(cycleStrike())emit(open?'draw':'fold',sel,player);return;"],
@@ -21,7 +22,7 @@ for(let s of scripts.slice(1)){
 }
 if(ready.length!==1)throw Error('audio hooks');
 ready[0]();
-global.args={players,hero,from,seedNum};global.saveRun=x=>fs.writeFileSync('soundlab/run'+from+'.json',JSON.stringify(x));
+global.lastFill=0;global.args={players,hero,from,seedNum};global.saveRun=x=>fs.writeFileSync('soundlab/run'+(hero===6?'-taeul':from)+'.json',JSON.stringify(x));
 vm.runInThisContext('('+run.toString()+')()');
 function run(){
  const {players,hero,from}=args,events=[],targets=new WeakMap();
