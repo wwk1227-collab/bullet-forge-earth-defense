@@ -24,13 +24,14 @@ function metXBoss(plan){ const K=METX.tango; if(!plan&&(BOSSES.some(m=>!m.dead)|
   const B={R:rnd(K.R0),a:Math.random()*Math.PI*2,dir:Math.random()<.5?-1:1,w:rnd(K.orbW),inSp:rnd(K.inSp)*diffX().sp,spin:rnd(K.spin)*(Math.random()<.5?-1:1),ang:0,sc,fR:m.r*K.field};
   m.boss=B; B.shells=[0,1].map(()=>{ const sh=new THREE.Mesh(shellGeoX,metalMat); sh.scale.setScalar(m.r*1.25); scene.add(sh); return sh; });
   B.ring=new THREE.Mesh(new THREE.RingGeometry(B.fR*.96,B.fR,64).rotateX(-Math.PI/2),fieldMat.clone()); scene.add(B.ring);
+  if(typeof METLOOK2!=='undefined'&&METLOOK2){ METLOOK2.apply(m,'tangoB'); METLOOK2.shells(B); }   /* MON-004 새 모양 */
   BOSSES.push(m); metXBossStep(m,0); return true; }
 function metXBossStep(m,dt){ const B=m.boss, K=METX.tango;
   if(m.dead){ B.shells.forEach(x=>scene.remove(x)); scene.remove(B.ring); return; }
   B.R=Math.max(K.minR,B.R-B.inSp*dt); B.a+=B.dir*B.w*dt*(40/Math.max(20,B.R)); B.ang+=B.spin*dt;   /* 나선: 반지름 천천히 줄고, 가까울수록 조금 빨리 돎 */
   m.kick.multiplyScalar(Math.exp(-3*dt)); m.p.set(Math.cos(B.a)*B.R+m.kick.x*.02,m.p.y,Math.sin(B.a)*B.R+m.kick.z*.02); m.v.set(0,0,0);
   const ax=Math.cos(B.ang), az=Math.sin(B.ang), sep=m.r*K.sep;
-  B.shells.forEach((sh,i)=>{ const s=i?1:-1; sh.position.set(m.p.x+ax*sep*s,m.p.y,m.p.z+az*sep*s); sh.rotation.set(0,-Math.atan2(az*s,ax*s)+Math.PI/2,0); });
+  B.shells.forEach((sh,i)=>{ const s=i?1:-1; sh.position.set(m.p.x+ax*sep*s,m.p.y,m.p.z+az*sep*s); sh.rotation.set(0,-Math.atan2(az*s,ax*s)+(B.look?0:Math.PI/2),0); });   /* 새 반쪽은 바깥이 +x */
   B.ring.position.set(m.p.x,.15,m.p.z); B.ring.material.opacity=.12+.1*Math.abs(Math.sin(SIMT*3)); }
 /* 자기장: 탄마다 한 번 판정. 틈으로 오면 통과, 아니면 옆으로 흘려보냄 (그 보스엔 안 박힘) */
 function metXBossGC(){ for(let i=BOSSES.length-1;i>=0;i--){ const m=BOSSES[i]; if(m.dead){ m.boss.shells.forEach(x=>scene.remove(x)); scene.remove(m.boss.ring); BOSSES.splice(i,1); } } }
@@ -51,6 +52,7 @@ function metXOne(kind,opt){ const K=METX[kind], m=baseX(kind,K,opt);
     const to=new THREE.Vector3(-m.p.x,0,-m.p.z).normalize(); m.v.copy(to).multiplyScalar(m.sp); m.o.rotation.set(0,-Math.atan2(to.z,to.x),0); }
   if(kind==='spike'){ for(let i=0;i<9;i++){ const c=new THREE.Mesh(spikeGeoX,metalMat), a=i*2.4, y=Math.cos(i*1.7)*.6; const dir=new THREE.Vector3(Math.cos(a),y,Math.sin(a)).normalize();
     c.position.copy(dir).multiplyScalar(1); c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir); m.o.add(c); } }
+  if(typeof METLOOK2!=='undefined'&&METLOOK2) METLOOK2.apply(m,kind);   /* MON-004 새 모양 */
   return m; }
 function metXPair(kind,opt){ const K=METX[kind], a=baseX(kind,K,opt,.5), b=baseX(kind,K,{},.5); b.p.copy(a.p); b.lv=a.lv; b.hp=a.hp; b.hpMax=a.hpMax;   /* 둘이 체력을 반씩 */
   const c=a.p.clone(), to=new THREE.Vector3(-c.x,0,-c.z).normalize(), side=Math.random()<.5?-1:1;
@@ -121,7 +123,7 @@ function metXPlanStep(){ if(!GAME.on||GAME.over||STRESS||BENCH||typeof METPLAN==
 const wrapGeoX=new THREE.DodecahedronGeometry(.42,0), noseMat=new THREE.MeshBasicMaterial({color:'#ff6b9a',transparent:true,opacity:.85});
 function addWraps(m,n,R){ const w=new THREE.Object3D(); for(let i=0;i<n;i++){ const a=i*Math.PI*2/n, c=new THREE.Mesh(wrapGeoX,metalMat); c.position.set(0,Math.cos(a)*R,Math.sin(a)*R); c.scale.set(1.5,.8,.8); w.add(c); } m.o.add(w); m.wrapO=w; m.spin.set(0,0,0); return w; }
 function metXSpiral(opt){ const K=METX.spiralBig, m=baseX('spiral',K,opt); m.armor=true; m.weak=K.weak; m.frontCos=K.frontCos; addWraps(m,K.wraps,K.wrapR);
-  const nose=new THREE.Mesh(new THREE.SphereGeometry(.32,10,8),noseMat); nose.position.x=1.02; m.o.add(nose); return m; }   /* 분홍 코 = 정면 약점 */
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(.32,10,8),noseMat); nose.position.x=1.02; m.o.add(nose); if(typeof METLOOK2!=='undefined'&&METLOOK2) METLOOK2.apply(m,'spiral'); return m; }   /* 분홍 코 = 정면 약점 */
 function metXMini(kind,parent,a){ const K=METMINI[kind], m=spawnMeteor('normal',{quiet:true}), dx=diffX(); m.mx=kind; m.size=K.size; m.r=.5+K.R*.042; m.o.scale.setScalar(m.r);
   m.p.set(parent.p.x+Math.cos(a)*parent.r*.6,parent.p.y,parent.p.z+Math.sin(a)*parent.r*.6); m.lv=parent.lv||metLv(); m.hp1=K.hp*dx.hp; m.hp=m.hp1*m.lv; m.hpMax=m.hp; m.mass=K.mass; m.th=1; m.sp=K.sp*dx.sp; m.stun=0; m.armor=!!(K.armor&&KARMOR.on);
   m.kick.set(Math.cos(a)*METSPLIT.kick,0,Math.sin(a)*METSPLIT.kick);   /* 깨진 자리에서 사방으로 튀어 나감 */
@@ -133,6 +135,7 @@ function metXMini(kind,parent,a){ const K=METMINI[kind], m=spawnMeteor('normal',
   if(kind==='spiralM') addWraps(m,K.wraps,1.3);
   if(m.armor){ m.o.material.emissive&&m.o.material.emissive.set('#3a4a66'); addShield(m,'mini'); }   /* 방탄은 살짝 푸른 금속빛 */
   if(METXSTAT[kind]) METXSTAT[kind].spawn++; else METXSTAT[kind]={plan:0,spawn:1,drop:0};
+  if(typeof METLOOK2!=='undefined'&&METLOOK2) METLOOK2.apply(m,kind);   /* MON-004 새 모양 */
   return m; }
 function metXSplit(m){ if(typeof METSPLIT==='undefined') return; const into=METSPLIT.from[m.mx]; if(!into||STRESS||BENCH) return;
   const hi=(GAME.players||1)<=(METSPLIT.fewUpTo||0)?METSPLIT.n[0]:METSPLIT.n[1], n=METSPLIT.n[0]+Math.floor(Math.random()*(hi-METSPLIT.n[0]+1)),   /* 적은 인원은 최소 개수로 */ a0=Math.random()*6.28; for(let i=0;i<n;i++) metXMini(into,m,a0+i*Math.PI*2/n); }
