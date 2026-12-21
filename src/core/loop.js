@@ -159,7 +159,8 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   if(GAME.on&&!BENCH){ const ec=toScreen(0,0,0), ee=toScreen(PULSE.shieldR*.98,0,0), er=Math.max(20,Math.hypot(ee.x-ec.x,ee.y-ec.y)), f=Math.max(0,shield)/100, pct=Math.max(0,Math.round(shield));
     hg.lineWidth=2.5; hg.strokeStyle='rgba(70,95,120,.55)'; hg.beginPath(); hg.arc(ec.x,ec.y,er,0,6.29); hg.stroke();
     hg.strokeStyle=pct>30?'#5ec8ff':'#ff7a80'; hg.beginPath(); hg.arc(ec.x,ec.y,er,-Math.PI/2,-Math.PI/2+Math.PI*2*f); hg.stroke();
-    hg.fillStyle=pct>30?'#cfeeff':'#ff9aa0'; hg.font='300 15px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(pct+'%',ec.x,ec.y-er-9); }
+    hg.fillStyle=pct>30?'#cfeeff':'#ff9aa0'; hg.font='300 15px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(pct+'%',ec.x,ec.y-er-9);
+    { const left=Math.max(0,GAMECFG.round-SIMT); hg.fillStyle='rgba(243,230,212,.9)'; hg.font='300 18px Jost,sans-serif'; hg.fillText(Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' Sec',ec.x,ec.y-er-30); } }   /* 남은 시간: 지구 위 (디렉터 2026-12-22, 예전엔 목표원 위) */
   if(!TGT||BENCH) return;
   tScr=toScreen(TGT.x,TGT.z); const c=toScreen(TGT.x,TGT.z,.05),   /* 그림은 조준원과 같은 높이로 (큰 원·레이더·조준원 가운데가 딱 맞게) */ R=gripPx(), AP=aimPoint(), ps=toScreen(player.position.x,player.position.z,player.position.y), as=toScreen(AP.x,AP.z,.05);
   const fade=(touching||!relT?1:Math.max(0,Math.min(1,LINGER-(performance.now()-relT)/1000)))*(typeof hexEl!=='undefined'&&!hexEl.hidden?HEX.dim:1);   /* 업글창이 떠 있으면 레이더·호·줄은 흐리게 (칸이 잘 보이게) */
@@ -197,7 +198,7 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
     hg.globalAlpha=fade; const top=c.y-R-7-3*6;
     if(GAME.on){ const bx=c.x+R+7+3*6+2, by=c.y+3; hg.fillStyle=GAME.picks>0?'#5eead4':'rgba(243,230,212,.85)'; hg.beginPath(); hg.roundRect?hg.roundRect(bx-1,by-8,15,14,4):hg.rect(bx-1,by-8,15,14); hg.fill(); hg.fillStyle='#0b1428'; hg.font='600 10px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(GAME.lv,bx+6.5,by+3); }
     hg.fillStyle='rgba(243,230,212,.9)'; hg.textAlign='center'; hg.font='300 13px Jost,sans-serif'; hg.fillText(pSpd.toFixed(1),c.x,top-10);
-    if(GAME.on){ const left=Math.max(0,GAMECFG.round-SIMT); hg.font='300 18px Jost,sans-serif'; hg.fillText(Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' Sec',c.x,top-28); } }
+    /* 남은 시간은 지구 위로 옮김 */ }
    /* 줄 시작점 동그라미는 뺌 (콕핏과 겹쳐 보여서) */
   /* 지문: 손가락이 닿은 자리 (목표원은 여기서 대각선으로 떨어져 있음). 오른손 빨강 · 왼손 청록 */
   if(touching && lastF){ hg.save(); hg.globalAlpha=.8*fade; hg.strokeStyle=held===1?'#ff6b6b':'#5EEAD4'; hg.lineWidth=1.6; hg.translate(lastF.x,lastF.y); hg.rotate(held===1?-.35:.35);

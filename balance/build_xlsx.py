@@ -276,7 +276,7 @@ for i,(a_,v,d) in enumerate([('SURGE.from',240,'마지막 몰아치기 시작 (�
   ('RVB.sp',5,'운석탄 속도 (느림)'),('RVB.edmg',0.5,'지구에 닿으면 % (MON-003에서 1→0.5)'),('RVB.cap',8,'동시에 떠 있는 최대'),('RVB.rate',3,'1분에 뱉을 수 있는 양 = rate + 인원×rateP'),('RVB.rateP',1,''),('RVB.burst',3,'모아둘 수 있는 최대')],r6+2):
     u.cell(i,1,a_).font=N; x=u.cell(i,2,v); x.font=B; x.fill=IN; u.cell(i,3,d).font=N
 r7=r6+26
-u.cell(r7,1,'보호막·다층 장갑 (KSHIELD · LAYERS). 2026-12-21 디렉터: 막 모양을 노란 불꽃으로(KSHIELD.show fire: 막 살아 있으면 불꽃, 깨지면 꺼짐, 재생 중 커짐, 자탄 튕김 그대로), 무적(장갑 깨진 뒤 1.5초·돌진 1초)도 노란 불꽃, 운석탄은 붉은 불꽃 혜성').font=T
+u.cell(r7,1,'보호막·다층 장갑 (KSHIELD · LAYERS). 2026-12-22 디렉터: 노란 불꽃은 분열 무적(중간·작은 것 돌진 1초)에만, 보호막은 모양 없이 튕긴 자리 불꽃·주황으로 달아오름(KSHIELD.show 0, 자탄 튕김 그대로), 장갑 깨진 뒤 1.5초 무적엔 불꽃 없음, 운석탄은 붉은 불꽃 혜성').font=T
 head(u,r7+1,['항목','값','설명'])
 for i,(a_,v,d) in enumerate([('KSHIELD.thr.tangoB',20,'막이 튕겨내는 자탄 수 (이 다음 발에 깨짐)'),('KSHIELD.thr.drill',20,''),('KSHIELD.thr.spiral',20,'정면은 막 무시'),('KSHIELD.thr.spike',8,'겉이 잘 깨짐'),('KSHIELD.thr.mini',8,'방탄 잔돌 (스파이크·드릴 잔돌, 스파이럴 조각)'),
   ('KSHIELD.open',0.5,'막이 깨진 뒤 자탄 피해가 들어가는 시간 (초)'),('KSHIELD.regen',1.5,'막이 다시 차오르는 시간 (이 동안도 튕김)'),('KSHIELD.mother',5,'모탄·검 한 방 = 자탄 몇 발 몫 (모탄·검 피해는 막과 상관없이 들어감)'),('KSHIELD.spread',0.45,'튕길 때 흘리는 각도 (라디안)'),

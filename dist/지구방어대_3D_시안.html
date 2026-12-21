@@ -716,7 +716,7 @@ const LAYERS={ on:true, gap:1.5, perMass:.8, tangoB:{hp:8}, drill:{hp:8}, spiral
 /* 보호막 (디렉터 2026-12-20, 자탄 방탄을 '그럴듯한 무적'으로): 막이 있으면 자탄 thr발까지 표면에서 튕겨 나감(다른 운석을 맞힐 수 있음),
    thr+1번째에 막이 깨지고 open 초 동안 자탄 피해가 들어감, 그 뒤 regen 초 동안 막이 다시 차오름(이 동안도 튕김). 모탄·검은 막과 상관없이 들어가고 자탄 mother발 몫으로 셈.
    장갑 한 겹이 깨지면 바로 재생으로(한 번 깰 때 최대 한 겹). 스파이럴 정면은 막 무시. 예전 충격식 방탄(KARMOR)은 막이 있는 운석엔 안 씀 */
-const KSHIELD={ on:true, show:'fire',   /* 디렉터 2026-12-21: 보호막 모양을 노란 불꽃으로 (막이 살아 있으면 불꽃, 깨지면 꺼짐, 재생 동안 다시 커짐). 자탄 튕김은 그대로 */ thr:{tangoB:20,drill:20,spiral:20,spike:8,mini:8}, open:.5, regen:1.5, mother:5, spread:.45,
+const KSHIELD={ on:true, show:false,   /* 디렉터 2026-12-22: 불꽃은 분열 무적(돌진)에만. 보호막은 막 모양 없이 튕긴 자리 불꽃 + 운석이 주황으로 달아오름. 자탄 튕김은 그대로 */ thr:{tangoB:20,drill:20,spiral:20,spike:8,mini:8}, open:.5, regen:1.5, mother:5, spread:.45,
   color:{tangoB:'#7fc8ff',drill:'#ffad5c',spiral:'#ff8fc0',spike:'#d9e2ee',mini:'#cfe3ff'} };
 const SURGE={ on:true, from:240, every:12, dirs:[2,3], n:3, perP:.5, band:'mid', innerR:[16,20] };   /* band 'inner' = 말들이 지키는 고리 안쪽(innerR, 지구에서 16~20)에 분홍 경고 뒤 나옴 */
 const XRUSH={ sp:1.35, direct:true };
@@ -1013,7 +1013,7 @@ function hitMeteor(m,damage=1){
     else if(!kid) m.sh+=A.mother; }
   if(m.shield&&typeof shieldKid==='function'){ const kid=!!((HITB&&HITB.kid)||KIDHIT); if(kid){ if(shieldKid(m,1,null)) return; } else shieldMother(m); }   /* 보호막 (자탄 폭발 등 탄 없는 자탄 피해, 모탄·검) */
   if(m.layers>0){ if(SIMT<(m.layT||0)) return;   /* 다층 장갑: 깨진 직후엔 피해 없음 */
-    m.layHp-=mul*damage; m.flash=.6; if(m.layHp<=0){ m.layers--; m.layT=SIMT+LAYERS.gap; m.layHp=m.layHp0; if(typeof fireOn==='function') fireOn(m,LAYERS.gap);   /* 장갑 깨진 뒤 무적 = 노란 불꽃 */ burst(m.p,'#e9f2ff',10,1.1); if(typeof onLayer==='function') onLayer(m); if(m.shield&&m.shield.st!=='regen') shieldRegen(m); if(m.layRing) m.layRing.scale.setScalar(m.layers?1+.12*m.layers:.01); }
+    m.layHp-=mul*damage; m.flash=.6; if(m.layHp<=0){ m.layers--; m.layT=SIMT+LAYERS.gap; m.layHp=m.layHp0;   /* 장갑 깨진 뒤 무적엔 불꽃 안 씀 (디렉터 2026-12-22: 불꽃은 분열 무적에만) */ burst(m.p,'#e9f2ff',10,1.1); if(typeof onLayer==='function') onLayer(m); if(m.shield&&m.shield.st!=='regen') shieldRegen(m); if(m.layRing) m.layRing.scale.setScalar(m.layers?1+.12*m.layers:.01); }
     return; }   /* 남는 피해는 버림 */
   m.hp-=mul*damage; m.flash=1; burst(m.p,'#8a6447',3,.55);
   if(m.crust && m.hp<=m.hpMax/(m.th||2)){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
@@ -4957,7 +4957,8 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   if(GAME.on&&!BENCH){ const ec=toScreen(0,0,0), ee=toScreen(PULSE.shieldR*.98,0,0), er=Math.max(20,Math.hypot(ee.x-ec.x,ee.y-ec.y)), f=Math.max(0,shield)/100, pct=Math.max(0,Math.round(shield));
     hg.lineWidth=2.5; hg.strokeStyle='rgba(70,95,120,.55)'; hg.beginPath(); hg.arc(ec.x,ec.y,er,0,6.29); hg.stroke();
     hg.strokeStyle=pct>30?'#5ec8ff':'#ff7a80'; hg.beginPath(); hg.arc(ec.x,ec.y,er,-Math.PI/2,-Math.PI/2+Math.PI*2*f); hg.stroke();
-    hg.fillStyle=pct>30?'#cfeeff':'#ff9aa0'; hg.font='300 15px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(pct+'%',ec.x,ec.y-er-9); }
+    hg.fillStyle=pct>30?'#cfeeff':'#ff9aa0'; hg.font='300 15px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(pct+'%',ec.x,ec.y-er-9);
+    { const left=Math.max(0,GAMECFG.round-SIMT); hg.fillStyle='rgba(243,230,212,.9)'; hg.font='300 18px Jost,sans-serif'; hg.fillText(Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' Sec',ec.x,ec.y-er-30); } }   /* 남은 시간: 지구 위 (디렉터 2026-12-22, 예전엔 목표원 위) */
   if(!TGT||BENCH) return;
   tScr=toScreen(TGT.x,TGT.z); const c=toScreen(TGT.x,TGT.z,.05),   /* 그림은 조준원과 같은 높이로 (큰 원·레이더·조준원 가운데가 딱 맞게) */ R=gripPx(), AP=aimPoint(), ps=toScreen(player.position.x,player.position.z,player.position.y), as=toScreen(AP.x,AP.z,.05);
   const fade=(touching||!relT?1:Math.max(0,Math.min(1,LINGER-(performance.now()-relT)/1000)))*(typeof hexEl!=='undefined'&&!hexEl.hidden?HEX.dim:1);   /* 업글창이 떠 있으면 레이더·호·줄은 흐리게 (칸이 잘 보이게) */
@@ -4995,7 +4996,7 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
     hg.globalAlpha=fade; const top=c.y-R-7-3*6;
     if(GAME.on){ const bx=c.x+R+7+3*6+2, by=c.y+3; hg.fillStyle=GAME.picks>0?'#5eead4':'rgba(243,230,212,.85)'; hg.beginPath(); hg.roundRect?hg.roundRect(bx-1,by-8,15,14,4):hg.rect(bx-1,by-8,15,14); hg.fill(); hg.fillStyle='#0b1428'; hg.font='600 10px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(GAME.lv,bx+6.5,by+3); }
     hg.fillStyle='rgba(243,230,212,.9)'; hg.textAlign='center'; hg.font='300 13px Jost,sans-serif'; hg.fillText(pSpd.toFixed(1),c.x,top-10);
-    if(GAME.on){ const left=Math.max(0,GAMECFG.round-SIMT); hg.font='300 18px Jost,sans-serif'; hg.fillText(Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' Sec',c.x,top-28); } }
+    /* 남은 시간은 지구 위로 옮김 */ }
    /* 줄 시작점 동그라미는 뺌 (콕핏과 겹쳐 보여서) */
   /* 지문: 손가락이 닿은 자리 (목표원은 여기서 대각선으로 떨어져 있음). 오른손 빨강 · 왼손 청록 */
   if(touching && lastF){ hg.save(); hg.globalAlpha=.8*fade; hg.strokeStyle=held===1?'#ff6b6b':'#5EEAD4'; hg.lineWidth=1.6; hg.translate(lastF.x,lastF.y); hg.rotate(held===1?-.35:.35);
