@@ -76,7 +76,7 @@ function metXMove(m,dt){ if(m.shield) shieldStep(m,dt); if(m.fireO) fireStep(m,d
   if(typeof METMINI!=='undefined'&&METMINI[m.mx]){ if(m.dashT){ if(dashStep(m,dt)) return true; }
     if(/S$/.test(m.mx)&&typeof DASH!=='undefined'&&SIMT>=(m.spitT||0)){ m.spitT=SIMT+DASH.smallSpit.every; if(Math.random()<DASH.smallSpit.chance) rvbFire(m,1); }   /* 작은 것: 가끔 운석탄 */
     if(m.mx==='drillS'||m.mx==='drillM'){ m.kick.set(0,0,0); m.p.addScaledVector(m.v,dt); if(m.drillO) m.drillO.rotation.x+=dt*14; return true; } return false; }   /* 잔돌: 드릴만 곧게, 나머지는 보통 운석처럼 */
-  if(m.mx==='rvb'){ m.kick.set(0,0,0); m.p.addScaledVector(m.v,dt); if(rvbBlocked(m)){ RVBSTAT.cut++; burst(m.p,'#ffb199',8,.8); removeMeteor(m); return true; } m.o.scale.setScalar(m.r*(1+.25*Math.sin(SIMT*14))); return true; }   /* 운석탄: 밀리지 않고 지구로 곧장, 깜빡임 */
+  if(m.mx==='rvb'){ m.kick.set(0,0,0); m.p.addScaledVector(m.v,dt); if(rvbBlocked(m)){ RVBSTAT.cut++; burst(m.p,'#ffb199',8,.8); removeMeteor(m); return true; } m.o.scale.setScalar(m.r); return true; }   /* 운석탄: 밀리지 않고 지구로 곧장, 깜빡임 */
   if(m.mx==='shard'){ m.p.addScaledVector(m.v,dt); m.ttl-=dt; m.o.rotation.y+=dt*10; if(m.ttl<=0) removeMeteor(m); return true; }   /* 가시: METX에 설정이 없어 아래에서 걸러져 수명이 안 줄던 것 (MON-002 검증 버그 2, MON-002 이전부터 있던 문제) */
   if(m.mx==='spiral'&&!m.pair) return false;
   const K=METX[m.mx]; if(!K) return false;
@@ -154,7 +154,7 @@ function rvbFire(m,want){ if(typeof RVB==='undefined'||!RVB.on||!GAME.on||STRESS
   let alive=0; for(const x of M) if(!x.dead&&x.mx==='rvb') alive++; const n=Math.min(RVB.cap-alive,Math.floor(RVBSTAT.tok),want); RVBSTAT.tok-=Math.max(0,n); 
   for(let i=0;i<n;i++){ const s=spawnMeteor('comet',{quiet:true}); s.mx='rvb'; s.bladeOnly=true; s.p.set(m.p.x+(Math.random()-.5)*m.r,m.p.y,m.p.z+(Math.random()-.5)*m.r); s.r=RVB.r; s.size=2; s.hp=1; s.hpMax=1; s.lv=1; s.sp=0; s.edmg=RVB.edmg; s.armor=false;
     const d=Math.hypot(s.p.x,s.p.z)||1, a=(Math.random()-.5)*.25; const nx=-s.p.x/d, nz=-s.p.z/d; s.v.set((nx*Math.cos(a)-nz*Math.sin(a))*RVB.sp,0,(nz*Math.cos(a)+nx*Math.sin(a))*RVB.sp);
-    s.trail.forEach(t=>{scene.remove(t);t.material.dispose();}); s.trail.length=0; s.o.material.dispose(); s.o.material=rvbMat.clone(); s.o.scale.setScalar(RVB.r); RVBSTAT.spit++; } }
+    s.trail.forEach(t=>{scene.remove(t);t.material.dispose();}); s.trail.length=0; s.o.material.dispose(); s.o.material=rvbMat.clone(); s.o.scale.setScalar(RVB.r); fireOn(s,Infinity,'red'); RVBSTAT.spit++; } }   /* 빨간 점 대신 붉은 불꽃 혜성 (디렉터) */
 
 /* ── 다층 장갑 (LAYERS): 큰 특수 운석에 겹 수만큼 얇은 고리를 보여주고, 한 겹씩 벗겨짐 ── */
 const layMat=new THREE.MeshBasicMaterial({color:'#e9f2ff',transparent:true,opacity:.55,side:THREE.DoubleSide});
@@ -165,7 +165,7 @@ function addLayers(m,key){ if(typeof LAYERS==='undefined'||!LAYERS.on||!LAYERS[k
 const shGeo=new THREE.SphereGeometry(1.32,24,16);
 function addShield(m,key){ if(typeof KSHIELD==='undefined'||!KSHIELD.on) return; const C=KSHIELD;
   const mat=new THREE.MeshBasicMaterial({color:C.color[key]||C.color.mini,transparent:true,opacity:.16,depthWrite:false,blending:THREE.AdditiveBlending});
-  const b=new THREE.Mesh(shGeo,mat); m.o.add(b); m.shield={o:b,base:new THREE.Color(C.color[key]||C.color.mini),thr:C.thr[key]||C.thr.mini,n:0,st:'up',t:0,fl:0,hide:C.show===false}; if(C.show===false) b.visible=false; m.armor=false; }
+  const b=new THREE.Mesh(shGeo,mat); m.o.add(b); m.shield={o:b,base:new THREE.Color(C.color[key]||C.color.mini),thr:C.thr[key]||C.thr.mini,n:0,st:'up',t:0,fl:0,hide:C.show!==true}; if(C.show!==true) b.visible=false; if(C.show==='fire'){ m.shield.fire=true; fireOn(m,Infinity); m.fireAmp=1; } m.armor=false; }
 function shieldBreak(m){ const S=m.shield; S.st='open'; S.t=SIMT+KSHIELD.open; S.n=0; S.o.visible=false; if(S.hide&&S.e0&&m.o.material.emissive){ m.o.material.emissive.copy(S.e0); m.o.material.emissiveIntensity=METLOOK.glow; } burst(m.p,'#ffffff',16,1.4); burst(m.p,'#'+S.base.getHexString(),10,1.1); if(typeof onShieldBreak==='function') onShieldBreak(m); }
 function shieldRegen(m){ const S=m.shield; S.st='regen'; S.t=SIMT+KSHIELD.regen; S.n=0; S.o.visible=!S.hide; }
 /* 자탄 n발이 막에 닿음: 막혔으면 true (피해 없음). 탄(b)이 있으면 표면에서 튕겨 보냄 */
@@ -180,6 +180,7 @@ function shieldMother(m){ const S=m.shield; if(!S||S.st!=='up') return; S.n+=KSH
 const _white=new THREE.Color('#ffffff'), _heatC=new THREE.Color('#ff8a2a');
 function shieldStep(m,dt){ const S=m.shield; if(!S) return; if(S.st==='open'&&SIMT>=S.t) shieldRegen(m); if(S.st==='regen'&&SIMT>=S.t){ S.st='up'; S.n=0; }
   S.fl=Math.max(0,S.fl-dt*6); const heat=S.st==='up'?Math.min(1,S.n/S.thr):0, k=S.st==='regen'?1-(S.t-SIMT)/KSHIELD.regen:1;
+  if(S.fire) m.fireAmp=S.st==='up'?1:S.st==='regen'?Math.max(.05,k):0;   /* 불꽃 = 막: 살아 있으면 활활, 깨지면 꺼짐, 재생 중 커짐 */
   if(S.hide){ const mt=m.o.material; if(mt.emissive){ if(!S.e0) S.e0=mt.emissive.clone(); mt.emissive.copy(S.e0).lerp(_heatC,Math.min(1,heat*.9+S.fl*.3)); if(!(m.flash>0)) mt.emissiveIntensity=METLOOK.glow+heat*1.2; } return; }   /* 막 없이: 맞을수록 운석이 주황으로 달아오름, 맞은 순간 번쩍 */
   S.o.scale.set(1,S.st==='regen'?Math.max(.05,k):1,1); S.o.position.y=S.st==='regen'?-1.32*(1-k):0;   /* 재생: 아래에서부터 차오름 */
   S.o.material.color.copy(S.base).lerp(_white,heat*.8); S.o.material.opacity=(S.st==='regen'?.1:.14)+heat*.3+S.fl*.25; }   /* 맞을수록 하얗게 달아오름, 맞은 순간 번쩍 */
@@ -196,19 +197,21 @@ function rvbBlocked(m){ const x=m.p.x, z=m.p.z, hit=(px,pz,r)=>Math.hypot(px-x,p
 const fireTailGeo=(()=>{ const g=new THREE.ConeGeometry(.8,1,16,6,true).rotateZ(Math.PI/2).translate(-.5,0,0), p=g.attributes.position, c=new Float32Array(p.count*3);
   for(let i=0;i<p.count;i++){ const k=Math.pow(Math.max(0,1+p.getX(i)),1.6); c[i*3]=k; c[i*3+1]=k; c[i*3+2]=k; } g.setAttribute('color',new THREE.BufferAttribute(c,3)); return g; })();   /* 머리 쪽 밝고 꼬리 끝으로 갈수록 사라짐 (더하기 섞기라 검정 = 투명) */
 const fireAuraGeo=new THREE.SphereGeometry(1.25,18,12);
-function fireOn(m,dur){ if(!m.fireO){ const add={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending};
-    const aura=new THREE.Mesh(fireAuraGeo,new THREE.MeshBasicMaterial(Object.assign({color:'#ffd34d',opacity:.5},add)));
-    const tail=new THREE.Mesh(fireTailGeo,new THREE.MeshBasicMaterial(Object.assign({color:'#ff9a2e',opacity:.55,side:THREE.DoubleSide,vertexColors:true},add)));
-    const core=new THREE.Mesh(fireTailGeo,new THREE.MeshBasicMaterial(Object.assign({color:'#fff1a8',opacity:.7,side:THREE.DoubleSide,vertexColors:true},add)));
+const FIREPAL={ gold:['#ffd34d','#ff9a2e','#fff1a8','#ffcf5a','#ff8a2a'], red:['#ff6a3a','#ff3d1f','#ffc08a','#ff7a3a','#ff3d1f'] };   /* 노란 불꽃(무적·보호막) / 붉은 불꽃(운석탄) */
+function fireOn(m,dur,pal){ if(!m.fireO){ const add={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}, P=FIREPAL[pal||'gold'];
+    const aura=new THREE.Mesh(fireAuraGeo,new THREE.MeshBasicMaterial(Object.assign({color:P[0],opacity:.5},add)));
+    const tail=new THREE.Mesh(fireTailGeo,new THREE.MeshBasicMaterial(Object.assign({color:P[1],opacity:.55,side:THREE.DoubleSide,vertexColors:true},add)));
+    const core=new THREE.Mesh(fireTailGeo,new THREE.MeshBasicMaterial(Object.assign({color:P[2],opacity:.7,side:THREE.DoubleSide,vertexColors:true},add))); m.firePal=P;
     const g=new THREE.Group(); g.add(aura,tail,core); scene.add(g); m.fireO={g,aura,tail,core}; }
-  m.fireT=Math.max(m.fireT||0,SIMT+dur); m.fireD=dur; m.fireL=0; }
-function fireOff(m){ const F=m.fireO; if(!F) return; scene.remove(F.g); [F.aura,F.tail,F.core].forEach(x=>x.material.dispose()); m.fireO=null; m.fireT=0; }
+  if(dur===Infinity){ m.fireKeep=true; } else { m.fireT2=Math.max(m.fireT2||0,SIMT+dur); m.fireD=dur; } m.fireT=m.fireKeep?Infinity:m.fireT2; m.fireL=0; }   /* Infinity = 계속 (보호막·운석탄), 아니면 dur초 (무적) */
+function fireOff(m){ const F=m.fireO; if(!F) return; scene.remove(F.g); [F.aura,F.tail,F.core].forEach(x=>x.material.dispose()); m.fireO=null; m.fireT=0; m.fireT2=0; m.fireKeep=false; }
 function fireStep(m,dt){ const F=m.fireO; if(!F) return; if(SIMT>=m.fireT){ fireOff(m); return; }
-  let vx=m.v.x+m.kick.x, vz=m.v.z+m.kick.z; if(vx*vx+vz*vz<.01){ vx=-m.p.x; vz=-m.p.z; } const a=Math.atan2(vz,vx), k=(m.fireT-SIMT)/(m.fireD||1), fl=.85+.15*Math.sin(SIMT*40+m.phase)+.08*Math.random();
-  F.g.position.set(m.p.x,m.p.y,m.p.z); F.g.rotation.set(0,-a,0); F.aura.scale.setScalar(m.r*(1+.08*fl));
+  const tmp=(m.fireT2||0)>SIMT, amp=tmp?1:(m.fireAmp??1); F.g.visible=amp>.02; if(!F.g.visible) return;   /* 잠깐 무적이면 항상 보임, 보호막 불꽃은 fireAmp(깨지면 0, 재생 중 점점) */
+  let vx=m.v.x+m.kick.x, vz=m.v.z+m.kick.z; if(vx*vx+vz*vz<.01){ vx=-m.p.x; vz=-m.p.z; } const a=Math.atan2(vz,vx), k=(tmp?Math.min(1,(m.fireT2-SIMT)/(m.fireD||1)):.6)*amp, fl=.85+.15*Math.sin(SIMT*40+(m.phase||0))+.08*Math.random();
+  F.g.position.set(m.p.x,m.p.y,m.p.z); F.g.rotation.set(0,-a,0); F.aura.scale.setScalar(m.r*(1+.08*fl)*(.6+.4*amp));
   F.tail.scale.set(m.r*(4.5+2*k)*fl,m.r*1.35,m.r*1.35); F.core.scale.set(m.r*(2.4+1*k)*fl,m.r*.7,m.r*.7);
   F.aura.material.opacity=.16+.2*k; F.tail.material.opacity=.5+.4*k; F.core.material.opacity=.6+.4*k;
-  if((m.fireL+=dt)>.06){ m.fireL=0; const c=Math.cos(a), s_=Math.sin(a); burst(new THREE.Vector3(m.p.x-c*m.r*1.2,m.p.y,m.p.z-s_*m.r*1.2),Math.random()<.5?'#ffcf5a':'#ff8a2a',2,.4); } }   /* 불티 */
+  if((m.fireL+=dt)>(tmp?.06:.16)){ m.fireL=0; const c=Math.cos(a), s_=Math.sin(a), P=m.firePal||FIREPAL.gold; burst(new THREE.Vector3(m.p.x-c*m.r*1.2,m.p.y,m.p.z-s_*m.r*1.2),Math.random()<.5?P[3]:P[4],2,.4); } }   /* 불티 (계속 켜진 불꽃은 덜 자주) */
 function fireOnNow(m){ return m.fireT&&SIMT<m.fireT; }
 /* ── 가속 돌진 (DASH): 불꽃을 두른 동안 무적, 지구로 곧장 빠르게 ── */
 function dashStart(m){ m.dashT=SIMT+DASH.t; fireOn(m,DASH.t); }
