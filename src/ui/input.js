@@ -155,7 +155,7 @@ function movePlayer(dt){
     boosting=boostKey && !exhausted && fuel>0 && !!TGT;
     if(boosting){ fuel=Math.max(0,fuel-dt*CTRL.boostDrain); if(fuel===0) exhausted=true; } else if(!boostKey){ fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; }
   }
-  BOOSTVIS=boosting&&pSpd>2;
+  BOOSTVIS=boosting&&pSpd>2; if(PERF.coreSix) SFXPHYS.boostChange(!!boosting);
   const boostFraction=cycleStrike()?BOOST4.fraction:(boosting?1:0);
   if(cycleStrike()&&boosting&&boostFraction<1){ BUFF=buffStep(BUFF,true,BPOST,sel,dt*boostFraction); BUFF=buffStep(BUFF,false,BPOST,sel,dt*(1-boostFraction)); }
   else BUFF=buffStep(BUFF,boosting,BPOST,sel,dt);
@@ -241,4 +241,3 @@ function aroundEarth(want,d){
 }
 function pxWorld(){ const a=screenToWorld(innerWidth/2,innerHeight/2,new THREE.Vector3()), b=screenToWorld(innerWidth/2+100,innerHeight/2,new THREE.Vector3()); return a&&b?Math.hypot(b.x-a.x,b.z-a.z)/100:.05; }  // 화면 1px = 월드 몇
 function gripWorld(){ if(!tScr) return 6; const a=screenToWorld(tScr.x,tScr.y,new THREE.Vector3()), b=screenToWorld(tScr.x+gripPx(),tScr.y,new THREE.Vector3()); return a&&b?Math.hypot(b.x-a.x,b.z-a.z):6; }
-
