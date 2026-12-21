@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="5f5bb18f4d83c4a8bd2e08b908d0d35aed9d3b64">
+<meta name="uju-test-source" content="eb884aae87c245ea64c3cf072867d1e6ec4ed2d0">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -1435,6 +1435,55 @@ if(ART==='dream'){
   const shurG=gem(4,1.05,.3,.3);
   shuriken=function(){ const g=new THREE.Group(); g.add(mesh(shurG,MAT[3])); return g; };
 }
+</script>
+<script>
+// 지구 새 모양 (디렉터 그림 2026-12-22): 청록 바다 · 올리브 땅(살짝 솟음) · 주황 사막 · 크림색 뭉게구름, 웜톤
+// style.js 가 만든 만화 지구를 덮어씀 (같은 ocean·clouds 물체, 그리기 횟수 +1: 구름)
+(()=>{
+  /* 땅·사막은 구 위의 위치로 바로 계산 (지도 그림을 감싸면 극에서 줄무늬가 모여서, 위에서 내려다보는 게임 카메라에 보임) */
+  const GL=`float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+    float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+      return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+    float fb(vec3 p){ float t=0.,a=.5,n=0.; for(int k=0;k<5;k++){ t+=a*n3(p); n+=a; p*=2.03; a*=.5; } return t/n; }`;
+  /* 자바스크립트로 같은 잡음 (땅을 살짝 솟게 하려고) */
+  const fr=x=>x-Math.floor(x), h3=(x,y,z)=>{ x=fr(x*.3183099+.1)*17; y=fr(y*.3183099+.1)*17; z=fr(z*.3183099+.1)*17; return fr(x*y*z*(x+y+z)); };
+  const n3=(x,y,z)=>{ const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z); let fx=x-ix,fy=y-iy,fz=z-iz; fx=fx*fx*(3-2*fx); fy=fy*fy*(3-2*fy); fz=fz*fz*(3-2*fz); const L=(a,b,t)=>a+(b-a)*t, H=(a,b,c)=>h3(ix+a,iy+b,iz+c);
+    return L(L(L(H(0,0,0),H(1,0,0),fx),L(H(0,1,0),H(1,1,0),fx),fy),L(L(H(0,0,1),H(1,0,1),fx),L(H(0,1,1),H(1,1,1),fx),fy),fz); };
+  const fb=(x,y,z)=>{ let t=0,a=.5,n=0; for(let k=0;k<5;k++){ t+=a*n3(x,y,z); n+=a; x*=2.03; y*=2.03; z*=2.03; a*=.5; } return t/n; };
+  const LT=.53, sm=(e0,e1,x)=>{ const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0))); return t*t*(3-2*t); };
+  const geo=new THREE.SphereGeometry(6,128,96), a=geo.attributes.position, v3=new THREE.Vector3();
+  for(let i=0;i<a.count;i++){ v3.fromBufferAttribute(a,i); const u=v3.clone().multiplyScalar(1/6*2.2); const land=sm(LT,LT+.02,fb(u.x+3.1,u.y+1.7,u.z+.4))*(1-sm(.88,.97,Math.abs(v3.y/6))); v3.multiplyScalar(1+.014*land); a.setXYZ(i,v3.x,v3.y,v3.z); }
+  geo.computeVertexNormals();
+  ocean.geometry.dispose(); ocean.geometry=geo;
+  ocean.material=new THREE.ShaderMaterial({
+    vertexShader:'varying vec3 vP; varying vec3 vN; void main(){ vP=normalize(position); vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader:GL+`varying vec3 vP; varying vec3 vN;
+      void main(){ vec3 u=vP*2.2; float n=fb(u+vec3(3.1,1.7,.4)), lat=abs(vP.y), t=fb(vP*6.5+5.);
+        float land=smoothstep(${LT},${LT}+.02,n)*(1.-smoothstep(.88,.97,lat));
+        vec3 c=mix(vec3(.25,.59,.6),vec3(.39,.74,.7),smoothstep(${LT}-.07,${LT},n));   /* 바다: 깊은 청록 → 해안 얕은 청록 */
+        vec3 g=mix(vec3(.32,.4,.18),vec3(.44,.5,.23),t);   /* 땅: 올리브 얼룩 */
+        float dry=smoothstep(.5,.56,fb(vP*3.3+11.))*(1.-smoothstep(.42,.7,lat))*smoothstep(${LT}+.01,${LT}+.035,n);   /* 사막: 중위도 땅 안쪽 */
+        g=mix(g,mix(vec3(.84,.52,.2),vec3(.91,.63,.28),t),dry); c=mix(c,g,land);
+        vec3 N=normalize(vN); float d=dot(N,normalize(vec3(.45,.62,.65))); c*=mix(.6,1.08,smoothstep(-.55,.85,d));   /* 부드러운 빛 */
+        float rim=pow(1.-max(0.,N.z),3.); c=mix(c,vec3(.56,.86,.84),rim*.38);   /* 가장자리 청록 대기빛 */
+        c*=vec3(1.04,1.,.95);   /* 웜톤 */
+        gl_FragColor=vec4(c,1.); }`});
+  ocean.castShadow=true;
+  /* 뭉게구름: 작은 공 4~6개를 모은 구름 26개를 한 덩어리로 (그리기 한 번) */
+  const P=[], Nn=[]; let s=7;
+  const rnd=()=>{ s=(s*16807)%2147483647; return s/2147483647; };
+  const puff=new THREE.IcosahedronGeometry(1,2), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), up=new THREE.Vector3(0,1,0);
+  for(let c=0;c<34;c++){ const lat=(rnd()*2-1)*1.15, lon=rnd()*Math.PI*2, dir=new THREE.Vector3(Math.cos(lat)*Math.cos(lon),Math.sin(lat),Math.cos(lat)*Math.sin(lon));
+    q.setFromUnitVectors(up,dir); const t1=new THREE.Vector3(1,0,0).applyQuaternion(q), t2=new THREE.Vector3(0,0,1).applyQuaternion(q), size=.32+rnd()*.42, n=4+Math.floor(rnd()*3);
+    for(let k=0;k<n;k++){ const ox=(rnd()*2-1)*1.1*size, oz=(rnd()*2-1)*.55*size, r=(.32+rnd()*.3)*size*(k===0?1.3:1);
+      const pos=dir.clone().multiplyScalar(6.2+r*.3).addScaledVector(t1,ox).addScaledVector(t2,oz);
+      m4.compose(pos,q,new THREE.Vector3(r,r*.62,r)); const g=puff.clone().applyMatrix4(m4).toNonIndexed();
+      P.push(...g.attributes.position.array); Nn.push(...g.attributes.normal.array); } }
+  const cg=new THREE.BufferGeometry(); cg.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); cg.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));
+  clouds.geometry.dispose(); clouds.geometry=cg; clouds.material.dispose();
+  clouds.material=new THREE.MeshLambertMaterial({color:'#fff6e6',emissive:'#c4ab82'});   /* 크림색, 그늘도 따뜻하게 */
+  clouds.castShadow=false; clouds.visible=true; clouds.rotation.z=0;
+})();
 </script>
 <script>
 // 궤적: 모탄 = 트론처럼 같은 굵기 얇은 빛 띠 하나 (가늘어지지 않고 끝으로 갈수록 흐려지기만 함) · 말 부스터 = 같은 굵기 평행 띠 3줄 (청록·주황·분홍)
