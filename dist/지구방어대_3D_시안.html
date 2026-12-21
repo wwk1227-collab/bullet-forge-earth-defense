@@ -4530,7 +4530,7 @@ const SFXPHYS=(function(){
     const src=ctx.createBufferSource(); src.buffer=bank[id];
     // Keep original reference levels. PHYSFX values now drive the core mixer too.
     const cfg=C();
-    level*=engine?cfg.boost/.35:blade?1:broken?cfg.kill/.6:contact?cfg.imp/.7:cfg.launch/.35;
+    level*=engine?cfg.boost/.35:blade?1:key==='break'?cfg.kill/.6:key==='hit'?cfg.imp/.7:cfg.launch/.35;
     const out=(key==='fire'||key==='spread')?shotOutput(ctx):bus;
     if(engine){
       if(up){
