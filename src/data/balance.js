@@ -121,7 +121,7 @@ const METOLD={ KINDS:{comet:{size:10,th:1,sp:9.5}, normal:{size:30,th:1,sp:3.1},
 /* 시간대별 기본 운석 구성 (MON-002 §6): [끝 초, 혜성, 보통, 큰 것, 고속 중량] 비중. 갈수록 소형↓ 대형·고속 중량↑ */
 const KMIX=[[60,.35,.56,.09,0],[120,.3,.53,.12,.05],[180,.2,.51,.17,.12],[240,.15,.48,.19,.18],[300,.1,.44,.21,.25]];   /* MON-003: 일반 큰 운석 비중 ×0.6 (빠진 만큼 보통으로) */
 /* 난이도별 운석 체력·속도 배수 (MON-002 §7, 검증방이 정할 값. 지금은 모두 1 = 변화 없음). 운석 수·질량 배수는 예전대로 GAMECFG.diff */
-const DIFFX={ easy:{hp:1,sp:1}, normal:{hp:1,sp:1}, hard:{hp:1,sp:1} };
+const DIFFX={ easy:{hp:1,sp:1,edmg:1}, normal:{hp:1,sp:1,edmg:1}, hard:{hp:1,sp:1,edmg:1} };   /* DIF-001: 지구 피해 배수 edmg 칸 추가 (기본 1 = 변화 없음). 난이도별 값은 분석 뒤 정함 */
 // 달 (ui/moon.js, 장식): 지구 중심에서 orbit 거리를 period 초에 한 바퀴, 높이 y (말 1.2 보다 살짝 위), 반지름 r, 궤도 기울기 tilt
 const MOON={ orbit:10.5, y:3.2, r:.95, period:40, tilt:.06, color:'#e6e0d2', glow:.05 };
 // 운석 밝기: 스스로 빛나는 정도 glow (색 glowC). 카이퍼 벨트 조각보다 운석이 밝아 눈에 띄게
@@ -345,7 +345,7 @@ const RVB={ on:true, from:120, chance:{large:.2,heavy:.3,mini:.3,special:1}, n:{
 /* 특수 운석 일정표 (MON-002 §4·§5): 한 판(300초) 동안 종류마다 per × 인원수 번. 시간대별 비율 bands [시작, 끝, 비율]로 나눠 뿌림(반올림으로 빠지는 종류 없게),
    lastAt 초 뒤엔 새로 안 냄(끝나기 전에 못 잡는 운석 방지), 같은 종류 연달아 안 나오게 섞음, 방향은 8방향을 돌아가며.
    maxAlive: 동시에 살아 있는 최대 (종류별·전체), 막히면 retry 초 뒤 다시. weight: 특수 운석 하나를 보통 운석 몇 개로 칠지(그만큼 보통 운석을 덜 냄, 부하 관리) */
-const METPLAN={ per:{tango:1.5,spike:1.5,drill:1.5,spiral:1.5},   /* MON-003: 특수 운석 늘림 (×1 → ×1.5) */ bands:[[0,60,0],[60,120,.15],[120,180,.25],[180,240,.25],[240,300,.35]], lastAt:270,
+const METPLAN={ per:{tango:1,spike:1,drill:1,spiral:1},   /* MON-003: ×1 → ×1.5, DIF-001 (디렉터 2026-12-22): 다시 ×1 (2인 3→2, 8인 12→8 종류마다) */ bands:[[0,60,0],[60,120,.15],[120,180,.25],[180,240,.25],[240,300,.35]], lastAt:270,
   maxAlive:{tango:3,spike:3,drill:3,spiral:3,all:7}, retry:3, weight:3 };
 /* 스튜디오 캐릭터 모델 (ui/toon.js · mixer.js): 캐릭터 번호(말 순서) → {url GLB, scale, x·y·z 말 옆 자리, ry 돌림, anim 춤 이름, head 머리 뼈 이름(얼굴 SDF용),
    mats:{재질이름:{kind:'face'|'hair'|'skin'|'cloth', ramp, rampRow, ilm, sdf, shadow, rim, rimI, spec, specI, step, soft}}}. all = 모두에 같은 모델 (시험용). 아직 비어 있음 */

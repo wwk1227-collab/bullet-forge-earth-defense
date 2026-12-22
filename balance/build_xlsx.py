@@ -233,7 +233,7 @@ for i,(nm,sz,R,hp,sp,ms,d) in enumerate([('tango 탱고 (보스)',30,60,30,0,5,'
 r1=r0+8
 u.cell(r1,1,'특수 운석 일정표 (METPLAN): 종류마다 per × 인원수 번 / 판, 인원 제한 없음 (1인도 넷 다)').font=T
 head(u,r1+1,['항목','값','설명'])
-for i,(a_,v,d) in enumerate([('per (종류마다)',1.5,'종류마다 per × 인원수 버림, 최소 1 (1인 1·2인 3·4인 6·8인 12)'),('lastAt',270,'이 초 뒤엔 새로 안 냄'),('retry',3,'동시 제한에 막히면 다시 시도 (초)'),('weight',3,'특수 운석 하나 = 보통 운석 몇 개로 침 (그만큼 보통 운석 덜 냄)'),
+for i,(a_,v,d) in enumerate([('per (종류마다)',1,'종류마다 per × 인원수 버림, 최소 1 (1인 1·2인 2·4인 4·8인 8). DIF-001: 1.5 → 1'),('lastAt',270,'이 초 뒤엔 새로 안 냄'),('retry',3,'동시 제한에 막히면 다시 시도 (초)'),('weight',3,'특수 운석 하나 = 보통 운석 몇 개로 침 (그만큼 보통 운석 덜 냄)'),
   ('maxAlive.tango',3,'동시 최대'),('maxAlive.spike',3,''),('maxAlive.drill',3,''),('maxAlive.spiral',3,''),('maxAlive.all',7,'특수 운석 전체 동시 최대')],r1+2):
     u.cell(i,1,a_).font=N; x=u.cell(i,2,v); x.font=B; x.fill=IN; u.cell(i,3,d).font=N
 r2=r1+12
@@ -243,9 +243,11 @@ for i,(t,pr,a,b_,c,d) in enumerate([('0~60',0,.35,.56,.09,0),('60~120',.15,.3,.5
     for j,v in enumerate((pr,a,b_,c,d),2): x=u.cell(i,j,v); x.font=B; x.fill=IN; x.number_format='0%'
 u.cell(r2+6,1,'특수 운석 비율 = 판 전체 특수 운석 중 그 시간대 몫 (METPLAN.bands). 혜성~고속 중량 = 기본 운석 구성 비중 (KMIX)').font=D
 r3=r2+8
-head(u,r3,['난이도 배수 (DIFFX)','체력 hp','속도 sp','설명'])
-for i,(nm,h,v) in enumerate([('easy',1,1),('normal',1,1),('hard',1,1)],r3+1):
-    u.cell(i,1,nm).font=N; x=u.cell(i,2,h); x.font=B; x.fill=IN; y=u.cell(i,3,v); y.font=B; y.fill=IN; u.cell(i,4,'검증방이 정할 값 (지금 1 = 변화 없음). 운석 수·질량 배수는 GAMECFG.diff 그대로').font=N
+head(u,r3,['난이도 배수 (DIFFX)','체력 hp','속도 sp','지구 피해 edmg','설명'])
+for i,(nm,h,v,e,dsc) in enumerate([('easy',1,1,1,'DIF-001: 지구 피해 배수 칸 추가. 값은 분석 뒤 정함 (지금 1 = 변화 없음)'),('normal',1,1,1,'그대로'),('hard',1,1,1,'그대로')],r3+1):
+    u.cell(i,1,nm).font=N
+    for c,val in ((2,h),(3,v),(4,e)): x=u.cell(i,c,val); x.font=B; x.fill=IN
+    u.cell(i,5,dsc).font=N
 r4=r3+7
 u.cell(r4,1,'깨지면 갈라짐 (METSPLIT · METMINI, MON-003 2026-12-21): 4종 모두 3단, 큰 것(운반선) → 중간 2~3 → 작은 것 2~3').font=T
 head(u,r4+1,['작은 버전','어디서','R (보이는 크기)','체력/레벨 hp','속도 sp','질량 mass','자탄 방탄','설명'])
