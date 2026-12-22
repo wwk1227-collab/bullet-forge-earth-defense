@@ -13,21 +13,21 @@
   const fb=(x,y,z)=>{ let t=0,a=.5,n=0; for(let k=0;k<5;k++){ t+=a*n3(x,y,z); n+=a; x*=2.03; y*=2.03; z*=2.03; a*=.5; } return t/n; };
   const LT=.53, sm=(e0,e1,x)=>{ const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0))); return t*t*(3-2*t); };
   const geo=new THREE.SphereGeometry(6,128,96), a=geo.attributes.position, v3=new THREE.Vector3();
-  for(let i=0;i<a.count;i++){ v3.fromBufferAttribute(a,i); const u=v3.clone().multiplyScalar(1/6*2.2); const land=sm(LT,LT+.02,fb(u.x+3.1,u.y+1.7,u.z+.4))*(1-sm(.88,.97,Math.abs(v3.y/6))); v3.multiplyScalar(1+.014*land); a.setXYZ(i,v3.x,v3.y,v3.z); }
+  for(let i=0;i<a.count;i++){ v3.fromBufferAttribute(a,i); const u=v3.clone().multiplyScalar(1/6*2.2); const land=sm(LT,LT+.012,fb(u.x+3.1,u.y+1.7,u.z+.4))*(1-sm(.88,.97,Math.abs(v3.y/6))); v3.multiplyScalar(1+.022*land);   /* 땅을 조금 더 솟게 */ a.setXYZ(i,v3.x,v3.y,v3.z); }
   geo.computeVertexNormals();
   ocean.geometry.dispose(); ocean.geometry=geo;
   ocean.material=new THREE.ShaderMaterial({
     vertexShader:'varying vec3 vP; varying vec3 vN; void main(){ vP=normalize(position); vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader:GL+`varying vec3 vP; varying vec3 vN;
       void main(){ vec3 u=vP*2.2; float n=fb(u+vec3(3.1,1.7,.4)), lat=abs(vP.y), t=fb(vP*6.5+5.);
-        float land=smoothstep(${LT},${LT}+.02,n)*(1.-smoothstep(.88,.97,lat));
-        vec3 c=mix(vec3(.25,.59,.6),vec3(.39,.74,.7),smoothstep(${LT}-.07,${LT},n));   /* 바다: 깊은 청록 → 해안 얕은 청록 */
-        vec3 g=mix(vec3(.32,.4,.18),vec3(.44,.5,.23),t);   /* 땅: 올리브 얼룩 */
+        float land=smoothstep(${LT},${LT}+.012,n)*(1.-smoothstep(.88,.97,lat));
+        vec3 c=mix(vec3(.2,.47,.6),vec3(.3,.6,.66),smoothstep(${LT}-.03,${LT},n));   /* 바다: 깊은 청록 → 해안 얕은 띠 (좁게: 넓으면 땅이 물에 잠긴 것처럼 보임) */
+        vec3 g=mix(vec3(.28,.4,.25),vec3(.4,.5,.31),t);   /* 땅: 차분한 초록 */   /* 땅: 올리브 얼룩 */
         float dry=smoothstep(.5,.56,fb(vP*3.3+11.))*(1.-smoothstep(.42,.7,lat))*smoothstep(${LT}+.01,${LT}+.035,n);   /* 사막: 중위도 땅 안쪽 */
-        g=mix(g,mix(vec3(.84,.52,.2),vec3(.91,.63,.28),t),dry); c=mix(c,g,land);
+        g=mix(g,mix(vec3(.72,.53,.36),vec3(.8,.62,.44),t),dry);   /* 사막: 채도 낮춤 */ c=mix(c,g,land);
         vec3 N=normalize(vN); float d=dot(N,normalize(vec3(.45,.62,.65))); c*=mix(.6,1.08,smoothstep(-.55,.85,d));   /* 부드러운 빛 */
         float rim=pow(1.-max(0.,N.z),3.); c=mix(c,vec3(.56,.86,.84),rim*.38);   /* 가장자리 청록 대기빛 */
-        c*=vec3(1.04,1.,.95);   /* 웜톤 */
+        c*=vec3(.97,1.,1.04);   /* 쿨톤 (디렉터 2026-12-22, 바닥·운석에 맞춤) */
         gl_FragColor=vec4(c,1.); }`});
   ocean.castShadow=true;
   /* 뭉게구름: 작은 공 4~6개를 모은 구름 26개를 한 덩어리로 (그리기 한 번) */
@@ -42,6 +42,6 @@
       P.push(...g.attributes.position.array); Nn.push(...g.attributes.normal.array); } }
   const cg=new THREE.BufferGeometry(); cg.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); cg.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));
   clouds.geometry.dispose(); clouds.geometry=cg; clouds.material.dispose();
-  clouds.material=new THREE.MeshLambertMaterial({color:'#fff6e6',emissive:'#c4ab82'});   /* 크림색, 그늘도 따뜻하게 */
+  clouds.material=new THREE.MeshLambertMaterial({color:'#f3f4f6',emissive:'#9ea6b6'});   /* 크림색, 그늘도 따뜻하게 */
   clouds.castShadow=false; clouds.visible=true; clouds.rotation.z=0;
 })();
