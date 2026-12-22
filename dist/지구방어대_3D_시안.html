@@ -2095,7 +2095,7 @@ function movePlayer(dt){
   if(!sideWant) SIDEEX=false; else if(fuel<=0) SIDEEX=true;
   SIDEB=sideWant&&!SIDEEX&&fuel>0;
   if(SIDEB) fuel=Math.max(0,fuel-dt*(CTRL.boostDrain+CTRL.boostRegen));   /* 위에서 더해진 회복분까지 빼서 ▲ 부스터와 같은 속도로 닳음 */
-  BOOSTVIS=boosting&&pSpd>2; if(PERF.coreSix) SFXPHYS.boostChange(!!boosting);
+  BOOSTVIS=boosting&&pSpd>2; if(PERF.coreSix) SFXPHYS.boostChange(!!boosting,!!SIDEB);
   const boostFraction=cycleStrike()?BOOST4.fraction:(boosting?1:0);
   if(cycleStrike()&&boosting&&boostFraction<1){ BUFF=buffStep(BUFF,true,BPOST,sel,dt*boostFraction); BUFF=buffStep(BUFF,false,BPOST,sel,dt*(1-boostFraction)); }
   else BUFF=buffStep(BUFF,boosting,BPOST,sel,dt);
@@ -4657,6 +4657,92 @@ const SFXPHYS=(function(){
     if(theme()==='original'||!PERF.coreSix)return;
     const o=io();if(o&&gapOk(key,key==='earth'?.28:.19))energy(o,o.ctx.currentTime+.004,key);
   }
+  // Attack and ostinato share one cached buffer. Only its last phrase loops.
+  const boostIntro=.18;
+  function boostPhrase(ctx,hero,up){
+    const sr=ctx.sampleRate,tau=2*Math.PI,step=.12;
+    const intro=Math.round(sr*boostIntro),cycle=Math.round(sr*step*12);
+    const buf=ctx.createBuffer(1,up?intro+cycle:Math.round(sr*.39),sr);
+    const data=buf.getChannelData(0);
+    // Gayageum, haegeum, geomungo, sogeum, yanggeum, janggu, hun, ajaeng.
+    const base=[294,247,147,523,370,174,349,110][hero];
+    const phrase=[
+      [0,7,12,7,4,7,12,16,12,7,4,7],
+      [0,2,7,9,7,2,0,7,9,12,9,7],
+      [0,7,0,12,7,0,3,7,12,7,3,0],
+      [0,2,4,7,4,2,0,4,7,9,7,4],
+      [0,7,12,16,12,7,4,12,16,19,16,12],
+      [0,12,7,0,12,12,0,7,12,0,12,7],
+      [0,3,5,7,5,3,0,5,7,12,7,5],
+      [0,7,3,7,12,7,0,3,7,12,15,7]
+    ][hero];
+    let seed=312+hero;
+    function strike(at,semi,level,dur,loop=false,accent=false){
+      const f=base*Math.pow(2,semi/12),start=Math.round(at*sr);
+      const bowed=hero===1||hero===7,wind=hero===3||hero===6;
+      const attack=accent?.002:bowed?.016:wind?.013:.002;
+      const decay=hero===5?.21:bowed||wind?.65:hero===4?.34:.305;
+      let noise=0;
+      for(let i=0;i<Math.floor(dur*sr);i++){
+        const t=i/sr,x=t/dur;
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        noise+=.46*(seed/2147483648-1-noise);
+        const edge=1-Math.exp(-t/.016),hit=Math.exp(-t/.021);
+        const p=tau*f*t;
+        const bend=p+(accent?2:.53)*edge;
+        const env=Math.min(1,t/attack,(dur-t)/.024)*Math.exp(-x/decay);
+        let v=0;
+        if(bowed){
+          const q=p-(hero===7?3.1:1.9)*edge+.12*Math.sin(38*t);
+          v=.78*Math.sin(q)+.38*Math.sin(2*q)+.23*Math.sin(3*q)+.13*Math.sin(5*q)+.12*noise;
+          if(hero===7)v+=.18*Math.sin(4*q)+.09*Math.sin(7*q);
+        }else if(wind){
+          const q=p-(hero===6?1.85:.88)*edge+.045*Math.sin(34*t);
+          v=.9*Math.sin(q)+(hero===3?.21:.08)*Math.sin(2*q)+.14*noise;
+          if(hero===3)v+=.09*Math.sin(3*q);
+        }else if(hero===4){
+          v=.78*Math.sin(p)+.41*Math.sin(p*1.006)+.34*Math.sin(2.008*p)+.25*Math.sin(3.04*p)*hit;
+        }else if(hero===5){
+          const q=p+tau*2.3*edge;
+          v=Math.sin(q)+.53*Math.sin(q*1.61)+.22*Math.sin(2.37*q)+1.1*hit*noise;
+        }else{
+          const q=bend+(hero===2?1.28:.22)*edge;
+          v=.9*Math.sin(q)+.53*Math.sin(q*2.006)+.29*Math.sin(q*3.02)+hit*(.21*Math.sin(q*5.09)+.48*noise);
+          if(hero===2)v+=.32*Math.sin(p*.75);
+        }
+        if(accent)v+=hit*(.56*noise+.63*Math.sin(tau*165*t+4*edge));
+        const j=loop?intro+(start+i)%cycle:start+i;
+        if(j<data.length)data[j]+=(loop&&hero===5?1.34:1)*level*v*env;
+      }
+    }
+    if(up){
+      strike(0,-12,.91,.18,false,true);strike(.006,0,.76,.169,false,true);
+      phrase.forEach((n,i)=>strike(i*step,n,[.36,.23,.26,.31,.22,.24][i%6],hero===5?.13:.192,true));
+      // Ease into the periodic tail from the single, non-looped attack.
+      for(let i=0;i<intro;i++){
+        const k=Math.max(0,1-(intro-i)/(.024*sr));
+        data[i]+=k*data[cycle+i];
+      }
+    }else{
+      [12,7,0,-12].forEach((semi,i)=>strike(.014*i,semi,[.44,.48,.61,.54][i],.27+i*.024,false,true));
+    }
+    if(!up){
+      // Short bright overtones above the instrument's own closing sweep.
+      for(let i=0;i<data.length;i++){
+        const t=i/sr,p=tau*base*t;
+        data[i]+=.17*Math.min(1,t/.004)*Math.exp(-t/.065)*(Math.sin(3.01*p)+.66*Math.sin(4.02*p)+.43*Math.sin(6.07*p));
+      }
+    }
+    for(let i=0;i<data.length;i++)data[i]=.94*Math.tanh(data[i]);
+    return buf;
+  }
+  function boostGuard(){
+    if(!turbine?.loop)return;
+    if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden||theme()!=='gugak'||
+       turbine.hero!==sel||turbine.ctx.currentTime-turbine.last>.26||!MUSIC.sfxIO()){
+      fadeEngine(turbine.ctx.currentTime);prevBoost=false;
+    }
+  }
   function energy(o,t,key,kind=0,level=1){
     const engine=key==='start'||key==='stop', up=key==='start';
     const pitch=[294,247,330,220,370,174,196,147][kind]||294;
@@ -4664,10 +4750,12 @@ const SFXPHYS=(function(){
     const style=theme(), themed=!blade&&style!=='original';
     const voice=key==='spread'||key==='fire'?(kind===2?'giant':'fire'):
       key==='hit'&&(kind==='kid'||kind==='large')?kind:key==='break'&&kind==='special'?kind:key;
-    const id=themed?style+voice+(voice==='fire'||voice==='giant'?kind:''):key+(blade||key==='fire'?kind:'');
+    const musical=engine&&style==='gugak',hero=musical?sel:0;
+    const id=musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
+    if(musical&&!bank[id])bank[id]=boostPhrase(ctx,hero,up);
     if(themed&&!bank[id]){
       // Taeul's main projectile gets the drum, the stored volley keeps the pluck alone.
       bank[id]=style==='gugak'&&key==='fire'&&kind===6
@@ -4771,7 +4859,10 @@ const SFXPHYS=(function(){
       }
       fadeEngine(t);
       const g=ctx.createGain(); g.gain.value=level; src.connect(g); g.connect(bus);
-      turbine={src,g}; src.onended=()=>{if(turbine?.src===src)turbine=null;};
+      if(musical&&up){
+        src.loop=true;src.loopStart=Math.round(boostIntro*rate)/rate;src.loopEnd=src.buffer.duration;
+      }
+      turbine={src,g,ctx,hero,loop:musical&&up,last:t}; src.onended=()=>{if(turbine?.src===src)turbine=null;};
     }else if(level===1) src.connect(out);
     else { const g=ctx.createGain(); g.gain.value=level; src.connect(g); g.connect(out); }
 
@@ -4980,9 +5071,14 @@ const SFXPHYS=(function(){
     if(left>=need) dry=false;
     else if(!dry){ dry=true; coreCue('empty'); }
   }
-  function boostChange(active){
-    if(!PERF.coreSix||!GAME.on||GAME.over||active===prevBoost) return;
-    prevBoost=active; coreCue(active?'start':'stop');
+  function boostChange(active,side=false){
+    if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden)return;
+    active=active||(side&&theme()==='gugak');
+    if(active===prevBoost){
+      if(active&&turbine?.loop)turbine.last=turbine.ctx.currentTime;
+      return;
+    }
+    prevBoost=active;coreCue(active?'start':'stop');
   }
   function resetCore(){ stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
     if(turbine) fadeEngine(ctxRef.currentTime);
@@ -5199,7 +5295,7 @@ const SFXPHYS=(function(){
     const span=.03+.012*n; hold(span+.08);
     for(let i=0;i<n;i++){ const t=t0+span*(i/n)+(Math.random()-.5)*.006, f=C().splitHz*(1-C().splitDrop*(i/n))*jit(); sine(o,gg,t,f,f*.82,.06,.32*(1-.4*i/n),.002); } }   /* 위에서 아래로 흩어지는 톡톡톡 */
   /* 창(win)마다 모인 후보 중 대표 하나씩 */
-  setInterval(()=>{ orbitGuard(); turnGuard(); if(PERF.coreSix){spinUpdate();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
+  setInterval(()=>{ boostGuard(); orbitGuard(); turnGuard(); if(PERF.coreSix){spinUpdate();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
     const mu=C().mute||''; if(cand.launch){ if(!mu.includes('launch')) launch(cand.launch); cand.launch=null; } if(cand.imp){ if(!mu.includes('imp')) impact(cand.imp); cand.imp=null; } if(cand.kill){ if(!mu.includes('kill')) kill(cand.kill); cand.kill=null; } if(splitM.size){ let best=null; for(const g of splitM.values()) if(!best||g.n*(g.mine?2:1)>best.n*(best.mine?2:1)) best=g; splitM.clear(); if(best&&best.n>=2&&!mu.includes('split')) split(best); } },50);   /* mute: 점검용으로 소리 종류 끄기 */
   function wrap(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ const r=f.apply(this,arguments); try{ if(on()) fn(r,arguments); }catch(e){} return r; }; }
   function wrapB(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ if(on()) fn(arguments); }catch(e){} return f.apply(this,arguments); }; }
