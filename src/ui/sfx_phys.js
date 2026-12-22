@@ -153,8 +153,10 @@ const SFXPHYS=(function(){
       }else if(voice==='fire'||big||voice==='child'){
         const child=voice==='child',d=child?.035:big?.116:.069;
         if(style==='gugak'&&voice==='fire'&&kind===3){
-          const p=tau*(587*t-4.6*(1-Math.exp(-t/.031))+.18*Math.sin(51*t));
-          v=Math.min(1,t/.008)*Math.exp(-t/.095)*(.89*Math.sin(p)+.21*Math.sin(2*p)+.19*low)+.47*drum(212,.023);
+          const p=tau*(324*t-1.42*(1-Math.exp(-t/.022)));
+          const gust=Math.min(1,t/.023)*Math.exp(-t/.095);
+          v=gust*(.83*Math.sin(p)+.36*Math.sin(2*p)+.52*low)+.68*tone(161,.065,.012,.44)+.23*tone(483,.066,.024,.12);
+
         }else if(style==='gugak')v=child?.62*metal(f,.04):string(f,d)+.32*drum(big?103:205,.029)+(big?.54*string(f*1.5,.073,.038)+.3*string(f*2,.062,.071):.17*string(f*2,.05,.012));
         if(style==='rock')v=Math.tanh((big?3:1.55)*(string(f*.75,d)+.53*string(f*1.125,d)))*Math.exp(-t/(d*2));
         if(style==='classic')v=big?.7*tone(f,.17,.044,.05)+.54*tone(f*2,.15,.042)+.33*tone(f*3,.12,.052)+.2*tone(f*4,.09,.04):child?tone(f,.048)+.36*tone(f*3.94,.016):string(f*.75,.085)+.28*tone(f*.74,.1,.012);
@@ -312,7 +314,61 @@ const SFXPHYS=(function(){
   // A single cached source for each gesture, regardless of pellet count.
   const gestureBanks=new WeakMap();
   let orbit=null;
+  // Short, reusable gestures. The game and lab share these exact sample buffers.
+  const traditional=new WeakMap();
+  function tradBuffer(ctx,key){
+    if(!traditional.has(ctx))traditional.set(ctx,{});
+    const bank=traditional.get(ctx);
+    if(bank[key])return bank[key];
+    const duration={magGather:.58,magOrbit:2,magLaunch:.51,plant:.42,roll:.19,tail:.28,flight:.103}[key];
+    const sr=ctx.sampleRate,b=ctx.createBuffer(1,Math.round(sr*duration),sr);
+    const a=b.getChannelData(0),tau=2*Math.PI;
+    let seed=1427,air=0;
+    for(let i=0;i<a.length;i++){
+      const t=i/sr;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      air+=.32*(seed/2147483648-1-air);
+      const note=(hz,attack,decay,start=0,bend=0)=>{
+        const u=t-start;if(u<=0)return 0;
+        return Math.min(1,u/attack)*Math.exp(-u/decay)*Math.sin(tau*(hz*u+bend*(1-Math.exp(-u/.023))));
+      };
+      let v=0;
+      if(key==='magGather'){
+        const bell=.36*note(1318,.002,.156)+.17*note(2011,.002,.104)+.12*note(2639,.002,.08)+.13*note(1760,.003,.11,.032);
+        const u=Math.max(0,t-.045),env=Math.sin(Math.PI*u/(duration-.045))**2;
+        const p=tau*(392*u-2.8*(1-Math.exp(-u/.083)));
+        v=bell+env*(.43*Math.sin(p)+.06*Math.sin(2*p)+.084*air);
+      }else if(key==='magOrbit'){
+        const u=tau*i/a.length,p=392*u+.13*Math.sin(2*u);
+        v=(.53+.11*Math.cos(3*u))*(Math.sin(p)+.42*Math.sin(2*p+.19)+.2*Math.sin(3*p)+.065*Math.sin(4*p));
+        a[i]=.88*Math.tanh(v);continue;
+      }else if(key==='magLaunch'){
+        v=1.12*note(94,.002,.139,0,1.46)+.52*note(148,.004,.094,0,.76)+.27*note(223,.003,.063)+.35*note(342,.001,.021)+1.17*air*Math.exp(-t/.012);
+        v+=.31*note(88,.008,.118,.047);
+      }else if(key==='roll'){
+        const p=tau*(1010*t-565*t*t+.53*Math.sin(2*Math.PI*23*t));
+        const env=Math.sin(Math.PI*t/duration)**.62*(.64+.36*Math.cos(tau*26*t));
+        v=env*(.6*Math.sin(p)+.08*Math.sin(2*p)+.06*air);
+      }else if(key==='flight'){
+        v=.31*note(1175,.007,.039,0,-.64)+.04*note(2350,.006,.026);
+      }else if(key==='tail'){
+        v=.32*note(523,.036,.105,0,1.13)+.094*note(1046,.032,.078)+.028*air*Math.sin(Math.PI*t/duration);
+      }else if(key==='plant'){
+        v=.59*note(196,.009,.099,0,.8)+.41*note(392,.029,.118,.017)+.32*note(587,.039,.115,.048)+.19*note(784,.022,.082,.073);
+      }
+      a[i]=Math.tanh(v)*Math.min(1,t/.001,(duration-t)/.021);
+    }
+    return bank[key]=b;
+  }
+  function ornament(key,t,level){
+    if(!level||theme()!=='gugak'||!gapOk(key,key==='plant'?.14:key==='roll'?.23:.195))return;
+    const ctx=ctxRef,src=ctx.createBufferSource(),g=ctx.createGain();
+    src.buffer=tradBuffer(ctx,key);g.gain.value=level;
+    if(key==='roll')src.playbackRate.value=C().splitHz/1150;
+    src.connect(g);g.connect(bus);src.start(t);
+  }
   function gestureBuffer(ctx,key){
+    if(key!=='walnut'&&theme()==='gugak')return tradBuffer(ctx,key);
     if(!gestureBanks.has(ctx))gestureBanks.set(ctx,{});
     const bank=gestureBanks.get(ctx);
     if(bank[key])return bank[key];
@@ -371,20 +427,21 @@ const SFXPHYS=(function(){
     const o=io();if(!o)return;
     const ctx=o.ctx,t=ctx.currentTime;
     if(key==='magOrbit'){
-      if(orbit&&orbit.ctx!==ctx)stopOrbit();
+      const shell=theme()==='gugak';
+      if(orbit&&(orbit.ctx!==ctx||orbit.shell!==shell))stopOrbit();
       if(!orbit){
         const src=ctx.createBufferSource(),g=ctx.createGain();
         src.buffer=gestureBuffer(ctx,key);src.loop=true;g.gain.value=0;
-        src.connect(g);g.connect(bus);src.start(t);orbit={src,g,ctx,fill:-1};
+        src.connect(g);g.connect(bus);src.start(t);orbit={src,g,ctx,shell,fill:-1};
       }
       if(fill!==orbit.fill){
         orbit.fill=fill;
         orbit.g.gain.setTargetAtTime(C().magOrbit*(.42+.58*fill),t,.067);
-        orbit.src.playbackRate.setTargetAtTime(.78+.4*fill,t,.095);
+        orbit.src.playbackRate.setTargetAtTime(shell?.958+.056*fill:.78+.4*fill,t,.095);
       }
       return;
     }
-    if(key==='magGather'&&!gapOk(key,.19))return;
+    if(key==='magGather'&&!gapOk(key,theme()==='gugak'?.36:.19))return;
     const src=ctx.createBufferSource(),g=ctx.createGain();
     src.buffer=gestureBuffer(ctx,key);g.gain.value=C()[key];
     src.connect(g);g.connect(bus);src.start(t+.004);
@@ -394,18 +451,26 @@ const SFXPHYS=(function(){
   }
 
   function coreCue(key,kind=0){
-    if(key==='child'||key==='earth'){accent(key);return;}
+    if(key==='child'||key==='earth'){
+      accent(key);
+      if(key==='child'&&theme()==='gugak'&&io())ornament('flight',ctxRef.currentTime+.014,C().launch*.76);
+      return;
+    }
     const o=io(); if(!o) return;
     const t=o.ctx.currentTime+.004;
     const play=(a,b,len,level,attack=.002)=>sine(o,bus,t,a,b,len,level,attack);
     switch(key){
+      case 'plant':ornament(key,t,.7);break;
+      case 'roll':ornament(key,t,C().split);break;
+      case 'flight':ornament(key,t,C().launch*.76);break;
+      case 'tail':ornament(key,t,C().launch*.85);break;
       case 'hit': if(gapOk(key,.105)) energy(o,t,key,kind); break;
       case 'cut': case 'cleave': if(gapOk('bladeHit',.1)) energy(o,t,key,sel); break;
       case 'cardPick': play(523,587,.135,.28);sine(o,bus,t+.047,784,784,.21,.16);break;
       case 'cardUse': play(330,392,.18,.27);sine(o,bus,t+.042,494,494,.25,.21);sine(o,bus,t+.085,659,660,.37,.18);break;
       case 'hurt': if(theme()!=='original'){energy(o,t,key);break;} play(245,65,.34,C().hurt); break;
       case 'break': if(gapOk(key,.23)) energy(o,t,key,kind); break;
-      case 'spread': case 'fire': if(gapOk(key,.13)) energy(o,t,key,kind); break;
+      case 'spread': case 'fire': if(gapOk(key,.13)){energy(o,t,key,kind);ornament('tail',t+.041,C().launch*.85);} break;
       case 'empty':
         if(theme()!=='original'){energy(o,t,key);break;}
         if(C().emptyWood){magnetSound('walnut');break;}
@@ -454,7 +519,6 @@ const SFXPHYS=(function(){
       const t=2*Math.PI*i/a.length,w=8*t+.36*Math.sin(2*t),swirl=Math.sin(w);
       const pulse=(.5+.5*Math.cos(w))**2;
       const p=440*t+1.7*swirl+.16*Math.sin(11*t);
-      if(id==='air')a[i]=(.27+.25*pulse)*(Math.sin(p)+.27*Math.sin(2*p)+.16*Math.sin(3*p+.3*Math.sin(33*t)));
       if(id==='sogeum'){
         // One stable flute pitch. Short air accents carry the rotation.
         const q=1568*t+.045*Math.sin(10*t);
@@ -466,15 +530,11 @@ const SFXPHYS=(function(){
         const flute=Math.sin(q)+.135*Math.sin(2*q+.35)+.07*Math.sin(3*q)+.023*Math.sin(4*q);
         a[i]=(.093+.224*puff)*flute+edge*(.014+.048*puff)*(air-breath);
       }
-      if(id==='reed'){
-        const q=660*t+2.7*swirl+.26*Math.sin(11*t);
-        a[i]=(.28+.22*pulse)*Math.tanh(1.15*Math.sin(q)+.55*Math.sin(2*q)+.4*Math.sin(3*q)+.19*Math.sin(5*q));
-      }
       if(id==='bamboo'){
         // Air circles the listener, but the pitch stays in the flute register.
         const swell=.5+.5*Math.cos(6*t+.23*Math.sin(2*t));
-        const q=784*t+.034*Math.sin(9*t);
-        a[i]=(.086+.116*swell)*(Math.sin(q)+.16*Math.sin(2*q)+.048*Math.sin(3*q));
+        const q=1046*t+.018*Math.sin(9*t);
+        a[i]=(.054+.092*swell)*(Math.sin(q)+.16*Math.sin(2*q)+.048*Math.sin(3*q));
       }
       if(id==='saeng'){
         // Sustained reed with an upper fifth entering on a slower breath.
@@ -483,7 +543,7 @@ const SFXPHYS=(function(){
         const breath=.5+.5*Math.cos(6*t-.62);
         const main=Math.sin(reed)+.26*Math.sin(2*reed+.19)+.112*Math.sin(3*reed)+.034*Math.sin(4*reed);
         const fifth=1568*t+.027*Math.sin(8*t);
-        a[i]=(.143+.086*bloom+.048*breath)*main+(.032+.069*bloom)*Math.sin(fifth);
+        a[i]=(.098+.063*bloom+.034*breath)*main+(.064+.089*bloom)*Math.sin(fifth);
       }
     }
     return bank[id]=buf;
@@ -551,7 +611,7 @@ const SFXPHYS=(function(){
   }
   function spinUpdate(){
     const enabled=PERF.coreSix&&PERF.spinSound&&GAME.on&&!GAME.over&&!document.hidden;
-    const style=theme()==='gugak'?(C().theme==='saeng'?'saeng':'reed'):'';
+    const style=theme()==='gugak'?'saeng':'';
     spiralUpdate(enabled&&style);
     const mix=enabled&&HVX.length?spinMix(HVX,PL):null;
     const o=mix&&io();
@@ -561,7 +621,7 @@ const SFXPHYS=(function(){
     if(spinVoice&&(spinVoice.ctx!==ctx||spinVoice.style!==style))spinStop();
     if(!spinVoice){
       const src=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner?.();
-      src.buffer=style?windLoop(ctx,soft?"bamboo":"air"):spinBuffer(ctx); src.loop=true; src.playbackRate.value=rate;
+      src.buffer=style?windLoop(ctx,"bamboo"):spinBuffer(ctx); src.loop=true; src.playbackRate.value=rate;
       g.gain.value=0; src.connect(g);
       if(p){g.connect(p);p.connect(bus);}else g.connect(bus);
       src.start(t);
@@ -659,6 +719,7 @@ const SFXPHYS=(function(){
     wrap('fire',(_,a)=>shotSound(a[2],a[0]));
     wrap('fireAtt',(_,a)=>shotSound(a[0],a[1]?.t));
     wrapB('gameHit',()=>{if(PERF.coreSix)coreCue('hurt')});
+    wrap('kidSplit',(children,args)=>{if(PERF.coreSix&&children?.length&&args[0]?.owner===player)coreCue('roll')});
     wrap('spawnBullet',(b)=>{ if(PERF.coreSix){ if(b?.kid&&b.owner===player)coreCue('child');return; } if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
     wrapB('onHit',(a)=>{ if(PERF.coreSix){ return; } const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
