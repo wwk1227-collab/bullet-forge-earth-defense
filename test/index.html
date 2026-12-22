@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="21069bccf2f55c69672e0b50129394d01a69fff1">
+<meta name="uju-test-source" content="3c9cfd652e356aa69e5b33d7956f080a1331e4da">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -4933,14 +4933,22 @@ const SFXPHYS=(function(){
     if(!winds.has(ctx))winds.set(ctx,{});
     const bank=winds.get(ctx);if(bank[id])return bank[id];
     const buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),a=buf.getChannelData(0);
+    let breathSeed=137,breath=0;
     for(let i=0;i<a.length;i++){
       const t=2*Math.PI*i/a.length,w=8*t+.36*Math.sin(2*t),swirl=Math.sin(w);
       const pulse=(.5+.5*Math.cos(w))**2;
       const p=440*t+1.7*swirl+.16*Math.sin(11*t);
       if(id==='air')a[i]=(.27+.25*pulse)*(Math.sin(p)+.27*Math.sin(2*p)+.16*Math.sin(3*p+.3*Math.sin(33*t)));
       if(id==='sogeum'){
-        const q=1046*t+3*swirl+.23*Math.sin(13*t);
-        a[i]=(.14+.26*pulse)*(Math.sin(q)+.19*Math.sin(2*q+.4*swirl))+.09*Math.sin(880*t+2*swirl);
+        // One stable flute pitch. Short air accents carry the rotation.
+        const q=1568*t+.045*Math.sin(10*t);
+        const puff=(.5+.5*Math.cos(10*t+.18*Math.sin(2*t)))**5;
+        breathSeed=(Math.imul(breathSeed,1664525)+1013904223)>>>0;
+        const air=breathSeed/2147483648-1;
+        breath+=.34*(air-breath);
+        const edge=Math.min(1,i/160,(a.length-1-i)/160);
+        const flute=Math.sin(q)+.135*Math.sin(2*q+.35)+.07*Math.sin(3*q)+.023*Math.sin(4*q);
+        a[i]=(.093+.224*puff)*flute+edge*(.014+.048*puff)*(air-breath);
       }
       if(id==='reed'){
         const q=660*t+2.7*swirl+.26*Math.sin(11*t);
@@ -4973,7 +4981,7 @@ const SFXPHYS=(function(){
     const ctx=o.ctx,t=ctx.currentTime;
     if(!flute)flute=windSource(ctx,'sogeum',bus,t,1);
     flute.g.gain.setTargetAtTime(.46*(1-d/28)*Math.min(1,near.life/.32),t,.05);
-    flute.src.playbackRate.setTargetAtTime(.83+.18*near.life/near.max+.035*Math.min(2,near.spin/16),t,.08);
+    flute.src.playbackRate.setTargetAtTime(.991+.009*near.life/near.max+.003*Math.min(2,near.spin/16),t,.08);
   }
   function spinBuffer(ctx){
     if(spinBuffers.has(ctx))return spinBuffers.get(ctx);

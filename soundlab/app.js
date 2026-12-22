@@ -204,6 +204,7 @@ function draw(){
 }
 $('battle').onclick=()=>mode(false);$('single').onclick=()=>mode(true);
 set('version','GAME  /  '+revision.slice(0,7));mode(false);
+if(location.hash==='#spiral'){group=2;mode(true,sounds.find(it=>it.key==='spiral'))}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>set('status','온라인 전용'));
 
 
