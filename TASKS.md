@@ -471,3 +471,5 @@
 - audio/lab-shared 08b9b981ac03e339d44087654b31eda2442584f6 · 태을 풍경과 훈, 나각, 용고 / 하늬 굵은 투척과 폭풍 설치, 생황 유지 / 단소 모탄 비행과 생성 직후 자탄 비행, 분열. PHYSFX.boost 0.42, hurt 0.92. 사운드랩 #taeul #bullets #spiral #storm 및 4개 전투 재녹화. 정식 미반영.
 
 - 태을 국악 · audio/lab-shared 3350fda50693a58c09efa46a615dd748920dfd1f · 나각 147Hz와 저역 보강. 자탄 발사 시 거문고 후 26ms에 용고를 섞어 한 버퍼로 재생. 사운드랩 #compare 단독/혼합 비교, #conch 회전, #taeul 전체. 정식 미반영.
+
+- 태을 국악 배정 확정 · audio/lab-shared c23a0ccd39edf4c08d0572e7b13a633cc429822b · 모탄 발사 거문고 + 용고(PHYSFX.launch), 모은 자탄 일제 발사는 거문고 단독(PHYSFX.magLaunch). 모이기와 나각 유지. 사운드랩 #compare는 실제 게임 볼륨으로 모탄 → 모은 자탄 순서. 시험판 반영, 정식 미반영.

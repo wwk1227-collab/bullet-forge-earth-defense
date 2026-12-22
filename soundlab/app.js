@@ -39,10 +39,10 @@ function traditional(key,label,hero=0){
 const taeul=traditional('taeul','태을 · 모이기 → 회전 → 발사',6);
 traditional('magGather','태을 · 풍경과 훈으로 자탄 모이기',6);
 const conch=traditional('magOrbit','태을 · 나각 자탄 회전',6);
-traditional('magSolo','태을 · 거문고 단독 발사',6);
-traditional('magLaunch','태을 · 거문고와 용고 발사',6);
-const compare=traditional('magCompare','태을 · 자탄 발사 비교',6);
-compare.info='거문고 → 거문고와 용고 · 두 번 반복';
+traditional('launch','태을 · 국악 모탄 · 거문고 + 용고',6).id='taeulMain6';
+traditional('magLaunch','태을 · 모은 자탄 발사 · 거문고',6);
+const compare=traditional('magCompare','태을 · 모탄과 모은 자탄',6);
+compare.info='모탄은 거문고 + 용고, 모은 자탄은 거문고 · 두 번 반복';
 const bullets=traditional('bullets','모탄 비행 → 분열 → 자탄 첫 비행');
 traditional('split','09 · 자탄 분열 · 두르르릅');
 traditional('tail','10 · 모탄 비행 · 굵은 단소');
@@ -70,7 +70,7 @@ add(6,'cardPick','카드 선택',0,candidate);add(6,'cardUse','카드 사용',0,
 const preset=s=>s==='A'?{...initial(),theme:'saeng'}:{...initial(),theme:'original',boost:.35,vol:.8,launch:.35,imp:.7,hurt:.55,emptyWood:0};
 const choices=['확정','수정','제외'],storage='uju.lab.v1';
 let data={A:preset('A'),B:preset('B'),notes:{}},side='A',scene=tracks[0],repeat=false;
-const reviewItems=[...tracks,...sounds,{id:'storm3gugak',label:'나선폭풍 · 이전 A안'},{id:'pipes3gugak',label:'관악기 시연 · 이전 A안'}];
+const reviewItems=[...tracks,...sounds,{id:'magSolo6',label:'태을 · 이전 거문고 단독 시안'},{id:'storm3gugak',label:'나선폭풍 · 이전 A안'},{id:'pipes3gugak',label:'관악기 시연 · 이전 A안'}];
 function validate(d){
  const clean={notes:{}};
  for(const s of ['A','B']){
@@ -153,7 +153,7 @@ function panel(){
  $('verdict').replaceChildren(...choices.map(v=>{
    const b=document.createElement('button');b.textContent=v;press(b,note().v===v);
    b.onclick=()=>{note().v=note().v===v?'':v;save();panel()};return b}));
- const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magSolo:['magLaunch'],magCompare:['magLaunch'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
+ const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magCompare:['launch','magLaunch'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
  $('sliders').replaceChildren(...list.map(k=>{
    const [label,max,step=.01,min=0]=fields[k],el=document.createElement('label');
    el.className='slider';el.innerHTML='<span class="row"><span>'+label+' <code>PHYSFX.'+k+'</code></span><output></output></span><input type="range">';
@@ -179,7 +179,7 @@ function pick(item){
    bars[Math.min(77,Math.floor(t*78/scene.duration))]+=labels[e[1]]?1:.1;
    if(scene===demo)marks.push([t,cueNames[e[0]/30]]);else if(labels[e[1]])marks.push([t,CHARNAME[scene.roster?.[e[3]]??scene.hero]+' · '+labels[e[1]]]);
  }
- if(scene===compare)marks=[[0,'거문고'],[1.2,'거문고 + 용고'],[2.4,'거문고'],[3.6,'거문고 + 용고']];
+ if(scene===compare)marks=[0,1.2,2.4,3.6].map((t,i)=>[t,i%2?'모은 자탄 · 거문고':'모탄 · 거문고 + 용고']);
  if(scene.key==='pipes')marks=[[0,'대금 · 부스터'],[1.73,'소금 · 나선탄'],[3.5,'생황 · 나선폭풍']];
  panel();draw();
 }
@@ -270,9 +270,16 @@ if(location.hash==="#check"){const test=async()=>{
   const pair=await renderScene(compare,preset('A'));
   const samples=pair.getChannelData(0),span=Math.round(pair.sampleRate*1.2);
   const rms=k=>Math.sqrt(samples.subarray(k*span,(k+1)*span).reduce((sum,x)=>sum+x*x,0)/span);
-  const db=20*Math.log10(rms(1)/rms(0));
-  if(!Number.isFinite(db)||Math.abs(db)>2||!samples.subarray(0,span).some((x,i)=>Math.abs(x-samples[span+i])>.002))throw Error('Taeul mix '+db);
-  log('Taeul level delta '+db.toFixed(2)+' dB');
+  if(![0,1,2,3].every(i=>rms(i)>.001))throw Error('Taeul missing cue');
+  for(const [field,muted] of [['launch',0],['magLaunch',1]]){
+    const mix=await renderScene(compare,{...preset('A'),[field]:0});
+    const a=mix.getChannelData(0);
+    for(let i=0;i<4;i++){
+      const audible=a.subarray(i*span+1200,(i+1)*span).some(v=>Math.abs(v)>.001);
+      if(audible===(i%2===muted))throw Error('Taeul routing '+field);
+    }
+  }
+  log('Taeul main / volley OK');
   log('gugak replay OK');log('PASS');
  }catch(e){log(e.stack)}
 };

@@ -53,9 +53,6 @@ function renderScene(scene,values){
    }else if(key==='turn')fx.bladeTurn(data[0],1/scene.fps,data[1]);
    else if(key==='draw'||key==='fold'){ WPN.on=key==='draw';fx.bladeEdge(WPN.on) }
    else if(key==='split')fx.split({n:kind,p:PL});
-   else if(key==='magSolo'||key==='magLaunch'){
-     PHYSFX.magSolo=key==='magSolo';fx.magnetSound('magLaunch');
-   }
    else if(key.startsWith('mag'))fx.magnetSound(key,data?.[0]??1);
    else if(key==='motor'){BOOSTVIS=data[0];exhausted=data[1];fx.audition(key)}
    else if(['tick','full','move','light','heavy','kid'].includes(key))fx.audition(key,scene.gauge);
@@ -75,20 +72,7 @@ function renderScene(scene,values){
    }
    for(const node of layer)nativeConnect.call(node,dest);
  }
- const render=offline.startRendering();
- if(scene.key!=='magCompare')return render;
- // Level-match the four isolated cues after the shared compressor and low shelf.
- return render.then(buffer=>{
-   const span=Math.round(buffer.sampleRate*1.2);
-   const channels=[buffer.getChannelData(0),buffer.getChannelData(1)];
-   const rms=[0,1,2,3].map(i=>Math.sqrt(channels[0].subarray(i*span,(i+1)*span).reduce((v,x)=>v+x*x,0)/span));
-   const floor=Math.min(...rms);
-   if(floor>0)for(const ch of channels)for(let j=0;j<4;j++){
-     const scale=floor/rms[j];
-     for(let i=j*span;i<(j+1)*span;i++)ch[i]*=scale;
-   }
-   return buffer;
- });
+ return offline.startRendering();
 }
 Object.assign(PERF,{sfxPhys:true,coreSix:true,sfxOnly:true,allySound:true,spinSound:true,bladeSound:true});
 const defaults={...PHYSFX};
@@ -120,7 +104,7 @@ function isolated(key,hero){
  }else if(key==='boost'){add(0,'start');add(36,'stop')}
  else if(key==='split')add(0,'roll');
  else if(key==='magCompare'){
-   add(0,'magSolo');add(36,'magLaunch');add(72,'magSolo');add(108,'magLaunch');
+   add(0,'fire');add(36,'magLaunch');add(72,'fire');add(108,'magLaunch');
    return {events,hero,fps:30,duration:4.8};
  }
  else if(key==='taeul'){
