@@ -1,13 +1,28 @@
 const $=id=>document.getElementById(id),set=(id,s)=>$(id).textContent=s,press=(el,v)=>el.setAttribute('aria-pressed',String(v));
 const fields={vol:['전체',1.2],launch:['발사',.9],imp:['타격',1.4],kill:['파괴',1.2],boost:['부스터',.8],dist:['동료 가청 거리',90,1,5],split:['자탄 분열',1],hurt:['내 피격',1.2,.001],emptyWood:['탄 부족음 · 0 기존 / 1 나무구슬',1,1],walnut:['나무구슬',1.4],magGather:['모이기',1.4],magOrbit:['회전',1],magLaunch:['자탄 발사',1.4],splitHz:['첫 음 높이',2200,10,300]};
 const keys=Object.keys(fields), initial=()=>Object.fromEntries(keys.map(k=>[k,defaults[k]]));
-const labels={magGather:'자탄 모이기',magLaunch:'자탄 발사',magOrbit:'자탄 회전',fire:'발사',spread:'산탄',hit:'타격',break:'파괴',cut:'근접 타격',cleave:'근접 파괴',hurt:'피격',empty:'탄 부족',start:'가속',stop:'감속',draw:'무기 생성',fold:'무기 소멸',split:'자탄 분열'};
+const palette={
+ original:'기존 초능력 · 자탄 발사와 지구 피격은 무음',
+ gugak:'가야금 · 거문고 · 양금 · 소고 · 장구 · 북 · 꽹과리 · 징 · 대금 · 대북',
+ rock:'일렉 기타 · 디스토션 · 뮤트 · 하이햇 · 탐 · 킥 · 크래시 · 코드 · 베이스 · 베이스와 킥',
+ classic:'피치카토 · 트롬본 · 실로폰 · 트라이앵글 · 팀파니 · 대북 · 심벌 · 합주 · 현악 · 저음 현과 북',
+ retro:'사각파 · 저음 신스 · 전자음 · 비프 · 전자 드럼 · 펄스 · 노이즈 · 화음 · 슬라이드 · 저음'
+};
+const labels={child:'자탄 발사',earth:'지구 피격',magGather:'자탄 모이기',magLaunch:'자탄 발사',magOrbit:'자탄 회전',fire:'발사',spread:'산탄',hit:'타격',break:'파괴',cut:'근접 타격',cleave:'근접 파괴',hurt:'피격',empty:'탄 부족',start:'가속',stop:'감속',draw:'무기 생성',fold:'무기 소멸',split:'자탄 분열'};
 const tracks=runs.map((r,i)=>({...r,label:['1인 · 첫 교전','8인 · 합동 전투','8인 · 마지막 몰아치기','1인 · 태을 자탄 부스터'][i],duration:30,id:'run'+i}));
 const groups=['타격 시','발사 시','파괴 시','이동 시','자원 사용과 생산 시','카드 선택과 사용'],sounds=[];
 const off='핵심음 모드에서 꺼짐 · 미리 듣기',candidate='시안 · 게임에는 아직 연결 안 됨';
 function add(group,key,label,hero=0,info='',gauge=''){
  sounds.push({...isolated(key,hero),label,id:key+hero+gauge,key,group,info,gauge})
 }
+const sequence=[['fire',0],['fire',2],['child',0],['hit','kid'],['hit',0],['hit','large'],['break',0],['break','special'],['start',0],['earth',0]];
+const demo={key:'demo',id:'demo0',hero:0,label:'전투 음색 10종',info:'시연 · 모탄부터 지구 피격까지 한 번씩',group:2,fps:30,duration:10,events:sequence.map(([k,v],i)=>[i*30,k,v,0,0,0,null])};
+const cueNames=['모탄 발사','시아 · 거대 모탄','자탄 발사','자탄 착탄','모탄 착탄','대형 운석 착탄','운석 파괴','특수 운석 파괴','부스터','지구 피격'];
+sounds.push(demo);
+sequence.forEach(([k,v],i)=>{
+ if([0,1,4,6,8].includes(i))return;
+ sounds.push({...demo,label:cueNames[i]+' · 테마',key:'solo',id:'theme'+i,group:[2,2,2,1,1,1,3,3,4,1][i],duration:1.5,info:'테마별 단독 청취',events:[[0,k,v,0,0,0,null]]})
+});
 add(1,'hit','운석 타격');add(1,'hurt','내 피격');
 add(1,'kid','12 · 자탄 타격',0,off);add(1,'light','13 · 가벼운 모탄 타격',0,off);add(1,'heavy','14 · 무거운 모탄 타격',0,off);
 for(const i of [1,2,4,7]){
@@ -34,13 +49,13 @@ for(const [g,n] of Object.entries({fuel:'연료',ammo:'탄통',bt:'부스터 탄
  add(5,'tick','06 · '+n+' 10% 충전',0,off,g);add(5,'full','07 · '+n+' 가득 참',0,off,g)
 }
 add(6,'cardPick','카드 선택',0,candidate);add(6,'cardUse','카드 사용',0,candidate);
-const preset=s=>s==='A'?initial():{...initial(),vol:.8,launch:.35,imp:.7,hurt:.55,emptyWood:0};
+const preset=s=>s==='A'?{...initial(),theme:'gugak'}:{...initial(),theme:'original',vol:.8,launch:.35,imp:.7,hurt:.55,emptyWood:0};
 const choices=['확정','수정','제외'],storage='uju.lab.v1';
-let data={A:initial(),B:preset('B'),notes:{}},side='A',scene=tracks[0],repeat=false;
+let data={A:preset('A'),B:preset('B'),notes:{}},side='A',scene=tracks[0],repeat=false;
 function validate(d){
  const clean={notes:{}};
  for(const s of ['A','B']){
-   clean[s]=initial();
+   clean[s]=preset(s);if(Object.hasOwn(palette,d[s].theme))clean[s].theme=d[s].theme;
    for(const k of keys){const v=d[s][k]??preset(s)[k];if(!Number.isFinite(v)||v<(fields[k][3]||0)||v>fields[k][1])throw Error(k);clean[s][k]=v}
  }
  for(const item of [...tracks,...sounds])for(const s of ['A','B']){
@@ -68,7 +83,8 @@ function stop(at=elapsed()){
  if(source){source.onended=null;source.stop();source.disconnect();source=null}
  pos=at;playing=false;set('play','▶ 재생');draw()
 }
-async function play(){if(scene.key==='flight')return;
+function silent(){return data[side].theme==='original'&&['theme2','theme9'].includes(scene.id)}
+async function play(){if(scene.key==='flight'||silent())return;
  stop();if(pos>=scene.duration-.005)pos=0;
  const id=token;
  playing=true;set('notice','');set('play','준비 중…');
@@ -103,14 +119,17 @@ $('clone').onclick=()=>{if(confirm('B의 수치를 A와 같게 바꿀까?')){sid
 const note=()=>data.notes[scene.id+side]??={m:'',v:''};
 $('memo').oninput=e=>{note().m=e.target.value;save()};
 $('memo').maxLength=3000;
+$('tone').onchange=e=>replaceSet({...data[side],theme:e.target.value});
+$('demo').onclick=()=>{group=2;mode(true);play()};
 function panel(){
+ $('tone').value=data[side].theme;set('lineup',side+' · '+palette[data[side].theme]);
  press($('aa'),side==='A');press($('bb'),side==='B');
  set('mixLabel',side+' · 믹서');set('rec',scene.label+'  /  설정 '+side);
  $('memo').value=note().m;
  $('verdict').replaceChildren(...choices.map(v=>{
    const b=document.createElement('button');b.textContent=v;press(b,note().v===v);
    b.onclick=()=>{note().v=note().v===v?'':v;save();panel()};return b}));
- const list=scene.key==='split'?['vol','split','splitHz']:!scene.key?keys.filter(k=>!['split','splitHz'].includes(k)):['vol',...({launch:['launch'],hit:['imp'],break:['kill'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
+ const list=scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys.filter(k=>!['split','splitHz'].includes(k)):['vol',...({launch:['launch'],hit:['imp'],break:['kill'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
  $('sliders').replaceChildren(...list.map(k=>{
    const [label,max,step=.01,min=0]=fields[k],el=document.createElement('label');
    el.className='slider';el.innerHTML='<span class="row"><span>'+label+' <code>PHYSFX.'+k+'</code></span><output></output></span><input type="range">';
@@ -121,9 +140,9 @@ function panel(){
    return el;
  }));
  set('tag',scene.key?'SFX  /  '+String(sounds.indexOf(scene)+1).padStart(2,'0'):'REPLAY  /  0'+(tracks.indexOf(scene)+1));
- set('title',scene.label);set('meta',scene.key?(scene.info||'게임 효과음 단독 청취'):
+ set('title',scene.label);set('meta',silent()?'기존 음색에서 무음 · 다른 음색을 골라 줘':scene.key?(scene.info||'게임 효과음 단독 청취'):
  CHARNAME[scene.hero]+' · '+(scene.difficulty==='easy'?'쉬움':'보통')+' · '+fmt(scene.from)+' – '+fmt(scene.from+30));
- for(const id of ['play','restart','repeat','seek'])$(id).disabled=scene.key==='flight';
+ for(const id of ['play','restart','repeat','seek'])$(id).disabled=scene.key==='flight'||silent();
  set('info',scene.key?groups[scene.group-1]:scene.roster.map((v,i)=>(i?'동료 '+i:'나')+' '+CHARNAME[v]).join(' / '));
 }
 function fmt(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
@@ -134,7 +153,7 @@ function pick(item){
  for(const e of scene.events){
    const t=e[0]/scene.fps;
    bars[Math.min(77,Math.floor(t*78/scene.duration))]+=labels[e[1]]?1:.1;
-   if(labels[e[1]])marks.push([t,CHARNAME[scene.roster?.[e[3]]??scene.hero]+' · '+labels[e[1]]]);
+   if(scene===demo)marks.push([t,cueNames[e[0]/30]]);else if(labels[e[1]])marks.push([t,CHARNAME[scene.roster?.[e[3]]??scene.hero]+' · '+labels[e[1]]]);
  }
  panel();draw();
 }
@@ -172,7 +191,7 @@ if(location.hash==="#check"){const test=async()=>{
  const log=s=>out.textContent+=s+'\n';
  try{
   for(const item of [...tracks,...sounds]){
-   if(item.key==="flight")continue;const buf=await renderScene(item,initial());
+   if(item.key==="flight")continue;const buf=await renderScene(item,item.key==='solo'?preset('A'):initial());
    const a=buf.getChannelData(0);
    const peak=a.reduce((v,x)=>Math.max(v,Math.abs(x)),0);
    if(!(peak>.00001&&peak<1.01))throw Error(item.label+' '+peak);
@@ -196,7 +215,21 @@ if(location.hash==="#check"){const test=async()=>{
     const b=await renderScene(isolated(key,0),{[name]:0});
     if(b.getChannelData(0).some(v=>v!==0))throw Error('mute '+name);
   }
-  log('PASS');
+  for(const theme of Object.keys(palette).slice(1)){
+    const mix=await renderScene(demo,{...initial(),theme});
+    const pcm=mix.getChannelData(0);
+    for(let i=0;i<10;i++){
+      const peak=pcm.subarray(i*mix.sampleRate,(i+1)*mix.sampleRate).reduce((m,v)=>Math.max(m,Math.abs(v)),0);
+      if(!(peak>.001&&peak<1))throw Error(theme+' '+cueNames[i]+' '+peak);
+    }
+    log(theme+' 10/10');
+  }
+  const a=await renderScene(tracks[2],preset('A')),b=await renderScene(tracks[2],preset('A'));
+  for(let c=0;c<2;c++){
+    const ref=a.getChannelData(c);
+    if(!b.getChannelData(c).every((x,i)=>Math.abs(x-ref[i])<.00001))throw Error('gugak drift');
+  }
+  log('gugak replay OK');log('PASS');
  }catch(e){log(e.stack)}
 };
 test()}

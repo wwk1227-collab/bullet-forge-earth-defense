@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="eb884aae87c245ea64c3cf072867d1e6ec4ed2d0">
+<meta name="uju-test-source" content="0a4cbc0899baccc265892356ebec2f6fdb2673b0">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -4270,12 +4270,14 @@ function hudDraw(){ if(hudEl.hidden) return;
 menuShow('title');
 
 /* 게임 중 볼륨: ♪ 누르면 배경음·효과음 밀대 두 개 (저장됨) */
-{ try{ const v=JSON.parse(localStorage.getItem('uju_test:uju_vol')||'null'); if(v){ if(v.m!=null) SFXCFG.musicVol=v.m; if(v.s!=null) SFXCFG.vol=v.s; if(v.a!=null) SFXCFG.ambVol=v.a; } }catch(e){}
+{ try{ const v=JSON.parse(localStorage.getItem('uju_test:uju_vol')||'null'); if(v){ if(['original','gugak','rock','classic','retro'].includes(v.theme))PHYSFX.theme=v.theme; if(v.m!=null) SFXCFG.musicVol=v.m; if(v.s!=null) SFXCFG.vol=v.s; if(v.a!=null) SFXCFG.ambVol=v.a; } }catch(e){}
   const b=document.createElement('button'); b.id='bVol'; b.textContent='♪'; b.setAttribute('aria-label','볼륨'); document.body.appendChild(b);
   const p=document.createElement('div'); p.id='volP'; p.hidden=true;
-  p.innerHTML=`<label>음악<input type="range" id="vM" min="0" max="1.2" step=".05"></label><label>앰비언트<input type="range" id="vA" min="0" max="2" step=".05"></label><label>효과음<input type="range" id="vS" min="0" max="1.4" step=".05"></label>`;
+  p.innerHTML=`<label>전투 음색<select id="vTheme" style="background:#182537;color:white;border-radius:6px;padding:6px"><option value="original">기존 초능력</option><option value="gugak">국악</option><option value="rock">록</option><option value="classic">클래식</option><option value="retro">레트로</option></select></label><label>음악<input type="range" id="vM" min="0" max="1.2" step=".05"></label><label>앰비언트<input type="range" id="vA" min="0" max="2" step=".05"></label><label>효과음<input type="range" id="vS" min="0" max="1.4" step=".05"></label>`;
   document.body.appendChild(p); const vm=p.querySelector('#vM'), vs=p.querySelector('#vS'), va=p.querySelector('#vA'); va.value=SFXCFG.ambVol; vm.value=SFXCFG.musicVol; vs.value=SFXCFG.vol;
-  const save=()=>{ try{ localStorage.setItem('uju_test:uju_vol',JSON.stringify({m:SFXCFG.musicVol,s:SFXCFG.vol,a:SFXCFG.ambVol})); }catch(e){} };
+  const save=()=>{ try{ localStorage.setItem('uju_test:uju_vol',JSON.stringify({theme:PHYSFX.theme,m:SFXCFG.musicVol,s:SFXCFG.vol,a:SFXCFG.ambVol})); }catch(e){} };
+  const vt=p.querySelector('#vTheme');vt.value=PHYSFX.theme||'original';
+  vt.addEventListener('change',()=>{PHYSFX.theme=vt.value;save()});
   vm.addEventListener('input',()=>{ MUSIC.setVol(+vm.value); save(); }); vs.addEventListener('input',()=>{ SFXCFG.vol=+vs.value; save(); }); va.addEventListener('input',()=>{ MUSIC.setAmb(+va.value); save(); });
   for(const el of [b,p]){ ['pointerdown','touchstart'].forEach(n=>el.addEventListener(n,e=>e.stopPropagation(),{passive:true})); }
   b.addEventListener('click',e=>{ e.stopPropagation(); p.hidden=!p.hidden; }); }
@@ -4575,14 +4577,86 @@ const SFXPHYS=(function(){
     const {src,g}=turbine; turbine=null;
     g.gain.setTargetAtTime(0,t,.006); src.stop(t+.032);
   }
+  // One reusable mono sample per instrument and pitch. Never consume gameplay RNG.
+  const themes=['original','gugak','rock','classic','retro'];
+  function theme(){return themes.includes(C().theme)?C().theme:'original'}
+  function themeBuffer(ctx,style,voice,kind){
+    const rate=ctx.sampleRate, tau=2*Math.PI;
+    const duration=({fire:.32,giant:.47,child:.18,kid:.12,hit:.21,large:.29,break:.42,special:.83,start:.69,stop:.36,earth:.56,hurt:.32,empty:.24})[voice];
+    const buf=ctx.createBuffer(1,Math.ceil(rate*duration),rate),samples=buf.getChannelData(0);
+    const root=[294,247,330,220,370,174,196,147][kind]||294;
+    let seed=9341,air=0,low=0;
+    for(let i=0;i<samples.length;i++){
+      const t=i/rate;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      air+=.65*(seed/2147483648-1-air);low+=.23*(air-low);
+      const snap=air-low;
+      function tone(f,d,a=.001,bend=0,delay=0,wave=0){
+        const u=t-delay;if(u<=0)return 0;
+        const phase=f*(u+bend*.026*(1-Math.exp(-u/.026)));
+        const v=wave===1?(phase%1<.375?1:-.6):wave===2?1-4*Math.abs(phase%1-.5):Math.sin(tau*phase);
+        return v*Math.min(1,u/a)*Math.exp(-u/d);
+      }
+      const drum=(f,d)=>tone(f,d,.001,1.25)+.37*tone(f*1.59,d*.58,.001,.47)+.83*snap*Math.exp(-t/.012);
+      const metal=(f,d)=>tone(f,d,.002,.016)+.53*tone(f*1.43,d*.65)+.34*tone(f*2.37,d*.39)+.27*tone(f*3.14,d*.32);
+      const string=(f,d,delay=0)=>tone(f,d,.002,.075,delay)+.56*tone(2.004*f,d*.62,.001,.054,delay)+.33*tone(3.018*f,d*.42,.001,.038,delay)+.18*tone(5.04*f,d*.26,.001,0,delay);
+      const up=voice==='start',big=voice==='giant',soft=voice==='kid',end=voice==='special';
+      const f=big?root*.5:voice==='child'?587:root;
+      let v=0;
+      if(voice==='start'||voice==='stop'){
+        const u=t/duration,h=up?196:523,slope=(up?415:-340)/duration;
+        const phase=tau*(h*t+slope*t*t*.5+.024*Math.sin(36*t)),env=Math.min(1,t/.026,(1-u)*3);
+        if(style==='gugak')v=env*(.72*Math.sin(phase)+.28*Math.sin(phase*2)+.17*Math.sin(phase*3)+.31*low)*(1+.12*Math.sin(38*t));
+        if(style==='rock')v=env*Math.tanh(1.6*Math.sin(phase*.5)+.65*Math.sin(phase)+.4*Math.sin(phase*1.5));
+        if(style==='classic')v=env*(.5*Math.sin(phase)+.33*Math.sin(phase*1.5)+.32*Math.sin(phase*1.008)+.16*Math.sin(phase*3));
+        if(style==='retro')v=env*(.54*Math.sign(Math.sin(phase))+.3*Math.sin(phase*.5));
+      }else if(voice==='empty'){
+        const p=style==='retro'?1:0;
+        v=.67*tone(743,.024,.001,.12,0,p)+.42*tone(1190,.012)+.54*tone(518,.031,.001,.11,.082,p);
+      }else if(voice==='earth'||voice==='hurt'){
+        const bass=voice==='earth'?78:131;
+        v=drum(bass,.13)+.38*tone(bass*2,.085,.004,.4)+.28*tone(bass*.91,.14,.003,0,.044);
+        if(style==='retro')v=tone(bass,.13,.002,2,0,1)+.46*tone(2*bass,.08,.002,1,0,2);
+        if(style==='rock')v+=.52*string(bass,.13);
+        if(style==='classic')v+=.56*tone(bass*1.5,.17,.034);
+      }else if(voice==='fire'||big||voice==='child'){
+        const child=voice==='child',d=child?.035:big?.116:.069;
+        if(style==='gugak')v=child?.62*metal(f,.04):string(f,d)+.32*drum(big?103:205,.029)+(big?.54*string(f*1.5,.073,.038)+.3*string(f*2,.062,.071):.17*string(f*2,.05,.012));
+        if(style==='rock')v=Math.tanh((big?3:1.55)*(string(f*.75,d)+.53*string(f*1.125,d)))*Math.exp(-t/(d*2));
+        if(style==='classic')v=big?.7*tone(f,.17,.044,.05)+.54*tone(f*2,.15,.042)+.33*tone(f*3,.12,.052)+.2*tone(f*4,.09,.04):child?tone(f,.048)+.36*tone(f*3.94,.016):string(f*.75,.085)+.28*tone(f*.74,.1,.012);
+        if(style==='retro')v=.78*tone(f,d,.001,big?1:.24,0,big?2:1)+.28*tone(f*2,.032,.001,0,.017,1);
+      }else if(voice==='break'||end){
+        if(style==='gugak')v=end?.72*metal(196,.24)+.38*metal(299,.19)+.41*drum(102,.09):.44*metal(812,.079)+.23*metal(1294,.062)+.55*drum(150,.042);
+        if(style==='rock')v=end?Math.tanh(2*string(147,.18)+string(220,.17)+drum(83,.13)):.93*snap*Math.exp(-t/.11)+.32*metal(1410,.068);
+        if(style==='classic')v=end?tone(196,.23,.03)+.64*tone(294,.21,.02)+.54*tone(494,.14,.036)+.52*drum(88,.12):1.24*snap*Math.exp(-t/.094)+.26*metal(980,.11);
+        if(style==='retro')v=end?.63*tone(294,.16,.002,0,0,2)+.48*tone(370,.14,.001,0,.04,1)+.45*tone(440,.14,.001,0,.08,1):air*Math.exp(-t/.069)+.52*tone(110,.056,.001,4,0,1);
+      }else{
+        const heavy=voice==='large',p=heavy?98:soft?375:196;
+        if(style==='gugak')v=drum(p,heavy?.071:.038)+(soft?.23*tone(920,.022):.51*tone(heavy?148:412,.039,.002,.29,.012));
+        if(style==='rock')v=soft?snap*Math.exp(-t/.022):drum(p*.76,.056);
+        if(style==='classic')v=soft?.45*metal(1420,.028):drum(p*.86,.077)+.36*tone(p*1.28,.069);
+        if(style==='retro')v=.73*tone(p,.044,.001,soft?.2:1.4,0,heavy?2:1);
+      }
+      samples[i]=Math.min(1,t/.0008,(duration-t)/.012)*Math.tanh(v)*(up||voice==='stop'?1.21:voice==='child'||soft?.41:.78);
+    }
+    return buf;
+  }
+  function accent(key){
+    if(theme()==='original'||!PERF.coreSix)return;
+    const o=io();if(o&&gapOk(key,key==='earth'?.28:.19))energy(o,o.ctx.currentTime+.004,key);
+  }
   function energy(o,t,key,kind=0,level=1){
     const engine=key==='start'||key==='stop', up=key==='start';
     const pitch=[294,247,330,220,370,174,196,147][kind]||294;
     const blade=key==='draw'||key==='fold'||key==='cut'||key==='cleave';
-    const id=key+(blade||key==='fire'?kind:'');
+    const style=theme(), themed=!blade&&style!=='original';
+    const voice=key==='spread'||key==='fire'?(kind===2?'giant':'fire'):
+      key==='hit'&&(kind==='kid'||kind==='large')?kind:key==='break'&&kind==='special'?kind:key;
+    const id=themed?style+voice+(voice==='fire'||voice==='giant'?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
+    if(themed&&!bank[id])bank[id]=themeBuffer(ctx,style,voice,kind);
     if(!bank[id]){
       const wide=key==='spread', broken=key==='break', contact=broken||key==='hit';
       const duration=key==='draw'?(kind===2?.43:.26):key==='fold'?.44:blade?(key==='cleave'?.51:.2):engine?(up?.68:.36):broken?.39:contact?.15:wide?.205:.145;
@@ -4669,7 +4743,7 @@ const SFXPHYS=(function(){
     const src=ctx.createBufferSource(); src.buffer=bank[id];
     // Keep original reference levels. PHYSFX values now drive the core mixer too.
     const cfg=C();
-    level*=engine?cfg.boost/.35:blade?1:key==='break'?cfg.kill/.6:key==='hit'?cfg.imp/.7:cfg.launch/.35;
+    level*=key==='hurt'||key==='earth'?cfg.hurt/.777:key==='empty'?cfg.walnut/.86:engine?cfg.boost/.35:blade?1:key==='break'?cfg.kill/.6:key==='hit'?cfg.imp/.7:cfg.launch/.35;
     const out=(key==='fire'||key==='spread')?shotOutput(ctx):bus;
     if(engine){
       if(up){
@@ -4786,18 +4860,20 @@ const SFXPHYS=(function(){
   }
 
   function coreCue(key,kind=0){
+    if(key==='child'||key==='earth'){accent(key);return;}
     const o=io(); if(!o) return;
     const t=o.ctx.currentTime+.004;
     const play=(a,b,len,level,attack=.002)=>sine(o,bus,t,a,b,len,level,attack);
     switch(key){
-      case 'hit': if(gapOk(key,.105)) energy(o,t,key); break;
+      case 'hit': if(gapOk(key,.105)) energy(o,t,key,kind); break;
       case 'cut': case 'cleave': if(gapOk('bladeHit',.1)) energy(o,t,key,sel); break;
       case 'cardPick': play(523,587,.135,.28);sine(o,bus,t+.047,784,784,.21,.16);break;
       case 'cardUse': play(330,392,.18,.27);sine(o,bus,t+.042,494,494,.25,.21);sine(o,bus,t+.085,659,660,.37,.18);break;
-      case 'hurt': play(245,65,.34,C().hurt); break;
-      case 'break': if(gapOk(key,.23)) energy(o,t,key); break;
+      case 'hurt': if(theme()!=='original'){energy(o,t,key);break;} play(245,65,.34,C().hurt); break;
+      case 'break': if(gapOk(key,.23)) energy(o,t,key,kind); break;
       case 'spread': case 'fire': if(gapOk(key,.13)) energy(o,t,key,kind); break;
       case 'empty':
+        if(theme()!=='original'){energy(o,t,key);break;}
         if(C().emptyWood){magnetSound('walnut');break;}
         play(1620,1250,.025,.16);
         sine(o,bus,t+.041,950,880,.032,.13);
@@ -4970,10 +5046,14 @@ const SFXPHYS=(function(){
     wrap('fire',(_,a)=>shotSound(a[2],a[0]));
     wrap('fireAtt',(_,a)=>shotSound(a[0],a[1]?.t));
     wrapB('gameHit',()=>{if(PERF.coreSix)coreCue('hurt')});
-    wrap('spawnBullet',(b)=>{ if(PERF.coreSix){ return; } if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
+    wrap('spawnBullet',(b)=>{ if(PERF.coreSix){ if(b?.kid&&b.owner===player)coreCue('child');return; } if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
     wrapB('onHit',(a)=>{ if(PERF.coreSix){ return; } const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
-    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&m.hp<hp){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())coreCue(key==='break'?'cleave':'cut'); else if(unit===player) coreCue(key); else allyCue(unit,key,0,m.p);} try{ if(!PERF.coreSix&&on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
+    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&m.hp<hp){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())coreCue(key==='break'?'cleave':'cut'); else {
+      const detail=key==='break'?(m.mx||m.r>=3?'special':0):
+        (typeof HITB!=='undefined'&&HITB?.kid?'kid':m.r>=3?'large':0);
+      if(unit===player)coreCue(key,detail);else allyCue(unit,key,detail,m.p);
+    }} try{ if(!PERF.coreSix&&on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
   },0);
   // Audition existing non-core sounds without changing live mode switches.
   function audition(key,kind){
@@ -5116,7 +5196,7 @@ function simStep(dt,t,now){ checks=0;
     m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.hp1||m.size/10))));
     if(m.trail.length){ for(let i=m.trail.length-1;i>0;i--) m.trail[i].position.lerp(m.trail[i-1].position,.5); m.trail[0].position.copy(m.p); }
     if(Math.hypot(m.p.x,m.p.z)>(BENCH?SPAWN.benchRemove:SPAWN.removeR)){ if(BENCH && m.kickBy===player && BENCH.T>=BENCH.warm) BENCH.hits+=Math.max(0,m.hp); removeMeteor(m); continue; } /* 밀어내서 쫓아낸 운석은 남은 체력만큼 처리한 걸로 침 */ // 밀려서 화면 밖으로 나간 운석은 지우고 새로 뿌림 (안 지우면 운석 수가 꽉 차서 새 운석이 안 옴)
-    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-(m.edmg??m.size/10*2)); if(m.mx==='rvb'&&typeof RVBSTAT!=='undefined') RVBSTAT.earth++; burst(m.p,'#ff4650',14,1.2); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on&&!GAME.practice) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
+    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-(m.edmg??m.size/10*2)); if(m.mx==='rvb'&&typeof RVBSTAT!=='undefined') RVBSTAT.earth++; burst(m.p,'#ff4650',14,1.2); if(PERF.coreSix)SFXPHYS.coreCue('earth'); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on&&!GAME.practice) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
