@@ -17,8 +17,8 @@ Recordings are deterministic seeded auto-play at 30 simulation steps/s. The thir
 
     node soundlab/build.cjs FULL_CANDIDATE_SHA
 
-Publish index.html, sw.js and changes to source tooling on main. The worker caches the document on first online visit. Each A/B edit rerenders audio at 24 kHz. Core effects keep original reference volumes. PHYSFX.split and splitHz affect only the isolated legacy split preview. Changes stay local until a reviewed export is applied to the game. Review settings are device-local, not sent to GitHub.
+Publish index.html, sw.js and changes to source tooling on main. The worker caches the document on first online visit. Each A/B edit rerenders audio at 24 kHz. Core effects keep original reference volumes. PHYSFX.split and splitHz also control Korean split rolls during combat. Changes stay local until a reviewed export is applied to the game. Review settings are device-local, not sent to GitHub.
 
 Combat palettes use PHYSFX.theme (original, gugak, rock, classic, retro). The 10-cue audition is a scripted sequence. Only the four 30 s tracks are gameplay captures. Instrument variants are in sfx_phys.js and cached per audio context. The game starts on original. Lab A starts on gugak.
 
-Gugak uses taepyeongso by default. The saeng variant uses saenghwang instead. The two 9-second scripted previews override only the instrument selection. Spin arrays with a seventh value of 1 describe the nearest small spiral with remaining life, unlike the elapsed time for a large storm.
+Gugak is now saenghwang only. Old gugak presets migrate to saeng. The shortcut auditions force this palette, preserving the selected mix. Spin arrays with a seventh value of 1 describe the nearest small spiral with remaining life, unlike the elapsed time for a large storm.

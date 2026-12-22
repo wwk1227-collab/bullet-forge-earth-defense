@@ -4,12 +4,11 @@ const keys=Object.keys(fields), initial=()=>Object.fromEntries(keys.map(k=>[k,de
 const palette={
  original:'기존 초능력 · 자탄 발사와 지구 피격은 무음',
  saeng:'대금 부스터 · 소금 나선탄 · 대금과 생황 나선폭풍',
- gugak:'소금 나선탄 · 태평소 나선폭풍 · 가야금 · 거문고 · 양금 · 소고 · 장구 · 북 · 꽹과리 · 징 · 대금 · 대북',
  rock:'일렉 기타 · 디스토션 · 뮤트 · 하이햇 · 탐 · 킥 · 크래시 · 코드 · 베이스 · 베이스와 킥',
  classic:'피치카토 · 트롬본 · 실로폰 · 트라이앵글 · 팀파니 · 대북 · 심벌 · 합주 · 현악 · 저음 현과 북',
  retro:'사각파 · 저음 신스 · 전자음 · 비프 · 전자 드럼 · 펄스 · 노이즈 · 화음 · 슬라이드 · 저음'
 };
-const labels={child:'자탄 발사',earth:'지구 피격',magGather:'자탄 모이기',magLaunch:'자탄 발사',magOrbit:'자탄 회전',fire:'발사',spread:'산탄',hit:'타격',break:'파괴',cut:'근접 타격',cleave:'근접 파괴',hurt:'피격',empty:'탄 부족',start:'가속',stop:'감속',draw:'무기 생성',fold:'무기 소멸',split:'자탄 분열'};
+const labels={roll:'자탄 분열',plant:'폭풍 설치',flight:'자탄 생성',tail:'모탄 비행',child:'자탄 발사',earth:'지구 피격',magGather:'자탄 모이기',magLaunch:'자탄 발사',magOrbit:'자탄 회전',fire:'발사',spread:'산탄',hit:'타격',break:'파괴',cut:'근접 타격',cleave:'근접 파괴',hurt:'피격',empty:'탄 부족',start:'가속',stop:'감속',draw:'무기 생성',fold:'무기 소멸',split:'자탄 분열'};
 const tracks=runs.map((r,i)=>({...r,label:['1인 · 첫 교전','8인 · 합동 전투','8인 · 마지막 몰아치기','1인 · 태을 자탄 부스터'][i],duration:30,id:'run'+i}));
 const groups=['타격 시','발사 시','파괴 시','이동 시','자원 사용과 생산 시','카드 선택과 사용'],sounds=[];
 const off='핵심음 모드에서 꺼짐 · 미리 듣기',candidate='시안 · 게임에는 아직 연결 안 됨';
@@ -34,20 +33,25 @@ for(const i of [1,2,4,7]){
  add(3,'cleave',n+'근접 파괴',i)
 }
 CHARNAME.forEach((name,i)=>add(2,'launch','08 · '+name+' 모탄 발사',i));
-add(2,'magGather','태을 · 부스터 자탄 모이기',6);
-add(2,'magOrbit','태을 · 자탄 회전',6);
-add(2,'magLaunch','태을 · 자탄 발사',6);
-add(2,'split','09 · 자탄 분열',0,off);add(2,'tail','10 · 모탄 비행',0,'발사음과 비행 꼬리 미리 듣기 · 게임에서는 꼬리 꺼짐');
-add(2,'flight','11 · 자탄 비행 (무음)',0,'전용 효과음이 없어. 이동 중에는 조용하게 유지해.');
+function traditional(key,label,hero=0){
+ add(2,key,label,hero,'국악 · 단독 청취');const item=sounds.at(-1);item.wind='saeng';return item;
+}
+const taeul=traditional('taeul','태을 · 모이기 → 회전 → 발사',6);
+traditional('magGather','태을 · 풍경과 훈으로 자탄 모이기',6);
+traditional('magOrbit','태을 · 나각 자탄 회전',6);
+traditional('magLaunch','태을 · 용고 자탄 발사',6);
+const bullets=traditional('bullets','모탄 비행 → 분열 → 자탄 첫 비행');
+traditional('split','09 · 자탄 분열 · 두르르릅');
+traditional('tail','10 · 모탄 비행 · 굵은 단소');
+traditional('flight','11 · 자탄 첫 비행 · 0.1초');
+traditional('plant','하늬 · 나선폭풍 설치',3);
 add(2,'spin','하늬 · 나선폭풍 (선택 음색)',3);
 function winds(k,label,wind,group=2){
- const item={...isolated(k,3),key:k,id:k+'3'+wind,group,label,wind,info:'국악 고정 시연 · '+(wind==='saeng'?'생황':'태평소')};
+ const item={...isolated(k,3),key:k,id:k+'3'+wind,group,label,wind:'saeng',info:'국악 고정 시연 · 생황'};
  sounds.push(item);return item;
 }
-const reed=winds('pipes','하늬 · 관악기 합주 A · 태평소','gugak');
-const organ=winds('pipes','하늬 · 관악기 합주 B · 생황','saeng');
-winds('storm','하늬 · 나선폭풍 A · 대금과 태평소','gugak');
-winds('storm','하늬 · 나선폭풍 B · 대금과 생황','saeng');
+const organ=winds('pipes','하늬 · 관악기 합주 · 생황','saeng');
+winds('storm','하늬 · 나선폭풍 · 대금과 생황','saeng');
 winds('spiral','하늬 · 나선탄 발사와 회전 · 소금','gugak').info='국악 고정 시연 · 소금';
 winds('flute','부스터 · 대금 시작과 종료','gugak',4).info='국악 고정 시연 · 대금';
 add(3,'break','15 · 운석 파괴');
@@ -60,23 +64,24 @@ for(const [g,n] of Object.entries({fuel:'연료',ammo:'탄통',bt:'부스터 탄
  add(5,'tick','06 · '+n+' 10% 충전',0,off,g);add(5,'full','07 · '+n+' 가득 참',0,off,g)
 }
 add(6,'cardPick','카드 선택',0,candidate);add(6,'cardUse','카드 사용',0,candidate);
-const preset=s=>s==='A'?{...initial(),theme:'saeng'}:{...initial(),theme:'original',vol:.8,launch:.35,imp:.7,hurt:.55,emptyWood:0};
+const preset=s=>s==='A'?{...initial(),theme:'saeng'}:{...initial(),theme:'original',boost:.35,vol:.8,launch:.35,imp:.7,hurt:.55,emptyWood:0};
 const choices=['확정','수정','제외'],storage='uju.lab.v1';
 let data={A:preset('A'),B:preset('B'),notes:{}},side='A',scene=tracks[0],repeat=false;
+const reviewItems=[...tracks,...sounds,{id:'storm3gugak',label:'나선폭풍 · 이전 A안'},{id:'pipes3gugak',label:'관악기 시연 · 이전 A안'}];
 function validate(d){
  const clean={notes:{}};
  for(const s of ['A','B']){
-   clean[s]=preset(s);if(Object.hasOwn(palette,d[s].theme))clean[s].theme=d[s].theme;
+   clean[s]=preset(s);if(d[s].theme==='gugak')clean[s].theme='saeng';else if(Object.hasOwn(palette,d[s].theme))clean[s].theme=d[s].theme;
    for(const k of keys){const v=d[s][k]??preset(s)[k];if(!Number.isFinite(v)||v<(fields[k][3]||0)||v>fields[k][1])throw Error(k);clean[s][k]=v}
  }
- for(const item of [...tracks,...sounds])for(const s of ['A','B']){
+ for(const item of reviewItems)for(const s of ['A','B']){
    const id=item.id+s,n=d.notes[id];if(n)clean.notes[id]={v:choices.includes(n.v)?n.v:'',m:String(n.m||'').slice(0,3000)};
  }
  return clean;
 }
 try{if(localStorage.getItem(storage))data=validate(JSON.parse(localStorage.getItem(storage)))}catch{set('status','저장값 확인 필요')}
 function save(){try{localStorage.setItem(storage,JSON.stringify(data));set('status','이 기기에 저장됨')}catch{set('status','저장 안 됨 · 파일로 저장해 줘')}}
-const desc=()=>({version:1,source:revision,PHYSFX:{A:data.A,B:data.B},reviews:[...tracks,...sounds].flatMap(it=>['A','B'].flatMap(s=>{let n=data.notes[it.id+s];return n&&(n.v||n.m)?[{id:it.id,scene:it.label,side:s,...n}]:[]}))});
+const desc=()=>({version:1,source:revision,PHYSFX:{A:data.A,B:data.B},reviews:reviewItems.flatMap(it=>['A','B'].flatMap(s=>{let n=data.notes[it.id+s];return n&&(n.v||n.m)?[{id:it.id,scene:it.label,side:s,...n}]:[]}))});
 $('copy').onclick=async()=>{const msg=JSON.stringify(desc(),null,2);try{await navigator.clipboard.writeText(msg);set('status','복사 완료 · 대화에 붙여넣기')}catch{prompt('복사할 설정',msg)}};
 $('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(desc(),null,2)],{type:'application/json'}));a.download='UJU-soundlab.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
 $('import').onclick=()=>$('file').click();
@@ -95,7 +100,7 @@ function stop(at=elapsed()){
  pos=at;playing=false;set('play','▶ 재생');draw()
 }
 function silent(){return data[side].theme==='original'&&['theme2','theme9'].includes(scene.id)}
-async function play(){if(scene.key==='flight'||silent())return;
+async function play(){if(silent())return;
  stop();if(pos>=scene.duration-.005)pos=0;
  const id=token;
  playing=true;set('notice','');set('play','준비 중…');
@@ -132,16 +137,12 @@ $('memo').oninput=e=>{note().m=e.target.value;save()};
 $('memo').maxLength=3000;
 $('tone').onchange=e=>replaceSet({...data[side],theme:e.target.value});
 $('demo').onclick=()=>{group=2;mode(true);play()};
-function compareWind(item){
- const resume=playing&&scene.key==='pipes',t=resume?elapsed():0;
- group=2;mode(true,item);pos=t;play();
-}
-$('reed').onclick=()=>compareWind(reed);
-$('organ').onclick=()=>compareWind(organ);
+const shortcuts={taeul,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
+for(const [id,item] of Object.entries(shortcuts))$(id).onclick=()=>{group=2;mode(true,item);play()};
 function panel(){
  const voice=scene.wind||data[side].theme;
  $('tone').value=voice;$('tone').disabled=!!scene.wind;
- press($('reed'),scene===reed);press($('organ'),scene===organ);
+ for(const [id,item] of Object.entries(shortcuts))press($(id),scene===item);
  set('lineup',scene.wind?'고정 시연 · 전투 다시 듣기에서 음색을 바꿀 수 있어.':side+' · '+palette[voice]);
  press($('aa'),side==='A');press($('bb'),side==='B');
  set('mixLabel',side+' · 믹서');set('rec',scene.label+'  /  설정 '+side);
@@ -149,7 +150,7 @@ function panel(){
  $('verdict').replaceChildren(...choices.map(v=>{
    const b=document.createElement('button');b.textContent=v;press(b,note().v===v);
    b.onclick=()=>{note().v=note().v===v?'':v;save();panel()};return b}));
- const list=['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys.filter(k=>!['split','splitHz'].includes(k)):['vol',...({launch:['launch'],hit:['imp'],break:['kill'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
+ const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
  $('sliders').replaceChildren(...list.map(k=>{
    const [label,max,step=.01,min=0]=fields[k],el=document.createElement('label');
    el.className='slider';el.innerHTML='<span class="row"><span>'+label+' <code>PHYSFX.'+k+'</code></span><output></output></span><input type="range">';
@@ -162,7 +163,7 @@ function panel(){
  set('tag',scene.key?'SFX  /  '+String(sounds.indexOf(scene)+1).padStart(2,'0'):'REPLAY  /  0'+(tracks.indexOf(scene)+1));
  set('title',scene.label);set('meta',silent()?'기존 음색에서 무음 · 다른 음색을 골라 줘':scene.key?(scene.info||'게임 효과음 단독 청취'):
  CHARNAME[scene.hero]+' · '+(scene.difficulty==='easy'?'쉬움':'보통')+' · '+fmt(scene.from)+' – '+fmt(scene.from+30));
- for(const id of ['play','restart','repeat','seek'])$(id).disabled=scene.key==='flight'||silent();
+ for(const id of ['play','restart','repeat','seek'])$(id).disabled=silent();
  set('info',scene.key?groups[scene.group-1]:scene.roster.map((v,i)=>(i?'동료 '+i:'나')+' '+CHARNAME[v]).join(' / '));
 }
 function fmt(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
@@ -175,7 +176,7 @@ function pick(item){
    bars[Math.min(77,Math.floor(t*78/scene.duration))]+=labels[e[1]]?1:.1;
    if(scene===demo)marks.push([t,cueNames[e[0]/30]]);else if(labels[e[1]])marks.push([t,CHARNAME[scene.roster?.[e[3]]??scene.hero]+' · '+labels[e[1]]]);
  }
- if(scene.key==='pipes')marks=[[0,'대금 · 부스터'],[1.73,'소금 · 나선탄'],[3.5,scene.wind==='saeng'?'생황 · 나선폭풍':'태평소 · 나선폭풍']];
+ if(scene.key==='pipes')marks=[[0,'대금 · 부스터'],[1.73,'소금 · 나선탄'],[3.5,'생황 · 나선폭풍']];
  panel();draw();
 }
 let group=1;
@@ -204,6 +205,7 @@ function draw(){
 }
 $('battle').onclick=()=>mode(false);$('single').onclick=()=>mode(true);
 set('version','GAME  /  '+revision.slice(0,7));mode(false);
+if(shortcuts[location.hash.slice(1)]){group=2;mode(true,shortcuts[location.hash.slice(1)])}
 if(location.hash==='#storm'){group=2;mode(true,sounds.find(it=>it.key==='storm'&&it.wind==='saeng'))}
 if(location.hash==='#spiral'){group=2;mode(true,sounds.find(it=>it.key==='spiral'))}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>set('status','온라인 전용'));
@@ -214,7 +216,7 @@ if(location.hash==="#check"){const test=async()=>{
  const log=s=>out.textContent+=s+'\n';
  try{
   for(const item of [...tracks,...sounds]){
-   if(item.key==="flight")continue;const buf=await renderScene(item,item.key==='solo'?preset('A'):initial());
+   const buf=await renderScene(item,item.key==='solo'?preset('A'):initial());
    const a=buf.getChannelData(0);
    const peak=a.reduce((v,x)=>Math.max(v,Math.abs(x)),0);
    if(!(peak>.00001&&peak<1.01))throw Error(item.label+' '+peak);
@@ -252,11 +254,15 @@ if(location.hash==="#check"){const test=async()=>{
     const ref=a.getChannelData(c);
     if(!b.getChannelData(c).every((x,i)=>Math.abs(x-ref[i])<.00001))throw Error('gugak drift');
   }
-  const va=(await renderScene(reed,initial())).getChannelData(0);
-  const vb=(await renderScene(organ,initial())).getChannelData(0);
-  const diff=va.findIndex((v,i)=>Math.abs(v-vb[i])>.00001);
-  if(diff<3.5*PERF.audioRate||diff>7*PERF.audioRate)throw Error('wind crossover '+diff);
-  log('wind crossover '+(diff/PERF.audioRate).toFixed(2)+'s');
+  for(const item of [taeul,bullets,organ]){
+    const buf=await renderScene(item,preset('A'));
+    const pcm=buf.getChannelData(0);
+    const segments=item===taeul?[[0,.48],[.8,3.4],[3.67,4.3]]:item===bullets?[[0,.3],[.96,1.2],[1.86,2.1]]:[[0,.42],[2,4]];
+    for(const [start,end] of segments){
+      if(!pcm.subarray(start*buf.sampleRate,end*buf.sampleRate).some(v=>Math.abs(v)>.001))throw Error(item.id+' missing '+start);
+    }
+    log(item.id+' OK');
+  }
   log('gugak replay OK');log('PASS');
  }catch(e){log(e.stack)}
 };

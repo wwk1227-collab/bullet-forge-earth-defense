@@ -32,7 +32,7 @@ function renderScene(scene,values){
  // EXACT
  const fx=SFXPHYS;
  let tick=0,BOOSTVIS=false,exhausted=false,pSpd=9;
- if(scene.key==='tail')PHYSFX.tail=.8;
+
  if(scene.key==='bed'){
    const noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
    const samples=noise.getChannelData(0);
@@ -55,7 +55,7 @@ function renderScene(scene,values){
    else if(key==='split')fx.split({n:kind,p:PL});
    else if(key.startsWith('mag'))fx.magnetSound(key,data?.[0]??1);
    else if(key==='motor'){BOOSTVIS=data[0];exhausted=data[1];fx.audition(key)}
-   else if(['tick','full','move','tail','light','heavy','kid'].includes(key))fx.audition(key,scene.gauge);
+   else if(['tick','full','move','light','heavy','kid'].includes(key))fx.audition(key,scene.gauge);
    else if(actor)fx.allyCue({position:{x,z}},key,kind);
    else fx.coreCue(key,kind);
  }
@@ -83,6 +83,7 @@ function isolated(key,hero){
    const duration=both?9:storm?6:key==='flute'?2.3:2.8;
    if(both||key==='flute'){add(0,'start');add(32,'stop')}
    if(both||key==='spiral')add(both?52:0,'fire');
+   if(storm)add(both?105:0,'plant');
    if(storm||key==='spiral')for(let i=0;i<duration*20;i++){
      const t=i/20,age=t-(both?2.12:.38),u=t-(both?3.5:.25),list=[];
      if(key!=='storm'&&age>=0&&age<1.95)list.push([4,0,7,1.95-age,1.95,16,1]);
@@ -91,7 +92,7 @@ function isolated(key,hero){
    }
    return {events:events.sort((a,b)=>a[0]-b[0]),hero,fps:30,duration};
  }
- if(key==='bed'||key==='flight'){}
+ if(key==='bed'){}
  else if(key==='motor'||key==='deplete'){add(0,'motor',[true,false]);add(key==='motor'?65:14,'motor',[false,key==='deplete'])}
  else if(key==='magOrbit'){add(0,key,[.2]);add(18,key,[.55]);add(37,key,[1]);add(78,key,[0])}
  else if(key==='swing'||key==='miss'){for(let f=1;f<37;f++)add(f,'turn',[f<26?4+f/3:0,0])}
@@ -101,7 +102,14 @@ function isolated(key,hero){
  }else if(key==='spin'){
    for(let i=0;i<60;i++)add(i*1.5,'spin',i===59?[]:[[25-i*.75,0,10,i/20,3,8]]);
  }else if(key==='boost'){add(0,'start');add(36,'stop')}
- else if(key==='split')events.push([0,'split',8,0,0,0,null]);
+ else if(key==='split')add(0,'roll');
+ else if(key==='taeul'){
+   add(0,'magGather');add(17,'magOrbit',[.18]);add(43,'magOrbit',[.55]);add(76,'magOrbit',[1]);add(110,'magOrbit',[0]);add(110,'magLaunch');
+   return {events,hero,fps:30,duration:4.6};
+ }else if(key==='bullets'){
+   add(0,'tail');add(29,'roll');add(56,'flight');
+   return {events,hero,fps:30,duration:2.5};
+ }
  else add(0,key==='launch'?(hero===5?'spread':'fire'):key);
  return {events,hero,fps:30,duration:key==='bed'?5:['blade','spin','magOrbit','motor','move','tail'].includes(key)?3.2:['boost','swing','miss','deplete'].includes(key)?2:1.1};
 }
