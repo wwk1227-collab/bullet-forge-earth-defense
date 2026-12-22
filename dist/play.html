@@ -1272,16 +1272,17 @@ const METLOOK2=(()=>{
   /* 면 색: 면 가운데 점으로 색을 정해 면 하나는 한 색 (로우폴리 느낌) */
   function paint(g,fn){ const a=g.attributes.position, col=new Float32Array(a.count*3), c=V(), p=V(), q=V(), r=V();
     for(let i=0;i<a.count;i+=3){ p.fromBufferAttribute(a,i); q.fromBufferAttribute(a,i+1); r.fromBufferAttribute(a,i+2); c.copy(p).add(q).add(r).multiplyScalar(1/3);
-      const k=fn(c,i/3), j=(hash(c.x,c.y,c.z)-.5)*.08; for(let t=0;t<3;t++){ col[(i+t)*3]=Math.max(0,k.r+j); col[(i+t)*3+1]=Math.max(0,k.g+j); col[(i+t)*3+2]=Math.max(0,k.b+j); } }
+      const k=fn(c,i/3).clone().lerp(COOL,COOLK), j=(hash(c.x,c.y,c.z)-.5)*.08; for(let t=0;t<3;t++){ col[(i+t)*3]=Math.max(0,k.r+j); col[(i+t)*3+1]=Math.max(0,k.g+j); col[(i+t)*3+2]=Math.max(0,k.b+j); } }
     g.setAttribute('color',new THREE.BufferAttribute(col,3)); return g; }
   /* 여러 모양을 하나로 (조각이 같이 움직일 때 그리기 한 번) */
   function merge(list){ let n=0; list.forEach(g=>n+=g.attributes.position.count); const P=new Float32Array(n*3), Cc=new Float32Array(n*3); let o=0;
     list.forEach(g=>{ const ng=g.index?g.toNonIndexed():g; P.set(ng.attributes.position.array,o*3); if(ng.attributes.color) Cc.set(ng.attributes.color.array,o*3); o+=ng.attributes.position.count; });
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('color',new THREE.BufferAttribute(Cc,3)); g.computeVertexNormals(); return g; }
   const mix=(a,b,t)=>a.clone().lerp(b,Math.max(0,Math.min(1,t)));
+  const COOL=C('#6f7fa6'), COOLK=.18;   /* 디렉터 2026-12-22: 고기처럼 보임 → 모든 색을 바닥 남색 쪽으로 살짝 (쿨톤) */
   const L={};
   /* 탱고 반쪽: 안쪽(−x)은 납작한 주황 단면, 바깥은 회청색 + 작은 육면체 돌기 */
-  { const blue=C('#7f8fb2'), blueD=C('#5d6c8e'), org=C('#e06f35'), orgD=C('#a8461f');
+  { const blue=C('#8293b6'), blueD=C('#5a6a8e'), org=C('#c98466'), orgD=C('#7e5566');
     const g=rock(2.3,1,.16,[crater(.8,.3,.4,.32,.18),crater(.6,-.5,-.3,.22,.12)]), a=g.attributes.position, v=V();
     for(let i=0;i<a.count;i++){ v.fromBufferAttribute(a,i); if(v.x<0) v.x*=.22; v.y*=1.18; v.z*=.95; a.setXYZ(i,v.x,v.y,v.z); }
     paint(g,(c)=>{ const edge=c.x+.12*Math.sin(c.y*7+c.z*5); return edge<.18?mix(org,orgD,-c.y*.5+.3):mix(blue,blueD,.5-c.y*.4); });
@@ -1289,28 +1290,28 @@ const METLOOK2=(()=>{
       const b=new THREE.BoxGeometry(.17,.17,.17).toNonIndexed(); b.rotateX(i); b.rotateY(i*1.3); b.translate(d.x*1.02,d.y*1.15,d.z*.95); paint(b,()=>mix(blue,blueD,.3)); studs.push(b); }
     L.tangoHalf=merge([g,...studs]); }
   /* 탱고 핵: 크레이터 많은 주황 공 */
-  L.tangoCore=paint(rock(5.1,2,.06,[crater(1,.4,.6,.38,.2),crater(-.4,.6,.7,.25,.12),crater(.2,-.7,-.5,.22,.1)]),(c)=>mix(C('#e8813f'),C('#5a3420'),.45-c.y*.55+.25*c.x));
+  L.tangoCore=paint(rock(5.1,2,.06,[crater(1,.4,.6,.38,.2),crater(-.4,.6,.7,.25,.12),crater(.2,-.7,-.5,.22,.1)]),(c)=>mix(C('#d39a6c'),C('#3f3a54'),.45-c.y*.55+.25*c.x));
   /* 스파이럴 조각: 화살촉 (+x 쪽이 뾰족), 뒤는 붉은 갈색, 앞은 베이지 */
   { const g=rock(7.7,1,.14,[crater(.3,.9,.1,.3,.14)]), a=g.attributes.position, v=V();
     for(let i=0;i<a.count;i++){ v.fromBufferAttribute(a,i); v.x*=1.9; const t=Math.max(0,(v.x+.4)/2.3); v.y*=(1-.82*t)*.75; v.z*=(1-.82*t)*.85; a.setXYZ(i,v.x,v.y,v.z); }
-    L.arrow=paint(g,(c)=>mix(C('#6e3c33'),C('#cbb9a3'),(c.x+.9)/1.9+.1*Math.sin(c.z*9))); }
+    L.arrow=paint(g,(c)=>mix(C('#5c4652'),C('#c4c3c6'),(c.x+.9)/1.9+.1*Math.sin(c.z*9))); }
   /* 스파이럴 핵: 보라→주황 노을빛 공 */
-  L.spiralCore=paint(rock(3.3,2,.04,[crater(.9,.3,.3,.3,.1)]),(c)=>mix(C('#7a5590'),C('#f0a160'),(-c.y*.9+.5)+.15*Math.sin(c.x*6)));
+  L.spiralCore=paint(rock(3.3,2,.04,[crater(.9,.3,.3,.3,.1)]),(c)=>mix(C('#6a5c9c'),C('#d8a27e'),(-c.y*.9+.5)+.15*Math.sin(c.x*6)));
   /* 드릴 머리: 붉은 바위 */
-  L.drillBase=paint(rock(9.1,1,.17,[crater(-.2,.8,.4,.34,.2),crater(-.6,-.3,.7,.22,.12)]),(c)=>mix(C('#cf5b45'),C('#7d3229'),.4-c.y*.5));
+  L.drillBase=paint(rock(9.1,1,.17,[crater(-.2,.8,.4,.34,.2),crater(-.6,-.3,.7,.22,.12)]),(c)=>mix(C('#ad6a60'),C('#4c3a4c'),.4-c.y*.5));
   /* 드릴 날: 꼬인 홈이 파인 원뿔 (밑면 x=0 → 끝 x=2.3), 붉은 → 보라 → 옅은 청록 */
   { const H=2.3, g=new THREE.ConeGeometry(.82,H,9,10).toNonIndexed(), a=g.attributes.position, v=V();
     for(let i=0;i<a.count;i++){ v.fromBufferAttribute(a,i); const h=(v.y+H/2)/H, th=Math.atan2(v.z,v.x)+h*Math.PI*1.7, rr=Math.hypot(v.x,v.z)*(1-.2*Math.max(0,Math.sin(3*(Math.atan2(v.z,v.x))+h*Math.PI*5.1)));
       a.setXYZ(i,Math.cos(th)*rr,v.y,Math.sin(th)*rr); }
     g.rotateZ(-Math.PI/2); g.translate(H/2,0,0);
-    L.drillCone=paint(g,(c)=>{ const h=c.x/H; return h<.55?mix(C('#a9493e'),C('#6c5679'),h/.55):mix(C('#6c5679'),C('#b9d4da'),(h-.55)/.45); }); }
+    L.drillCone=paint(g,(c)=>{ const h=c.x/H; return h<.55?mix(C('#8c5862'),C('#5f5c84'),h/.55):mix(C('#5f5c84'),C('#bccfdc'),(h-.55)/.45); }); }
   /* 스파이크: 붉은 보라 속 + 가시 8개 (밑은 붉고 끝은 회청색) */
-  { const core=paint(rock(4.4,1,.2),()=>C('#6c3242')), parts=[core];
+  { const core=paint(rock(4.4,1,.2),()=>C('#4c3d5e')), parts=[core];
     const dirs=[[1,.1,0],[.5,.15,.86],[-.5,.05,.86],[-1,.12,0],[-.5,.1,-.86],[.5,.05,-.86],[.15,1,.1],[-.1,-1,.15]];
     dirs.forEach((d,i)=>{ const dir=new THREE.Vector3(...d).normalize(), h=1.55+.25*hash(i,3,1), s=new THREE.ConeGeometry(.36,h,5,2).toNonIndexed(), sa=s.attributes.position, v=V();
       for(let k=0;k<sa.count;k++){ v.fromBufferAttribute(sa,k); v.x+=(hash(v.y,i,k%3)-.5)*.08; v.z+=(hash(i,v.y,1)-.5)*.08; sa.setXYZ(k,v.x,v.y,v.z); }
       s.translate(0,h/2+.55,0); s.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir)));
-      paint(s,(c)=>mix(C('#8a3f42'),C('#a7b9ba'),(c.length()-.6)/1.3)); parts.push(s); });
+      paint(s,(c)=>mix(C('#6c4a62'),C('#b8c7d0'),(c.length()-.6)/1.3)); parts.push(s); });
     L.spikeStar=merge(parts); }
   const mat=()=>new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.92,metalness:0,emissive:METLOOK.glowC,emissiveIntensity:METLOOK.glow});
   /* 운석 하나에 입히기: 몸 모양을 바꾸고, 예전 덧붙임(금속 원뿔·가시·껍질·분홍 코 말고)을 새 모양으로 */
@@ -1450,21 +1451,21 @@ if(ART==='dream'){
   const fb=(x,y,z)=>{ let t=0,a=.5,n=0; for(let k=0;k<5;k++){ t+=a*n3(x,y,z); n+=a; x*=2.03; y*=2.03; z*=2.03; a*=.5; } return t/n; };
   const LT=.53, sm=(e0,e1,x)=>{ const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0))); return t*t*(3-2*t); };
   const geo=new THREE.SphereGeometry(6,128,96), a=geo.attributes.position, v3=new THREE.Vector3();
-  for(let i=0;i<a.count;i++){ v3.fromBufferAttribute(a,i); const u=v3.clone().multiplyScalar(1/6*2.2); const land=sm(LT,LT+.02,fb(u.x+3.1,u.y+1.7,u.z+.4))*(1-sm(.88,.97,Math.abs(v3.y/6))); v3.multiplyScalar(1+.014*land); a.setXYZ(i,v3.x,v3.y,v3.z); }
+  for(let i=0;i<a.count;i++){ v3.fromBufferAttribute(a,i); const u=v3.clone().multiplyScalar(1/6*2.2); const land=sm(LT,LT+.012,fb(u.x+3.1,u.y+1.7,u.z+.4))*(1-sm(.88,.97,Math.abs(v3.y/6))); v3.multiplyScalar(1+.022*land);   /* 땅을 조금 더 솟게 */ a.setXYZ(i,v3.x,v3.y,v3.z); }
   geo.computeVertexNormals();
   ocean.geometry.dispose(); ocean.geometry=geo;
   ocean.material=new THREE.ShaderMaterial({
     vertexShader:'varying vec3 vP; varying vec3 vN; void main(){ vP=normalize(position); vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader:GL+`varying vec3 vP; varying vec3 vN;
       void main(){ vec3 u=vP*2.2; float n=fb(u+vec3(3.1,1.7,.4)), lat=abs(vP.y), t=fb(vP*6.5+5.);
-        float land=smoothstep(${LT},${LT}+.02,n)*(1.-smoothstep(.88,.97,lat));
-        vec3 c=mix(vec3(.25,.59,.6),vec3(.39,.74,.7),smoothstep(${LT}-.07,${LT},n));   /* 바다: 깊은 청록 → 해안 얕은 청록 */
-        vec3 g=mix(vec3(.32,.4,.18),vec3(.44,.5,.23),t);   /* 땅: 올리브 얼룩 */
+        float land=smoothstep(${LT},${LT}+.012,n)*(1.-smoothstep(.88,.97,lat));
+        vec3 c=mix(vec3(.2,.47,.6),vec3(.3,.6,.66),smoothstep(${LT}-.03,${LT},n));   /* 바다: 깊은 청록 → 해안 얕은 띠 (좁게: 넓으면 땅이 물에 잠긴 것처럼 보임) */
+        vec3 g=mix(vec3(.28,.4,.25),vec3(.4,.5,.31),t);   /* 땅: 차분한 초록 */   /* 땅: 올리브 얼룩 */
         float dry=smoothstep(.5,.56,fb(vP*3.3+11.))*(1.-smoothstep(.42,.7,lat))*smoothstep(${LT}+.01,${LT}+.035,n);   /* 사막: 중위도 땅 안쪽 */
-        g=mix(g,mix(vec3(.84,.52,.2),vec3(.91,.63,.28),t),dry); c=mix(c,g,land);
+        g=mix(g,mix(vec3(.72,.53,.36),vec3(.8,.62,.44),t),dry);   /* 사막: 채도 낮춤 */ c=mix(c,g,land);
         vec3 N=normalize(vN); float d=dot(N,normalize(vec3(.45,.62,.65))); c*=mix(.6,1.08,smoothstep(-.55,.85,d));   /* 부드러운 빛 */
         float rim=pow(1.-max(0.,N.z),3.); c=mix(c,vec3(.56,.86,.84),rim*.38);   /* 가장자리 청록 대기빛 */
-        c*=vec3(1.04,1.,.95);   /* 웜톤 */
+        c*=vec3(.97,1.,1.04);   /* 쿨톤 (디렉터 2026-12-22, 바닥·운석에 맞춤) */
         gl_FragColor=vec4(c,1.); }`});
   ocean.castShadow=true;
   /* 뭉게구름: 작은 공 4~6개를 모은 구름 26개를 한 덩어리로 (그리기 한 번) */
@@ -1479,7 +1480,7 @@ if(ART==='dream'){
       P.push(...g.attributes.position.array); Nn.push(...g.attributes.normal.array); } }
   const cg=new THREE.BufferGeometry(); cg.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); cg.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));
   clouds.geometry.dispose(); clouds.geometry=cg; clouds.material.dispose();
-  clouds.material=new THREE.MeshLambertMaterial({color:'#fff6e6',emissive:'#c4ab82'});   /* 크림색, 그늘도 따뜻하게 */
+  clouds.material=new THREE.MeshLambertMaterial({color:'#f3f4f6',emissive:'#9ea6b6'});   /* 크림색, 그늘도 따뜻하게 */
   clouds.castShadow=false; clouds.visible=true; clouds.rotation.z=0;
 })();
 </script>
