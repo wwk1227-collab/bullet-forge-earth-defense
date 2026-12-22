@@ -1,6 +1,7 @@
 // Render the same source with a virtual transport. Only the clock and the game inputs are replaced.
 function renderScene(scene,values){
  const PHYSFX={...defaults,...values};
+ if(scene.wind)PHYSFX.theme=scene.wind;
  const offline=new OfflineAudioContext(2,globalThis.Math.round(scene.duration*PERF.audioRate),PERF.audioRate);
  let clock=0,sfxOut,sel=scene.hero,seed=42;
  const Math=Object.create(globalThis.Math);
@@ -26,7 +27,7 @@ function renderScene(scene,values){
  }
  const GAME={on:true,over:false},PL={x:0,z:0},WPN={on:true},cycleStrike=()=>[1,2,4,7].includes(sel);
  const MUSIC={sfxIO:()=>({ctx,master:sfxOut})},window={},document={hidden:false};
- let HVX=[];
+ let HVX=[],FX=[];
  const setInterval=()=>0,setTimeout=()=>0;
  // EXACT
  const fx=SFXPHYS;
@@ -43,7 +44,12 @@ function renderScene(scene,values){
    while(tick<=when){clock=tick;fx.turnGuard();tick+=.05}
    clock=when;
    if(key==='spin'){
-     HVX=data.map(([x,z,R,life,max,spin])=>({x,z,R,life,max,spin}));fx.spinUpdate();
+     HVX=[];FX=[];
+     for(const [x,z,R,life,max,spin,small] of data){
+       if(small)FX.push({p:{x,z},R,life,max,spin,vort:true});
+       else HVX.push({x,z,R,life,max,spin});
+     }
+     fx.spinUpdate();
    }else if(key==='turn')fx.bladeTurn(data[0],1/scene.fps,data[1]);
    else if(key==='draw'||key==='fold'){ WPN.on=key==='draw';fx.bladeEdge(WPN.on) }
    else if(key==='split')fx.split({n:kind,p:PL});
@@ -72,6 +78,19 @@ Object.assign(PERF,{sfxPhys:true,coreSix:true,sfxOnly:true,allySound:true,spinSo
 const defaults={...PHYSFX};
 function isolated(key,hero){
  const events=[],add=(f,k,data=null)=>events.push([f,k,hero,0,0,0,data]);
+ if(key==='pipes'||key==='storm'||key==='spiral'||key==='flute'){
+   const both=key==='pipes',storm=key==='storm'||both;
+   const duration=both?9:storm?6:key==='flute'?2.3:2.8;
+   if(both||key==='flute'){add(0,'start');add(32,'stop')}
+   if(both||key==='spiral')add(both?52:0,'fire');
+   if(storm||key==='spiral')for(let i=0;i<duration*20;i++){
+     const t=i/20,age=t-(both?2.12:.38),u=t-(both?3.5:.25),list=[];
+     if(key!=='storm'&&age>=0&&age<1.95)list.push([4,0,7,1.95-age,1.95,16,1]);
+     if(storm&&u>=0&&u<5.1)list.push([39-15*u,0,10,u,5.1,8]);
+     add(i*1.5,'spin',list);
+   }
+   return {events:events.sort((a,b)=>a[0]-b[0]),hero,fps:30,duration};
+ }
  if(key==='bed'||key==='flight'){}
  else if(key==='motor'||key==='deplete'){add(0,'motor',[true,false]);add(key==='motor'?65:14,'motor',[false,key==='deplete'])}
  else if(key==='magOrbit'){add(0,key,[.2]);add(18,key,[.55]);add(37,key,[1]);add(78,key,[0])}

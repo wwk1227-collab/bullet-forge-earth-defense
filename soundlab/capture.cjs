@@ -46,8 +46,16 @@ function run(){
  if(roster.length!==players||!PERF.coreSix)throw Error('roster or coreSix');
  for(fi=0;fi<(from+30)*30&&!GAME.over;fi++){
    SIMT+=1/30;simStep(1/30,SIMT,1000*SIMT);
-   if(fi>=from*30&&(HVX.length||spinning)&&fi%3!==2){
-     events.push([fi-from*30,'spin',sel,0,0,0,HVX.map(v=>[v.x-PL.x,v.z-PL.z,v.R,v.life,v.max,v.spin].map(num))]);spinning=!!HVX.length;
+   if(fi>=from*30&&fi%3!==2){
+     let nearest=null,d=28;
+     for(const f of FX)if(f.vort&&f.life>0){
+       const r=Math.hypot(f.p.x-PL.x,f.p.z-PL.z);
+       if(r<d){nearest=f;d=r}
+     }
+     const list=HVX.map(v=>[v.x-PL.x,v.z-PL.z,v.R,v.life,v.max,v.spin].map(num));
+     if(nearest)list.push([nearest.p.x-PL.x,nearest.p.z-PL.z,nearest.R,nearest.life,nearest.max,nearest.spin,1].map(num));
+     if(list.length||spinning)events.push([fi-from*30,'spin',sel,0,0,0,list]);
+     spinning=!!list.length;
    }
  }
  console.log({players,hero,from,fi,score,roster,events:events.length,keys:[...new Set(events.map(x=>x[1]))]});

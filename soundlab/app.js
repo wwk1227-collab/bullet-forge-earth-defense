@@ -3,7 +3,8 @@ const fields={vol:['전체',1.2],launch:['발사',.9],imp:['타격',1.4],kill:['
 const keys=Object.keys(fields), initial=()=>Object.fromEntries(keys.map(k=>[k,defaults[k]]));
 const palette={
  original:'기존 초능력 · 자탄 발사와 지구 피격은 무음',
- gugak:'가야금 · 거문고 · 양금 · 소고 · 장구 · 북 · 꽹과리 · 징 · 대금 · 대북',
+ saeng:'대금 부스터 · 소금 나선탄 · 대금과 생황 나선폭풍',
+ gugak:'소금 나선탄 · 태평소 나선폭풍 · 가야금 · 거문고 · 양금 · 소고 · 장구 · 북 · 꽹과리 · 징 · 대금 · 대북',
  rock:'일렉 기타 · 디스토션 · 뮤트 · 하이햇 · 탐 · 킥 · 크래시 · 코드 · 베이스 · 베이스와 킥',
  classic:'피치카토 · 트롬본 · 실로폰 · 트라이앵글 · 팀파니 · 대북 · 심벌 · 합주 · 현악 · 저음 현과 북',
  retro:'사각파 · 저음 신스 · 전자음 · 비프 · 전자 드럼 · 펄스 · 노이즈 · 화음 · 슬라이드 · 저음'
@@ -38,7 +39,17 @@ add(2,'magOrbit','태을 · 자탄 회전',6);
 add(2,'magLaunch','태을 · 자탄 발사',6);
 add(2,'split','09 · 자탄 분열',0,off);add(2,'tail','10 · 모탄 비행',0,'발사음과 비행 꼬리 미리 듣기 · 게임에서는 꼬리 꺼짐');
 add(2,'flight','11 · 자탄 비행 (무음)',0,'전용 효과음이 없어. 이동 중에는 조용하게 유지해.');
-add(2,'spin','하늬 · 회오리',3);
+add(2,'spin','하늬 · 나선폭풍 (선택 음색)',3);
+function winds(k,label,wind,group=2){
+ const item={...isolated(k,3),key:k,id:k+'3'+wind,group,label,wind,info:'국악 고정 시연 · '+(wind==='saeng'?'생황':'태평소')};
+ sounds.push(item);return item;
+}
+const reed=winds('pipes','하늬 · 관악기 합주 A · 태평소','gugak');
+const organ=winds('pipes','하늬 · 관악기 합주 B · 생황','saeng');
+winds('storm','하늬 · 나선폭풍 A · 대금과 태평소','gugak');
+winds('storm','하늬 · 나선폭풍 B · 대금과 생황','saeng');
+winds('spiral','하늬 · 나선탄 발사와 회전 · 소금','gugak').info='국악 고정 시연 · 소금';
+winds('flute','부스터 · 대금 시작과 종료','gugak',4).info='국악 고정 시연 · 대금';
 add(3,'break','15 · 운석 파괴');
 add(4,'boost','부스터 켜기 · 끄기');
 add(4,'move','01 · 속도 상승',0,off);add(4,'start','02 · 부스터 켜기');
@@ -121,15 +132,24 @@ $('memo').oninput=e=>{note().m=e.target.value;save()};
 $('memo').maxLength=3000;
 $('tone').onchange=e=>replaceSet({...data[side],theme:e.target.value});
 $('demo').onclick=()=>{group=2;mode(true);play()};
+function compareWind(item){
+ const resume=playing&&scene.key==='pipes',t=resume?elapsed():0;
+ group=2;mode(true,item);pos=t;play();
+}
+$('reed').onclick=()=>compareWind(reed);
+$('organ').onclick=()=>compareWind(organ);
 function panel(){
- $('tone').value=data[side].theme;set('lineup',side+' · '+palette[data[side].theme]);
+ const voice=scene.wind||data[side].theme;
+ $('tone').value=voice;$('tone').disabled=!!scene.wind;
+ press($('reed'),scene===reed);press($('organ'),scene===organ);
+ set('lineup',scene.wind?'고정 시연 · 전투 다시 듣기에서 음색을 바꿀 수 있어.':side+' · '+palette[voice]);
  press($('aa'),side==='A');press($('bb'),side==='B');
  set('mixLabel',side+' · 믹서');set('rec',scene.label+'  /  설정 '+side);
  $('memo').value=note().m;
  $('verdict').replaceChildren(...choices.map(v=>{
    const b=document.createElement('button');b.textContent=v;press(b,note().v===v);
    b.onclick=()=>{note().v=note().v===v?'':v;save();panel()};return b}));
- const list=scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys.filter(k=>!['split','splitHz'].includes(k)):['vol',...({launch:['launch'],hit:['imp'],break:['kill'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
+ const list=['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys.filter(k=>!['split','splitHz'].includes(k)):['vol',...({launch:['launch'],hit:['imp'],break:['kill'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
  $('sliders').replaceChildren(...list.map(k=>{
    const [label,max,step=.01,min=0]=fields[k],el=document.createElement('label');
    el.className='slider';el.innerHTML='<span class="row"><span>'+label+' <code>PHYSFX.'+k+'</code></span><output></output></span><input type="range">';
@@ -155,10 +175,11 @@ function pick(item){
    bars[Math.min(77,Math.floor(t*78/scene.duration))]+=labels[e[1]]?1:.1;
    if(scene===demo)marks.push([t,cueNames[e[0]/30]]);else if(labels[e[1]])marks.push([t,CHARNAME[scene.roster?.[e[3]]??scene.hero]+' · '+labels[e[1]]]);
  }
+ if(scene.key==='pipes')marks=[[0,'대금 · 부스터'],[1.73,'소금 · 나선탄'],[3.5,scene.wind==='saeng'?'생황 · 나선폭풍':'태평소 · 나선폭풍']];
  panel();draw();
 }
 let group=1;
-function mode(single){
+function mode(single,chosen){
  $('groups').hidden=!single;
  if(single)$('groups').replaceChildren(...groups.map((name,i)=>{
    const b=document.createElement('button');b.textContent=(i+1)+'. '+name;press(b,group===i+1);
@@ -167,7 +188,7 @@ function mode(single){
  press($('battle'),!single);press($('single'),single);
  const items=single?sounds.filter(x=>x.group===group):tracks;
  $('pick').replaceChildren(...items.map((it,i)=>new Option(it.label,i)));
- $('pick').onchange=e=>pick(items[+e.target.value]);pick(items[0])
+ $('pick').onchange=e=>pick(items[+e.target.value]);$('pick').selectedIndex=chosen?items.indexOf(chosen):0;pick(chosen||items[0])
 }
 function draw(){
  cancelAnimationFrame(raf);
@@ -229,6 +250,11 @@ if(location.hash==="#check"){const test=async()=>{
     const ref=a.getChannelData(c);
     if(!b.getChannelData(c).every((x,i)=>Math.abs(x-ref[i])<.00001))throw Error('gugak drift');
   }
+  const va=(await renderScene(reed,initial())).getChannelData(0);
+  const vb=(await renderScene(organ,initial())).getChannelData(0);
+  const diff=va.findIndex((v,i)=>Math.abs(v-vb[i])>.00001);
+  if(diff<4*PERF.audioRate||diff>7*PERF.audioRate)throw Error('wind crossover '+diff);
+  log('wind crossover '+(diff/PERF.audioRate).toFixed(2)+'s');
   log('gugak replay OK');log('PASS');
  }catch(e){log(e.stack)}
 };
