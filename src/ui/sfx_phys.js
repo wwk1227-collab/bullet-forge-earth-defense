@@ -320,7 +320,7 @@ const SFXPHYS=(function(){
     if(!traditional.has(ctx))traditional.set(ctx,{});
     const bank=traditional.get(ctx);
     if(bank[key])return bank[key];
-    const duration={magGather:.58,magOrbit:2,magLaunch:.51,plant:.42,roll:.19,tail:.28,flight:.103}[key];
+    const duration={magGather:.58,magOrbit:2,magLaunch:.62,magString:.62,plant:.42,roll:.19,tail:.28,flight:.103}[key];
     const sr=ctx.sampleRate,b=ctx.createBuffer(1,Math.round(sr*duration),sr);
     const a=b.getChannelData(0),tau=2*Math.PI;
     let seed=1427,air=0;
@@ -339,12 +339,20 @@ const SFXPHYS=(function(){
         const p=tau*(392*u-2.8*(1-Math.exp(-u/.083)));
         v=bell+env*(.43*Math.sin(p)+.06*Math.sin(2*p)+.084*air);
       }else if(key==='magOrbit'){
-        const u=tau*i/a.length,p=392*u+.13*Math.sin(2*u);
-        v=(.53+.11*Math.cos(3*u))*(Math.sin(p)+.42*Math.sin(2*p+.19)+.2*Math.sin(3*p)+.065*Math.sin(4*p));
-        a[i]=.88*Math.tanh(v);continue;
-      }else if(key==='magLaunch'){
-        v=1.12*note(94,.002,.139,0,1.46)+.52*note(148,.004,.094,0,.76)+.27*note(223,.003,.063)+.35*note(342,.001,.021)+1.17*air*Math.exp(-t/.012);
-        v+=.31*note(88,.008,.118,.047);
+        // Seamless two-second conch. Carry its low G on small speakers with harmonics.
+        const u=tau*i/a.length,p=294*u+.11*Math.sin(2*u);
+        const swell=.70+.155*Math.cos(5*u)+.055*Math.sin(u);
+        v=swell*(Math.sin(p)+.58*Math.sin(2*p+.19)+.29*Math.sin(3*p+.37)+.12*Math.sin(4*p)+.21*Math.sin(147*u));
+        a[i]=1.07*Math.tanh(v);continue;
+      }else if(key==='magLaunch'||key==='magString'){
+        // Low plucked string, a short bamboo pick and the wood resonating after release.
+        const string=.68*note(110,.002,.18,0,.81)+.54*note(220.6,.001,.115,0,1.35)
+          +.45*note(332,.001,.094,0,1.86)+.32*note(557,.001,.051,0,2.2)
+          +.22*note(784,.001,.026)+.18*note(1240,.001,.016)+.69*air*Math.exp(-t/.009);
+        const body=.28*note(165,.012,.136,.009,.15)+.17*note(111,.011,.15,.031);
+        const drum=1.08*note(82,.003,.15,.026,1.12)+.46*note(134,.004,.101,.026,.68)
+          +.31*note(207,.002,.05,.026,.47);
+        v=string+body+(key==='magLaunch'?drum:0);
       }else if(key==='roll'){
         const p=tau*(1010*t-565*t*t+.53*Math.sin(2*Math.PI*23*t));
         const env=Math.sin(Math.PI*t/duration)**.62*(.64+.36*Math.cos(tau*26*t));
@@ -358,6 +366,12 @@ const SFXPHYS=(function(){
       }
       a[i]=Math.tanh(v)*Math.min(1,t/.001,(duration-t)/.021);
     }
+    // Match the two audition levels over the full decay.
+    if(key==='magLaunch'||key==='magString'){
+      const rms=Math.sqrt(a.reduce((sum,x)=>sum+x*x,0)/a.length);
+      const gain=Math.min(.23/rms,.99/a.reduce((peak,x)=>Math.max(peak,Math.abs(x)),0));
+      for(let i=0;i<a.length;i++)a[i]*=gain;
+    }
     return bank[key]=b;
   }
   function ornament(key,t,level){
@@ -368,7 +382,7 @@ const SFXPHYS=(function(){
     src.connect(g);g.connect(bus);src.start(t);
   }
   function gestureBuffer(ctx,key){
-    if(key!=='walnut'&&theme()==='gugak')return tradBuffer(ctx,key);
+    if(key!=='walnut'&&theme()==='gugak')return tradBuffer(ctx,key==='magLaunch'&&C().magSolo?'magString':key);
     if(!gestureBanks.has(ctx))gestureBanks.set(ctx,{});
     const bank=gestureBanks.get(ctx);
     if(bank[key])return bank[key];
@@ -436,7 +450,7 @@ const SFXPHYS=(function(){
       }
       if(fill!==orbit.fill){
         orbit.fill=fill;
-        orbit.g.gain.setTargetAtTime(C().magOrbit*(.42+.58*fill),t,.067);
+        orbit.g.gain.setTargetAtTime(C().magOrbit*(shell?1.25*(.53+.47*fill):.42+.58*fill),t,.067);
         orbit.src.playbackRate.setTargetAtTime(shell?.958+.056*fill:.78+.4*fill,t,.095);
       }
       return;
