@@ -132,7 +132,7 @@ function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   const {m,hit}=chosen;
   const spend=Math.min(WPN.c,manualUnit());
   const ow=CUR; CUR=player;
-  if(cycleHammer()) manualHammerImpact(m,hit,base,omega);
+  if(cycleHammer()) manualHammerImpact(m,hit,base,omega,spend);
   else if(cycleRing()) hitMeteor(m,spend*WPNCYCLE.ringDmg*stanceMom());   /* MOV-001: 방패도 한 대 위력 (오버댐 탄) */
   else hitMeteor(m,spend*stanceMom());   /* 빠른 성향: 달리는 만큼 한 대가 셈 */
   CUR=ow;
@@ -145,7 +145,8 @@ function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   return true;
 }
 // 육각 홈런은 실제 회전의 타격점 속도와 끝부분 여부로 판정. 기존 연쇄/밀침 유지.
-function manualHammerImpact(m,hit,ang,omega){
+function manualHammerImpact(m,hit,ang,omega,spend=0){
+  const dmg=Math.max(1,spend*WPNCYCLE.hamDmg*stanceMom());   /* MOV-001: 날리는 검도 한 대 위력 (검 한 대 × hamDmg, 홈런 연쇄가 따로 있어 낮춤) → 오버댐 자탄 */
   const T=TRAIT2,n=mainInj(),dir=Math.sign(omega)||1,ax=Math.cos(ang),az=Math.sin(ang),tx=-az*dir,tz=ax*dir;
   const head=hit.along>=hit.reach*T.hamSweet&&Math.abs(omega)*hit.along>=T.hamSwing;
   if(head){
@@ -153,9 +154,9 @@ function manualHammerImpact(m,hit,ang,omega){
     const sp=T.hrSp*(1+T.hrSpPer*n)*btPow();
     m.kick.set(ox/ol*sp,0,oz/ol*sp);
     m.batT=SIMT+T.batFly*1.5; m.batN=T.batChain+1+Math.floor(T.batChainPer*n);
-    hitMeteor(m); if(!m.dead) hitMeteor(m); burst(m.p,TYPES[7].c,12,1);
+    hitMeteor(m,dmg); burst(m.p,TYPES[7].c,12,1);
   }else{
-    m.kick.set(tx*T.batSp,0,tz*T.batSp); m.batT=SIMT+.4; m.batN=0; hitMeteor(m);
+    m.kick.set(tx*T.batSp,0,tz*T.batSp); m.batT=SIMT+.4; m.batN=0; hitMeteor(m,dmg*.5);
   }
 }
 

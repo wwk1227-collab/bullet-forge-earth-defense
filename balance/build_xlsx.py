@@ -359,7 +359,7 @@ for i,row in enumerate(ST):
         if 0<j<7: x.fill=IN
 q.cell(20,1,'속도 s·가속 a·선회 t 는 0~10 눈금, 공식은 조작수치 시트 (최고 속도 = (speedBase + s×speedPer) × unit 등)').font=D
 head(q,22,['값','수치','설명'])
-OV=[('WPNCYCLE.ringR',12,'방패(원형 검) 반경. 예전 7 → 검 길이(13~16)에 맞춤'),('WPNCYCLE.ringDmg',0.5,'방패 한 대 = 검 한 대 × 이 값 (360°라 낮춤)'),('WPNCYCLE.swordL',14,'자기 검이 없던 말(하늬·태을)의 검 길이'),
+OV=[('WPNCYCLE.ringR',12,'방패(원형 검) 반경. 예전 7 → 검 길이(13~16)에 맞춤'),('WPNCYCLE.ringDmg',0.5,'방패 한 대 = 검 한 대 × 이 값 (360°라 낮춤)'),('WPNCYCLE.swordL',14,'자기 검이 없던 말(하늬·태을)의 검 길이'),('WPNCYCLE.hamDmg',0.7,'우리 날리는 검 한 대 = 검 한 대 × 이 값 (홈런 연쇄가 따로 있어 낮춤, 빗맞으면 절반)'),
     ('OVK.k',0.5,'오버댐: 근접으로 깨고 남은 피해 1당 자탄 수'),('OVK.max',12,'오버댐: 한 번에 최대 자탄'),('OVK.fan',0.22,'오버댐: 자탄 퍼짐 (라디안, 바깥쪽)'),('OVK.layers',1,'장갑 겹에서 남는 피해도 자탄으로 (1 켬)')]
 for i,(k,v,d) in enumerate(OV):
     q.cell(23+i,1,k).font=N; x=q.cell(23+i,2,v); x.font=B; x.fill=IN; q.cell(23+i,3,d).font=N
