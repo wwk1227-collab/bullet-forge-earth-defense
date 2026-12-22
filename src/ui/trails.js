@@ -25,7 +25,7 @@ function trailsStep(dt){
   for(const b of B){ if(b.dead||b.kid) continue;
     (b.tr||(b.tr=[])).unshift({x:b.p.x,z:b.p.z}); if(b.tr.length>TR_N) b.tr.pop();
     ribbon(b.tr,.06,TYPES[b.t].c,1.1); }
-  if(BOOSTVIS) boostPts.unshift({x:player.position.x,z:player.position.z});   /* 말이 실제로 그려진 자리 (반동 포함) */ else if(boostPts.length) boostPts.pop();
+  if(BOOSTVIS||(typeof SIDEB!=='undefined'&&SIDEB)) boostPts.unshift({x:player.position.x,z:player.position.z});   /* 말이 실제로 그려진 자리 (반동 포함) */ else if(boostPts.length) boostPts.pop();
   if(boostPts.length>BOOST_N) boostPts.pop();
   if(boostPts.length>1) ribbon(boostPts,.08,'#5EEAD4',1.1,0,.3);   /* 가운데 청록 = 부스터 중에만. 좌우 분홍은 통로 벽 (core/corridor.js) */
   if(typeof SWTR!=='undefined'&&SWTR.length>1) ribbon(SWTR,.22,TYPES[sel].c,1.0,0,1.25);   /* 검 끝 궤적 */
