@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="ee1f380a95045727f031e72dbd6081cb7c872c76">
+<meta name="uju-test-source" content="bbf49592e5ba239cd11a56d3cbe85f7a6853c7ce">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -580,9 +580,9 @@ const WPNCYCLE={hits:{1:5,2:5,4:5,7:5},ringR:12,grow:.22,waveR:8,ringDmg:.5,swor
 /* MOV-001 (디렉터 2026-12-22): 말별 특수기 3종. 순서 = 말 번호 (0 은아 오각 · 1 여울 원 · 2 시아 세모 · 3 하늬 수리검 · 4 윤슬 별 · 5 유노 네모 · 6 태을 팔각 · 7 우리 육각). def = 처음·AI 값 (지금 손맛 그대로)
    모습은 말마다: 하늬 터렛 = 회오리, 유노 터렛 = 분신 포탑, 태을 호위무사 = 자성 고리, 은아 호위무사 = 오각 무사, 여울 방패 = 원 고리, 우리 검 = 날리는 검. 나머지는 같은 규칙에 자기 탄 모양 */
 const SKILLS={ list:[['escort','shield','turret'],['shield','escort','turret'],['sword','escort','turret'],['turret','sword','escort'],['sword','escort','turret'],['shield','escort','turret'],['sword','escort','turret'],['sword','shield','escort']],
-  def:['escort','shield','sword','turret','sword','turret','escort','sword'], name:{sword:'검',shield:'방패',escort:'호위무사',turret:'터렛'} };
+  def:['escort','shield','sword','turret','sword','turret','escort','sword'], name:{sword:'sword',shield:'shield',escort:'guard',turret:'turret'} };   /* 고르기 화면 글자 (다른 메뉴처럼 영어): 검 · 방패 · 호위무사 · 터렛 */
 /* 기동 성향 = 고른 특수기 (모든 말 공통, 예전 말별 MOT 편차 없앰). s 속도 · a 가속 · t 선회 (0~10 눈금, 공식은 CTRL). hitK 달리는 빠르기만큼 근접 한 대 위력 + (최고속에서 ×(1+hitK)). fr 연사 배수 · rg 사거리 배수 */
-const STANCE={ sword:{s:10,a:9,t:9,hitK:.5,fr:1,rg:1,tag:'매우 빠름'}, shield:{s:7.5,a:7,t:7,hitK:.25,fr:1,rg:1,tag:'빠름'}, escort:{s:5,a:5,t:5,hitK:0,fr:1,rg:1,tag:'평균'}, turret:{s:2,a:3,t:3,hitK:0,fr:1.3,rg:1.15,tag:'느림'} };
+const STANCE={ sword:{s:10,a:9,t:9,hitK:.5,fr:1,rg:1,tag:'very fast'}, shield:{s:7.5,a:7,t:7,hitK:.25,fr:1,rg:1,tag:'fast'}, escort:{s:5,a:5,t:5,hitK:0,fr:1,rg:1,tag:'normal'}, turret:{s:2,a:3,t:3,hitK:0,fr:1.3,rg:1.15,tag:'slow'} };
 /* 오버댐 (MOV-001, 디렉터): 근접(검·방패)으로 깨고 남은 피해 → 자기 자탄으로 바깥쪽에 뿌림. k 남은 피해 1당 자탄 수, max 한 번 최대, fan 퍼짐(라디안), layers 장갑 겹에서 남는 피해도 */
 const OVK={ on:true, k:.5, max:12, fan:.22, layers:true };
 const WPNMANUAL={reserveDrain:CTRL.boostDrain,turnMin:.5,ringMoveMin:.5,hitGap:.18,hitPad:.35,sweepStep:1.5,sweepMax:8};
@@ -599,7 +599,8 @@ const WPNCFG={ on:true, full:.98, near:24, breakAt:.5, kidK:2, kidSp:18, kidLife
 /* 뭉친 자탄 풀기: 바닥에 떨어진(떠서 기다리는) 자탄 묶음은 floorMax 조각까지 흩어져 낱개로 깔림 (반경 floorR). 팔각이 부스터로 끌어모은 묶음도 띠 빈자리만큼 낱개로 풀림.
    쏠 땐 그대로 묶음: 팔각이 놓을 때 같은 운석으로 가는 자탄은 다시 한 묶음으로 뭉쳐 날아감. 자탄 한도(kidLimit) 넘으면 안 풂 */
 const SPLIT={ on:true, floorMax:8, floorR:1.3, mag:true, magRe:true };
-const CHG={ bladeMassMin:.5, bladeMassMax:1.7, bladeMassExp:2, turret:true, turR:22, turCd:.6, turMin:.1, shoveRef:1.76, shoveMin:.04, shoveMax:.3, gaugeW:.35, gaugeGap:.8, on:true, cloneMin:.2, cloneLow:.3, cloneMax:4, cloneCost:.25, diveSp:40, diveR:30, diveHit:3, diveStop:7, trainFirst:5, trainGap:4, blastK:2, blastW:3, cloneGC:'#F7A56A', cloneGHi:'#ffd9bd', escMax:5, escLow:.5, escSeek:16, escGo:44, escBack:34, escCd:.35, escCost:.2, escGC:'#b79cff', escGHi:'#e6dbff', escPush:9 };   /* 검·채찍·방망이: 부스터 멈추면 채운 게이지만큼 무기 생김(게이지 0). 휘둘러 때리면 닳고, breakAt(절반)까지 닳거나 다시 부스터 쓰면 남은 만큼 자탄 뿌리며 사라짐 (갓 태어난 자탄) */
+/* MOV-001 (디렉터 12-23: 터렛이 두 발 쏘고 깨짐): 한 발 값 cloneCost .25→.1, 마지막 폭발 기준 cloneLow .3→.1 → 가득 찬 터렛 약 9발 + 폭발, 반이면 약 4발. 쏠수록 한 발 양이 줄어듦은 그대로. 동시 터렛 기본 1→cloneBase 2 (부스터 다시 쓸 때 앞 터렛이 바로 터지던 것이 두 발 만에 깨지는 주원인) */
+const CHG={ bladeMassMin:.5, bladeMassMax:1.7, bladeMassExp:2, turret:true, turR:22, turCd:.6, turMin:.1, shoveRef:1.76, shoveMin:.04, shoveMax:.3, gaugeW:.35, gaugeGap:.8, on:true, cloneMin:.2, cloneLow:.1, cloneMax:4, cloneBase:2, cloneCost:.1, diveSp:40, diveR:30, diveHit:3, diveStop:7, trainFirst:5, trainGap:4, blastK:2, blastW:3, cloneGC:'#F7A56A', cloneGHi:'#ffd9bd', escMax:5, escLow:.5, escSeek:16, escGo:44, escBack:34, escCd:.35, escCost:.2, escGC:'#b79cff', escGHi:'#e6dbff', escPush:9 };   /* 검·채찍·방망이: 부스터 멈추면 채운 게이지만큼 무기 생김(게이지 0). 휘둘러 때리면 닳고, breakAt(절반)까지 닳거나 다시 부스터 쓰면 남은 만큼 자탄 뿌리며 사라짐 (갓 태어난 자탄) */
 const HANUI={ on:true, mode:'drop', dSend:0, dR0:3, dRK:14, dRMax:16, dDrain:.5, dDur0:1.5, dDurK:6, dLvK:.05, dPull:9, dSlow:2.5, dTick:.35, dHitPer:.34,   /* 회오리 투하: 처음 반지름 3, 쓴 부스터 탄(가득=1)당 +14 (최대 16), 초당 가득의 50% 먹음, 놓은 뒤 1.5초 + 쓴 양×6초(레벨 따라 조금 더) 돎. 끌어당김·느리게·.35초마다 때림 (1 + 주입/3 대) */
    every:.12, cost:.06, o0:4, oPer:.5, max:14, r:3.4, rPer:.15, w:7, size:.5, hitR:.7, tick:.25, kid0:2, kidPer:.6, kidBT:20, sp:18, life:1.3, curl:2.6, out:1.1 };   /* 하늬 부스터: 나선탄이 휘감고 돌다 놓으면 퍼짐. cost = 하나당 부스터 탄 비율, out = 퍼질 때 바깥쪽에서 비틀린 각(나선) */
 const CORR={ on:false, w:1.0, step:.7, life:7, cost:.016, thick:.3, color:'#F3A6CB', maxLen:28, upkeep:.12, dmgK:4, dmgCap:12 };   /* 수리검 통로: 폭 1.5→1.0, 길이 maxLen 까지만 (지구 한 바퀴를 감고도 남아서, 벽 따라 끌려온 운석에 박치기 당했음) */
@@ -2569,14 +2570,15 @@ function turShoot(c,m){ const mx=btMax(), cost=CHG.cloneCost*mx, p=c.o.position,
 /* MOV-001: 터렛 한 번 쏘기. 네모(유노)는 예전 산탄 그대로, 다른 말은 자기 자탄 묶음 (blast = 마지막 한 발, 넓게) */
 function turVolley(from,dir,N,blast){ if(sel===5){ const bb=sgBundles(N), an=shotgunAngles(bb.length,blast?N*CHG.blastW:N); bb.forEach((nn,i)=>blast?spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)):soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); return; }
   const bb=bundles(N,bsOf(N)), w=blast?.4:.16, t=sel; bb.forEach((nn,i)=>{ const a=(i-(bb.length-1)/2)*w; spawnBullet(t,from,rotY(dir,a),kidOpt(t,{kid:true,noJit:true,n:nn,sp:26,life:blast?1:1.2})); }); }
-function cloneTurStep(dt,n){ const max=Math.min(CHG.cloneMax,1+Math.floor(n/TRAIT.clonePerInj)), mx=btMax();
+function cloneTurStep(dt,n){ const max=Math.min(CHG.cloneMax,CHG.cloneBase+Math.floor(n/TRAIT.clonePerInj)), mx=btMax();   /* MOV-001: 기본 동시 터렛 1→cloneBase (예전엔 부스터 다시 쓰면 앞 터렛이 바로 터짐) */
   if(!turClone()){ if(CLONES.length){ for(const c of CLONES) rmC(c); CLONES.length=0; } curClone=null; cloneWas=BOOSTVIS; return; }
-  if(BOOSTVIS&&!cloneWas){ while(CLONES.length>=max){ const o=CLONES[0], m=nearest(o.o.position,CHG.turR*1.5,null); if(m) cloneBlast(o,m); else cloneBreak(o); }
+  if(BOOSTVIS&&!cloneWas){   /* MOV-001: 앞 터렛은 새 터렛이 다 찼을 때(부스터 놓을 때)만 밀려남. 짧게 톡 쓴 부스터로는 안 깨짐 */
     const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.set(UPP.x,player.position.y,UPP.z); o.rotation.copy(player.rotation); scene.add(o);
     curClone={o,c:0,c0:0,cd:.2,h:pHead,g:miniG(CHG.cloneGC,CHG.cloneGHi)}; CLONES.push(curClone); burst(o.position,TYPES[sel].c,8,.6); }
   if(curClone&&BOOSTVIS) curClone.c=curClone.c0=Math.min(mx,BT.p);   /* 부스터 쓰는 동안 차는 만큼 분신 탄약 */
   if(curClone&&!BOOSTVIS&&cloneWas){ const c=curClone; c.c=c.c0=Math.min(mx,BT.p); BT.p=0; curClone=null;   /* 본체 게이지는 사라짐 */
-    if(c.c<mx*CHG.turMin){ burst(c.o.position,TYPES[sel].c,5,.4); rmC(c); CLONES.splice(CLONES.indexOf(c),1); } }
+    if(c.c<mx*CHG.turMin){ burst(c.o.position,TYPES[sel].c,5,.4); rmC(c); CLONES.splice(CLONES.indexOf(c),1); }
+    else while(CLONES.length>max){ const o=CLONES[0], m=nearest(o.o.position,CHG.turR*1.5,null); if(m) cloneBlast(o,m); else cloneBreak(o); } }
   cloneWas=BOOSTVIS;
   for(const c of CLONES.slice()){ const P=c.o.position; c.o.scale.setScalar(.55+.45*Math.min(1,c.c/mx)); if(c===curClone) { if(c.g) miniGSet(c.g,P.x,P.z,1.5,.24,c.c/mx,c.h); continue; }
     c.cd-=dt; const m=nearest(P,CHG.turR,null);
