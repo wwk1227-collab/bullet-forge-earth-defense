@@ -22,12 +22,14 @@ let NPLAY=1;
 function selDraw(){ selEl.innerHTML=`<h1>Select</h1><div class="shapes">${[0,1,2,3,4,5,6,7].map(t=>`<button class="sh${t===sel?' on':''}" data-t="${t}" aria-label="${TYPES[t].n}">${bigShape(t)}</button>`).join('')}</div>
   <div class="nm"><b>${EN[sel][0]}</b><b>${EN[sel][1]}</b><small>${TYPES[sel].n}</small></div>
   <div class="opt"><span>player</span><div><button data-o="p-">◀</button><b>${NPLAY}</b><button data-o="p+">▶</button></div>
-  <span>difficulty</span><div><button data-o="d-">◀</button><b>${DIFF}</b><button data-o="d+">▶</button></div></div>
+  <span>difficulty</span><div><button data-o="d-">◀</button><b>${DIFF}</b><button data-o="d+">▶</button></div>
+  <span>special</span><div><button data-o="s-">◀</button><b>${SKILLS.name[skillOf()]}<small style="display:block;font-size:11px;opacity:.7">${STANCE[skillOf()].tag}</small></b><button data-o="s+">▶</button></div></div>
   <button class="start">Start</button><button class="mixb">mix ›</button>`; }
 selEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.t!==undefined){ PICKED=true; setSel(+b.dataset.t); selDraw(); return; }
   const o=b.dataset.o; if(o==='p-') NPLAY=Math.max(1,NPLAY-1); if(o==='p+') NPLAY=Math.min(8,NPLAY+1);
   if(o==='d-'||o==='d+'){ const i=DIFFS.indexOf(DIFF)+(o==='d+'?1:-1); DIFF=DIFFS[(i+3)%3]; }
+  if(o==='s-'||o==='s+'){ const L=SKILLS.list[sel], i=L.indexOf(skillOf())+(o==='s+'?1:-1); setSkill(L[(i+L.length)%L.length]); }   /* MOV-001 특수기 = 기동 성향, 말별 저장 */
   if(b.classList.contains('mixb')){ mixShow(); return; }
   if(b.classList.contains('start')){ menuHide(); GAME.players=NPLAY; gameStart(); hudShow(); return; }
   selDraw(); });

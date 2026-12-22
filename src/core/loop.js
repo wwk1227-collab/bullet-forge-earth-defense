@@ -39,7 +39,7 @@ function simStep(dt,t,now){ checks=0;
   // 본체: 발사 간격 + 장탄 + 장전 (마지막 사격 후 장전 대기 뒤 한 발씩)
   if(RLM==='tank') for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) tankFill(u,dt,t);
   const gun=(u,target)=>{ const d=u.userData;
-    if(RLM==='tank'){ const k=tankOf(u), c=cost(MAINVOL,sel); d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && k.p>=c){ const tg=target(); if(tg){ fire(sel,tg,u); k.p-=c; if(PERF.coreSix&&u===player) SFXPHYS.ammoCheck(); k.last=t; d.cd=TYPES[sel].cd/FIRE/MAINFR*(d.slow||1)/(u===player?bufK('fire'):1); return true; } } return false; }
+    if(RLM==='tank'){ const k=tankOf(u), c=cost(MAINVOL,sel); d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && k.p>=c){ const tg=target(); if(tg){ fire(sel,tg,u); k.p-=c; if(PERF.coreSix&&u===player) SFXPHYS.ammoCheck(); k.last=t; d.cd=TYPES[sel].cd/FIRE/MAINFR*(d.slow||1)/(u===player?bufK('fire')*moOf().fr:1);   /* MOV-001: 느린 성향 연사 + */ return true; } } return false; }
     if(!d.mag) d.mag={ammo:mainAmmo(),last:-9,rt:0}; reload(d.mag,mainAmmo(),START[sel].rl,dt,t);
     d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && d.mag.ammo>0){ const tg=target(); if(tg){ fire(sel,tg,u); d.mag.ammo--; d.mag.last=t; d.cd=TYPES[sel].cd/FIRE; return true; } } return false; };
   for(const a of AI){ if(!a.o.visible||a.game) continue; a.a+=dt*(.25-a.r*.004); const off=recoil(a.o,dt); a.o.position.set(Math.cos(a.a)*a.r+off.x,1.2+Math.sin(t*2+a.r)*.12,Math.sin(a.a)*a.r+off.z);

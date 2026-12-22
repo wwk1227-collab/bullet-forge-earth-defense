@@ -35,7 +35,7 @@ function spawnBullet(t,p,dir,o={}){
   b.t0=SIMT;   /* 태어난 시각 (자탄 근거리 피해) */
   b.sBase=Math.hypot(b.v.x,b.v.z)||s;   /* 처음 기본 탄속 (탄 종류 보정 뒤, 달리기 가속 전). 가속 배율 = 지금 속도 ÷ sBase */
   /* 탄 가속 (빠른 말 특기): 달리는 빠르기 × 말 속도 스탯 만큼 탄이 빨라짐. 시아(속도 10) 최고속으로 앞을 향해 쏘면 +50%, 부스터면 더. 유노(속도 1)는 거의 없음. 사거리(거리)는 그대로 */
-  if(!o.kid&&owner===player&&CTRL.inheritK&&typeof pSpd!=='undefined'&&pSpd>0){ const mo=MOT[sel], top=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, dn=b.v.clone().normalize(), fw=Math.max(0,Math.cos(pHead)*dn.x+Math.sin(pHead)*dn.z);
+  if(!o.kid&&owner===player&&CTRL.inheritK&&typeof pSpd!=='undefined'&&pSpd>0){ const mo=moOf(), top=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, dn=b.v.clone().normalize(), fw=Math.max(0,Math.cos(pHead)*dn.x+Math.sin(pHead)*dn.z);
     const mul=1+CTRL.inheritK*(mo.s/10)*Math.min(2,pSpd/top)*fw; if(mul>1.001){ b.max/=mul; b.s*=mul; b.v.multiplyScalar(mul); } }
   if(o.mix && !o.kid) makeMix(b,Math.max(0,VN-1),o.mix);   // 복합탄: 자탄 몫을 종류별로 나눔
   B.push(b); return b;

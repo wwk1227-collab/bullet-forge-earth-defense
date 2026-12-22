@@ -4,7 +4,7 @@ const CRUNS=[]; let crRun=null, crOn=false;
 let crWas=false;
 function corridorStep(dt){
   const C=CORR, P=player.position;
-  if(sel!==3){ if(CRUNS.length) corridorReset(); crWas=false; return; }   /* 통로 벽은 수리검만 */
+  if(sel!==3||skillOf()!=='turret'){ if(CRUNS.length) corridorReset(); crWas=false; return; }   /* 통로 벽은 수리검만 */
   if(BOOSTVIS && !crWas){ if(CRUNS.length) corridorBreak(); crRun=null; }   /* 다음 부스터를 쓰면 예전 통로는 부서지고 새로 */
   crWas=BOOSTVIS;
   crOn=BOOSTVIS;   /* 부스터를 놓으면 그리기도 바로 멈춤 → 원하는 때·곳·길이로 설치 */

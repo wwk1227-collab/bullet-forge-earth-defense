@@ -12,7 +12,7 @@ function magRelease(k){ const C=MAGCFG;
 function magStep(dt,n){
   const C=MAGCFG;
   for(let i=MAG.length-1;i>=0;i--) if(MAG[i].dead) MAG.splice(i,1);
-  if(sel!==6){ if(MAG.length) magRelease(MAG.length); return; }
+  if(sel!==6||skillOf()!=='escort'){ if(MAG.length) magRelease(MAG.length); return; }
   const cap=magCap(); let gathering=false;
   /* 부스터 쓰면: 어디 있든 놀고 있는 내 자탄을 전부 끌어옴 (한 번 끌리기 시작하면 부스터 끝나도 계속 옴).
      끌려오는 자탄은 탄처럼 날아오므로 오는 길에 운석에 부딪히면 그대로 맞고 끝남. grab 안에 오면 띠에 붙음 (+게이지) */

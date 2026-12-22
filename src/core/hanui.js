@@ -3,7 +3,7 @@
 // 놓으면: 도는 나선탄들이 바깥으로 비스듬히(나선) 퍼져 날아감. 남은 부스터 탄은 전부 이 퍼지는 탄에 실림 (많이 모았을수록 굵게)
 const HORB=[]; let hnT=0, hnWas=false;
 function hanuiStep(dt,n){ const H=HANUI;
-  if(sel!==3||!H.on){ if(HORB.length) hanuiClear(); if(HVX.length) hanuiDropClear(); hnWas=false; return; }
+  if(sel!==3||skillOf()!=='turret'||!H.on){ if(HORB.length) hanuiClear(); if(HVX.length) hanuiDropClear(); hnWas=false; return; }
   if(H.mode==='drop'){ hanuiDrop(dt,n); return; }
   const max=Math.min(H.max,H.o0+Math.floor(n*H.oPer)), cost=H.cost*btMax();
   if(BOOSTVIS){ hnT+=dt; while(hnT>=H.every&&HORB.length<max&&BT.p>=cost){ hnT-=H.every; BT.p-=cost; const o=shuriken(); o.scale.setScalar(H.size); scene.add(o); HORB.push({o,a:(HORB.length?HORB[HORB.length-1].a:0)+Math.PI*2/Math.max(3,max)+.3}); } if(HORB.length>=max) hnT=0; }

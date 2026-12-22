@@ -1,9 +1,10 @@
 // WPN-006: 수동 근접 4종의 공통 연료 이전, 생성, 접촉, 소모 및 자탄.
-const cycleSword=()=>WPNCFG.on&&(sel===2||sel===4);
-const cycleHammer=()=>WPNCFG.on&&sel===7;
-const cycleRing=()=>WPNCFG.on&&sel===1;
+/* MOV-001: 말이 아니라 고른 특수기로 (검 = 세모·별·하늬·태을 같은 검, 우리 = 날리는 검, 방패 = 원 고리) */
+const cycleSword=()=>WPNCFG.on&&skillOf()==='sword'&&sel!==7;
+const cycleHammer=()=>WPNCFG.on&&skillOf()==='sword'&&sel===7;
+const cycleRing=()=>WPNCFG.on&&skillOf()==='shield';
 const cycleStrike=()=>cycleSword()||cycleHammer()||cycleRing();
-const cycleHits=()=>WPNCYCLE.hits[sel];
+const cycleHits=()=>WPNCYCLE.hits[sel]||5;
 const manualUnit=()=>btMax()/cycleHits();
 const manualRemaining=()=>WPN.on&&WPN.c>0?Math.min(cycleHits(),Math.max(1,Math.ceil(WPN.c/manualUnit()-1e-8))):0;
 const WC={type:-1,cd:0,used:0,prev:null,prevRaw:null,origin:null,angle:null,length:0,earth:null,contacts:new Set()};
@@ -132,8 +133,8 @@ function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   const spend=Math.min(WPN.c,manualUnit());
   const ow=CUR; CUR=player;
   if(cycleHammer()) manualHammerImpact(m,hit,base,omega);
-  else if(cycleRing()) hitMeteor(m);
-  else hitMeteor(m,spend);
+  else if(cycleRing()) hitMeteor(m,spend*WPNCYCLE.ringDmg*stanceMom());   /* MOV-001: 방패도 한 대 위력 (오버댐 탄) */
+  else hitMeteor(m,spend*stanceMom());   /* 빠른 성향: 달리는 만큼 한 대가 셈 */
   CUR=ow;
   WC.contacts.add(m); WPN.c=Math.max(0,WPN.c-spend); if(WPN.c<1e-9) WPN.c=0; WC.used++; WC.cd=C.hitGap;
   manualFragments(chosen.path,spend,m,base,omega);
@@ -215,7 +216,7 @@ function weaponOffsetPath(points,offset,closed){
 function manualWeaponStep(dt,n){
   drawn=cycleSword()&&WPN.on; // 기존 검 SFX 동작은 보존.
   if(!cycleStrike()||!WPN.on){ for(const t of [1,2,4,7]) hideWeaponStrokes(t); return; }
-  const ring=cycleRing(),max=ring?WPNCYCLE.ringR:sel===2?TRAIT.tri.L:sel===4?TRAIT.star.L:TRAIT2.hamL;
+  const ring=cycleRing(),max=ring?WPNCYCLE.ringR:sel===2?TRAIT.tri.L:sel===4?TRAIT.star.L:cycleHammer()?TRAIT2.hamL:WPNCYCLE.swordL;
   const grow=Math.min(1,Math.max(0,(SIMT-WPN.pop)/WPNCYCLE.grow+dt/WPNCYCLE.grow));
   WC.length=max*grow;
   const wid=Math.min(TRAIT.bladeWMax,TRAIT.bladeW0+TRAIT.bladeWPer*n);
@@ -235,7 +236,7 @@ function manualWeaponStep(dt,n){
   manualStrikeStep(dt,base,hitPath,hitWidth,raw,[x,z]);
   WPNCTX=false;
   if(!WPN.on){drawn=false;return;}
-  drawWeaponStrokes(sel,safe,manualRemaining(),span,dt);
+  drawWeaponStrokes(cycleRing()?1:(sel===2||sel===4||sel===7)?sel:2,safe,manualRemaining(),span,dt,sel);   /* MOV-001: 모양은 특수기, 색은 말 (자기 검 없는 말은 세모 검 모양) */
   if(cycleSword()){
     const tip=safe[safe.length-1];SWTR.unshift({x:tip[0],z:tip[1],t:SIMT});
     while(SWTR.length&&(SIMT-SWTR[SWTR.length-1].t>TRAIT.swTrail||SWTR.length>60)) SWTR.pop();

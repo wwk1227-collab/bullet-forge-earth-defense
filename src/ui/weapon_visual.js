@@ -1,18 +1,18 @@
 // WPN-006: 동일한 중심 경로와 5개의 비중첩 띠를 사용하는 공통 렌더러.
 const weaponStrokes={};
+/* MOV-001: 모양(type = 1 원 고리 · 2 세모 검 · 4 별 검 · 7 육각 검)과 색(ct = 말)을 따로. 어느 말이든 검·방패를 쓸 수 있어서 */
 function hideWeaponStrokes(type){
-  const s=weaponStrokes[type]; if(!s) return;
-  s.group.visible=false; s.bend.fill(0);
+  for(const k in weaponStrokes){ if(+k.split(':')[0]!==type) continue; const s=weaponStrokes[k]; s.group.visible=false; s.bend.fill(0); }
 }
-function weaponStrokeState(type){
-  if(weaponStrokes[type]) return weaponStrokes[type];
+function weaponStrokeState(type,ct=type){
+  const key=type+':'+ct; if(weaponStrokes[key]) return weaponStrokes[key];
   const C=WPNVIS,N=type===1?C.ringSegments:C.segments,group=new THREE.Group();
   for(let k=0;k<C.lines[type];k++){
     const g=new THREE.BufferGeometry(),idx=[];
     g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((N+1)*6),3));
     for(let j=0;j<N;j++){const a=j*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
     g.setIndex(idx);
-    const colors=new Float32Array((N+1)*6),root=new THREE.Color(TYPES[type].c),tip=new THREE.Color(lighten(TYPES[type].c,C.tipLight));
+    const colors=new Float32Array((N+1)*6),root=new THREE.Color(TYPES[ct].c),tip=new THREE.Color(lighten(TYPES[ct].c,C.tipLight));
     for(let j=0;j<=N;j++){
       // 원은 끝이 없으므로 안쪽→바깥쪽으로 밝아진다 (이음새 없음).
       const c=root.clone().lerp(tip,type===1?1-k/4:j/N);
@@ -22,7 +22,7 @@ function weaponStrokeState(type){
     const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:1,depthWrite:false,side:THREE.DoubleSide}));
     m.frustumCulled=false;m.renderOrder=6;group.add(m);
   }
-  scene.add(group);return weaponStrokes[type]={group,bend:new Float32Array(N+1),pop:null};
+  scene.add(group);return weaponStrokes[key]={group,bend:new Float32Array(N+1),pop:null};
 }
 function strokeBend(x,z,nx,nz,rocks,old,dt,span=0){
   const C=WPNVIS;let target=0;
@@ -48,8 +48,8 @@ function strokeSpread(type,f){
 function strokeActive(type,count){
   return new Set(type===1?Array.from({length:count},(_,i)=>5-count+i):WPNVIS.keepOrder.slice(0,count));
 }
-function drawWeaponStrokes(type,points,count,span,dt){
-  const C=WPNVIS,ring=type===1,N=ring?C.ringSegments:C.segments,s=weaponStrokeState(type),group=s.group;
+function drawWeaponStrokes(type,points,count,span,dt,ct=type){
+  const C=WPNVIS,ring=type===1,N=ring?C.ringSegments:C.segments,s=weaponStrokeState(type,ct),group=s.group;
   if(s.pop!==WPN.pop){s.bend.fill(0);s.pop=WPN.pop;}
   group.visible=count>0;
   count=Math.max(0,Math.min(C.lines[type],count));
