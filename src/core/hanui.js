@@ -30,7 +30,7 @@ function hanuiDrop(dt,n){ const H=HANUI;
     const ring=new THREE.Mesh(new THREE.RingGeometry(.92,1,64).rotateX(-Math.PI/2),hvRingMat.clone()); ring.position.set(PL.x,.2,PL.z); scene.add(ring);
     const tg=new THREE.BufferGeometry().setFromPoints(Array.from({length:129},(_,i)=>{ const a=-Math.PI/2+i/128*Math.PI*2; return new THREE.Vector3(Math.cos(a),0,Math.sin(a)); }));
     const timer=new THREE.Line(tg,new THREE.LineBasicMaterial({color:'#ffd6ea',transparent:true,opacity:.85,depthWrite:false})); timer.position.set(PL.x,.25,PL.z); scene.add(timer);   /* 남은 시간 띠: 얇은 원이 시계 방향으로 줄어듦 */
-    hvCur={x:PL.x,z:PL.z,spent:0,R:H.dR0,life:0,max:0,tk:0,sh,ring,timer,spin:8}; HVX.push(hvCur); }
+    hvCur={x:PL.x,z:PL.z,spent:0,R:H.dR0,life:0,max:0,tk:0,sh,ring,timer,spin:8}; HVX.push(hvCur); if(PERF.coreSix)SFXPHYS.coreCue("plant"); }
   if(!BOOSTVIS&&hvWas&&hvCur){ const ex=BT.p/btMax(); BT.p=0; hvCur.spent+=ex*H.dSend; hvCur.R=Math.min(H.dRMax,H.dR0+hvCur.spent*H.dRK);   /* 놓으면 남은 부스터 탄을 전부 이 회오리에 보냄 */
     hvCur.max=H.dDur0+hvCur.spent*H.dDurK*(1+n*H.dLvK); burst(new THREE.Vector3(hvCur.x,1,hvCur.z),'#F3A6CB',8,.6); hvCur=null; }   /* 놓으면 크기만큼 오래 돎 */
   hvWas=BOOSTVIS;
