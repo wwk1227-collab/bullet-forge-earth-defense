@@ -53,6 +53,9 @@ function renderScene(scene,values){
    }else if(key==='turn')fx.bladeTurn(data[0],1/scene.fps,data[1]);
    else if(key==='draw'||key==='fold'){ WPN.on=key==='draw';fx.bladeEdge(WPN.on) }
    else if(key==='split')fx.split({n:kind,p:PL});
+   else if(key==='magSolo'||key==='magLaunch'){
+     PHYSFX.magSolo=key==='magSolo';fx.magnetSound('magLaunch');
+   }
    else if(key.startsWith('mag'))fx.magnetSound(key,data?.[0]??1);
    else if(key==='motor'){BOOSTVIS=data[0];exhausted=data[1];fx.audition(key)}
    else if(['tick','full','move','light','heavy','kid'].includes(key))fx.audition(key,scene.gauge);
@@ -103,6 +106,10 @@ function isolated(key,hero){
    for(let i=0;i<60;i++)add(i*1.5,'spin',i===59?[]:[[25-i*.75,0,10,i/20,3,8]]);
  }else if(key==='boost'){add(0,'start');add(36,'stop')}
  else if(key==='split')add(0,'roll');
+ else if(key==='magCompare'){
+   add(0,'magSolo');add(36,'magLaunch');add(72,'magSolo');add(108,'magLaunch');
+   return {events,hero,fps:30,duration:4.8};
+ }
  else if(key==='taeul'){
    add(0,'magGather');add(17,'magOrbit',[.18]);add(43,'magOrbit',[.55]);add(76,'magOrbit',[1]);add(110,'magOrbit',[0]);add(110,'magLaunch');
    return {events,hero,fps:30,duration:4.6};
