@@ -342,7 +342,7 @@ q=wb.create_sheet('특수기·성향')
 q['A1']='말별 특수기 3종 · 기동 성향 (MOV-001, 디렉터 2026-12-22)'; q['A1'].font=T
 q['A2']='고른 특수기가 곧 기동 성향. 모든 말 공통 (내 말 이동은 예전 말별 이동속도·가속·선회(MS·MA·MT) 대신 이 표). AI 말은 그대로 AICFG.speed'; q['A2'].font=D
 head(q,4,['말','특수기 1','특수기 2','특수기 3','처음·AI 기본'])
-SKN={'sword':'검','shield':'방패','escort':'호위무사','turret':'터렛'}
+SKN={'sword':'검 (sword)','shield':'방패 (shield)','escort':'호위무사 (guard)','turret':'터렛 (turret)'}
 SKL=[['escort','shield','turret'],['shield','escort','turret'],['sword','escort','turret'],['turret','sword','escort'],['sword','escort','turret'],['shield','escort','turret'],['sword','escort','turret'],['sword','shield','escort']]
 SKD=['escort','shield','sword','turret','sword','turret','escort','sword']
 NM=['은아 (오각)','여울 (원)','시아 (세모)','하늬 (수리검)','윤슬 (별)','유노 (네모)','태을 (팔각)','우리 (육각)']
@@ -352,7 +352,7 @@ for i in range(8):
     x=q.cell(5+i,5,SKN[SKD[i]]); x.font=B; x.fill=IN
 q.cell(13,1,'모습은 말마다: 하늬 터렛 = 회오리 · 유노 터렛 = 분신 포탑 · 태을 호위무사 = 자성 고리 · 은아 호위무사 = 오각 무사 · 여울 방패 = 원 고리 · 우리 검 = 날리는 검. 나머지는 같은 규칙에 자기 탄 모양·색').font=D
 head(q,15,['성향 (특수기)','속도 s','가속 a','선회 t','근접 위력 hitK','연사 fr','사거리 rg','설명'])
-ST=[('검 · 매우 빠름',10,9,9,0.5,1,1,'최고속에서 근접 한 대 ×1.5'),('방패 · 빠름',7.5,7,7,0.25,1,1,'최고속에서 근접 한 대 ×1.25'),('호위무사 · 평균',5,5,5,0,1,1,'기준 (난이도 분석 기준값)'),('터렛 · 느림',2,3,3,0,1.3,1.15,'연사 ×1.3 · 사거리 ×1.15')]
+ST=[('검 · very fast',10,9,9,0.5,1,1,'최고속에서 근접 한 대 ×1.5'),('방패 · fast',7.5,7,7,0.25,1,1,'최고속에서 근접 한 대 ×1.25'),('호위무사 · normal',5,5,5,0,1,1,'기준 (난이도 분석 기준값)'),('터렛 · slow',2,3,3,0,1.3,1.15,'연사 ×1.3 · 사거리 ×1.15')]
 for i,row in enumerate(ST):
     for j,v in enumerate(row):
         x=q.cell(16+i,1+j,v); x.font=B if 0<j<7 else N
@@ -360,7 +360,7 @@ for i,row in enumerate(ST):
 q.cell(20,1,'속도 s·가속 a·선회 t 는 0~10 눈금, 공식은 조작수치 시트 (최고 속도 = (speedBase + s×speedPer) × unit 등)').font=D
 head(q,22,['값','수치','설명'])
 OV=[('WPNCYCLE.ringR',12,'방패(원형 검) 반경. 예전 7 → 검 길이(13~16)에 맞춤'),('WPNCYCLE.ringDmg',0.5,'방패 한 대 = 검 한 대 × 이 값 (360°라 낮춤)'),('WPNCYCLE.swordL',14,'자기 검이 없던 말(하늬·태을)의 검 길이'),('WPNCYCLE.hamDmg',0.7,'우리 날리는 검 한 대 = 검 한 대 × 이 값 (홈런 연쇄가 따로 있어 낮춤, 빗맞으면 절반)'),
-    ('OVK.k',0.5,'오버댐: 근접으로 깨고 남은 피해 1당 자탄 수'),('OVK.max',12,'오버댐: 한 번에 최대 자탄'),('OVK.fan',0.22,'오버댐: 자탄 퍼짐 (라디안, 바깥쪽)'),('OVK.layers',1,'장갑 겹에서 남는 피해도 자탄으로 (1 켬)')]
+    ('CHG.cloneBase',2,'동시에 세울 수 있는 터렛 기본 수 (주입하면 늘어남, 최대 cloneMax 4). 12-23 1→2'),('CHG.cloneCost',0.1,'터렛 한 발에 쓰는 양 (부스터 가득 = 1). 12-23 .25→.1'),('CHG.cloneLow',0.1,'터렛 남은 양이 이 밑이면 마지막 폭발. 12-23 .3→.1'),('OVK.k',0.5,'오버댐: 근접으로 깨고 남은 피해 1당 자탄 수'),('OVK.max',12,'오버댐: 한 번에 최대 자탄'),('OVK.fan',0.22,'오버댐: 자탄 퍼짐 (라디안, 바깥쪽)'),('OVK.layers',1,'장갑 겹에서 남는 피해도 자탄으로 (1 켬)')]
 for i,(k,v,d) in enumerate(OV):
     q.cell(23+i,1,k).font=N; x=q.cell(23+i,2,v); x.font=B; x.fill=IN; q.cell(23+i,3,d).font=N
 for col,w in zip('ABCDEFGH',[18,10,10,10,14,10,10,40]): q.column_dimensions[col].width=w

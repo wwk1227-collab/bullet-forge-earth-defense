@@ -65,14 +65,15 @@ function turShoot(c,m){ const mx=btMax(), cost=CHG.cloneCost*mx, p=c.o.position,
 /* MOV-001: 터렛 한 번 쏘기. 네모(유노)는 예전 산탄 그대로, 다른 말은 자기 자탄 묶음 (blast = 마지막 한 발, 넓게) */
 function turVolley(from,dir,N,blast){ if(sel===5){ const bb=sgBundles(N), an=shotgunAngles(bb.length,blast?N*CHG.blastW:N); bb.forEach((nn,i)=>blast?spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)):soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); return; }
   const bb=bundles(N,bsOf(N)), w=blast?.4:.16, t=sel; bb.forEach((nn,i)=>{ const a=(i-(bb.length-1)/2)*w; spawnBullet(t,from,rotY(dir,a),kidOpt(t,{kid:true,noJit:true,n:nn,sp:26,life:blast?1:1.2})); }); }
-function cloneTurStep(dt,n){ const max=Math.min(CHG.cloneMax,1+Math.floor(n/TRAIT.clonePerInj)), mx=btMax();
+function cloneTurStep(dt,n){ const max=Math.min(CHG.cloneMax,CHG.cloneBase+Math.floor(n/TRAIT.clonePerInj)), mx=btMax();   /* MOV-001: 기본 동시 터렛 1→cloneBase (예전엔 부스터 다시 쓰면 앞 터렛이 바로 터짐) */
   if(!turClone()){ if(CLONES.length){ for(const c of CLONES) rmC(c); CLONES.length=0; } curClone=null; cloneWas=BOOSTVIS; return; }
-  if(BOOSTVIS&&!cloneWas){ while(CLONES.length>=max){ const o=CLONES[0], m=nearest(o.o.position,CHG.turR*1.5,null); if(m) cloneBlast(o,m); else cloneBreak(o); }
+  if(BOOSTVIS&&!cloneWas){   /* MOV-001: 앞 터렛은 새 터렛이 다 찼을 때(부스터 놓을 때)만 밀려남. 짧게 톡 쓴 부스터로는 안 깨짐 */
     const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.set(UPP.x,player.position.y,UPP.z); o.rotation.copy(player.rotation); scene.add(o);
     curClone={o,c:0,c0:0,cd:.2,h:pHead,g:miniG(CHG.cloneGC,CHG.cloneGHi)}; CLONES.push(curClone); burst(o.position,TYPES[sel].c,8,.6); }
   if(curClone&&BOOSTVIS) curClone.c=curClone.c0=Math.min(mx,BT.p);   /* 부스터 쓰는 동안 차는 만큼 분신 탄약 */
   if(curClone&&!BOOSTVIS&&cloneWas){ const c=curClone; c.c=c.c0=Math.min(mx,BT.p); BT.p=0; curClone=null;   /* 본체 게이지는 사라짐 */
-    if(c.c<mx*CHG.turMin){ burst(c.o.position,TYPES[sel].c,5,.4); rmC(c); CLONES.splice(CLONES.indexOf(c),1); } }
+    if(c.c<mx*CHG.turMin){ burst(c.o.position,TYPES[sel].c,5,.4); rmC(c); CLONES.splice(CLONES.indexOf(c),1); }
+    else while(CLONES.length>max){ const o=CLONES[0], m=nearest(o.o.position,CHG.turR*1.5,null); if(m) cloneBlast(o,m); else cloneBreak(o); } }
   cloneWas=BOOSTVIS;
   for(const c of CLONES.slice()){ const P=c.o.position; c.o.scale.setScalar(.55+.45*Math.min(1,c.c/mx)); if(c===curClone) { if(c.g) miniGSet(c.g,P.x,P.z,1.5,.24,c.c/mx,c.h); continue; }
     c.cd-=dt; const m=nearest(P,CHG.turR,null);
