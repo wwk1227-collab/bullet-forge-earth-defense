@@ -3,7 +3,7 @@ const fields={vol:['전체',1.2],launch:['발사',.9],imp:['타격',1.4],kill:['
 const keys=Object.keys(fields), initial=()=>Object.fromEntries(keys.map(k=>[k,defaults[k]]));
 const palette={
  original:'기존 초능력 · 자탄 발사와 지구 피격은 무음',
- saeng:'대금 부스터 · 소금 나선탄 · 대금과 생황 나선폭풍',
+ saeng:'캐릭터별 부스터 · 소금 나선탄 · 대금과 생황 나선폭풍',
  rock:'일렉 기타 · 디스토션 · 뮤트 · 하이햇 · 탐 · 킥 · 크래시 · 코드 · 베이스 · 베이스와 킥',
  classic:'피치카토 · 트롬본 · 실로폰 · 트라이앵글 · 팀파니 · 대북 · 심벌 · 합주 · 현악 · 저음 현과 북',
  retro:'사각파 · 저음 신스 · 전자음 · 비프 · 전자 드럼 · 펄스 · 노이즈 · 화음 · 슬라이드 · 저음'
@@ -18,6 +18,7 @@ function add(group,key,label,hero=0,info='',gauge=''){
 const sequence=[['fire',0],['fire',2],['child',0],['hit','kid'],['hit',0],['hit','large'],['break',0],['break','special'],['start',0],['earth',0]];
 const demo={key:'demo',id:'demo0',hero:0,label:'전투 음색 10종',info:'시연 · 모탄부터 지구 피격까지 한 번씩',group:2,fps:30,duration:10,events:sequence.map(([k,v],i)=>[i*30,k,v,0,0,0,null])};
 const cueNames=['모탄 발사','시아 · 거대 모탄','자탄 발사','자탄 착탄','모탄 착탄','대형 운석 착탄','운석 파괴','특수 운석 파괴','부스터','지구 피격'];
+demo.events.splice(9,0,[257,'stop',0,0,0,0,null]);
 sounds.push(demo);
 sequence.forEach(([k,v],i)=>{
  if([0,1,4,6,8].includes(i))return;
@@ -56,11 +57,17 @@ function winds(k,label,wind,group=2){
 const organ=winds('pipes','하늬 · 관악기 합주 · 생황','saeng');
 winds('storm','하늬 · 나선폭풍 · 대금과 생황','saeng');
 winds('spiral','하늬 · 나선탄 발사와 회전 · 소금','gugak').info='국악 고정 시연 · 소금';
-winds('flute','부스터 · 대금 시작과 종료','gugak',4).info='국악 고정 시연 · 대금';
+const instruments=['가야금','해금','거문고','소금','양금','장구','훈','아쟁'];
+const boostSet=winds('boostSet','부스터 · 8인 이어 듣기','saeng',4);
+boostSet.info='한 명당 3초 · 시작 → 유지 → 종료';
+instruments.forEach((name,hero)=>{
+ sounds.push({...isolated('phrase',hero),key:'phrase',id:'phrase'+hero,group:4,wind:'saeng',
+   label:CHARNAME[hero]+' · '+name+' 부스터',info:'국악 · 강한 첫음 → 2.3초 연주 → 종료'});
+});
 add(3,'break','15 · 운석 파괴');
 add(4,'boost','부스터 켜기 · 끄기');
 add(4,'move','01 · 속도 상승',0,off);add(4,'start','02 · 부스터 켜기');
-add(4,'motor','03 · 부스터 지속',0,off);add(4,'deplete','04 · 연료 소진 종료',0,off);
+add(4,'motor','03 · 부스터 지속',0,'은아 · 선택 음색');add(4,'deplete','04 · 연료 소진 종료',0,'은아 · 연료 소진 시 종료음');
 add(4,'stop','05 · 직접 종료');add(4,'bed','16 · 행성 바탕음 (지구)',0,off);
 add(5,'empty','탄 부족');
 for(const [g,n] of Object.entries({fuel:'연료',ammo:'탄통',bt:'부스터 탄',xp:'경험치'})){
@@ -70,7 +77,7 @@ add(6,'cardPick','카드 선택',0,candidate);add(6,'cardUse','카드 사용',0,
 const preset=s=>s==='A'?{...initial(),theme:'saeng'}:{...initial(),theme:'original',boost:.35,vol:.8,launch:.35,imp:.7,hurt:.55,emptyWood:0};
 const choices=['확정','수정','제외'],storage='uju.lab.v1';
 let data={A:preset('A'),B:preset('B'),notes:{}},side='A',scene=tracks[0],repeat=false;
-const reviewItems=[...tracks,...sounds,{id:'magSolo6',label:'태을 · 이전 거문고 단독 시안'},{id:'storm3gugak',label:'나선폭풍 · 이전 A안'},{id:'pipes3gugak',label:'관악기 시연 · 이전 A안'}];
+const reviewItems=[...tracks,...sounds,{id:'flute3gugak',label:'이전 대금 부스터'},{id:'magSolo6',label:'태을 · 이전 거문고 단독 시안'},{id:'storm3gugak',label:'나선폭풍 · 이전 A안'},{id:'pipes3gugak',label:'관악기 시연 · 이전 A안'}];
 function validate(d){
  const clean={notes:{}};
  for(const s of ['A','B']){
@@ -140,8 +147,8 @@ $('memo').oninput=e=>{note().m=e.target.value;save()};
 $('memo').maxLength=3000;
 $('tone').onchange=e=>replaceSet({...data[side],theme:e.target.value});
 $('demo').onclick=()=>{group=2;mode(true);play()};
-const shortcuts={taeul,compare,conch,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
-for(const [id,item] of Object.entries(shortcuts))$(id).onclick=()=>{group=2;mode(true,item);play()};
+const shortcuts={boostSet,taeul,compare,conch,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
+for(const [id,item] of Object.entries(shortcuts))$(id).onclick=()=>{group=item.group;mode(true,item);play()};
 function panel(){
  const voice=scene.wind||data[side].theme;
  $('tone').value=voice;$('tone').disabled=!!scene.wind;
@@ -153,7 +160,7 @@ function panel(){
  $('verdict').replaceChildren(...choices.map(v=>{
    const b=document.createElement('button');b.textContent=v;press(b,note().v===v);
    b.onclick=()=>{note().v=note().v===v?'':v;save();panel()};return b}));
- const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magCompare:['launch','magLaunch'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
+ const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],phrase:['boost'],boostSet:['boost'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magCompare:['launch','magLaunch'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
  $('sliders').replaceChildren(...list.map(k=>{
    const [label,max,step=.01,min=0]=fields[k],el=document.createElement('label');
    el.className='slider';el.innerHTML='<span class="row"><span>'+label+' <code>PHYSFX.'+k+'</code></span><output></output></span><input type="range">';
@@ -177,10 +184,11 @@ function pick(item){
  for(const e of scene.events){
    const t=e[0]/scene.fps;
    bars[Math.min(77,Math.floor(t*78/scene.duration))]+=labels[e[1]]?1:.1;
-   if(scene===demo)marks.push([t,cueNames[e[0]/30]]);else if(labels[e[1]])marks.push([t,CHARNAME[scene.roster?.[e[3]]??scene.hero]+' · '+labels[e[1]]]);
+   if(scene===demo)marks.push([t,e[1]==='stop'?'부스터 종료':cueNames[e[0]/30]]);else if(labels[e[1]])marks.push([t,CHARNAME[scene.roster?.[e[3]]??scene.hero]+' · '+labels[e[1]]]);
  }
+ if(scene===boostSet)marks=instruments.map((n,i)=>[i*3,CHARNAME[i]+' · '+n]);
  if(scene===compare)marks=[0,1.2,2.4,3.6].map((t,i)=>[t,i%2?'모은 자탄 · 거문고':'모탄 · 거문고 + 용고']);
- if(scene.key==='pipes')marks=[[0,'대금 · 부스터'],[1.73,'소금 · 나선탄'],[3.5,'생황 · 나선폭풍']];
+ if(scene.key==='pipes')marks=[[0,'소금 · 부스터'],[1.73,'소금 · 나선탄'],[3.5,'생황 · 나선폭풍']];
  panel();draw();
 }
 let group=1;
@@ -209,7 +217,7 @@ function draw(){
 }
 $('battle').onclick=()=>mode(false);$('single').onclick=()=>mode(true);
 set('version','GAME  /  '+revision.slice(0,7));mode(false);
-if(shortcuts[location.hash.slice(1)]){group=2;mode(true,shortcuts[location.hash.slice(1)])}
+if(shortcuts[location.hash.slice(1)]){group=shortcuts[location.hash.slice(1)].group;mode(true,shortcuts[location.hash.slice(1)])}
 if(location.hash==='#storm'){group=2;mode(true,sounds.find(it=>it.key==='storm'&&it.wind==='saeng'))}
 if(location.hash==='#spiral'){group=2;mode(true,sounds.find(it=>it.key==='spiral'))}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>set('status','온라인 전용'));
@@ -267,6 +275,13 @@ if(location.hash==="#check"){const test=async()=>{
     }
     log(item.id+' OK');
   }
+  const reel=await renderScene(boostSet,preset('A'));
+  const pcm8=reel.getChannelData(0);
+  for(let i=0;i<8;i++){
+    const peak=(a,b)=>pcm8.subarray((3*i+a)*reel.sampleRate,(3*i+b)*reel.sampleRate).reduce((m,x)=>Math.max(m,Math.abs(x)),0);
+    if(!(peak(0,.17)>.01&&peak(.3,1)>.005&&peak(1.95,2.28)>.005&&peak(2.32,2.6)>.01&&peak(2.8,2.99)<.001))throw Error('boost phases '+i);
+  }
+  log('8 boost sequences OK');
   const pair=await renderScene(compare,preset('A'));
   const samples=pair.getChannelData(0),span=Math.round(pair.sampleRate*1.2);
   const rms=k=>Math.sqrt(samples.subarray(k*span,(k+1)*span).reduce((sum,x)=>sum+x*x,0)/span);

@@ -43,6 +43,7 @@ function renderScene(scene,values){
    const when=frame/scene.fps;
    while(tick<=when){clock=tick;fx.turnGuard();tick+=.05}
    clock=when;
+   if(scene.key==='boostSet')sel=kind;
    if(key==='spin'){
      HVX=[];FX=[];
      for(const [x,z,R,life,max,spin,small] of data){
@@ -78,6 +79,14 @@ Object.assign(PERF,{sfxPhys:true,coreSix:true,sfxOnly:true,allySound:true,spinSo
 const defaults={...PHYSFX};
 function isolated(key,hero){
  const events=[],add=(f,k,data=null)=>events.push([f,k,hero,0,0,0,data]);
+ if(key==='boostSet'||key==='phrase'){
+   const count=key==='boostSet'?8:1;
+   for(let i=0;i<count;i++){
+     const who=count===1?hero:i;
+     events.push([i*90,'start',who,0,0,0,null],[i*90+69,'stop',who,0,0,0,null]);
+   }
+   return {events,hero,fps:30,duration:count*3};
+ }
  if(key==='pipes'||key==='storm'||key==='spiral'||key==='flute'){
    const both=key==='pipes',storm=key==='storm'||both;
    const duration=both?9:storm?6:key==='flute'?2.3:2.8;
@@ -93,7 +102,7 @@ function isolated(key,hero){
    return {events:events.sort((a,b)=>a[0]-b[0]),hero,fps:30,duration};
  }
  if(key==='bed'){}
- else if(key==='motor'||key==='deplete'){add(0,'motor',[true,false]);add(key==='motor'?65:14,'motor',[false,key==='deplete'])}
+ else if(key==='motor'||key==='deplete'){add(0,'start');add(key==='motor'?75:33,'stop')}
  else if(key==='magOrbit'){add(0,key,[.2]);add(18,key,[.55]);add(37,key,[1]);add(78,key,[0])}
  else if(key==='swing'||key==='miss'){for(let f=1;f<37;f++)add(f,'turn',[f<26?4+f/3:0,0])}
  else if(key==='blade'){
