@@ -4271,10 +4271,10 @@ function hudDraw(){ if(hudEl.hidden) return;
 menuShow('title');
 
 /* 게임 중 볼륨: ♪ 누르면 배경음·효과음 밀대 두 개 (저장됨) */
-{ try{ const v=JSON.parse(localStorage.getItem('uju_vol')||'null'); if(v){ if(['original','gugak','rock','classic','retro'].includes(v.theme))PHYSFX.theme=v.theme; if(v.m!=null) SFXCFG.musicVol=v.m; if(v.s!=null) SFXCFG.vol=v.s; if(v.a!=null) SFXCFG.ambVol=v.a; } }catch(e){}
+{ try{ const v=JSON.parse(localStorage.getItem('uju_vol')||'null'); if(v){ if(['original','gugak','saeng','rock','classic','retro'].includes(v.theme))PHYSFX.theme=v.theme; if(v.m!=null) SFXCFG.musicVol=v.m; if(v.s!=null) SFXCFG.vol=v.s; if(v.a!=null) SFXCFG.ambVol=v.a; } }catch(e){}
   const b=document.createElement('button'); b.id='bVol'; b.textContent='♪'; b.setAttribute('aria-label','볼륨'); document.body.appendChild(b);
   const p=document.createElement('div'); p.id='volP'; p.hidden=true;
-  p.innerHTML=`<label>전투 음색<select id="vTheme" style="background:#182537;color:white;border-radius:6px;padding:6px"><option value="original">기존 초능력</option><option value="gugak">국악</option><option value="rock">록</option><option value="classic">클래식</option><option value="retro">레트로</option></select></label><label>음악<input type="range" id="vM" min="0" max="1.2" step=".05"></label><label>앰비언트<input type="range" id="vA" min="0" max="2" step=".05"></label><label>효과음<input type="range" id="vS" min="0" max="1.4" step=".05"></label>`;
+  p.innerHTML=`<label>전투 음색<select id="vTheme" style="background:#182537;color:white;border-radius:6px;padding:6px"><option value="original">기존 초능력</option><option value="gugak">국악 · 태평소</option><option value="saeng">국악 · 생황</option><option value="rock">록</option><option value="classic">클래식</option><option value="retro">레트로</option></select></label><label>음악<input type="range" id="vM" min="0" max="1.2" step=".05"></label><label>앰비언트<input type="range" id="vA" min="0" max="2" step=".05"></label><label>효과음<input type="range" id="vS" min="0" max="1.4" step=".05"></label>`;
   document.body.appendChild(p); const vm=p.querySelector('#vM'), vs=p.querySelector('#vS'), va=p.querySelector('#vA'); va.value=SFXCFG.ambVol; vm.value=SFXCFG.musicVol; vs.value=SFXCFG.vol;
   const save=()=>{ try{ localStorage.setItem('uju_vol',JSON.stringify({theme:PHYSFX.theme,m:SFXCFG.musicVol,s:SFXCFG.vol,a:SFXCFG.ambVol})); }catch(e){} };
   const vt=p.querySelector('#vTheme');vt.value=PHYSFX.theme||'original';
@@ -4580,7 +4580,7 @@ const SFXPHYS=(function(){
   }
   // One reusable mono sample per instrument and pitch. Never consume gameplay RNG.
   const themes=['original','gugak','rock','classic','retro'];
-  function theme(){return themes.includes(C().theme)?C().theme:'original'}
+  function theme(){return C().theme==='saeng'?'gugak':themes.includes(C().theme)?C().theme:'original'}
   function themeBuffer(ctx,style,voice,kind){
     const rate=ctx.sampleRate, tau=2*Math.PI;
     const duration=({fire:.32,giant:.47,child:.18,kid:.12,hit:.21,large:.29,break:.42,special:.83,start:.69,stop:.36,earth:.56,hurt:.32,empty:.24})[voice];
@@ -4607,7 +4607,13 @@ const SFXPHYS=(function(){
       if(voice==='start'||voice==='stop'){
         const u=t/duration,h=up?196:523,slope=(up?415:-340)/duration;
         const phase=tau*(h*t+slope*t*t*.5+.024*Math.sin(36*t)),env=Math.min(1,t/.026,(1-u)*3);
-        if(style==='gugak')v=env*(.72*Math.sin(phase)+.28*Math.sin(phase*2)+.17*Math.sin(phase*3)+.31*low)*(1+.12*Math.sin(38*t));
+        if(style==='gugak'){
+          // Daegeum: initial breath, register jump and gently vibrating membrane.
+          const p=tau*((up?220:440)*t+(up?220:-220)*(t-.085*(1-Math.exp(-t/.085)))+.045*Math.sin(34*t));
+          const attack=Math.min(1,t/.018),tail=Math.min(1,(1-u)*3);
+          const reed=.20+.12*Math.sin(83*t)*Math.sin(37*t);
+          v=attack*tail*((.74*Math.sin(p)+reed*Math.sin(2*p)+.14*Math.sin(3*p+.27*Math.sin(70*t)))*(1+.075*Math.sin(34*t))+.23*low)+.42*drum(128,.034);
+        }
         if(style==='rock')v=env*Math.tanh(1.6*Math.sin(phase*.5)+.65*Math.sin(phase)+.4*Math.sin(phase*1.5));
         if(style==='classic')v=env*(.5*Math.sin(phase)+.33*Math.sin(phase*1.5)+.32*Math.sin(phase*1.008)+.16*Math.sin(phase*3));
         if(style==='retro')v=env*(.54*Math.sign(Math.sin(phase))+.3*Math.sin(phase*.5));
@@ -4622,7 +4628,10 @@ const SFXPHYS=(function(){
         if(style==='classic')v+=.56*tone(bass*1.5,.17,.034);
       }else if(voice==='fire'||big||voice==='child'){
         const child=voice==='child',d=child?.035:big?.116:.069;
-        if(style==='gugak')v=child?.62*metal(f,.04):string(f,d)+.32*drum(big?103:205,.029)+(big?.54*string(f*1.5,.073,.038)+.3*string(f*2,.062,.071):.17*string(f*2,.05,.012));
+        if(style==='gugak'&&voice==='fire'&&kind===3){
+          const p=tau*(587*t-4.6*(1-Math.exp(-t/.031))+.18*Math.sin(51*t));
+          v=Math.min(1,t/.008)*Math.exp(-t/.095)*(.89*Math.sin(p)+.21*Math.sin(2*p)+.19*low)+.47*drum(212,.023);
+        }else if(style==='gugak')v=child?.62*metal(f,.04):string(f,d)+.32*drum(big?103:205,.029)+(big?.54*string(f*1.5,.073,.038)+.3*string(f*2,.062,.071):.17*string(f*2,.05,.012));
         if(style==='rock')v=Math.tanh((big?3:1.55)*(string(f*.75,d)+.53*string(f*1.125,d)))*Math.exp(-t/(d*2));
         if(style==='classic')v=big?.7*tone(f,.17,.044,.05)+.54*tone(f*2,.15,.042)+.33*tone(f*3,.12,.052)+.2*tone(f*4,.09,.04):child?tone(f,.048)+.36*tone(f*3.94,.016):string(f*.75,.085)+.28*tone(f*.74,.1,.012);
         if(style==='retro')v=.78*tone(f,d,.001,big?1:.24,0,big?2:1)+.28*tone(f*2,.032,.001,0,.017,1);
@@ -4892,7 +4901,7 @@ const SFXPHYS=(function(){
     if(!PERF.coreSix||!GAME.on||GAME.over||active===prevBoost) return;
     prevBoost=active; coreCue(active?'start':'stop');
   }
-  function resetCore(){ stopOrbit(); stopTurn(); spinStop();
+  function resetCore(){ stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
     if(turbine) fadeEngine(ctxRef.currentTime);
     dry=false; prevBoost=false; cand.launch=cand.imp=cand.kill=null; splitM.clear();
     if(boostV&&ctxRef){
@@ -4910,7 +4919,54 @@ const SFXPHYS=(function(){
 
   // 하늬 회오리. 한 바퀴마다 네 번 스치는 맥동을 1초 주기로 합성.
   const spinBuffers=new WeakMap();
-  let spinVoice=null;
+  let spinVoice=null,flute=null;
+  const winds=new WeakMap();
+  function windLoop(ctx,id){
+    if(!winds.has(ctx))winds.set(ctx,{});
+    const bank=winds.get(ctx);if(bank[id])return bank[id];
+    const buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),a=buf.getChannelData(0);
+    for(let i=0;i<a.length;i++){
+      const t=2*Math.PI*i/a.length,w=8*t+.36*Math.sin(2*t),swirl=Math.sin(w);
+      const pulse=(.5+.5*Math.cos(w))**2;
+      const p=440*t+1.7*swirl+.16*Math.sin(11*t);
+      if(id==='air')a[i]=(.27+.25*pulse)*(Math.sin(p)+.27*Math.sin(2*p)+.16*Math.sin(3*p+.3*Math.sin(33*t)));
+      if(id==='sogeum'){
+        const q=1046*t+3*swirl+.23*Math.sin(13*t);
+        a[i]=(.14+.26*pulse)*(Math.sin(q)+.19*Math.sin(2*q+.4*swirl))+.09*Math.sin(880*t+2*swirl);
+      }
+      if(id==='reed'){
+        const q=660*t+2.7*swirl+.26*Math.sin(11*t);
+        a[i]=(.28+.22*pulse)*Math.tanh(1.15*Math.sin(q)+.55*Math.sin(2*q)+.4*Math.sin(3*q)+.19*Math.sin(5*q));
+      }
+      if(id==='saeng')a[i]=(.22+.13*pulse)*(Math.sin(587*t+swirl)+.81*Math.sin(880*t+.82*swirl)+.54*Math.sin(1046*t-swirl)+.34*Math.sin(1174*t+.3*Math.sin(5*t)));
+    }
+    return bank[id]=buf;
+  }
+  function windSource(ctx,id,dest,t,rate){
+    const src=ctx.createBufferSource(),g=ctx.createGain();
+    src.buffer=windLoop(ctx,id);src.loop=true;src.playbackRate.value=rate;
+    g.gain.value=0;src.connect(g);g.connect(dest);src.start(t);
+    return {src,g,ctx};
+  }
+  function stopWind(v){
+    if(!v)return;
+    const t=v.ctx.currentTime;v.g.gain.setTargetAtTime(0,t,.018);v.src.stop(t+.09);
+  }
+  // Only the closest active spiral is voiced, regardless of projectile count.
+  function spiralUpdate(active){
+    let near=null,d=28;
+    if(active&&typeof FX!=='undefined')for(const f of FX){
+      if(!f.vort||f.life<=0)continue;
+      const r=Math.hypot(f.p.x-PL.x,f.p.z-PL.z);
+      if(r<d){near=f;d=r}
+    }
+    const o=near&&io();
+    if(!o||flute&&flute.ctx!==o.ctx){stopWind(flute);flute=null;if(!o)return}
+    const ctx=o.ctx,t=ctx.currentTime;
+    if(!flute)flute=windSource(ctx,'sogeum',bus,t,1);
+    flute.g.gain.setTargetAtTime(.46*(1-d/28)*Math.min(1,near.life/.32),t,.05);
+    flute.src.playbackRate.setTargetAtTime(.83+.18*near.life/near.max+.035*Math.min(2,near.spin/16),t,.08);
+  }
   function spinBuffer(ctx){
     if(spinBuffers.has(ctx))return spinBuffers.get(ctx);
     const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate), a=b.getChannelData(0);
@@ -4934,13 +4990,13 @@ const SFXPHYS=(function(){
     const edge=Math.max(0,distance-R), size=Math.min(1,R/16);
     const end=max?Math.min(1,Math.max(0,(max-life)/.48)):1;
     const age=max?life/max:0;
-    return {gain:(.45+.18*size)*(1-edge/32)*end,
+    return {close:Math.max(0,1-distance/(R+14))*end,gain:(.45+.18*size)*(1-edge/32)*end,
       rate:(spin/8)*(.82+.52*size)*(1-.32*age)*(.67+.33*end),
       pan:Math.max(-.65,Math.min(.65,(nearest.x-pos.x)/28))};
   }
   function spinStop(){
     if(!spinVoice)return;
-    const {ctx,src,g}=spinVoice;
+    stopWind(spinVoice.color);const {ctx,src,g}=spinVoice;
     if(ctx.state==='running'){
       g.gain.setTargetAtTime(0,ctx.currentTime,.012);
       src.stop(ctx.currentTime+.05);
@@ -4948,19 +5004,28 @@ const SFXPHYS=(function(){
     spinVoice=null;
   }
   function spinUpdate(){
-    const mix=PERF.coreSix&&PERF.spinSound&&GAME.on&&!GAME.over&&!document.hidden&&HVX.length?spinMix(HVX,PL):null;
+    const enabled=PERF.coreSix&&PERF.spinSound&&GAME.on&&!GAME.over&&!document.hidden;
+    const style=theme()==='gugak'?(C().theme==='saeng'?'saeng':'reed'):'';
+    spiralUpdate(enabled&&style);
+    const mix=enabled&&HVX.length?spinMix(HVX,PL):null;
     const o=mix&&io();
     if(!o){spinStop();return;}
     const ctx=o.ctx, t=ctx.currentTime;
-    if(spinVoice&&spinVoice.ctx!==ctx)spinStop();
+    if(spinVoice&&(spinVoice.ctx!==ctx||spinVoice.style!==style))spinStop();
     if(!spinVoice){
       const src=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner?.();
-      src.buffer=spinBuffer(ctx); src.loop=true; src.playbackRate.value=mix.rate;
+      src.buffer=style?windLoop(ctx,"air"):spinBuffer(ctx); src.loop=true; src.playbackRate.value=mix.rate;
       g.gain.value=0; src.connect(g);
       if(p){g.connect(p);p.connect(bus);}else g.connect(bus);
-      src.start(t);spinVoice={src,g,p,ctx};
+      src.start(t);
+      const color=style?windSource(ctx,style,p||bus,t,mix.rate):null;
+      spinVoice={src,g,p,ctx,color,style};
     }
-    const {src,g,p}=spinVoice;
+    const {src,g,p,color}=spinVoice;
+    if(color){
+      color.g.gain.setTargetAtTime(mix.gain*mix.close,t,.055);
+      color.src.playbackRate.setTargetAtTime(mix.rate,t,.075);
+    }
     g.gain.setTargetAtTime(mix.gain,t,.045);
     src.playbackRate.setTargetAtTime(mix.rate,t,.075);
     if(p)p.pan.setTargetAtTime(mix.pan,t,.05);
