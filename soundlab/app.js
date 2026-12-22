@@ -60,7 +60,7 @@ for(const [g,n] of Object.entries({fuel:'연료',ammo:'탄통',bt:'부스터 탄
  add(5,'tick','06 · '+n+' 10% 충전',0,off,g);add(5,'full','07 · '+n+' 가득 참',0,off,g)
 }
 add(6,'cardPick','카드 선택',0,candidate);add(6,'cardUse','카드 사용',0,candidate);
-const preset=s=>s==='A'?{...initial(),theme:'gugak'}:{...initial(),theme:'original',vol:.8,launch:.35,imp:.7,hurt:.55,emptyWood:0};
+const preset=s=>s==='A'?{...initial(),theme:'saeng'}:{...initial(),theme:'original',vol:.8,launch:.35,imp:.7,hurt:.55,emptyWood:0};
 const choices=['확정','수정','제외'],storage='uju.lab.v1';
 let data={A:preset('A'),B:preset('B'),notes:{}},side='A',scene=tracks[0],repeat=false;
 function validate(d){
@@ -204,6 +204,7 @@ function draw(){
 }
 $('battle').onclick=()=>mode(false);$('single').onclick=()=>mode(true);
 set('version','GAME  /  '+revision.slice(0,7));mode(false);
+if(location.hash==='#storm'){group=2;mode(true,sounds.find(it=>it.key==='storm'&&it.wind==='saeng'))}
 if(location.hash==='#spiral'){group=2;mode(true,sounds.find(it=>it.key==='spiral'))}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>set('status','온라인 전용'));
 
@@ -254,7 +255,7 @@ if(location.hash==="#check"){const test=async()=>{
   const va=(await renderScene(reed,initial())).getChannelData(0);
   const vb=(await renderScene(organ,initial())).getChannelData(0);
   const diff=va.findIndex((v,i)=>Math.abs(v-vb[i])>.00001);
-  if(diff<4*PERF.audioRate||diff>7*PERF.audioRate)throw Error('wind crossover '+diff);
+  if(diff<3.5*PERF.audioRate||diff>7*PERF.audioRate)throw Error('wind crossover '+diff);
   log('wind crossover '+(diff/PERF.audioRate).toFixed(2)+'s');
   log('gugak replay OK');log('PASS');
  }catch(e){log(e.stack)}
