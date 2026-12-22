@@ -1152,7 +1152,20 @@ const env=(t,a,dcy,peak)=>{const g=ctx.createGain();g.gain.setValueAtTime(0,t);g
    }
    for(const node of layer)nativeConnect.call(node,dest);
  }
- return offline.startRendering();
+ const render=offline.startRendering();
+ if(scene.key!=='magCompare')return render;
+ // Level-match the four isolated cues after the shared compressor and low shelf.
+ return render.then(buffer=>{
+   const span=Math.round(buffer.sampleRate*1.2);
+   const channels=[buffer.getChannelData(0),buffer.getChannelData(1)];
+   const rms=[0,1,2,3].map(i=>Math.sqrt(channels[0].subarray(i*span,(i+1)*span).reduce((v,x)=>v+x*x,0)/span));
+   const floor=Math.min(...rms);
+   if(floor>0)for(const ch of channels)for(let j=0;j<4;j++){
+     const scale=floor/rms[j];
+     for(let i=j*span;i<(j+1)*span;i++)ch[i]*=scale;
+   }
+   return buffer;
+ });
 }
 Object.assign(PERF,{sfxPhys:true,coreSix:true,sfxOnly:true,allySound:true,spinSound:true,bladeSound:true});
 const defaults={...PHYSFX};
