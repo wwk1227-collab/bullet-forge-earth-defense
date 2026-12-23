@@ -233,7 +233,7 @@ for i,(nm,sz,R,hp,sp,ms,d) in enumerate([('tango 탱고 (보스)',30,60,30,0,5,'
 r1=r0+8
 u.cell(r1,1,'특수 운석 일정표 (METPLAN): 1인당 head(난이도) × 인원수 번 / 판, 4종에 고르게').font=T
 head(u,r1+1,['항목','값','설명'])
-for i,(a_,v,d) in enumerate([('head easy',2,'DIF-001 (12-23): 1인당 특수 운석 수 · 쉬움. 총수 = head × 인원, 4종에 고르게 (예전 종류마다 per × 인원)'),('head normal',3,'1인당 · 보통'),('head hard',4,'1인당 · 어려움'),('lastAt',270,'이 초 뒤엔 새로 안 냄'),('retry',3,'동시 제한에 막히면 다시 시도 (초)'),('weight',3,'특수 운석 하나 = 보통 운석 몇 개로 침 (그만큼 보통 운석 덜 냄)'),
+for i,(a_,v,d) in enumerate([('head easy',1,'DIF-001 (12-23 저녁 2→1): 1인당 특수 운석 수 · 쉬움. 총수 = head × 인원, 4종에 고르게 (예전 종류마다 per × 인원)'),('head normal',2,'1인당 · 보통 (3→2)'),('head hard',3,'1인당 · 어려움 (4→3). 4는 특성과 함께 헬 모드로'),('lastAt',270,'이 초 뒤엔 새로 안 냄'),('retry',3,'동시 제한에 막히면 다시 시도 (초)'),('weight',3,'특수 운석 하나 = 보통 운석 몇 개로 침 (그만큼 보통 운석 덜 냄)'),
   ('maxAlive.tango',3,'동시 최대'),('maxAlive.spike',3,''),('maxAlive.drill',3,''),('maxAlive.spiral',3,''),('maxAlive.all',7,'특수 운석 전체 동시 최대')],r1+2):
     u.cell(i,1,a_).font=N; x=u.cell(i,2,v); x.font=B; x.fill=IN; u.cell(i,3,d).font=N
 r2=r1+14   # head 3줄 (DIF-001)
