@@ -25,9 +25,9 @@ if(ART==='dream'){
           float a=smoothstep(r0-6.,r0+2.,r)*(1.-smoothstep(r1*.62,r1,r))*.92; gl_FragColor=vec4(c*${opaque?FLOOR.discMul.toFixed(3):'1.'},${opaque?'1.':'a'}); }`});
     /* PRF-001 바닥 합치기: 바깥 판을 세 장으로 — 안쪽 판과 섞이는 얇은 띠(투명) · 가운데 넓은 부분(불투명, 투명 겹침 없음) · 바깥 끝 배경으로 사라지는 띠(투명) */
     const rA=BOARD_R+2, rB=OUTER_R*.62;
-    const band=new THREE.Mesh(new THREE.RingGeometry(BOARD_R-6,rA,96,1).rotateX(-Math.PI/2),omOf(false)); band.position.y=-.04; band.renderOrder=-2; scene.add(band);
-    const mid=new THREE.Mesh(new THREE.RingGeometry(rA,rB,96,1).rotateX(-Math.PI/2),omOf(true)); mid.position.y=-.06; scene.add(mid);
-    const outer=new THREE.Mesh(new THREE.RingGeometry(rB,OUTER_R,96,1).rotateX(-Math.PI/2),omOf(false)); outer.position.y=-.06; outer.renderOrder=-2; scene.add(outer);
+    const band=new THREE.Mesh(new THREE.RingGeometry(BOARD_R-6,rA,96,1).rotateX(-Math.PI/2),omOf(false)); band.position.y=-.04-FLOOR.drop; band.renderOrder=-2; scene.add(band);
+    const mid=new THREE.Mesh(new THREE.RingGeometry(rA,rB,96,1).rotateX(-Math.PI/2),omOf(true)); mid.position.y=-.06-FLOOR.drop; scene.add(mid);
+    const outer=new THREE.Mesh(new THREE.RingGeometry(rB,OUTER_R,96,1).rotateX(-Math.PI/2),omOf(false)); outer.position.y=-.06-FLOOR.drop;   /* 바깥 판 3장도 FLOOR.drop 만큼 같이 내림 (디렉터 12-23: 바깥쪽에서 스파이크 가시 끝이 판에 박힘) */ outer.renderOrder=-2; scene.add(outer);
     /* 바깥 판의 작은 별·자갈 점: 바닥에 붙어 있어서 말이 움직이면 같이 흘러가 보임 */
     const N=900, pp=new Float32Array(N*3); for(let i=0;i<N;i++){ const a=Math.random()*Math.PI*2, r=BOARD_R*.6+Math.sqrt(Math.random())*(OUTER_R*.95-BOARD_R*.6); pp[i*3]=Math.cos(a)*r; pp[i*3+1]=.03; pp[i*3+2]=Math.sin(a)*r; }
     const pg=new THREE.BufferGeometry(); pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
