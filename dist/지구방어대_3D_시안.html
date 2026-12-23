@@ -470,7 +470,7 @@ const CTRL={
   accelBase:300, accelPer:38,   // 가속 = (300 + 가속×38) × unit
   decel:69,                     // 감속 (공통)
   spin:false, spinRate:9, spinAcc:10, spinBack:4.2, spinBackK:9, spinKeep:1.75, spinBackMin:3, wheel:true, wheelAim:false, wheelWorld:true, wheelSteer:false, steerK:1.8, steerMax:1.6, strafeBoost:1.6, inheritK:.5,   /* 탄 가속: 탄속 × (1 + 0.5 × 속도스탯/10 × 달리는빠르기/최고속 × 앞방향) */
-  rollMax:70, rollK:.35, rollSmooth:8, rollLift:.4,   /* 선회 기울기 (디렉터 12-23): 최대 70° (디렉터 12-23 저녁: 35° → 70° 보고 싶음. 바닥을 내려서 70°도 안 파고듦), rollK 도는 빠르기(rad/초)×속도비 → 기울기 비율, rollSmooth 따라가는 빠르기, rollLift 기울 때 들어 올림 (×|sin 기울기|, 네모가 35°에서 바닥을 파고들어서) */
+  rollMax:80, rollK:.35, rollSmooth:8, rollLift:.4,   /* 선회 기울기 (디렉터 12-23): 최대 80° (디렉터: 35° → 70° → 12-24 80°. 바닥을 내려서 안 파고듦), rollK 도는 빠르기(rad/초)×속도비 → 기울기 비율, rollSmooth 따라가는 빠르기, rollLift 기울 때 들어 올림 (×|sin 기울기|, 네모가 35°에서 바닥을 파고들어서) */
   backRegen:2.5,   /* 디렉터 12-23: ▼ 사격 모드 동안 부스터 게이지 회복 배수 (▼ 부스터는 뺌) */
   sideBoost:true,   /* MOV-002 (디렉터 2026-12-22, 12-23 ▼ 뺌): ◀▶ 옆걸음 때 언제나 부스터 (연료 씀). 효과는 재장전(탄통 빨리 참)+이동 속도만, 사격 버프·부스터 탄통·특수기는 ▲ 부스터만 */
   backRev:true, backFar:220, backNear:80, backMax:.85,   /* 레버 아래 = 후진: 줄(말~목표원)이 화면 backFar px 보다 길면 정지, 짧아질수록 세게 후진 (backNear 이하면 최대 = 일반 속도×backMax) */
@@ -810,8 +810,8 @@ function stanceMom(){ const mo=moOf(), top=(CTRL.speedBase+mo.s*CTRL.speedPer)*C
 /* 오버댐: 근접으로 깨고 남은 피해를 자기 자탄으로 바깥쪽에 뿌림 */
 /* 말 모양 (게이지용, 꼭짓점 0 = 앞): 오각 · 원(동그라미 그대로) · 세모 · 수리검(4갈래 별) · 별 · 네모 · 팔각 · 육각 */
 function pieceShape(t){ const poly=n=>Array.from({length:n},(_,i)=>{ const a=i/n*Math.PI*2; return [Math.cos(a),Math.sin(a)]; }), star=(n,ri)=>Array.from({length:2*n},(_,i)=>{ const a=i/(2*n)*Math.PI*2, r=i%2?ri:1; return [r*Math.cos(a),r*Math.sin(a)]; });
-  const sq=poly(4).map(([x,z])=>[(x-z)*Math.SQRT1_2,(x+z)*Math.SQRT1_2]);   /* 네모는 면이 정면 (몸통과 같게, 디렉터 12-23 "네모는 네모 모양") */
-  return [poly(5),null,poly(3),star(4,.42),star(5,.45),sq,poly(8),poly(6)][t]||null; }
+  /* 네모 = 모서리가 앞인 마름모 (디렉터 12-24: 평면으로 보면 사각, 45° 돌린 마름모도 네모. 면이 앞인 정육면체 느낌은 둔탁) → 모든 모양이 꼭짓점이 앞 */
+  return [poly(5),null,poly(3),star(4,.42),star(5,.45),poly(4),poly(8),poly(6)][t]||null; }
 /* 방패(원형 검)도 말 모양 (디렉터 12-23): 테두리를 N 칸으로, 꼭짓점은 꼭 지나게 (모서리 안 깎이게). 앞 = 말이 보는 쪽 pHead. 원은 동그라미 그대로 */
 function shieldPath(x,z,r,N,t=sel){ const P=pieceShape(t); if(!P) return null; const n=P.length, len=P.map((a,i)=>{ const b=P[(i+1)%n]; return Math.hypot(b[0]-a[0],b[1]-a[1]); }), L=len.reduce((a,b)=>a+b,0);
   const cnt=len.map(l=>Math.max(1,Math.floor(N*l/L))); let left=N-cnt.reduce((a,b)=>a+b,0); for(let i=0;left>0;i=(i+1)%n,left--) cnt[i]++;
