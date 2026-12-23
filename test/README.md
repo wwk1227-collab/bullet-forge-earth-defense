@@ -2,7 +2,7 @@
 
 - 테스트: https://wwk1227-collab.github.io/bullet-forge-earth-defense/test/
 - 정식: https://wwk1227-collab.github.io/bullet-forge-earth-defense/play.html
-- 현재 시험 기준: mov/mov-001-stance 15280f5bf76536de0560aef8b90bfa98556a0b58 (선회 기울기 묶음·들림, 자탄 그림자 기본 켬, 방패 말 모양, FX-001, MOV-001, DIF-001, GPT audio/lab-shared cfa2e9f 포함)
+- 현재 시험 기준: mov/mov-001-stance 7511b2f09b965cc8e759f0b5b041bc5bbec02071 (이펙트 그림자, 선회 기울기, 자탄 그림자, 방패 말 모양, FX-001, MOV-001, DIF-001, GPT audio/lab-shared cfa2e9f 포함)
 - 후보 소스는 각 작업 브랜치에서 유지하고, 승인된 시험 스냅샷만 이 경로에 반영. 정식 플레이본 및 게임 소스는 시험본 게시 과정에서 수정하지 않는다.
 - GPT / Claude / Codex 공통: TASKS.md에 시험 담당·기준 커밋·작업 범위 기록 후 갱신. 기존 담당자와 중복 작업 금지. 테스트 자체는 정식 적용 승인이 아님.
 
