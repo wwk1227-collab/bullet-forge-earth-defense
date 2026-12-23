@@ -44,7 +44,8 @@ function renderScene(scene,values){
    while(tick<=when){clock=tick;fx.turnGuard();tick+=.05}
    clock=when;
    if(scene.key==='boostSet')sel=kind;
-   if(key==='spin'){
+   if(['create','strike','dismiss','fuelFull','ammoFull','bounce'].includes(key))fx.variation(key,kind,{x,z});
+   else if(key==='spin'){
      HVX=[];FX=[];
      for(const [x,z,R,life,max,spin,small] of data){
        if(small)FX.push({p:{x,z},R,life,max,spin,vort:true});
@@ -58,7 +59,8 @@ function renderScene(scene,values){
    else if(key==='motor'){BOOSTVIS=data[0];exhausted=data[1];fx.audition(key)}
    else if(['tick','full','move','light','heavy','kid'].includes(key))fx.audition(key,scene.gauge);
    else if(actor)fx.allyCue({position:{x,z}},key,kind);
-   else fx.coreCue(key,kind);
+   else if((key==='cut'||key==='cleave')&&['gugak','saeng'].includes(PHYSFX.theme))fx.variation('strike','sword',{x,z});
+   else fx.coreCue(key,kind,{x,z});
  }
  for(const [dest,nodes] of inputs){
    let layer=[...nodes];
@@ -79,6 +81,13 @@ Object.assign(PERF,{sfxPhys:true,coreSix:true,sfxOnly:true,allySound:true,spinSo
 const defaults={...PHYSFX};
 function isolated(key,hero){
  const events=[],add=(f,k,data=null)=>events.push([f,k,hero,0,0,0,data]);
+ if(key==='skills'){
+   ['sword','shield','escort','turret'].forEach((skill,i)=>{
+     ['create','strike','dismiss'].forEach((action,j)=>events.push([60*i+j*18,action,skill,0,0,0,null]));
+   });
+   ['bounce','fuelFull','ammoFull'].forEach((k,j)=>events.push([240+j*18,k,'',0,0,0,null]));
+   return {events,hero,fps:30,duration:10};
+ }
  if(key==='boostSet'||key==='phrase'){
    const count=key==='boostSet'?8:1;
    for(let i=0;i<count;i++){

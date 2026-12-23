@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id),set=(id,s)=>$(id).textContent=s,press=(el,v)=>el.setAttribute('aria-pressed',String(v));
-const fields={vol:['전체',1.2],launch:['발사',.9],imp:['타격',1.4],kill:['파괴',1.2],boost:['부스터',.8],dist:['동료 가청 거리',90,1,5],split:['자탄 분열',1],hurt:['내 피격',1.2,.001],emptyWood:['탄 부족음 · 0 기존 / 1 나무구슬',1,1],walnut:['나무구슬',1.4],magGather:['모이기',1.4],magOrbit:['회전',1],magLaunch:['자탄 발사',1.4],splitHz:['첫 음 높이',2200,10,300]};
+const fields={vol:['전체',1.2],launch:['발사',.9],imp:['타격',1.4],kill:['파괴',1.2],boost:['부스터',.8],dist:['효과음 반경',90,1,5],split:['자탄 분열',1],hurt:['내 피격',1.2,.001],emptyWood:['탄 부족음 · 0 기존 / 1 나무구슬',1,1],walnut:['나무구슬',1.4],magGather:['모이기',1.4],magOrbit:['회전',1],magLaunch:['자탄 발사',1.4],splitHz:['첫 음 높이',2200,10,300]};
 const keys=Object.keys(fields), initial=()=>Object.fromEntries(keys.map(k=>[k,defaults[k]]));
 const palette={
  original:'기존 초능력 · 자탄 발사와 지구 피격은 무음',
@@ -40,10 +40,10 @@ function traditional(key,label,hero=0){
 const taeul=traditional('taeul','태을 · 모이기 → 회전 → 발사',6);
 traditional('magGather','태을 · 풍경과 훈으로 자탄 모이기',6);
 const conch=traditional('magOrbit','태을 · 나각 자탄 회전',6);
-traditional('launch','태을 · 국악 모탄 · 거문고 + 용고',6).id='taeulMain6';
-traditional('magLaunch','태을 · 모은 자탄 발사 · 거문고',6);
+traditional('launch','태을 · 국악 모탄 · 편종',6).id='taeulMain6';
+traditional('magLaunch','태을 · 모은 자탄 발사 · 용고',6);
 const compare=traditional('magCompare','태을 · 모탄과 모은 자탄',6);
-compare.info='모탄은 거문고 + 용고, 모은 자탄은 거문고 · 두 번 반복';
+compare.info='모탄은 편종, 모은 자탄은 용고 · 두 번 반복';
 const bullets=traditional('bullets','모탄 비행 → 분열 → 자탄 첫 비행');
 traditional('split','09 · 자탄 분열 · 두르르릅');
 traditional('tail','10 · 모탄 비행 · 굵은 단소');
@@ -57,7 +57,10 @@ function winds(k,label,wind,group=2){
 const organ=winds('pipes','하늬 · 관악기 합주 · 생황','saeng');
 winds('storm','하늬 · 나선폭풍 · 대금과 생황','saeng');
 winds('spiral','하늬 · 나선탄 발사와 회전 · 소금','gugak').info='국악 고정 시연 · 소금';
-const instruments=['가야금','해금','거문고','소금','양금','장구','훈','아쟁'];
+const instruments=['가야금','해금','거문고','소금','양금','장구','편종','아쟁'];
+const skills=instruments.map((name,hero)=>({...isolated('skills',hero),key:'skills',id:'skills'+hero,group:1,wind:'saeng',
+ label:CHARNAME[hero]+' · '+name+' · 특수기와 충전',info:'음색 시연 · 검 → 실드 → 호위무사 → 터렛 → 튕김과 충전'}));
+sounds.push(...skills);
 const boostSet=winds('boostSet','부스터 · 8인 이어 듣기','saeng',4);
 boostSet.info='한 명당 3초 · 시작 → 유지 → 종료';
 instruments.forEach((name,hero)=>{
@@ -147,7 +150,7 @@ $('memo').oninput=e=>{note().m=e.target.value;save()};
 $('memo').maxLength=3000;
 $('tone').onchange=e=>replaceSet({...data[side],theme:e.target.value});
 $('demo').onclick=()=>{group=2;mode(true);play()};
-const shortcuts={boostSet,taeul,compare,conch,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
+const shortcuts={skills:skills[2],boostSet,taeul,compare,conch,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
 for(const [id,item] of Object.entries(shortcuts))$(id).onclick=()=>{group=item.group;mode(true,item);play()};
 function panel(){
  const voice=scene.wind||data[side].theme;
@@ -160,7 +163,7 @@ function panel(){
  $('verdict').replaceChildren(...choices.map(v=>{
    const b=document.createElement('button');b.textContent=v;press(b,note().v===v);
    b.onclick=()=>{note().v=note().v===v?'':v;save();panel()};return b}));
- const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],phrase:['boost'],boostSet:['boost'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magCompare:['launch','magLaunch'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
+ const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],skills:['launch','imp','boost'],phrase:['boost'],boostSet:['boost'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magCompare:['launch','magLaunch'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
  $('sliders').replaceChildren(...list.map(k=>{
    const [label,max,step=.01,min=0]=fields[k],el=document.createElement('label');
    el.className='slider';el.innerHTML='<span class="row"><span>'+label+' <code>PHYSFX.'+k+'</code></span><output></output></span><input type="range">';
@@ -186,8 +189,9 @@ function pick(item){
    bars[Math.min(77,Math.floor(t*78/scene.duration))]+=labels[e[1]]?1:.1;
    if(scene===demo)marks.push([t,e[1]==='stop'?'부스터 종료':cueNames[e[0]/30]]);else if(labels[e[1]])marks.push([t,CHARNAME[scene.roster?.[e[3]]??scene.hero]+' · '+labels[e[1]]]);
  }
+ if(scene.key==='skills')marks=scene.events.map(([f,k,w])=>[f/30,({sword:'검',shield:'실드',escort:'호위무사',turret:'터렛'}[w]||'')+' '+({create:'생성',strike:'타격',dismiss:'소멸',bounce:'튕김',fuelFull:'부스터 충전',ammoFull:'탄 충전'}[k])]);
  if(scene===boostSet)marks=instruments.map((n,i)=>[i*3,CHARNAME[i]+' · '+n]);
- if(scene===compare)marks=[0,1.2,2.4,3.6].map((t,i)=>[t,i%2?'모은 자탄 · 거문고':'모탄 · 거문고 + 용고']);
+ if(scene===compare)marks=[0,1.2,2.4,3.6].map((t,i)=>[t,i%2?'모은 자탄 · 용고':'모탄 · 편종']);
  if(scene.key==='pipes')marks=[[0,'소금 · 부스터'],[1.73,'소금 · 나선탄'],[3.5,'생황 · 나선폭풍']];
  panel();draw();
 }
@@ -275,6 +279,14 @@ if(location.hash==="#check"){const test=async()=>{
     }
     log(item.id+' OK');
   }
+  for(const item of skills){
+    const b=await renderScene(item,preset('A')),pcm=b.getChannelData(0);
+    for(const [f,k] of item.events){
+      const i=Math.round(f*b.sampleRate/30);
+      if(!pcm.subarray(i,i+b.sampleRate*.45).some(x=>Math.abs(x)>.0001))throw Error(item.id+' '+k);
+    }
+  }
+  log('120 skill and charge cues OK');
   const reel=await renderScene(boostSet,preset('A'));
   const pcm8=reel.getChannelData(0);
   for(let i=0;i<8;i++){

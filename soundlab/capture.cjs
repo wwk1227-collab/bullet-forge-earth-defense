@@ -9,14 +9,15 @@ for(let s of scripts.slice(1)){
  if(s.includes('const SFXPHYS=')){
    for(const [head,hook] of [
      ['magnetSound(key,fill=1)',"if(key!=='magOrbit'||window.lastFill!==fill){emit(key,sel,player,null,[fill]);window.lastFill=fill;}return;"],
-     ['coreCue(key,kind=0)',"emit(key,kind,player);return;"],
+     ['coreCue(key,kind=0,pos)',"emit(key,kind,player,pos);return;"],
+     ['variation(action,skill=\'\',pos)',"emit(action,skill,player,pos);return;"],
      ['allyCue(unit,key,kind,pos)',"emit(key,kind,unit,pos);return;"],
      ['bladeEdge(open)',"if(cycleStrike())emit(open?'draw':'fold',sel,player);return;"],
      ['bladeTurn(omega,dt,travelSpeed=0)',"emit('turn',sel,player,null,[omega,travelSpeed]);return;"]
    ]){
      const a='function '+head+'{';if(!s.includes(a))throw Error(head);s=s.replace(a,a+hook);
    }
-   s=s.replace('if(PERF.coreSix&&alive&&m.hp<hp){','if(PERF.coreSix&&alive&&m.hp<hp){markTarget(m,hp);');
+   s=s.replace('&&SFXWindow.near(m.p)','').replace('if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)){','if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)){markTarget(m,hp);');
  }
  vm.runInThisContext(s);
 }
