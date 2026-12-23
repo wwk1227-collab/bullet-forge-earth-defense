@@ -27,19 +27,19 @@ const SFXPHYS=(function(){
   const wt=b=>b.kid?0:Math.cbrt(Math.max(1,b.g||1));              /* 탄 무게 등급 (모탄 1~ , 자탄 0) */
   const mt=m=>Math.max(.4,(m.r||1.76)/1.76)*Math.cbrt(typeof METMASS==='number'?METMASS:1);   /* 운석 무게 (보통 운석 1) */
   const sp=b=>Math.hypot(b.v.x,b.v.z);
-  function launch(c){ const o=io(); if(!o||!room(1)||!gapOk('launch',C().launchGap)) return;   /* 다다다 겹치는 꼬리 = 가글 → 최소 간격 */ const t=o.ctx.currentTime+.005, g=o.ctx.createGain(), v=place(o,c.p,g)*C().launch;
+  function launch(c){ const o=io(); if(!o||!room(1)||!gapOk('launch',C().launchGap)||!SFXWindow.take(o.ctx,c.p)) return;   /* 다다다 겹치는 꼬리 = 가글 → 최소 간격 */ const t=o.ctx.currentTime+.005, g=o.ctx.createGain(), v=place(o,c.p,g)*C().launch;
     const heavy=Math.min(1,(c.w-1)/2.5), f0=520-300*heavy, sTier=c.s<C().spSlow?0:c.s<C().spFast?1:2, dur=.08+.18*heavy;
     const j=jit(); g.gain.value=v; sine(o,g,t,f0*j,f0*.6*j,dur,.5,.006); sine(o,g,t,f0*2*j,f0*1.2*j,dur*.6,.08,.006);
     const tail=C().tail>0?[.55,.38,.24][sTier]:0, fc=[700,1400,2800][sTier]; if(tail) hiss(o,g,t+.01,fc,.8,tail,.18*(.7+.3*heavy)*C().tail);   /* 비행 꼬리: 빠를수록 밝고 짧게 (tail 0 = 끔, 게이지 소리 우선) */
     hold(Math.max(dur,tail)); }
   function impact(c){ const o=io(); if(!o||!room(2)) return; const t=o.ctx.currentTime+.003, g=o.ctx.createGain(), v=place(o,c.p,g)*C().imp*Math.min(1.3,.75+.25*c.sr);
     const k=Math.pow(1/c.m,.8)*jit(); g.gain.value=v;   /* k: 운석이 클수록 작음 → 낮은 음, 칠 때마다 살짝 흔듦 */
-    const kind=c.kid?'kid':c.w<1.6?'light':'heavy'; if(!gapOk(kind,C().impGap[kind])) return;
+    const kind=c.kid?'kid':c.w<1.6?'light':'heavy'; if(!gapOk(kind,C().impGap[kind])||!SFXWindow.take(o.ctx,c.p)) return;
     if(c.kid){ sine(o,g,t,1000*k,940*k,.06,.3,.002); hold(.06); }
     else if(c.w<1.6){ sine(o,g,t,320*k,250*k,.16,.45); sine(o,g,t,640*k,640*k,.06,.12); hold(.16); }
     else { const L=Math.min(.5,.28+.06*c.w); sine(o,g,t,100*k,58*k,L,.7); sine(o,g,t,200*k,180*k,.07,.2); hiss(o,g,t,1600,.7,.025,.25,'lowpass'); hold(L); } }   /* 딸깍: 높은 대역 잡음 → 낮게 깎은 잡음 */
   function kill(c){ const o=io(); if(!o||!room(2)) return; const t=o.ctx.currentTime+.004, g=o.ctx.createGain(), v=place(o,c.p,g)*C().kill, k=Math.pow(1/c.m,.7);
-    if(!gapOk('kill',C().killGap)) return; g.gain.value=v; hiss(o,g,t,Math.min(1800,700*k+300),.5,.3+.1*c.m,.45,'lowpass'); sine(o,g,t,150*k*jit(),62*k,.3+.1*c.m,.45); hold(.45); }   /* 찢어지는 고음 잡음 → 낮은 쪽만 */
+    if(!gapOk('kill',C().killGap)||!SFXWindow.take(o.ctx,c.p)) return; g.gain.value=v; hiss(o,g,t,Math.min(1800,700*k+300),.5,.3+.1*c.m,.45,'lowpass'); sine(o,g,t,150*k*jit(),62*k,.3+.1*c.m,.45); hold(.45); }   /* 찢어지는 고음 잡음 → 낮은 쪽만 */
   /* 내 말 바람 (이동 속도) + 부스터 */
   function motion(){ const o=io(); if(!o) return; const ctx=o.ctx, now=ctx.currentTime, s=typeof pSpd==='number'?pSpd:0, top=typeof MOT!=='undefined'&&MOT[sel]?(105+MOT[sel].s*8)*.1:15, r=Math.min(1.6,s/Math.max(1,top));
     if(!fly&&C().fly>0){ const src=ctx.createBufferSource(); src.buffer=noise(ctx); src.loop=true; const f=ctx.createBiquadFilter(); f.type='bandpass'; f.Q.value=.9; const g=ctx.createGain(); g.gain.value=0; src.connect(f).connect(g).connect(bus); src.start(); fly={f,g}; }
@@ -56,7 +56,7 @@ const SFXPHYS=(function(){
     boostWas=bo; }
   /* 말 이동음 (실험): 속도 단계(0 멈춤·1 보통·2 빠름·3 최고)가 오를 때 지나가는 전자음 한 번, 내려갈 때 짧게. 같은 속도로 가면 조용 */
   const tierOf=(r,prev)=>{ const th=[.3,.7,1.05], h=.06; let t=0; for(let i=0;i<3;i++) if(r>th[i]+(prev>i?-h:h)) t=i+1; return t; };   /* 경계에서 깜빡이지 않게 h만큼 늦게 바꿈 */
-  function passTone(o,p,dur,hi,lo,vol){ if(!room(1)) return; const ctx=o.ctx, t=ctx.currentTime+.01, g=ctx.createGain(), v=place(o,p,g)*vol; g.connect(bus); hold(dur);
+  function passTone(o,p,dur,hi,lo,vol){ if(!room(1)||!SFXWindow.take(o.ctx,p)) return; const ctx=o.ctx, t=ctx.currentTime+.01, g=ctx.createGain(), v=place(o,p,g)*vol; g.connect(bus); hold(dur);
     const e=ctx.createGain(); e.connect(g); e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(v,t+Math.min(.06,dur*.1)); e.gain.setTargetAtTime(v*.85,t+dur*.1,dur*.15); e.gain.setTargetAtTime(0,t+dur*.4,dur*.18); e.gain.setValueAtTime(0,t+dur+.05);
     [[1,1],[2,.18]].forEach(([m,a])=>{ const x=ctx.createOscillator(); x.type='sine'; const j=1+(Math.random()*2-1)*C().jitter*.5; x.frequency.setValueAtTime(hi*m*j,t); x.frequency.setTargetAtTime(lo*m*j,t+dur*.25,dur*.12);   /* 다가올 땐 높게, 지나가며 뚝 떨어짐 (도플러) */
       const a_=ctx.createGain(); a_.gain.value=a; x.connect(a_).connect(e); x.start(t); x.stop(t+dur+.06); }); }
@@ -71,9 +71,9 @@ const SFXPHYS=(function(){
       s.tier=at; } }
   /* 게이지 소리: 내 말의 게이지 4개(부스터 연료·탄통·부스터 탄·경험치)가 한 칸(10%) 오를 때마다 '깅', 칸이 오를수록 한 옥타브까지 높아짐. 다 차면 '기잉~딩'. 게이지마다 높이가 달라서 어느 게 찼는지 구분 */
   const GS={};
-  function gTick(o,f,lv){ if(!room(1)) return; const ctx=o.ctx, t=ctx.currentTime+.005, g=ctx.createGain(); g.connect(bus); g.gain.value=C().gauge*(.75+.25*lv); hold(.25);
+  function gTick(o,f,lv){ if(!room(1)||!SFXWindow.take(o.ctx)) return; const ctx=o.ctx, t=ctx.currentTime+.005, g=ctx.createGain(); g.connect(bus); g.gain.value=C().gauge*(.75+.25*lv); hold(.25);
     sine(o,g,t,f,f*1.005,.18,.5,.004); sine(o,g,t,f*2,f*2,.09,.1,.004); }
-  function gFull(o,f){ if(!room(2)) return; const ctx=o.ctx, t=ctx.currentTime+.005, g=ctx.createGain(); g.connect(bus); g.gain.value=C().gaugeFull; hold(.9);
+  function gFull(o,f){ if(!room(2)||!SFXWindow.take(o.ctx)) return; const ctx=o.ctx, t=ctx.currentTime+.005, g=ctx.createGain(); g.connect(bus); g.gain.value=C().gaugeFull; hold(.9);
     sine(o,g,t,f*2,f*3,.38,.32,.02);   /* 기잉~ 위로 미끄러짐 */
     sine(o,g,t+.34,f*3,f*3,.55,.4,.003); sine(o,g,t+.34,f*6,f*6,.25,.08,.003); }   /* 딩 */
   function gauges(){ const o=io(); if(!o||typeof GAME==='undefined'||!GAME.on||typeof player==='undefined') return; const c=C(), now=o.ctx.currentTime;
@@ -107,7 +107,7 @@ const SFXPHYS=(function(){
   function theme(){return C().theme==='saeng'?'gugak':themes.includes(C().theme)?C().theme:'original'}
   function themeBuffer(ctx,style,voice,kind){
     const rate=ctx.sampleRate, tau=2*Math.PI;
-    const duration=({fire:.32,giant:.47,child:.18,kid:.12,hit:.21,large:.29,break:.42,special:.83,start:.69,stop:.36,earth:.56,hurt:.32,empty:.24})[voice];
+    const duration=style==='gugak'&&voice==='hit'?.46:style==='gugak'&&voice==='fire'?.49:({fire:.32,giant:.47,child:.18,kid:.12,hit:.21,large:.29,break:.42,special:.83,start:.69,stop:.36,earth:.56,hurt:.32,empty:.24})[voice];
     const buf=ctx.createBuffer(1,Math.ceil(rate*duration),rate),samples=buf.getChannelData(0);
     const root=[294,247,330,220,370,174,196,147][kind]||294;
     let seed=9341,air=0,low=0;
@@ -152,12 +152,20 @@ const SFXPHYS=(function(){
         if(style==='classic')v+=.56*tone(bass*1.5,.17,.034);
       }else if(voice==='fire'||big||voice==='child'){
         const child=voice==='child',d=child?.035:big?.116:.069;
-        if(style==='gugak'&&voice==='fire'&&kind===3){
+        if(style==='gugak'&&child){
+          const h=[412,370,294,554,494,330,440,277][kind];
+          v=.52*metal(h,.029)+.36*tone(h*1.25,.03,.001,0,.032)+.31*tone(h*1.5,.03,.001,0,.065);
+        }else if(style==='gugak'&&voice==='fire'&&kind===6){
+          v=.77*metal(196,.17)+.28*tone(199,.16);
+        }else if(style==='gugak'&&voice==='fire'&&kind===3){
           const p=tau*(324*t-1.42*(1-Math.exp(-t/.022)));
           const gust=Math.min(1,t/.023)*Math.exp(-t/.095);
           v=gust*(.83*Math.sin(p)+.36*Math.sin(2*p)+.52*low)+.68*tone(161,.065,.012,.44)+.23*tone(483,.066,.024,.12);
 
-        }else if(style==='gugak')v=child?.62*metal(f,.04):string(f,d)+.32*drum(big?103:205,.029)+(big?.54*string(f*1.5,.073,.038)+.3*string(f*2,.062,.071):.17*string(f*2,.05,.012));
+        }else if(style==='gugak'&&kind===5)v=drum(133,.126)+.42*tone(263,.112);
+        else if(style==='gugak'&&kind===4)v=.66*metal(185,.139)+.3*string(186,.16);
+        else if(style==='gugak'&&(kind===1||kind===7))v=.76*string(root*.74,.16)+.32*tone(root*1.49,.18,.021)+.17*low*Math.exp(-t/.07);
+        else if(style==='gugak')v=child?.62*metal(f,.04):string(f,d)+.32*drum(big?103:205,.029)+(big?.54*string(f*1.5,.073,.038)+.3*string(f*2,.062,.071):.17*string(f*2,.05,.012));
         if(style==='rock')v=Math.tanh((big?3:1.55)*(string(f*.75,d)+.53*string(f*1.125,d)))*Math.exp(-t/(d*2));
         if(style==='classic')v=big?.7*tone(f,.17,.044,.05)+.54*tone(f*2,.15,.042)+.33*tone(f*3,.12,.052)+.2*tone(f*4,.09,.04):child?tone(f,.048)+.36*tone(f*3.94,.016):string(f*.75,.085)+.28*tone(f*.74,.1,.012);
         if(style==='retro')v=.78*tone(f,d,.001,big?1:.24,0,big?2:1)+.28*tone(f*2,.032,.001,0,.017,1);
@@ -168,7 +176,10 @@ const SFXPHYS=(function(){
         if(style==='retro')v=end?.63*tone(294,.16,.002,0,0,2)+.48*tone(370,.14,.001,0,.04,1)+.45*tone(440,.14,.001,0,.08,1):air*Math.exp(-t/.069)+.52*tone(110,.056,.001,4,0,1);
       }else{
         const heavy=voice==='large',p=heavy?98:soft?375:196;
-        if(style==='gugak')v=drum(p,heavy?.071:.038)+(soft?.23*tone(920,.022):.51*tone(heavy?148:412,.039,.002,.29,.012));
+        if(style==='gugak'){
+          const h=[587,494,440,698,740,392,523,330][kind]||494;
+          v=soft?.54*metal(h*.78,.029):.47*drum(p,.04)+.52*string(h,.126);
+        }
         if(style==='rock')v=soft?snap*Math.exp(-t/.022):drum(p*.76,.056);
         if(style==='classic')v=soft?.45*metal(1420,.028):drum(p*.86,.077)+.36*tone(p*1.28,.069);
         if(style==='retro')v=.73*tone(p,.044,.001,soft?.2:1.4,0,heavy?2:1);
@@ -179,7 +190,7 @@ const SFXPHYS=(function(){
   }
   function accent(key){
     if(theme()==='original'||!PERF.coreSix)return;
-    const o=io();if(o&&gapOk(key,key==='earth'?.28:.19))energy(o,o.ctx.currentTime+.004,key);
+    const o=io();if(o&&gapOk(key,key==='earth'?.28:.19))return energy(o,o.ctx.currentTime+.004,key);
   }
   // Attack and ostinato share one cached buffer. Only its last phrase loops.
   const boostIntro=.18;
@@ -188,8 +199,8 @@ const SFXPHYS=(function(){
     const intro=Math.round(sr*boostIntro),cycle=Math.round(sr*step*12);
     const buf=ctx.createBuffer(1,up?intro+cycle:Math.round(sr*.39),sr);
     const data=buf.getChannelData(0);
-    // Gayageum, haegeum, geomungo, sogeum, yanggeum, janggu, hun, ajaeng.
-    const base=[294,247,147,523,370,174,349,110][hero];
+    // Gayageum, haegeum, geomungo, sogeum, yanggeum, janggu, pyeonjong, ajaeng.
+    const base=[294,247,147,523,370,174,220,110][hero];
     const phrase=[
       [0,7,12,7,4,7,12,16,12,7,4,7],
       [0,2,7,9,7,2,0,7,9,12,9,7],
@@ -203,7 +214,7 @@ const SFXPHYS=(function(){
     let seed=312+hero;
     function strike(at,semi,level,dur,loop=false,accent=false){
       const f=base*Math.pow(2,semi/12),start=Math.round(at*sr);
-      const bowed=hero===1||hero===7,wind=hero===3||hero===6;
+      const bowed=hero===1||hero===7,wind=hero===3;
       const attack=accent?.002:bowed?.016:wind?.013:.002;
       const decay=hero===5?.21:bowed||wind?.65:hero===4?.34:.305;
       let noise=0;
@@ -224,6 +235,8 @@ const SFXPHYS=(function(){
           const q=p-(hero===6?1.85:.88)*edge+.045*Math.sin(34*t);
           v=.9*Math.sin(q)+(hero===3?.21:.08)*Math.sin(2*q)+.14*noise;
           if(hero===3)v+=.09*Math.sin(3*q);
+        }else if(hero===6){
+          v=.74*Math.sin(p)+.21*Math.sin(p*1.012)+.28*Math.sin(p*2.36);
         }else if(hero===4){
           v=.78*Math.sin(p)+.41*Math.sin(p*1.006)+.34*Math.sin(2.008*p)+.25*Math.sin(3.04*p)*hit;
         }else if(hero===5){
@@ -268,22 +281,22 @@ const SFXPHYS=(function(){
     }
   }
   function energy(o,t,key,kind=0,level=1){
+    if(!SFXWindow.take(o.ctx)){if(key==='stop')fadeEngine(t);return false;}
     const engine=key==='start'||key==='stop', up=key==='start';
     const pitch=[294,247,330,220,370,174,196,147][kind]||294;
     const blade=key==='draw'||key==='fold'||key==='cut'||key==='cleave';
     const style=theme(), themed=!blade&&style!=='original';
     const voice=key==='spread'||key==='fire'?(kind===2?'giant':'fire'):
       key==='hit'&&(kind==='kid'||kind==='large')?kind:key==='break'&&kind==='special'?kind:key;
+    if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=sel;
     const musical=engine&&style==='gugak',hero=musical?sel:0;
-    const id=musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'?kind:''):key+(blade||key==='fire'?kind:'');
+    const id=musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
     if(musical&&!bank[id])bank[id]=boostPhrase(ctx,hero,up);
     if(themed&&!bank[id]){
-      // Taeul's main projectile gets the drum, the stored volley keeps the pluck alone.
-      bank[id]=style==='gugak'&&key==='fire'&&kind===6
-        ?tradBuffer(ctx,'taeulMain'):themeBuffer(ctx,style,voice,kind);
+      bank[id]=style==='gugak'?instrument(ctx,voice,kind):themeBuffer(ctx,style,voice,kind);
     }
     if(!bank[id]){
       const wide=key==='spread', broken=key==='break', contact=broken||key==='hit';
@@ -390,12 +403,13 @@ const SFXPHYS=(function(){
     }else if(level===1) src.connect(out);
     else { const g=ctx.createGain(); g.gain.value=level; src.connect(g); g.connect(out); }
 
-    src.start(t);
+    src.start(t);return true;
   }
   let dry=false,prevBoost=false;
   function bladeEdge(open){
     stopTurn();
     if(!PERF.coreSix||!PERF.bladeSound||!GAME.on||GAME.over||!cycleStrike())return;
+    if(theme()==='gugak')return variation(open?'create':'dismiss',typeof skillOf==='function'?skillOf():'sword');
     const o=io();
     if(o)energy(o,o.ctx.currentTime+(open?.003:.075),open?'draw':'fold',sel);
   }
@@ -447,7 +461,7 @@ const SFXPHYS=(function(){
         const body=.28*note(165,.012,.136,.009,.15)+.17*note(111,.011,.15,.031);
         const drum=1.08*note(82,.003,.15,.026,1.12)+.46*note(134,.004,.101,.026,.68)
           +.31*note(207,.002,.05,.026,.47);
-        v=string+body+(key==='taeulMain'?drum:0);
+        v=key==='taeulMain'?string+body+drum:drum+body+.64*note(218,.002,.16)+.27*note(522,.002,.083)+.56*air*Math.exp(-t/.023);
       }else if(key==='roll'){
         const p=tau*(1010*t-565*t*t+.53*Math.sin(2*Math.PI*23*t));
         const env=Math.sin(Math.PI*t/duration)**.62*(.64+.36*Math.cos(tau*26*t));
@@ -531,6 +545,7 @@ const SFXPHYS=(function(){
     }else src.stop();
   }
   function magnetSound(key,fill=1){
+    if(key==='magLaunch')stopOrbit();
     if(key==='magOrbit'&&fill<=0){stopOrbit();return;}
     if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden)return;
     const o=io();if(!o)return;
@@ -539,6 +554,7 @@ const SFXPHYS=(function(){
       const shell=theme()==='gugak';
       if(orbit&&(orbit.ctx!==ctx||orbit.shell!==shell))stopOrbit();
       if(!orbit){
+      if(!SFXWindow.take(ctx))return;
         const src=ctx.createBufferSource(),g=ctx.createGain();
         src.buffer=gestureBuffer(ctx,key);src.loop=true;g.gain.value=0;
         src.connect(g);g.connect(bus);src.start(t);orbit={src,g,ctx,shell,fill:-1};
@@ -551,6 +567,7 @@ const SFXPHYS=(function(){
       return;
     }
     if(key==='magGather'&&!gapOk(key,theme()==='gugak'?.36:.19))return;
+    if(!SFXWindow.take(ctx))return;
     const src=ctx.createBufferSource(),g=ctx.createGain();
     src.buffer=gestureBuffer(ctx,key);g.gain.value=C()[key];
     src.connect(g);g.connect(bus);src.start(t+.004);
@@ -559,14 +576,56 @@ const SFXPHYS=(function(){
     if(orbit&&(!PERF.coreSix||!GAME.on||GAME.over||sel!==6||document.hidden||!MUSIC.sfxIO()))stopOrbit();
   }
 
-  function coreCue(key,kind=0){
+  // Reuse the attack, child chime and steady part of the hero's booster.
+  const skillRate={sword:1.16,shield:.78,escort:1.34,turret:.94};
+  function variation(action,skill='',pos){
+    if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden||theme()!=='gugak'||!SFXWindow.near(pos))return;
+    const o=io();if(!o)return;
+    const ctx=o.ctx,hero=sel;
+    const shape={
+      create:['fire',.86,.34,.82],strike:['child',1.12,.16,.82],dismiss:['hold',.78,.32,.84],
+      bounce:['child',.69,.078,.44],fuelFull:['hold',1.69,.36,.54],ammoFull:['fire',1.82,.32,.49]
+    }[action];
+    if(!shape||!gapOk(action+skill,.095)||!SFXWindow.take(ctx))return;
+    const [part,pitch,len,amp]=shape,t=ctx.currentTime+.004;
+    if(!powers.has(ctx))powers.set(ctx,{});
+    const bank=powers.get(ctx),src=ctx.createBufferSource(),g=ctx.createGain();
+    const hold=part==='hold',child=part==='child';
+    const id=hold?'booststart'+hero:child?'gugakchild'+hero:'gugak'+(hero===2?'giant':'fire')+hero;
+    src.buffer=bank[id]??=(hold?boostPhrase(ctx,hero,true):instrument(ctx,child?'child':hero===2?'giant':'fire',hero));
+    const rate=pitch*(skillRate[skill]||1),offset=hold?boostIntro:0;
+    const dur=Math.min(len,(src.buffer.duration-offset)/rate);
+    src.playbackRate.setValueAtTime(rate,t);
+    if(action==='dismiss')src.playbackRate.linearRampToValueAtTime(rate*.53,t+dur);
+    const level=amp*(child?C().imp/.7:hold?C().boost/.35:C().launch/.35);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+.004);
+    g.gain.linearRampToValueAtTime(0,t+dur);src.connect(g);g.connect(bus);
+    src.start(t,offset);src.stop(t+dur);
+  }
+  let chargeState=null;
+  function chargeSounds(){
+    if(!GAME.on||GAME.over||typeof player==='undefined'||theme()!=='gugak'){chargeState=null;return;}
+    const full=[fuel>=.999,tankOf(player).p>=tankMax(player)*.999];
+    if(chargeState)full.forEach((ok,i)=>{if(ok&&!chargeState[i])variation(i?'ammoFull':'fuelFull')});
+    chargeState=full;
+  }
+  function instrument(ctx,voice,hero){
+    if(voice==='giant'&&hero===2)return tradBuffer(ctx,'taeulMain');
+    return themeBuffer(ctx,'gugak',voice,hero);
+  }
+  function coreCue(key,kind=0,pos){
+    if(!SFXWindow.near(pos))return;
     if(key==='child'||key==='earth'){
-      accent(key);
+      if(!accent(key))return;
       if(key==='child'&&theme()==='gugak'&&io())ornament('flight',ctxRef.currentTime+.014,C().launch*.76);
       return;
     }
     const o=io(); if(!o) return;
     const t=o.ctx.currentTime+.004;
+    if(['plant','roll','flight','tail'].includes(key)&&theme()!=='gugak')return;
+    if(['cardPick','cardUse','plant','roll','flight','tail'].includes(key)||theme()==='original'&&(key==='hurt'||key==='empty'&&!C().emptyWood)){
+      if(!SFXWindow.take(o.ctx))return;
+    }
     const play=(a,b,len,level,attack=.002)=>sine(o,bus,t,a,b,len,level,attack);
     switch(key){
       case 'plant':ornament(key,t,.7);break;
@@ -579,7 +638,7 @@ const SFXPHYS=(function(){
       case 'cardUse': play(330,392,.18,.27);sine(o,bus,t+.042,494,494,.25,.21);sine(o,bus,t+.085,659,660,.37,.18);break;
       case 'hurt': if(theme()!=='original'){energy(o,t,key);break;} play(245,65,.34,C().hurt); break;
       case 'break': if(gapOk(key,.23)) energy(o,t,key,kind); break;
-      case 'spread': case 'fire': if(gapOk(key,.13)){energy(o,t,key,kind);ornament('tail',t+.041,C().launch*.85);} break;
+      case 'spread': case 'fire': if(gapOk(key,.13)){if(energy(o,t,key,kind))ornament('tail',t+.041,C().launch*.85);} break;
       case 'empty':
         if(theme()!=='original'){energy(o,t,key);break;}
         if(C().emptyWood){magnetSound('walnut');break;}
@@ -604,7 +663,7 @@ const SFXPHYS=(function(){
     }
     prevBoost=active;coreCue(active?'start':'stop');
   }
-  function resetCore(){ stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
+  function resetCore(){ SFXWindow.reset(); chargeState=null; stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
     if(turbine) fadeEngine(ctxRef.currentTime);
     dry=false; prevBoost=false; cand.launch=cand.imp=cand.kill=null; splitM.clear();
     if(boostV&&ctxRef){
@@ -678,11 +737,12 @@ const SFXPHYS=(function(){
     if(active&&typeof FX!=='undefined')for(const f of FX){
       if(!f.vort||f.life<=0)continue;
       const r=Math.hypot(f.p.x-PL.x,f.p.z-PL.z);
-      if(r<d){near=f;d=r}
+      if(r<=C().dist&&r<d){near=f;d=r}
     }
     const o=near&&io();
     if(!o||flute&&flute.ctx!==o.ctx){stopWind(flute);flute=null;if(!o)return}
     const ctx=o.ctx,t=ctx.currentTime;
+    if(!flute&&!SFXWindow.take(ctx))return;
     if(!flute)flute=windSource(ctx,'sogeum',bus,t,1);
     flute.g.gain.setTargetAtTime(.46*(1-d/28)*Math.min(1,near.life/.32),t,.05);
     flute.src.playbackRate.setTargetAtTime(.991+.009*near.life/near.max+.003*Math.min(2,near.spin/16),t,.08);
@@ -703,7 +763,7 @@ const SFXPHYS=(function(){
     let nearest=null, distance=Infinity;
     for(const v of list){
       const d=Math.hypot(pos.x-v.x,pos.z-v.z);
-      if(d<v.R+32 && d<distance){nearest=v;distance=d;}
+      if(d<=C().dist&&d<v.R+32 && d<distance){nearest=v;distance=d;}
     }
     if(!nearest)return null;
     const {R,life,max,spin}=nearest;
@@ -734,6 +794,7 @@ const SFXPHYS=(function(){
     const soft=style==='saeng',rate=soft?1:mix.rate;
     if(spinVoice&&(spinVoice.ctx!==ctx||spinVoice.style!==style))spinStop();
     if(!spinVoice){
+      if(!SFXWindow.take(ctx))return;
       const src=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner?.();
       src.buffer=style?windLoop(ctx,"bamboo"):spinBuffer(ctx); src.loop=true; src.playbackRate.value=rate;
       g.gain.value=0; src.connect(g);
@@ -803,6 +864,7 @@ const SFXPHYS=(function(){
     }
     const m=turnMix(speed);
     if(!turnVoice){
+      if(!SFXWindow.take(ctx))return;
       const src=ctx.createBufferSource(),g=ctx.createGain();
       src.buffer=bladeBuffer(ctx,sel);src.loop=true;src.playbackRate.value=m.rate;
       g.gain.value=0;src.connect(g);g.connect(bus);src.start(t);
@@ -815,16 +877,20 @@ const SFXPHYS=(function(){
     turnVoice.g.gain.setTargetAtTime(m.gain,t,.036);
   }
 
-  function split(g){ const o=io(); if(!o||!room(1)||!gapOk('split',C().splitGap)) return; const ctx=o.ctx, t0=ctx.currentTime+.004, gg=ctx.createGain(), n=Math.min(C().splitMax,g.n), v=place(o,g.p,gg)*C().split*Math.min(1.4,.7+.1*n); gg.gain.value=v; gg.connect(bus);
+  function split(g){ const o=io(); if(!o||!room(1)||!gapOk('split',C().splitGap)||!SFXWindow.take(o.ctx,g.p)) return; const ctx=o.ctx, t0=ctx.currentTime+.004, gg=ctx.createGain(), n=Math.min(C().splitMax,g.n), v=place(o,g.p,gg)*C().split*Math.min(1.4,.7+.1*n); gg.gain.value=v; gg.connect(bus);
     const span=.03+.012*n; hold(span+.08);
     for(let i=0;i<n;i++){ const t=t0+span*(i/n)+(Math.random()-.5)*.006, f=C().splitHz*(1-C().splitDrop*(i/n))*jit(); sine(o,gg,t,f,f*.82,.06,.32*(1-.4*i/n),.002); } }   /* 위에서 아래로 흩어지는 톡톡톡 */
   /* 창(win)마다 모인 후보 중 대표 하나씩 */
-  setInterval(()=>{ boostGuard(); orbitGuard(); turnGuard(); if(PERF.coreSix){spinUpdate();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
+  setInterval(()=>{ boostGuard(); orbitGuard(); turnGuard(); if(PERF.coreSix){spinUpdate();chargeSounds();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
     const mu=C().mute||''; if(cand.launch){ if(!mu.includes('launch')) launch(cand.launch); cand.launch=null; } if(cand.imp){ if(!mu.includes('imp')) impact(cand.imp); cand.imp=null; } if(cand.kill){ if(!mu.includes('kill')) kill(cand.kill); cand.kill=null; } if(splitM.size){ let best=null; for(const g of splitM.values()) if(!best||g.n*(g.mine?2:1)>best.n*(best.mine?2:1)) best=g; splitM.clear(); if(best&&best.n>=2&&!mu.includes('split')) split(best); } },50);   /* mute: 점검용으로 소리 종류 끄기 */
   function wrap(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ const r=f.apply(this,arguments); try{ if(on()) fn(r,arguments); }catch(e){} return r; }; }
   function wrapB(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ if(on()) fn(arguments); }catch(e){} return f.apply(this,arguments); }; }
   setTimeout(()=>{
     wrap('gameStart',resetCore);
+    wrapB('turVolley',a=>variation('strike','turret',a[0]));
+    wrapB('escBreak',a=>variation('dismiss','escort',a[0].o.position));
+    wrapB('rmC',a=>{if(a[0].h!==undefined&&typeof CLONES!=='undefined'&&CLONES.includes(a[0]))variation('dismiss','turret',a[0].o.position)});
+    wrap('onHit',(r,a)=>{const b=a[0];if(r&&b?.kid&&b.owner===player&&b.life===0&&b.max===.9)variation('bounce','',b.p)});
     function shotSound(unit,kind){
       if(!PERF.coreSix)return;
       const key=kind===5?'spread':'fire';
@@ -833,14 +899,14 @@ const SFXPHYS=(function(){
     wrap('fire',(_,a)=>shotSound(a[2],a[0]));
     wrap('fireAtt',(_,a)=>shotSound(a[0],a[1]?.t));
     wrapB('gameHit',()=>{if(PERF.coreSix)coreCue('hurt')});
-    wrap('kidSplit',(children,args)=>{if(PERF.coreSix&&children?.length&&args[0]?.owner===player)coreCue('roll')});
-    wrap('spawnBullet',(b)=>{ if(PERF.coreSix){ if(b?.kid&&b.owner===player)coreCue('child');return; } if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
+    wrap('kidSplit',(children,args)=>{if(PERF.coreSix&&children?.length&&args[0]?.owner===player)coreCue('roll',0,args[0]?.p)});
+    wrap('spawnBullet',(b)=>{ if(PERF.coreSix){ if(b?.kid&&b.owner===player)coreCue('child',0,b.p);return; } if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
     wrapB('onHit',(a)=>{ if(PERF.coreSix){ return; } const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
-    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&m.hp<hp){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())coreCue(key==='break'?'cleave':'cut'); else {
+    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'?variation('strike',skillOf(),m.p):coreCue(key==='break'?'cleave':'cut')); else {
       const detail=key==='break'?(m.mx||m.r>=3?'special':0):
         (typeof HITB!=='undefined'&&HITB?.kid?'kid':m.r>=3?'large':0);
-      if(unit===player)coreCue(key,detail);else allyCue(unit,key,detail,m.p);
+      if(unit===player)coreCue(key,detail,m.p);else allyCue(unit,key,detail,m.p);
     }} try{ if(!PERF.coreSix&&on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
   },0);
   // Audition existing non-core sounds without changing live mode switches.
@@ -854,5 +920,5 @@ const SFXPHYS=(function(){
     if(key==='kid'||key==='light'||key==='heavy')impact({kid:key==='kid',w:key==='heavy'?2:1,sr:1,m:1,p:PL});
     if(key==='motor')motion();
   }
-  return {on,audition,magnetSound,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
+  return {variation,on,audition,magnetSound,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
 })();

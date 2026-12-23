@@ -52,7 +52,7 @@ function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
   if(!escGuard()){ if(ESC.length){ ESC.forEach(e=>rmC(e)); ESC.length=0; } return; }   /* MOV-001: 호위무사를 고른 말 (팔각은 자성 고리라 제외) */
   if(ending&&BT.p>=mx*WPNCFG.full&&M.some(m=>!m.dead&&Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)<WPNCFG.near+m.r)){ let ok=ESC.length<C.escMax;
     if(!ok){ let w=null; for(const e of ESC) if(e.c<=e.c0*C.escLow&&(!w||e.c/e.c0<w.c/w.c0)) w=e; if(w){ escBreak(w); ok=true; } }
-    if(ok){ const o=escMesh(); o.position.set(UPP.x,1.2,UPP.z); ESC.push({o,a:(ESC.length?ESC[ESC.length-1].a:0)+Math.PI*2/C.escMax,c:BT.p,c0:BT.p,st:0,tg:null,cd:.2,g:miniG(CHG.escGC,CHG.escGHi,pieceShape(sel))}); BT.p=0; burst(UPP,TYPES[sel].c,10,.7); } }
+    if(ok){ const o=escMesh(); o.position.set(UPP.x,1.2,UPP.z); if(PERF.coreSix)SFXPHYS.variation('create','escort',o.position); ESC.push({o,a:(ESC.length?ESC[ESC.length-1].a:0)+Math.PI*2/C.escMax,c:BT.p,c0:BT.p,st:0,tg:null,cd:.2,g:miniG(CHG.escGC,CHG.escGHi,pieceShape(sel))}); BT.p=0; burst(UPP,TYPES[sel].c,10,.7); } }
   const cost=C.escCost*mx, r=T.escR;
   for(const e of ESC.slice()){ e.a+=dt*T.escSpin*.5; e.cd-=dt; e.o.scale.setScalar(T2ESC()*(.7+.6*Math.min(1,e.c/mx)));
     const hx=UPP.x+Math.cos(e.a)*r, hz=UPP.z+Math.sin(e.a)*r, P=e.o.position;

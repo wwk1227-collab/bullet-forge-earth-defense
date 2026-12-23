@@ -1,3 +1,23 @@
+// One admission per effect, shared by both mixers. Never queue a rejected sound.
+const SFXWindow=(()=>{
+  const starts=[];
+  let clock;
+  function near(p){
+    if(!p||typeof PL==='undefined')return true;
+    const dx=p.x-PL.x,dz=p.z-PL.z;
+    return dx*dx+dz*dz<=PHYSFX.dist*PHYSFX.dist;
+  }
+  function reset(){starts.length=0;}
+  function take(ctx,p){
+    if(!near(p))return false;
+    const now=ctx.currentTime;
+    if(ctx!==clock||now<starts[starts.length-1]){reset();clock=ctx;}
+    while(starts.length&&starts[0]<=now-1)starts.shift();
+    if(starts.length>=20)return false;
+    starts.push(now);return true;
+  }
+  return {take,near,reset};
+})();
 // 효과음: 음악(music.js)과 같은 소리판에, 지금 화음 음으로, 고른 캐릭터 음색으로 냄. 게임 함수를 감싸서 순간을 잡음 (게임 코드는 안 건드림)
 // 쏨 = 화음 음을 차례로 올라가는 아르페지오(연주처럼), 맞음 = 작은 톡, 부숨 = 근음·5도 종, 폭발, 지구 맞음 경고, 레벨업·카드·다침·끝
 const SFX=(function(){
@@ -11,7 +31,7 @@ const SFX=(function(){
   /* 자리: 화면 왼쪽·오른쪽으로 살짝 (한쪽 헤드셋에서도 들리게 ±pan), 내 말에서 멀수록 작고 흐리게 */
   const mineNow=()=>typeof CUR==='undefined'||typeof player==='undefined'||CUR===player;   /* 지금 처리 중인 탄이 내 것인가 (AI 동료면 false) */
   function io(name,pos,mine=true){ if(PERF.coreSix) return null; const C=SFXCFG; if(!C.on||typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null; if(typeof PERF!=='undefined'&&PERF.sfxOnly&&(name==='fire'||name==='take'||name==='lvup')) return null; if(typeof PERF!=='undefined'&&PERF.sfxPhys&&/^(fire|imp|impK|kill|boom|hit)$/.test(name)) return null;   /* 작동음 모드: 발사·타격·격파는 sfx_phys.js 가 냄 */   /* 효과음만: 발사·업그레이드 소리 끔, 타격·격파·폭발·생성 소리만 */
-    const c=C[name]||{}, now=o.ctx.currentTime; const lite=typeof PERF!=='undefined'&&PERF.audioLite&&(!mine||name==='fire'), key=mine?name:name+'_ai';   /* 발사음은 내 것도 가볍게 (디렉터: 마법 같은 애들이라 줄여도 됨) */ if(c.gap&&now-(last[key]||-9)<c.gap*(lite?2:1)) return null; last[key]=now;   /* MUS-004: 음악 가볍게는 AI 동료 소리만 간격 2배·필터 생략, 내 탄 소리는 그대로 */
+    const c=C[name]||{}, now=o.ctx.currentTime; const lite=typeof PERF!=='undefined'&&PERF.audioLite&&(!mine||name==='fire'), key=mine?name:name+'_ai';   /* 발사음은 내 것도 가볍게 (디렉터: 마법 같은 애들이라 줄여도 됨) */ if(c.gap&&now-(last[key]||-9)<c.gap*(lite?2:1)) return null; if(!SFXWindow.take(o.ctx,pos))return null; last[key]=now;   /* MUS-004: 음악 가볍게는 AI 동료 소리만 간격 2배·필터 생략, 내 탄 소리는 그대로 */
     if(busCtx!==o.ctx){ bus=o.ctx.createGain(); bus.connect(o.master); verb=mkVerb(o.ctx); verb.out.connect(o.master); busCtx=o.ctx; } bus.gain.value=C.vol;
     const g=o.ctx.createGain(); let v=c.g==null?1:c.g, tail=g;
     if(pos&&typeof toScreen==='function'){ const sc=toScreen(pos.x,pos.z,pos.y||0), pn=o.ctx.createStereoPanner(); pn.pan.value=Math.max(-1,Math.min(1,(sc.x/innerWidth*2-1)))*C.pan;
