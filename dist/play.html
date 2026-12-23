@@ -573,7 +573,7 @@ const HEX={ pxMax:56, att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.
 // 지구는 탄을 붙잡지 않고 보냄: 중력으로 속도가 줄지 않음 (휘기만 하고, 빨라지는 건 처음 속도의 maxK 배까지)
 const GRAV={ R:22, K:3200, r0:6.7+(.5+10*.042)*.5,   /* 예전 혜성 크기 10 기준 그대로 (MON-002에서 혜성 R이 커져도 중력 우물 안 바뀜) */ maxK:1.4, vRef:25 };
 // 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
-const FLOOR={ bright:1.18, shadow:.5, discMul:.94 };   /* discMul: 안쪽 판을 불투명으로 바꾸며 예전 투명도(.92)만큼 어둡게 맞춤 (PRF-001) */
+const FLOOR={ bright:1.18, shadow:.5, discMul:.94, drop:2 };   /* drop (디렉터 12-23): 바닥 전체를 이만큼 밑으로 → 말·탄·운석(y 1.2)과 바닥 사이가 벌어져 그림자가 옆으로 더 빠져 잘 보임 */   /* discMul: 안쪽 판을 불투명으로 바꾸며 예전 투명도(.92)만큼 어둡게 맞춤 (PRF-001) */
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
 // WPN-006: 공통 5회 근접 무기, 반경/길이는 테스트 수치.
 const WPNCYCLE={hits:{1:5,2:5,4:5,7:5},ringR:12,grow:.22,waveR:8,ringDmg:.5,swordL:14,hamDmg:.7};   /* MOV-001: 방패(원형 검) 반경 7→12 (검 13~16에 맞춤), 방패 한 대 = 검 한 대 × ringDmg (360°라 낮춤), 자기 검 없는 말(하늬·태을)의 검 길이 swordL */
@@ -871,7 +871,7 @@ const BOARD_R=56;
 /* 중력 우물: 바닥 모양만 깔때기처럼 (질감은 그대로). 지구 자리가 D만큼 꺼지고, 반폭 w 밖으로 갈수록 평평해짐
    말·운석·탄은 평면(y 1.2 근처)으로 움직임. 우물은 바닥 모양만 */
 const WELL={D:5,w:16,lit:2.6};
-function wellY(x,z){ return -WELL.D*Math.exp(-(x*x+z*z)/(WELL.w*WELL.w)); }
+function wellY(x,z){ return -(FLOOR.drop||0)-WELL.D*Math.exp(-(x*x+z*z)/(WELL.w*WELL.w)); }   /* FLOOR.drop: 바닥 전체 내림 (휘는 바닥은 모두 이 함수를 씀) */
 /* 눕힌 도형의 점들을 우물 모양으로 굽힘. lit=true 면 경사에 따라 왼쪽 위 빛으로 살짝 밝고 어둡게 (모양이 보이게) */
 function bend(g,lit){ const a=g.attributes.position, n=a.count, col=lit?new Float32Array(n*3):null, L=new THREE.Vector3(-.5,.75,-.45).normalize(), N=new THREE.Vector3(), e=.05;
   for(let i=0;i<n;i++){ const x=a.getX(i), z=a.getZ(i); a.setY(i,a.getY(i)+wellY(x,z));
@@ -2607,7 +2607,7 @@ function traitStep(dt){
 let cloneWas=false;
 /* 분신·호위무사 남은 충전 띠: 둘레에 어두운 원 + 남은 만큼 밝은 호 (12시부터). 여울 방패 게이지 띠와 같은 모양 */
 function miniG(col,hi='#ffffff',shape=null){ const g=new THREE.Group(); [0,1].forEach(k=>{ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(41*2*3),3)); const idx=[]; for(let q=0;q<40;q++){ const a=q*2; idx.push(a,a+2,a+1, a+1,a+2,a+3); } geo.setIndex(idx);
-    const o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:k?hi:col,transparent:true,opacity:k?.95:.3,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=6; o.frustumCulled=false; g.add(o); }); scene.add(g); g.userData.f=-1;
+    const o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:k?hi:col,transparent:true,opacity:k?.95:.3,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=6; o.frustumCulled=false; o.castShadow=PERF.fxShadow; g.add(o); }); scene.add(g); g.userData.f=-1;   /* 가드·터렛 게이지도 그림자 (12-23) */
   if(shape){ const cum=[0]; for(let i=0;i<shape.length;i++){ const a=shape[i], b=shape[(i+1)%shape.length]; cum.push(cum[i]+Math.hypot(b[0]-a[0],b[1]-a[1])); } g.userData.shape={pts:shape,cum,L:cum[shape.length]}; }   /* MOV-001: 말 모양 게이지 (꼭짓점 0 = 앞) */
   return g; }
 function shapePt(S,u){ u=((u%1)+1)%1; const d=u*S.L, n=S.pts.length; let i=0; while(i<n-1&&S.cum[i+1]<d) i++; const a=S.pts[i], b=S.pts[(i+1)%n], t=(d-S.cum[i])/((S.cum[i+1]-S.cum[i])||1); return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]; }

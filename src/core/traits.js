@@ -47,7 +47,7 @@ function traitStep(dt){
 let cloneWas=false;
 /* 분신·호위무사 남은 충전 띠: 둘레에 어두운 원 + 남은 만큼 밝은 호 (12시부터). 여울 방패 게이지 띠와 같은 모양 */
 function miniG(col,hi='#ffffff',shape=null){ const g=new THREE.Group(); [0,1].forEach(k=>{ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(41*2*3),3)); const idx=[]; for(let q=0;q<40;q++){ const a=q*2; idx.push(a,a+2,a+1, a+1,a+2,a+3); } geo.setIndex(idx);
-    const o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:k?hi:col,transparent:true,opacity:k?.95:.3,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=6; o.frustumCulled=false; g.add(o); }); scene.add(g); g.userData.f=-1;
+    const o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:k?hi:col,transparent:true,opacity:k?.95:.3,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=6; o.frustumCulled=false; o.castShadow=PERF.fxShadow; g.add(o); }); scene.add(g); g.userData.f=-1;   /* 가드·터렛 게이지도 그림자 (12-23) */
   if(shape){ const cum=[0]; for(let i=0;i<shape.length;i++){ const a=shape[i], b=shape[(i+1)%shape.length]; cum.push(cum[i]+Math.hypot(b[0]-a[0],b[1]-a[1])); } g.userData.shape={pts:shape,cum,L:cum[shape.length]}; }   /* MOV-001: 말 모양 게이지 (꼭짓점 0 = 앞) */
   return g; }
 function shapePt(S,u){ u=((u%1)+1)%1; const d=u*S.L, n=S.pts.length; let i=0; while(i<n-1&&S.cum[i+1]<d) i++; const a=S.pts[i], b=S.pts[(i+1)%n], t=(d-S.cum[i])/((S.cum[i+1]-S.cum[i])||1); return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]; }

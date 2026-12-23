@@ -38,7 +38,7 @@ const BOARD_R=56;
 /* 중력 우물: 바닥 모양만 깔때기처럼 (질감은 그대로). 지구 자리가 D만큼 꺼지고, 반폭 w 밖으로 갈수록 평평해짐
    말·운석·탄은 평면(y 1.2 근처)으로 움직임. 우물은 바닥 모양만 */
 const WELL={D:5,w:16,lit:2.6};
-function wellY(x,z){ return -WELL.D*Math.exp(-(x*x+z*z)/(WELL.w*WELL.w)); }
+function wellY(x,z){ return -(FLOOR.drop||0)-WELL.D*Math.exp(-(x*x+z*z)/(WELL.w*WELL.w)); }   /* FLOOR.drop: 바닥 전체 내림 (휘는 바닥은 모두 이 함수를 씀) */
 /* 눕힌 도형의 점들을 우물 모양으로 굽힘. lit=true 면 경사에 따라 왼쪽 위 빛으로 살짝 밝고 어둡게 (모양이 보이게) */
 function bend(g,lit){ const a=g.attributes.position, n=a.count, col=lit?new Float32Array(n*3):null, L=new THREE.Vector3(-.5,.75,-.45).normalize(), N=new THREE.Vector3(), e=.05;
   for(let i=0;i<n;i++){ const x=a.getX(i), z=a.getZ(i); a.setY(i,a.getY(i)+wellY(x,z));
