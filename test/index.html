@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="a3b7563c6ad0f2938a7b23fdc985b847d869dac7">
+<meta name="uju-test-source" content="cc5e91b2740cc485ee84040de7a04528fe632493">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -457,6 +457,8 @@ const SGW={ on:true, w0:62, e:.45, max:160, pel0:10, pelPer:8, pelMax:30 };
 // 집속 뿌리는 모양 CLSHAPE: 'side' 옆 55~110° 들쭉날쭉(지붕 모양) · 'line' 정확히 90° (두 줄 ㅣㅣ) · 'sweep' 앞쪽 V (원작처럼 앞으로 퍼짐)
 // 수리검+폭파 연계: 소용돌이는 한 점으로 모으지 않고 범위 안 운석을 VORT_SLOW 배속으로 느리게 + VORT_PULL 로 살살 끌어옴. 범위(R25_GRAV 9)는 폭파(R25_BOOM 7)보다 살짝 넓음
 let KNOCK=4, METMASS=1.7;   /* 기본 운석 질량: 기존의 170%. 난이도 배율은 GAMECFG.diff */
+/* KIDPUSH (디렉터 12-24): 산탄 자탄만 (말에서 바로 나와 셈). 몰아치기 밀어내기 — 한 운석에 win 초 안에 자탄 n 발(묶음 수 합) 이상이면 sp × min(cap, 맞은 수÷n) ÷ (반지름 × 운석 질량) 만큼 날아온 방향으로 밂. fired = 발동 수 (측정용) */
+const KIDPUSH={ on:true, n:2, win:.5, sp:12, cap:3, fired:0 };
 let SPD_TRIG=1, SPD_DMG=1.5, KID_FRESH=.4, KID_FRESHK=1;   /* 자탄: 태어난 지 KID_FRESH 초 안에 맞으면 추가 타격 (처음 +100% → 0) */   /* 가속 배율 r(=지금 속도/처음 기본 탄속): 관통·튕김 확률 × r^SPD_TRIG, 명중 때 추가 타격 (r-1)×SPD_DMG 회 */
 let VORT_DUR=1.6, VORT_REFSP=14, VORT_SPEXP=.8, VORT_TICKS=4, VORT_SLOW=.35, VORT_PULL=1.6, CLSHAPE='side';
 // 단계 떨굼 (퍼퍼펑~ 콰아앙): 모탄이 사거리 at 지점마다 처음 자탄의 frac 만큼 떨굼 (10·20·30%, 간격 점점 넓게), 남은 40% 는 맞으면 그 자리, 안 맞으면 사거리 끝에서 한 번에 터짐
@@ -1964,6 +1966,9 @@ function onHit(b,m){
   if(!b.kid&&KNOCK>0&&m.kick&&!m.dead){ const sp=Math.hypot(b.v.x,b.v.z)||1, f=KNOCK*spdR(b)*Math.cbrt(Math.max(1,b.g||1))/((m.mass?1.76:Math.max(.5,m.r))*meteorMass(m))   /* MON-002: 종류별 질량이 있으면 보통 운석 반지름(1.76) × 질량 배수로 나눔 (크기 대신 질량으로 밀림) */; m.kick.x+=b.v.x/sp*f; m.kick.z+=b.v.z/sp*f; m.kickBy=b.owner; }
   if(!b.kid&&SPD_DMG>0){ const x=(spdR(b)-1)*SPD_DMG; let e=Math.floor(x)+(Math.random()<x%1?1:0); while(e-->0&&!m.dead) hitMeteor(m); }   /* 가속 붙은 만큼 더 세게 (빠를수록 추가 타격) */
   if(b.kid&&KID_FRESH>0){ const fr=Math.max(0,1-(SIMT-(b.t0??SIMT))/KID_FRESH)*KID_FRESHK; let e=Math.round((b.n||1)*fr); while(e-->0&&!m.dead) hitMeteor(m); }   /* 자탄은 갓 태어났을 때 제일 셈: 나오자마자 맞으면 2배, KID_FRESH 초에 걸쳐 1배로 (근거리 한 방) */
+  /* 산탄 자탄 몰아치기 밀어내기 (디렉터 12-24): 산탄 자탄은 말에서 바로 쏟아져 나와 셈 → 한 운석에 win 초 안에 산탄 자탄이 n 발 이상 맞으면, 날아온 평균 방향으로 밂 (모탄 밀어내기와 같은 무게 나눗셈). 다른 탄 자탄은 안 밂 */
+  if(b.kid&&b.t===5&&KIDPUSH.on&&m.kick&&!m.dead){ if(SIMT-(m.kpT??-9)>KIDPUSH.win){ m.kpN=0; m.kpX=0; m.kpZ=0; } m.kpT=SIMT; const w=b.n||1, sp=Math.hypot(b.v.x,b.v.z)||1; m.kpN+=w; m.kpX+=b.v.x/sp*w; m.kpZ+=b.v.z/sp*w;
+    if(m.kpN>=KIDPUSH.n){ const L=Math.hypot(m.kpX,m.kpZ)||1, f=KIDPUSH.sp*Math.min(KIDPUSH.cap,m.kpN/KIDPUSH.n)/((m.mass?1.76:Math.max(.5,m.r))*meteorMass(m)); m.kick.x+=m.kpX/L*f; m.kick.z+=m.kpZ/L*f; m.kickBy=b.owner; m.kpN=0; m.kpX=0; m.kpZ=0; KIDPUSH.fired++; } }
   if(b.kid){ let n=(b.n||1)-1; while(n>0 && !m.dead){ hitMeteor(m); n--; }   // 묶음: 처음 맞은 운석에 몰아서 때림
     if(n>0){ b.n=n; b.ks=Math.cbrt(n); b.hitR=.45*b.ks; if(b.o) b.o.scale.setScalar(b.ks); return false; }  // 운석이 먼저 부서지면 남은 묶음은 계속 날아감
     b.n=1;
