@@ -470,7 +470,7 @@ const CTRL={
   accelBase:300, accelPer:38,   // 가속 = (300 + 가속×38) × unit
   decel:69,                     // 감속 (공통)
   spin:false, spinRate:9, spinAcc:10, spinBack:4.2, spinBackK:9, spinKeep:1.75, spinBackMin:3, wheel:true, wheelAim:false, wheelWorld:true, wheelSteer:false, steerK:1.8, steerMax:1.6, strafeBoost:1.6, inheritK:.5,   /* 탄 가속: 탄속 × (1 + 0.5 × 속도스탯/10 × 달리는빠르기/최고속 × 앞방향) */
-  rollMax:35, rollK:.35, rollSmooth:8,   /* 선회 기울기 (디렉터 12-23): 최대 35° (90°면 위에서 볼 때 말이 옆으로 누워 납작해 보임), rollK 도는 빠르기(rad/초)×속도비 → 기울기 비율, rollSmooth 따라가는 빠르기 */
+  rollMax:35, rollK:.35, rollSmooth:8, rollLift:.4,   /* 선회 기울기 (디렉터 12-23): 최대 35° (90°면 위에서 볼 때 말이 옆으로 누워 납작해 보임), rollK 도는 빠르기(rad/초)×속도비 → 기울기 비율, rollSmooth 따라가는 빠르기, rollLift 기울 때 들어 올림 (×|sin 기울기|, 네모가 35°에서 바닥을 파고들어서) */
   sideBoost:true,   /* MOV-002 (디렉터 2026-12-22): ▼·◀▶ 로 갈 때도 언제나 부스터 (연료 씀). 효과는 재장전(탄통 빨리 참)+이동 속도만, 사격 버프·부스터 탄통·특수기는 ▲ 부스터만 */
   backRev:true, backFar:220, backNear:80, backMax:.85,   /* 레버 아래 = 후진: 줄(말~목표원)이 화면 backFar px 보다 길면 정지, 짧아질수록 세게 후진 (backNear 이하면 최대 = 일반 속도×backMax) */
   wheelGo:false, goBack:.85, wheelK:1, wheelMove:false, wheelDead:14, wheelPull:26, wheelSp:9, wheelSide:1, wheelBackK:7, wheelBackMin:4,   // wheel: 레버 양옆 손잡이 = 스티어링 휠 (잡고 돌린 만큼 말도 돎, 놓으면 휠·말 정면 복귀)
@@ -1459,8 +1459,9 @@ if(ART==='dream'){
   const vivid=c=>{ const k=new THREE.Color(c), h={}; k.getHSL(h); k.setHSL(h.h,Math.min(1,h.s*1.15+.1),Math.min(.82,h.l*1.12+.06)); return k; };
   const topOf=g=>{ if(!g.boundingBox) g.computeBoundingBox(); return g.boundingBox.max.y; };
   function setDome(u,c){ const d=u.userData.dome, b=u.userData.body; if(!d||!b) return; const y=topOf(b.geometry); d.position.y=y-.04; const w=new THREE.Color('#ffffff').lerp(vivid(c),.28); d.material.color.copy(w); d.material.emissive.copy(w);   /* 흰 유리에 말 색이 살짝 감돎 */ if(u.userData.pp) u.userData.pp.position.y=y-.62; }
-  function rig(u,geo,mt,c){ u.material=u.material.clone(); u.material.visible=false; const body=new THREE.Mesh(geo,mt); body.castShadow=true; u.add(body); const pp=person(); pp.scale.setScalar(.8); u.add(pp); SPIN.push(body); u.userData.body=body; u.userData.pp=pp;
-    const dome=new THREE.Mesh(domeG,new THREE.MeshStandardMaterial({color:'#fff',roughness:.35,metalness:0,flatShading:true,transparent:true,opacity:.72,emissiveIntensity:.35})); u.add(dome); u.userData.dome=dome; setDome(u,c); }
+  function rig(u,geo,mt,c){ u.material=u.material.clone(); u.material.visible=false; const G=new THREE.Group(); u.add(G); u.userData.tilt=G;   /* 선회 기울기 묶음 (몸통·사람·콕핏만, 12-23) */
+    const body=new THREE.Mesh(geo,mt); body.castShadow=true; G.add(body); const pp=person(); pp.scale.setScalar(.8); G.add(pp); SPIN.push(body); u.userData.body=body; u.userData.pp=pp;
+    const dome=new THREE.Mesh(domeG,new THREE.MeshStandardMaterial({color:'#fff',roughness:.35,metalness:0,flatShading:true,transparent:true,opacity:.72,emissiveIntensity:.35})); G.add(dome); u.userData.dome=dome; setDome(u,c); }
   /* 원 = UFO (눌린 구) · 네모 = 위아래로 누른 마름모 (팔면체). 둘 다 구멍 없이 위에 콕핏 */
   const ufo=r=>{ const g=new THREE.SphereGeometry(r,14,7); g.scale(1,.3,1); return g; };
   const flatDia=r=>{ const g=new THREE.OctahedronGeometry(r,0); g.scale(1,.32,1); return g; };
@@ -2237,7 +2238,8 @@ function movePlayer(dt){
   else if(pSpd>1) player.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead));
   /* 선회 기울기 (디렉터 12-23): 도는 빠르기 × 달리는 빠르기만큼 안쪽으로 기울어짐 (최대 CTRL.rollMax°). 몸 앞뒤 축으로 굴림 (YXZ) */
   { const dH=Math.atan2(Math.sin(pHead-ROLLH),Math.cos(pHead-ROLLH))/Math.max(dt,1e-3); ROLLH=pHead; const mo2=moOf(), top=(CTRL.speedBase+mo2.s*CTRL.speedPer)*CTRL.unit,
-      want=-Math.max(-1,Math.min(1,dH*pSpd/top*CTRL.rollK))*CTRL.rollMax*Math.PI/180; ROLL+=(want-ROLL)*Math.min(1,dt*CTRL.rollSmooth); player.rotation.order='YXZ'; player.rotation.z=ROLL; }
+      want=-Math.max(-1,Math.min(1,dH*pSpd/top*CTRL.rollK))*CTRL.rollMax*Math.PI/180; ROLL+=(want-ROLL)*Math.min(1,dt*CTRL.rollSmooth);
+    const G=player.userData.tilt; if(G){ G.rotation.z=ROLL; G.position.y=CTRL.rollLift*Math.abs(Math.sin(ROLL)); } }   /* 묶음만 기울고 살짝 들림 (바닥 안 파고들게). 검·탄은 말 가운데(안 움직이는 축)에서 나와 그대로 이어짐 */
   // 앞으로 부딪힐 운석 경고
   danger=0; if(pSpd>1.5){ const ux=Math.cos(pHead), uz=Math.sin(pHead); for(const m of M){ if(m.dead) continue; const ex=m.p.x-PL.x, ez=m.p.z-PL.z, fw=ex*ux+ez*uz, sd=Math.abs(ex*uz-ez*ux), lim=Math.min(22,pSpd*1.3+6), wd=m.r+2.5; if(fw>0&&fw<lim&&sd<wd) danger=Math.max(danger,(1-fw/lim)*(1-sd/wd)); } }
 }
@@ -4342,7 +4344,7 @@ selEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) r
   if(b.classList.contains('start')){ menuHide(); GAME.players=NPLAY; gameStart(); hudShow(); return; }
   selDraw(); });
 // 메뉴 화면에선 카메라를 기본 자리에 고정 (처음 켰을 때와 같은 크기, 제목 아래 가운데에 지구). 게임 시작하면 다시 따라감
-function menuCam(){ FOLLOW=false; if(typeof ROLL!=='undefined'){ ROLL=0; player.rotation.z=0; } if(typeof impShakeOff!=='undefined'){ impShakeOff.set(0,0,0); impShake=0; } camera.position.set(0,60*CAMK,30*CAMK); camera.lookAt(0,0,3); camera.updateProjectionMatrix(); }
+function menuCam(){ FOLLOW=false; if(typeof ROLL!=='undefined'){ ROLL=0; const G=player.userData.tilt; if(G){ G.rotation.z=0; G.position.y=0; } } if(typeof impShakeOff!=='undefined'){ impShakeOff.set(0,0,0); impShake=0; } camera.position.set(0,60*CAMK,30*CAMK); camera.lookAt(0,0,3); camera.updateProjectionMatrix(); }
 function menuShow(which){ document.body.classList.add('menu'); menuCam(); titleEl.hidden=which!=='title'; selEl.hidden=which!=='sel'; if(which==='sel') selDraw(); }
 function menuHide(){ document.body.classList.remove('menu'); FOLLOW=true; titleEl.hidden=true; selEl.hidden=true; }
 const goSel=()=>{ if(!titleEl.hidden) menuShow('sel'); };
