@@ -49,7 +49,7 @@ const METLOOK2=(()=>{
     L.drillCone=paint(g,(c)=>{ const h=c.x/H; return h<.55?mix(C('#8c5862'),C('#5f5c84'),h/.55):mix(C('#5f5c84'),C('#bccfdc'),(h-.55)/.45); }); }
   /* 스파이크: 붉은 보라 속 + 가시 8개 (밑은 붉고 끝은 회청색) */
   { const core=paint(rock(4.4,1,.2),()=>C('#4c3d5e')), parts=[core];
-    const dirs=[[1,.1,0],[.5,.15,.86],[-.5,.05,.86],[-1,.12,0],[-.5,.1,-.86],[.5,.05,-.86],[.15,1,.1],[-.1,-1,.15]];
+    const dirs=[[1,.1,0],[.5,.15,.86],[-.5,.05,.86],[-1,.12,0],[-.5,.1,-.86],[.5,.05,-.86],[.15,1,.1],[-.2,-.35,-.9]];   /* 마지막 가시: 바로 밑(-y)이면 바닥을 뚫어서 비스듬히 옆으로 (디렉터 12-23, 위에서는 원래 안 보이던 가시) */
     dirs.forEach((d,i)=>{ const dir=new THREE.Vector3(...d).normalize(), h=1.55+.25*hash(i,3,1), s=new THREE.ConeGeometry(.36,h,5,2).toNonIndexed(), sa=s.attributes.position, v=V();
       for(let k=0;k<sa.count;k++){ v.fromBufferAttribute(sa,k); v.x+=(hash(v.y,i,k%3)-.5)*.08; v.z+=(hash(i,v.y,1)-.5)*.08; sa.setXYZ(k,v.x,v.y,v.z); }
       s.translate(0,h/2+.55,0); s.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir)));
@@ -62,7 +62,8 @@ const METLOOK2=(()=>{
   function apply(m,kind){
     const k=kind||m.mx;
     if(k==='drill'||k==='drillM'||k==='drillS'){ body(m,L.drillBase); if(m.drillO){ m.drillO.geometry=L.drillCone; m.drillO.material=mat(); m.drillO.position.x=.55; } }
-    else if(k==='spike'||k==='spikeM'||k==='spikeS'){ strip(m,c=>c===m.layRing||c===m.fireO); body(m,L.spikeStar); }
+    else if(k==='spike'||k==='spikeM'||k==='spikeS'){ strip(m,c=>c===m.layRing||c===m.fireO); body(m,L.spikeStar);
+      if(m.spin){ m.spin.y=(m.spin.y>=0?1:-1)*Math.max(.6,Math.hypot(m.spin.x,m.spin.y)); m.spin.x=0; } m.o.rotation.x=0; m.o.rotation.z=0; }   /* 디렉터 12-23: 구르면 가시가 바닥을 뚫음 → 바닥과 나란히 팽이처럼만 돎 */
     else if(k==='spiral'){ body(m,L.spiralCore); m.o.geometry=L.spiralCore; if(m.wrapO){ m.wrapO.children.forEach((c,i)=>{ c.geometry=L.arrow; c.material=mat(); c.scale.setScalar(.55); c.rotation.set(0,0,0); }); } }
     else if(k==='spiralM'){ body(m,L.arrow); if(m.wrapO){ m.wrapO.children.forEach(c=>{ c.geometry=L.arrow; c.material=mat(); c.scale.setScalar(.35); c.rotation.set(0,0,0); }); } }
     else if(k==='spiralS'){ body(m,L.arrow); }
