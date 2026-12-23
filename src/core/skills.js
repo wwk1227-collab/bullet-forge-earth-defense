@@ -20,6 +20,22 @@ function shieldPath(x,z,r,N,t=sel){ const P=pieceShape(t); if(!P) return null; c
   const h=typeof pHead==='number'?pHead:0, c=Math.cos(h), s=Math.sin(h), out=[];
   P.forEach((a,i)=>{ const b=P[(i+1)%n]; for(let k=0;k<cnt[i];k++){ const f=k/cnt[i], px=(a[0]+(b[0]-a[0])*f)*r, pz=(a[1]+(b[1]-a[1])*f)*r; out.push([x+px*c-pz*s,z+px*s+pz*c]); } });
   out.push(out[0].slice()); return out; }
+/* 네모(유노) 방패 = 밀치기 (디렉터 12-24): 모서리가 앞인 마름모의 닿은 면 바깥쪽(대각선)으로 밀어냄 → 앞에서 받으면 좌우로 갈라짐. 지구 쪽으로 밀어 넣을 수도 있음. 큰 운석일수록 덜 밀림 */
+function shieldShove(m){ if(!SHOVE.on||m.dead) return; let rel=Math.atan2(m.p.z-PL.z,m.p.x-PL.x)-pHead; rel=((rel%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
+  const a=pHead+(Math.floor(rel/(Math.PI/2))+.5)*(Math.PI/2), sp=SHOVE.sp/Math.max(SHOVE.massMin,bladeMass(m));
+  m.kick.set(Math.cos(a)*sp,0,Math.sin(a)*sp); m.kickBy=player; SHOVESTAT.n++; }
+const SHOVESTAT={n:0};
+/* 원(여울) 방패 = 파동 (디렉터 12-24): 방패를 펼친 동안 gap 초마다 중심에서 동그란 파동이 퍼지며 닿는 운석에 피해만 (밀지 않음). 원 탄 카드 하나마다 파동 한 줄 더 (최대 max) */
+const RWAVES=[]; let rwaveT=0; const RWSTAT={fronts:0,hits:0};
+function ringWaveStep(dt){
+  const on=sel===1&&cycleRing()&&WPN.c>0&&Object.values(weaponStrokes).some(s=>s.group.visible);
+  if(on){ rwaveT-=dt; if(rwaveT<=0){ rwaveT=RWAVE.gap; const n=Math.min(RWAVE.max,1+GAME.gains.filter(g=>g.id===1).length), R=WPNCYCLE.ringR*RWAVE.reach;
+      for(let i=0;i<n;i++) RWAVES.push({x:PL.x,z:PL.z,t:-i*RWAVE.stagger,R,hit:new Set(),fx:false}); } } else rwaveT=0;
+  for(let i=RWAVES.length-1;i>=0;i--){ const w=RWAVES[i]; w.t+=dt; if(w.t<0) continue;
+    if(!w.fx){ w.fx=true; RWSTAT.fronts++; ringFx(new THREE.Vector3(w.x,1.2,w.z),TYPES[1].c,w.R,RWAVE.life,'boom'); }
+    const q=Math.min(1,w.t/RWAVE.life), r=.5+w.R*Math.sqrt(q);
+    for(const m of M){ if(m.dead||w.hit.has(m)) continue; const d=Math.hypot(m.p.x-w.x,m.p.z-w.z); if(Math.abs(d-r)<m.r*.55+RWAVE.width){ w.hit.add(m); const ow=CUR; CUR=player; hitMeteor(m,manualUnit()*RWAVE.k); CUR=ow; RWSTAT.hits++; } }
+    if(q>=1) RWAVES.splice(i,1); } }
 const OVKSTAT={n:0,hits:0};
 /* 자기 탄 성질 (근접 자탄과 같게): 세모 관통 · 원 튕김 · 육각 폭발 */
 const kidOpt=(t,o)=>Object.assign(o,{kp:t===2?WPNKID.pierce:0,kb:t===1?WPNKID.bounce:0,boom:t===7});
