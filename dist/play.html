@@ -476,6 +476,7 @@ const CTRL={
   accelBase:300, accelPer:38,   // 가속 = (300 + 가속×38) × unit
   decel:69,                     // 감속 (공통)
   spin:false, spinRate:9, spinAcc:10, spinBack:4.2, spinBackK:9, spinKeep:1.75, spinBackMin:3, wheel:true, wheelAim:false, wheelWorld:true, wheelSteer:false, steerK:1.8, steerMax:1.6, strafeBoost:1.6, inheritK:.5,   /* 탄 가속: 탄속 × (1 + 0.5 × 속도스탯/10 × 달리는빠르기/최고속 × 앞방향) */
+  rollMax:35, rollK:.35, rollSmooth:8,   /* 선회 기울기 (디렉터 12-23): 최대 35° (90°면 위에서 볼 때 말이 옆으로 누워 납작해 보임), rollK 도는 빠르기(rad/초)×속도비 → 기울기 비율, rollSmooth 따라가는 빠르기 */
   sideBoost:true,   /* MOV-002 (디렉터 2026-12-22): ▼·◀▶ 로 갈 때도 언제나 부스터 (연료 씀). 효과는 재장전(탄통 빨리 참)+이동 속도만, 사격 버프·부스터 탄통·특수기는 ▲ 부스터만 */
   backRev:true, backFar:220, backNear:80, backMax:.85,   /* 레버 아래 = 후진: 줄(말~목표원)이 화면 backFar px 보다 길면 정지, 짧아질수록 세게 후진 (backNear 이하면 최대 = 일반 속도×backMax) */
   wheelGo:false, goBack:.85, wheelK:1, wheelMove:false, wheelDead:14, wheelPull:26, wheelSp:9, wheelSide:1, wheelBackK:7, wheelBackMin:4,   // wheel: 레버 양옆 손잡이 = 스티어링 휠 (잡고 돌린 만큼 말도 돎, 놓으면 휠·말 정면 복귀)
@@ -2029,7 +2030,7 @@ function setAim(e){ const r=cv.getBoundingClientRect(); ndc.set((e.clientX-r.lef
 // ── 목표원 조작 ──
 // 손가락 위쪽(조금 떨어진 곳)에 큰 원(목표원)이 생기고, 말은 줄에 끌리듯 목표원을 따라감. 원 안에 들어오면 멈춤.
 // 큰 원 안의 조준원에 운석이 들어오면 자동 사격. 십자키: 레버: ▲부스터 ◀▶옆걸음 ▼뒤로 가며 사격 · 조준원에 운석이 들어오면 멈춰서 쏨
-const PL=new THREE.Vector3(0,0,15); let pHead=-Math.PI/2, pSpd=0;   // 말 위치(x,z)·진행 방향·속도
+const PL=new THREE.Vector3(0,0,15); let pHead=-Math.PI/2, pSpd=0, ROLL=0, ROLLH=-Math.PI/2;   /* ROLL 선회 기울기(rad), ROLLH 지난 프레임 진행 방향 */   // 말 위치(x,z)·진행 방향·속도
 let TGT=null, tPid=null, tOff={x:0,y:0}, tScr=null, touching=false;  // 목표원(월드), 잡은 손가락, 손가락→원 거리
 let BUFF=0; const bufK=(k,b=BUFF)=>1+(BOOSTBUF[k]-1)*b, BPOST={arm:false,t:0};
 // 버프 한 걸음 (내 말·AI 공통). st = {arm, t} 상태
@@ -2240,6 +2241,9 @@ function movePlayer(dt){
   else if(Math.abs(AIMOFF)>.02&&TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, want=Math.atan2(-dx,-dz)+AIMOFF; let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*20); }
   else if(FACE_FIX){ if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z; if(dx*dx+dz*dz>1){ const want=Math.atan2(-dx,-dz); let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*12); } } }
   else if(pSpd>1) player.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead));
+  /* 선회 기울기 (디렉터 12-23): 도는 빠르기 × 달리는 빠르기만큼 안쪽으로 기울어짐 (최대 CTRL.rollMax°). 몸 앞뒤 축으로 굴림 (YXZ) */
+  { const dH=Math.atan2(Math.sin(pHead-ROLLH),Math.cos(pHead-ROLLH))/Math.max(dt,1e-3); ROLLH=pHead; const mo2=moOf(), top=(CTRL.speedBase+mo2.s*CTRL.speedPer)*CTRL.unit,
+      want=-Math.max(-1,Math.min(1,dH*pSpd/top*CTRL.rollK))*CTRL.rollMax*Math.PI/180; ROLL+=(want-ROLL)*Math.min(1,dt*CTRL.rollSmooth); player.rotation.order='YXZ'; player.rotation.z=ROLL; }
   // 앞으로 부딪힐 운석 경고
   danger=0; if(pSpd>1.5){ const ux=Math.cos(pHead), uz=Math.sin(pHead); for(const m of M){ if(m.dead) continue; const ex=m.p.x-PL.x, ez=m.p.z-PL.z, fw=ex*ux+ez*uz, sd=Math.abs(ex*uz-ez*ux), lim=Math.min(22,pSpd*1.3+6), wd=m.r+2.5; if(fw>0&&fw<lim&&sd<wd) danger=Math.max(danger,(1-fw/lim)*(1-sd/wd)); } }
 }
@@ -4344,7 +4348,7 @@ selEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) r
   if(b.classList.contains('start')){ menuHide(); GAME.players=NPLAY; gameStart(); hudShow(); return; }
   selDraw(); });
 // 메뉴 화면에선 카메라를 기본 자리에 고정 (처음 켰을 때와 같은 크기, 제목 아래 가운데에 지구). 게임 시작하면 다시 따라감
-function menuCam(){ FOLLOW=false; if(typeof impShakeOff!=='undefined'){ impShakeOff.set(0,0,0); impShake=0; } camera.position.set(0,60*CAMK,30*CAMK); camera.lookAt(0,0,3); camera.updateProjectionMatrix(); }
+function menuCam(){ FOLLOW=false; if(typeof ROLL!=='undefined'){ ROLL=0; player.rotation.z=0; } if(typeof impShakeOff!=='undefined'){ impShakeOff.set(0,0,0); impShake=0; } camera.position.set(0,60*CAMK,30*CAMK); camera.lookAt(0,0,3); camera.updateProjectionMatrix(); }
 function menuShow(which){ document.body.classList.add('menu'); menuCam(); titleEl.hidden=which!=='title'; selEl.hidden=which!=='sel'; if(which==='sel') selDraw(); }
 function menuHide(){ document.body.classList.remove('menu'); FOLLOW=true; titleEl.hidden=true; selEl.hidden=true; }
 const goSel=()=>{ if(!titleEl.hidden) menuShow('sel'); };

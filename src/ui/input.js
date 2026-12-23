@@ -8,7 +8,7 @@ function setAim(e){ const r=cv.getBoundingClientRect(); ndc.set((e.clientX-r.lef
 // ── 목표원 조작 ──
 // 손가락 위쪽(조금 떨어진 곳)에 큰 원(목표원)이 생기고, 말은 줄에 끌리듯 목표원을 따라감. 원 안에 들어오면 멈춤.
 // 큰 원 안의 조준원에 운석이 들어오면 자동 사격. 십자키: 레버: ▲부스터 ◀▶옆걸음 ▼뒤로 가며 사격 · 조준원에 운석이 들어오면 멈춰서 쏨
-const PL=new THREE.Vector3(0,0,15); let pHead=-Math.PI/2, pSpd=0;   // 말 위치(x,z)·진행 방향·속도
+const PL=new THREE.Vector3(0,0,15); let pHead=-Math.PI/2, pSpd=0, ROLL=0, ROLLH=-Math.PI/2;   /* ROLL 선회 기울기(rad), ROLLH 지난 프레임 진행 방향 */   // 말 위치(x,z)·진행 방향·속도
 let TGT=null, tPid=null, tOff={x:0,y:0}, tScr=null, touching=false;  // 목표원(월드), 잡은 손가락, 손가락→원 거리
 let BUFF=0; const bufK=(k,b=BUFF)=>1+(BOOSTBUF[k]-1)*b, BPOST={arm:false,t:0};
 // 버프 한 걸음 (내 말·AI 공통). st = {arm, t} 상태
@@ -219,6 +219,9 @@ function movePlayer(dt){
   else if(Math.abs(AIMOFF)>.02&&TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, want=Math.atan2(-dx,-dz)+AIMOFF; let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*20); }
   else if(FACE_FIX){ if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z; if(dx*dx+dz*dz>1){ const want=Math.atan2(-dx,-dz); let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*12); } } }
   else if(pSpd>1) player.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead));
+  /* 선회 기울기 (디렉터 12-23): 도는 빠르기 × 달리는 빠르기만큼 안쪽으로 기울어짐 (최대 CTRL.rollMax°). 몸 앞뒤 축으로 굴림 (YXZ) */
+  { const dH=Math.atan2(Math.sin(pHead-ROLLH),Math.cos(pHead-ROLLH))/Math.max(dt,1e-3); ROLLH=pHead; const mo2=moOf(), top=(CTRL.speedBase+mo2.s*CTRL.speedPer)*CTRL.unit,
+      want=-Math.max(-1,Math.min(1,dH*pSpd/top*CTRL.rollK))*CTRL.rollMax*Math.PI/180; ROLL+=(want-ROLL)*Math.min(1,dt*CTRL.rollSmooth); player.rotation.order='YXZ'; player.rotation.z=ROLL; }
   // 앞으로 부딪힐 운석 경고
   danger=0; if(pSpd>1.5){ const ux=Math.cos(pHead), uz=Math.sin(pHead); for(const m of M){ if(m.dead) continue; const ex=m.p.x-PL.x, ez=m.p.z-PL.z, fw=ex*ux+ez*uz, sd=Math.abs(ex*uz-ez*ux), lim=Math.min(22,pSpd*1.3+6), wd=m.r+2.5; if(fw>0&&fw<lim&&sd<wd) danger=Math.max(danger,(1-fw/lim)*(1-sd/wd)); } }
 }
