@@ -597,8 +597,8 @@ const WPNCFG={ on:true, full:.98, near:24, breakAt:.5, kidK:2, kidSp:18, kidLife
 /* 뭉친 자탄 풀기: 바닥에 떨어진(떠서 기다리는) 자탄 묶음은 floorMax 조각까지 흩어져 낱개로 깔림 (반경 floorR). 팔각이 부스터로 끌어모은 묶음도 띠 빈자리만큼 낱개로 풀림.
    쏠 땐 그대로 묶음: 팔각이 놓을 때 같은 운석으로 가는 자탄은 다시 한 묶음으로 뭉쳐 날아감. 자탄 한도(kidLimit) 넘으면 안 풂 */
 const SPLIT={ on:true, floorMax:8, floorR:1.3, mag:true, magRe:true };
-/* MOV-001 (디렉터 12-23: 터렛이 두 발 쏘고 깨짐): 한 발 값 cloneCost .25→.1, 마지막 폭발 기준 cloneLow .3→.1 → 가득 찬 터렛 약 9발 + 폭발, 반이면 약 4발. 쏠수록 한 발 양이 줄어듦은 그대로. 동시 터렛 기본 1→cloneBase 2 (부스터 다시 쓸 때 앞 터렛이 바로 터지던 것이 두 발 만에 깨지는 주원인) */
-const CHG={ bladeMassMin:.5, bladeMassMax:1.7, bladeMassExp:2, turret:true, turR:22, turCd:.6, turMin:.1, shoveRef:1.76, shoveMin:.04, shoveMax:.3, gaugeW:.35, gaugeGap:.8, on:true, cloneMin:.2, cloneLow:.1, cloneMax:4, cloneBase:2, cloneCost:.1, diveSp:40, diveR:30, diveHit:3, diveStop:7, trainFirst:5, trainGap:4, blastK:2, blastW:3, cloneGC:'#F7A56A', cloneGHi:'#ffd9bd', escMax:5, escLow:.5, escSeek:16, escGo:44, escBack:34, escCd:.35, escCost:.2, escGC:'#b79cff', escGHi:'#e6dbff', escPush:9 };   /* 검·채찍·방망이: 부스터 멈추면 채운 게이지만큼 무기 생김(게이지 0). 휘둘러 때리면 닳고, breakAt(절반)까지 닳거나 다시 부스터 쓰면 남은 만큼 자탄 뿌리며 사라짐 (갓 태어난 자탄) */
+/* MOV-001 (디렉터 12-23: 터렛이 두 발 쏘고 깨짐): 한 발 값 cloneCost .25→.1, 마지막 폭발 기준 cloneLow .3→.1 → 가득 찬 터렛 약 9발 + 폭발, 반이면 약 4발. 쏠수록 한 발 양이 줄어듦은 그대로. 동시 터렛은 개수 제한 없이 부스터 게이지 되는 대로 (cloneMax 12 = 발열 안전선, 예전 1개 + 주입). 터렛 탄 = 본탄 구성(주입·섞기) */
+const CHG={ bladeMassMin:.5, bladeMassMax:1.7, bladeMassExp:2, turret:true, turR:22, turCd:.6, turMin:.1, shoveRef:1.76, shoveMin:.04, shoveMax:.3, gaugeW:.35, gaugeGap:.8, on:true, cloneMin:.2, cloneLow:.1, cloneMax:12, cloneCost:.1, diveSp:40, diveR:30, diveHit:3, diveStop:7, trainFirst:5, trainGap:4, blastK:2, blastW:3, cloneGC:'#F7A56A', cloneGHi:'#ffd9bd', escMax:5, escLow:.5, escSeek:16, escGo:44, escBack:34, escCd:.35, escCost:.2, escGC:'#b79cff', escGHi:'#e6dbff', escPush:9 };   /* 검·채찍·방망이: 부스터 멈추면 채운 게이지만큼 무기 생김(게이지 0). 휘둘러 때리면 닳고, breakAt(절반)까지 닳거나 다시 부스터 쓰면 남은 만큼 자탄 뿌리며 사라짐 (갓 태어난 자탄) */
 const HANUI={ on:true, mode:'drop', dSend:0, dR0:3, dRK:14, dRMax:16, dDrain:.5, dDur0:1.5, dDurK:6, dLvK:.05, dPull:9, dSlow:2.5, dTick:.35, dHitPer:.34,   /* 회오리 투하: 처음 반지름 3, 쓴 부스터 탄(가득=1)당 +14 (최대 16), 초당 가득의 50% 먹음, 놓은 뒤 1.5초 + 쓴 양×6초(레벨 따라 조금 더) 돎. 끌어당김·느리게·.35초마다 때림 (1 + 주입/3 대) */
    every:.12, cost:.06, o0:4, oPer:.5, max:14, r:3.4, rPer:.15, w:7, size:.5, hitR:.7, tick:.25, kid0:2, kidPer:.6, kidBT:20, sp:18, life:1.3, curl:2.6, out:1.1 };   /* 하늬 부스터: 나선탄이 휘감고 돌다 놓으면 퍼짐. cost = 하나당 부스터 탄 비율, out = 퍼질 때 바깥쪽에서 비틀린 각(나선) */
 const CORR={ on:false, w:1.0, step:.7, life:7, cost:.016, thick:.3, color:'#F3A6CB', maxLen:28, upkeep:.12, dmgK:4, dmgCap:12 };   /* 수리검 통로: 폭 1.5→1.0, 길이 maxLen 까지만 (지구 한 바퀴를 감고도 남아서, 벽 따라 끌려온 운석에 박치기 당했음) */
@@ -744,7 +744,8 @@ const RVB={ on:true, from:120, chance:{large:.2,heavy:.3,mini:.3,special:1}, n:{
 /* 특수 운석 일정표 (MON-002 §4·§5): 한 판(300초) 동안 종류마다 per × 인원수 번. 시간대별 비율 bands [시작, 끝, 비율]로 나눠 뿌림(반올림으로 빠지는 종류 없게),
    lastAt 초 뒤엔 새로 안 냄(끝나기 전에 못 잡는 운석 방지), 같은 종류 연달아 안 나오게 섞음, 방향은 8방향을 돌아가며.
    maxAlive: 동시에 살아 있는 최대 (종류별·전체), 막히면 retry 초 뒤 다시. weight: 특수 운석 하나를 보통 운석 몇 개로 칠지(그만큼 보통 운석을 덜 냄, 부하 관리) */
-const METPLAN={ per:{tango:1,spike:1,drill:1,spiral:1},   /* MON-003: ×1 → ×1.5, DIF-001 (디렉터 2026-12-22): 다시 ×1 (2인 3→2, 8인 12→8 종류마다) */ bands:[[0,60,0],[60,120,.15],[120,180,.25],[180,240,.25],[240,300,.35]], lastAt:270,
+const METPLAN={ per:{tango:1,spike:1,drill:1,spiral:1},   /* 종류 목록 (값은 안 씀). MON-003 ×1.5 → DIF-001 ×1 → 아래 head 로 바뀜 */
+  head:{easy:2,normal:3,hard:4},   /* DIF-001 (디렉터 2026-12-23: 1인 쉬움 지구 2% 남기고 깸, 막판 특수는 못 막음): 1인당 특수 운석 수. 총수 = head × 인원, 4종에 고르게 (나머지는 무작위 종류) */ bands:[[0,60,0],[60,120,.15],[120,180,.25],[180,240,.25],[240,300,.35]], lastAt:270,
   maxAlive:{tango:3,spike:3,drill:3,spiral:3,all:7}, retry:3, weight:3 };
 /* 스튜디오 캐릭터 모델 (ui/toon.js · mixer.js): 캐릭터 번호(말 순서) → {url GLB, scale, x·y·z 말 옆 자리, ry 돌림, anim 춤 이름, head 머리 뼈 이름(얼굴 SDF용),
    mats:{재질이름:{kind:'face'|'hair'|'skin'|'cloth', ramp, rampRow, ilm, sdf, shadow, rim, rimI, spec, specI, step, soft}}}. all = 모두에 같은 모델 (시험용). 아직 비어 있음 */
@@ -806,6 +807,9 @@ const escGuard=()=>skillOf()==='escort'&&sel!==6;
 /* 빠른 성향: 달리는 빠르기만큼 근접 한 대가 셈 (최고속에서 ×(1+hitK)) */
 function stanceMom(){ const mo=moOf(), top=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, v=typeof pSpd==='number'?pSpd:0; return 1+(mo.hitK||0)*Math.min(1,v/top); }
 /* 오버댐: 근접으로 깨고 남은 피해를 자기 자탄으로 바깥쪽에 뿌림 */
+/* 말 모양 (게이지용, 꼭짓점 0 = 앞): 오각 · 원(동그라미 그대로) · 세모 · 수리검(4갈래 별) · 별 · 네모 · 팔각 · 육각 */
+function pieceShape(t){ const poly=n=>Array.from({length:n},(_,i)=>{ const a=i/n*Math.PI*2; return [Math.cos(a),Math.sin(a)]; }), star=(n,ri)=>Array.from({length:2*n},(_,i)=>{ const a=i/(2*n)*Math.PI*2, r=i%2?ri:1; return [r*Math.cos(a),r*Math.sin(a)]; });
+  return [poly(5),null,poly(3),star(4,.42),star(5,.45),poly(4),poly(8),poly(6)][t]||null; }
 const OVKSTAT={n:0,hits:0};
 /* 자기 탄 성질 (근접 자탄과 같게): 세모 관통 · 원 튕김 · 육각 폭발 */
 const kidOpt=(t,o)=>Object.assign(o,{kp:t===2?WPNKID.pierce:0,kb:t===1?WPNKID.bounce:0,boom:t===7});
@@ -1159,8 +1163,10 @@ function metXSpikeBurst(m,nn){ const K=METX.spike, N=nn||K.n; for(let i=0;i<N;i+
 
 /* ── MON-002 특수 운석 일정표: 판 시작 때 METPLAN 으로 [시각, 종류] 목록을 만들고, 시각이 되면 냄 (동시 제한에 막히면 retry 초 뒤 다시, lastAt 넘으면 버림) ── */
 let XPLAN=null; const METXSTAT={};   /* METXSTAT: 종류별 {plan 계획, spawn 실제로 나옴, drop 못 냄} (검증용, 콘솔에서 METXSTAT) */
-function metXPlanBuild(){ const C=METPLAN, np=Math.max(1,GAME.players||1), ks=Object.keys(C.per), cnt={}; let N=0;
-  ks.forEach(k=>{ cnt[k]=Math.max(1,Math.floor(C.per[k]*np+1e-6));   /* 버림 (1인은 종류마다 1개, 디렉터 2026-12-21: 1인이 너무 많음) */ N+=cnt[k]; METXSTAT[k]={plan:cnt[k],spawn:0,drop:0}; });
+function metXPlanBuild(){ const C=METPLAN, np=Math.max(1,GAME.players||1), ks=Object.keys(C.per), cnt={};
+  /* DIF-001: 총수 = 1인당 head[난이도] × 인원, 종류마다 고르게, 남는 건 무작위 종류에 하나씩 (1인 쉬움 = 2종 1개씩) */
+  const N=Math.max(1,Math.round((C.head[DIFF]??C.head.normal)*np)), base=Math.floor(N/ks.length), extra=ks.slice().sort(()=>Math.random()-.5).slice(0,N-base*ks.length);
+  ks.forEach(k=>{ cnt[k]=base+(extra.includes(k)?1:0); METXSTAT[k]={plan:cnt[k],spawn:0,drop:0}; });
   /* 시간대별 개수: 비율 × 총수, 큰 나머지부터 하나씩 (합이 정확히 N) */
   const raw=C.bands.map(b=>b[2]*N), nb=raw.map(Math.floor); let left=N-nb.reduce((a,b)=>a+b,0);
   raw.map((v,i)=>[v-Math.floor(v),i]).filter(x=>C.bands[x[1]][2]>0).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){ nb[i]++; left--; } });
@@ -2420,7 +2426,7 @@ function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
   if(!escGuard()){ if(ESC.length){ ESC.forEach(e=>rmC(e)); ESC.length=0; } return; }   /* MOV-001: 호위무사를 고른 말 (팔각은 자성 고리라 제외) */
   if(ending&&BT.p>=mx*WPNCFG.full&&M.some(m=>!m.dead&&Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)<WPNCFG.near+m.r)){ let ok=ESC.length<C.escMax;
     if(!ok){ let w=null; for(const e of ESC) if(e.c<=e.c0*C.escLow&&(!w||e.c/e.c0<w.c/w.c0)) w=e; if(w){ escBreak(w); ok=true; } }
-    if(ok){ const o=escMesh(); o.position.set(UPP.x,1.2,UPP.z); ESC.push({o,a:(ESC.length?ESC[ESC.length-1].a:0)+Math.PI*2/C.escMax,c:BT.p,c0:BT.p,st:0,tg:null,cd:.2,g:miniG(CHG.escGC,CHG.escGHi)}); BT.p=0; burst(UPP,TYPES[sel].c,10,.7); } }
+    if(ok){ const o=escMesh(); o.position.set(UPP.x,1.2,UPP.z); ESC.push({o,a:(ESC.length?ESC[ESC.length-1].a:0)+Math.PI*2/C.escMax,c:BT.p,c0:BT.p,st:0,tg:null,cd:.2,g:miniG(CHG.escGC,CHG.escGHi,pieceShape(sel))}); BT.p=0; burst(UPP,TYPES[sel].c,10,.7); } }
   const cost=C.escCost*mx, r=T.escR;
   for(const e of ESC.slice()){ e.a+=dt*T.escSpin*.5; e.cd-=dt; e.o.scale.setScalar(T2ESC()*(.7+.6*Math.min(1,e.c/mx)));
     const hx=UPP.x+Math.cos(e.a)*r, hz=UPP.z+Math.sin(e.a)*r, P=e.o.position;
@@ -2549,10 +2555,14 @@ function traitStep(dt){
 /* 유노 충전 분신: 부스터 멈추면 그때 게이지를 담은 분신 하나 (게이지 0). 최대면 게이지 그대로, 단 30% 이하 분신 있으면 터트리고 새로 */
 let cloneWas=false;
 /* 분신·호위무사 남은 충전 띠: 둘레에 어두운 원 + 남은 만큼 밝은 호 (12시부터). 여울 방패 게이지 띠와 같은 모양 */
-function miniG(col,hi='#ffffff'){ const g=new THREE.Group(); [0,1].forEach(k=>{ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(41*2*3),3)); const idx=[]; for(let q=0;q<40;q++){ const a=q*2; idx.push(a,a+2,a+1, a+1,a+2,a+3); } geo.setIndex(idx);
-    const o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:k?hi:col,transparent:true,opacity:k?.95:.3,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=6; o.frustumCulled=false; g.add(o); }); scene.add(g); g.userData.f=-1; return g; }
+function miniG(col,hi='#ffffff',shape=null){ const g=new THREE.Group(); [0,1].forEach(k=>{ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(41*2*3),3)); const idx=[]; for(let q=0;q<40;q++){ const a=q*2; idx.push(a,a+2,a+1, a+1,a+2,a+3); } geo.setIndex(idx);
+    const o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:k?hi:col,transparent:true,opacity:k?.95:.3,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=6; o.frustumCulled=false; g.add(o); }); scene.add(g); g.userData.f=-1;
+  if(shape){ const cum=[0]; for(let i=0;i<shape.length;i++){ const a=shape[i], b=shape[(i+1)%shape.length]; cum.push(cum[i]+Math.hypot(b[0]-a[0],b[1]-a[1])); } g.userData.shape={pts:shape,cum,L:cum[shape.length]}; }   /* MOV-001: 말 모양 게이지 (꼭짓점 0 = 앞) */
+  return g; }
+function shapePt(S,u){ u=((u%1)+1)%1; const d=u*S.L, n=S.pts.length; let i=0; while(i<n-1&&S.cum[i+1]<d) i++; const a=S.pts[i], b=S.pts[(i+1)%n], t=(d-S.cum[i])/((S.cum[i+1]-S.cum[i])||1); return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]; }
 function miniGSet(g,x,z,r,w,f,ac){ f=Math.max(0,Math.min(1,f)); g.position.set(x,1.3,z); const hasA=typeof ac==='number'; if(hasA) g.rotation.y=-ac; if(g.userData.f===f&&g.userData.r===r) return; g.userData.f=f; g.userData.r=r;   /* ac 있으면: 앞(ac)을 가운데로 양쪽 대칭 호 → 닳으면 뒤쪽부터 깎임 */
-  g.children.forEach((o,k)=>{ const ff=k?f:1, P=o.geometry.attributes.position.array; for(let q=0;q<=40;q++){ const a=hasA?(q/40-.5)*Math.PI*2*ff:-Math.PI/2+q/40*Math.PI*2*ff, cs=Math.cos(a), sn=Math.sin(a), b=q*6; P[b]=r*cs; P[b+1]=0; P[b+2]=r*sn; P[b+3]=(r+w)*cs; P[b+4]=0; P[b+5]=(r+w)*sn; } o.geometry.attributes.position.needsUpdate=true; }); }
+  const S=g.userData.shape, rb=hasA?0:-Math.PI/2, rc=Math.cos(rb), rs=Math.sin(rb);
+  g.children.forEach((o,k)=>{ const ff=k?f:1, P=o.geometry.attributes.position.array; for(let q=0;q<=40;q++){ let cs,sn; if(S){ const p=shapePt(S,hasA?(q/40-.5)*ff:q/40*ff); cs=p[0]*rc-p[1]*rs; sn=p[0]*rs+p[1]*rc; } else { const a=hasA?(q/40-.5)*Math.PI*2*ff:-Math.PI/2+q/40*Math.PI*2*ff; cs=Math.cos(a); sn=Math.sin(a); } const b=q*6; P[b]=r*cs; P[b+1]=0; P[b+2]=r*sn; P[b+3]=(r+w)*cs; P[b+4]=0; P[b+5]=(r+w)*sn; } o.geometry.attributes.position.needsUpdate=true; }); }
 function rmC(c){ scene.remove(c.o); if(c.g) scene.remove(c.g); }
 function cloneBreak(c){ const p=c.o.position; chgScatter(sel,[[p.x,p.z]],c.c); rmC(c); const i=CLONES.indexOf(c); if(i>=0) CLONES.splice(i,1); }
 /* 분신 마지막 한 발: 남은 충전 전부를 운석 쪽 넓은 산탄으로 (갓 태어난 자탄, 알 수·탄각 = 산탄 규칙 × blastK) */
@@ -2566,9 +2576,16 @@ let curClone=null;
 function turShoot(c,m){ const mx=btMax(), cost=CHG.cloneCost*mx, p=c.o.position, pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,c.c/mx), N=Math.max(1,Math.floor(btVolume(sel)*pw)), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
   turVolley(from,dir,N,false); CUR=ow; c.c-=cost; burst(from,TYPES[sel].c,4,.4); }
 /* MOV-001: 터렛 한 번 쏘기. 네모(유노)는 예전 산탄 그대로, 다른 말은 자기 자탄 묶음 (blast = 마지막 한 발, 넓게) */
-function turVolley(from,dir,N,blast){ if(sel===5){ const bb=sgBundles(N), an=shotgunAngles(bb.length,blast?N*CHG.blastW:N); bb.forEach((nn,i)=>blast?spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)):soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); return; }
+function turVolley(from,dir,N,blast){
+  /* MOV-001 (디렉터 12-23): 주입·섞기로 바뀐 본탄 구성을 그대로 — 종류별 몫(카드 수 비율)만큼 그 종류 자탄, 형질 물려받기(inherit)도 본탄과 같음 */
+  const mi=mixInfo(); if(mi){ const sum=mi.cnt.reduce((a,c)=>a+c,0), fake={mix:{cnt:mi.cnt}}, shots=[]; let left=N;
+    mi.ord.forEach((t,j)=>{ const nt=j===mi.ord.length-1?left:Math.round(N*mi.cnt[t]/sum); left-=nt; if(nt>0) bundles(nt,bsOf(nt)).forEach(nn=>shots.push([t,nn])); });
+    const w=blast?.4:.16; shots.forEach(([t,nn],i)=>{ const a=(i-(shots.length-1)/2)*w*(sel===5?1.4:1), o=kidOpt(t,{kid:true,noJit:true,n:nn,sp:26,life:blast?1:1.2});
+      if(t===0) o.home=true; else if(t===3) o.curl=2.6; else if(t===5) Object.assign(o,{sp:SG_SP,life:SG_LIFE,drag:SG_DRAG}); else if(t===6) Object.assign(o,{mine:true,drag:3.2});
+      inherit(o,t,fake); spawnBullet(t,from,rotY(dir,a),o); }); return; }
+  if(sel===5){ const bb=sgBundles(N), an=shotgunAngles(bb.length,blast?N*CHG.blastW:N); bb.forEach((nn,i)=>blast?spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)):soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); return; }
   const bb=bundles(N,bsOf(N)), w=blast?.4:.16, t=sel; bb.forEach((nn,i)=>{ const a=(i-(bb.length-1)/2)*w; spawnBullet(t,from,rotY(dir,a),kidOpt(t,{kid:true,noJit:true,n:nn,sp:26,life:blast?1:1.2})); }); }
-function cloneTurStep(dt,n){ const max=Math.min(CHG.cloneMax,CHG.cloneBase+Math.floor(n/TRAIT.clonePerInj)), mx=btMax();   /* MOV-001: 기본 동시 터렛 1→cloneBase (예전엔 부스터 다시 쓰면 앞 터렛이 바로 터짐) */
+function cloneTurStep(dt,n){ const max=CHG.cloneMax, mx=btMax();   /* MOV-001 (디렉터 12-23): 개수 제한 없이 부스터 게이지 되는 대로 (자주 세우면 한 터렛이 적게 참 → 적게 쏨). cloneMax 는 발열 안전선 */
   if(!turClone()){ if(CLONES.length){ for(const c of CLONES) rmC(c); CLONES.length=0; } curClone=null; cloneWas=BOOSTVIS; return; }
   if(BOOSTVIS&&!cloneWas){   /* MOV-001: 앞 터렛은 새 터렛이 다 찼을 때(부스터 놓을 때)만 밀려남. 짧게 톡 쓴 부스터로는 안 깨짐 */
     const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.set(UPP.x,player.position.y,UPP.z); o.rotation.copy(player.rotation); scene.add(o);

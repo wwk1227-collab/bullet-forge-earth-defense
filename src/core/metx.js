@@ -97,8 +97,10 @@ function metXSpikeBurst(m,nn){ const K=METX.spike, N=nn||K.n; for(let i=0;i<N;i+
 
 /* ── MON-002 특수 운석 일정표: 판 시작 때 METPLAN 으로 [시각, 종류] 목록을 만들고, 시각이 되면 냄 (동시 제한에 막히면 retry 초 뒤 다시, lastAt 넘으면 버림) ── */
 let XPLAN=null; const METXSTAT={};   /* METXSTAT: 종류별 {plan 계획, spawn 실제로 나옴, drop 못 냄} (검증용, 콘솔에서 METXSTAT) */
-function metXPlanBuild(){ const C=METPLAN, np=Math.max(1,GAME.players||1), ks=Object.keys(C.per), cnt={}; let N=0;
-  ks.forEach(k=>{ cnt[k]=Math.max(1,Math.floor(C.per[k]*np+1e-6));   /* 버림 (1인은 종류마다 1개, 디렉터 2026-12-21: 1인이 너무 많음) */ N+=cnt[k]; METXSTAT[k]={plan:cnt[k],spawn:0,drop:0}; });
+function metXPlanBuild(){ const C=METPLAN, np=Math.max(1,GAME.players||1), ks=Object.keys(C.per), cnt={};
+  /* DIF-001: 총수 = 1인당 head[난이도] × 인원, 종류마다 고르게, 남는 건 무작위 종류에 하나씩 (1인 쉬움 = 2종 1개씩) */
+  const N=Math.max(1,Math.round((C.head[DIFF]??C.head.normal)*np)), base=Math.floor(N/ks.length), extra=ks.slice().sort(()=>Math.random()-.5).slice(0,N-base*ks.length);
+  ks.forEach(k=>{ cnt[k]=base+(extra.includes(k)?1:0); METXSTAT[k]={plan:cnt[k],spawn:0,drop:0}; });
   /* 시간대별 개수: 비율 × 총수, 큰 나머지부터 하나씩 (합이 정확히 N) */
   const raw=C.bands.map(b=>b[2]*N), nb=raw.map(Math.floor); let left=N-nb.reduce((a,b)=>a+b,0);
   raw.map((v,i)=>[v-Math.floor(v),i]).filter(x=>C.bands[x[1]][2]>0).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{ if(left>0){ nb[i]++; left--; } });

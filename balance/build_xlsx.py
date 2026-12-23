@@ -231,12 +231,12 @@ for i,(nm,sz,R,hp,sp,ms,d) in enumerate([('tango 탱고 (보스)',30,60,30,0,5,'
     for j,v in enumerate((sz,R,hp,sp,ms),2): x=u.cell(i,j,v); x.font=B; x.fill=IN
     u.cell(i,7,f'=0.5+C{i}*0.042').font=N; u.cell(i,7).number_format='0.00'; u.cell(i,8,d).font=N
 r1=r0+8
-u.cell(r1,1,'특수 운석 일정표 (METPLAN): 종류마다 per × 인원수 번 / 판, 인원 제한 없음 (1인도 넷 다)').font=T
+u.cell(r1,1,'특수 운석 일정표 (METPLAN): 1인당 head(난이도) × 인원수 번 / 판, 4종에 고르게').font=T
 head(u,r1+1,['항목','값','설명'])
-for i,(a_,v,d) in enumerate([('per (종류마다)',1,'종류마다 per × 인원수 버림, 최소 1 (1인 1·2인 2·4인 4·8인 8). DIF-001: 1.5 → 1'),('lastAt',270,'이 초 뒤엔 새로 안 냄'),('retry',3,'동시 제한에 막히면 다시 시도 (초)'),('weight',3,'특수 운석 하나 = 보통 운석 몇 개로 침 (그만큼 보통 운석 덜 냄)'),
+for i,(a_,v,d) in enumerate([('head easy',2,'DIF-001 (12-23): 1인당 특수 운석 수 · 쉬움. 총수 = head × 인원, 4종에 고르게 (예전 종류마다 per × 인원)'),('head normal',3,'1인당 · 보통'),('head hard',4,'1인당 · 어려움'),('lastAt',270,'이 초 뒤엔 새로 안 냄'),('retry',3,'동시 제한에 막히면 다시 시도 (초)'),('weight',3,'특수 운석 하나 = 보통 운석 몇 개로 침 (그만큼 보통 운석 덜 냄)'),
   ('maxAlive.tango',3,'동시 최대'),('maxAlive.spike',3,''),('maxAlive.drill',3,''),('maxAlive.spiral',3,''),('maxAlive.all',7,'특수 운석 전체 동시 최대')],r1+2):
     u.cell(i,1,a_).font=N; x=u.cell(i,2,v); x.font=B; x.fill=IN; u.cell(i,3,d).font=N
-r2=r1+12
+r2=r1+14   # head 3줄 (DIF-001)
 head(u,r2,['시간대 (초)','특수 운석 비율','혜성','보통','큰 것','고속 중량'])
 for i,(t,pr,a,b_,c,d) in enumerate([('0~60',0,.35,.56,.09,0),('60~120',.15,.3,.53,.12,.05),('120~180',.25,.2,.51,.17,.12),('180~240',.25,.15,.48,.19,.18),('240~300',.35,.1,.44,.21,.25)],r2+1):
     u.cell(i,1,t).font=N
@@ -360,7 +360,7 @@ for i,row in enumerate(ST):
 q.cell(20,1,'속도 s·가속 a·선회 t 는 0~10 눈금, 공식은 조작수치 시트 (최고 속도 = (speedBase + s×speedPer) × unit 등)').font=D
 head(q,22,['값','수치','설명'])
 OV=[('WPNCYCLE.ringR',12,'방패(원형 검) 반경. 예전 7 → 검 길이(13~16)에 맞춤'),('WPNCYCLE.ringDmg',0.5,'방패 한 대 = 검 한 대 × 이 값 (360°라 낮춤)'),('WPNCYCLE.swordL',14,'자기 검이 없던 말(하늬·태을)의 검 길이'),('WPNCYCLE.hamDmg',0.7,'우리 날리는 검 한 대 = 검 한 대 × 이 값 (홈런 연쇄가 따로 있어 낮춤, 빗맞으면 절반)'),
-    ('CHG.cloneBase',2,'동시에 세울 수 있는 터렛 기본 수 (주입하면 늘어남, 최대 cloneMax 4). 12-23 1→2'),('CHG.cloneCost',0.1,'터렛 한 발에 쓰는 양 (부스터 가득 = 1). 12-23 .25→.1'),('CHG.cloneLow',0.1,'터렛 남은 양이 이 밑이면 마지막 폭발. 12-23 .3→.1'),('OVK.k',0.5,'오버댐: 근접으로 깨고 남은 피해 1당 자탄 수'),('OVK.max',12,'오버댐: 한 번에 최대 자탄'),('OVK.fan',0.22,'오버댐: 자탄 퍼짐 (라디안, 바깥쪽)'),('OVK.layers',1,'장갑 겹에서 남는 피해도 자탄으로 (1 켬)')]
+    ('CHG.cloneMax',12,'동시 터렛 최대 (발열 안전선). 12-23: 개수 제한 없이 부스터 게이지 되는 대로 (예전 1개 + 주입, 최대 4)'),('CHG.cloneCost',0.1,'터렛 한 발에 쓰는 양 (부스터 가득 = 1). 12-23 .25→.1'),('CHG.cloneLow',0.1,'터렛 남은 양이 이 밑이면 마지막 폭발. 12-23 .3→.1'),('OVK.k',0.5,'오버댐: 근접으로 깨고 남은 피해 1당 자탄 수'),('OVK.max',12,'오버댐: 한 번에 최대 자탄'),('OVK.fan',0.22,'오버댐: 자탄 퍼짐 (라디안, 바깥쪽)'),('OVK.layers',1,'장갑 겹에서 남는 피해도 자탄으로 (1 켬)')]
 for i,(k,v,d) in enumerate(OV):
     q.cell(23+i,1,k).font=N; x=q.cell(23+i,2,v); x.font=B; x.fill=IN; q.cell(23+i,3,d).font=N
 for col,w in zip('ABCDEFGH',[18,10,10,10,14,10,10,40]): q.column_dimensions[col].width=w

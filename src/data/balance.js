@@ -208,8 +208,8 @@ const WPNCFG={ on:true, full:.98, near:24, breakAt:.5, kidK:2, kidSp:18, kidLife
 /* 뭉친 자탄 풀기: 바닥에 떨어진(떠서 기다리는) 자탄 묶음은 floorMax 조각까지 흩어져 낱개로 깔림 (반경 floorR). 팔각이 부스터로 끌어모은 묶음도 띠 빈자리만큼 낱개로 풀림.
    쏠 땐 그대로 묶음: 팔각이 놓을 때 같은 운석으로 가는 자탄은 다시 한 묶음으로 뭉쳐 날아감. 자탄 한도(kidLimit) 넘으면 안 풂 */
 const SPLIT={ on:true, floorMax:8, floorR:1.3, mag:true, magRe:true };
-/* MOV-001 (디렉터 12-23: 터렛이 두 발 쏘고 깨짐): 한 발 값 cloneCost .25→.1, 마지막 폭발 기준 cloneLow .3→.1 → 가득 찬 터렛 약 9발 + 폭발, 반이면 약 4발. 쏠수록 한 발 양이 줄어듦은 그대로. 동시 터렛 기본 1→cloneBase 2 (부스터 다시 쓸 때 앞 터렛이 바로 터지던 것이 두 발 만에 깨지는 주원인) */
-const CHG={ bladeMassMin:.5, bladeMassMax:1.7, bladeMassExp:2, turret:true, turR:22, turCd:.6, turMin:.1, shoveRef:1.76, shoveMin:.04, shoveMax:.3, gaugeW:.35, gaugeGap:.8, on:true, cloneMin:.2, cloneLow:.1, cloneMax:4, cloneBase:2, cloneCost:.1, diveSp:40, diveR:30, diveHit:3, diveStop:7, trainFirst:5, trainGap:4, blastK:2, blastW:3, cloneGC:'#F7A56A', cloneGHi:'#ffd9bd', escMax:5, escLow:.5, escSeek:16, escGo:44, escBack:34, escCd:.35, escCost:.2, escGC:'#b79cff', escGHi:'#e6dbff', escPush:9 };   /* 검·채찍·방망이: 부스터 멈추면 채운 게이지만큼 무기 생김(게이지 0). 휘둘러 때리면 닳고, breakAt(절반)까지 닳거나 다시 부스터 쓰면 남은 만큼 자탄 뿌리며 사라짐 (갓 태어난 자탄) */
+/* MOV-001 (디렉터 12-23: 터렛이 두 발 쏘고 깨짐): 한 발 값 cloneCost .25→.1, 마지막 폭발 기준 cloneLow .3→.1 → 가득 찬 터렛 약 9발 + 폭발, 반이면 약 4발. 쏠수록 한 발 양이 줄어듦은 그대로. 동시 터렛은 개수 제한 없이 부스터 게이지 되는 대로 (cloneMax 12 = 발열 안전선, 예전 1개 + 주입). 터렛 탄 = 본탄 구성(주입·섞기) */
+const CHG={ bladeMassMin:.5, bladeMassMax:1.7, bladeMassExp:2, turret:true, turR:22, turCd:.6, turMin:.1, shoveRef:1.76, shoveMin:.04, shoveMax:.3, gaugeW:.35, gaugeGap:.8, on:true, cloneMin:.2, cloneLow:.1, cloneMax:12, cloneCost:.1, diveSp:40, diveR:30, diveHit:3, diveStop:7, trainFirst:5, trainGap:4, blastK:2, blastW:3, cloneGC:'#F7A56A', cloneGHi:'#ffd9bd', escMax:5, escLow:.5, escSeek:16, escGo:44, escBack:34, escCd:.35, escCost:.2, escGC:'#b79cff', escGHi:'#e6dbff', escPush:9 };   /* 검·채찍·방망이: 부스터 멈추면 채운 게이지만큼 무기 생김(게이지 0). 휘둘러 때리면 닳고, breakAt(절반)까지 닳거나 다시 부스터 쓰면 남은 만큼 자탄 뿌리며 사라짐 (갓 태어난 자탄) */
 const HANUI={ on:true, mode:'drop', dSend:0, dR0:3, dRK:14, dRMax:16, dDrain:.5, dDur0:1.5, dDurK:6, dLvK:.05, dPull:9, dSlow:2.5, dTick:.35, dHitPer:.34,   /* 회오리 투하: 처음 반지름 3, 쓴 부스터 탄(가득=1)당 +14 (최대 16), 초당 가득의 50% 먹음, 놓은 뒤 1.5초 + 쓴 양×6초(레벨 따라 조금 더) 돎. 끌어당김·느리게·.35초마다 때림 (1 + 주입/3 대) */
    every:.12, cost:.06, o0:4, oPer:.5, max:14, r:3.4, rPer:.15, w:7, size:.5, hitR:.7, tick:.25, kid0:2, kidPer:.6, kidBT:20, sp:18, life:1.3, curl:2.6, out:1.1 };   /* 하늬 부스터: 나선탄이 휘감고 돌다 놓으면 퍼짐. cost = 하나당 부스터 탄 비율, out = 퍼질 때 바깥쪽에서 비틀린 각(나선) */
 const CORR={ on:false, w:1.0, step:.7, life:7, cost:.016, thick:.3, color:'#F3A6CB', maxLen:28, upkeep:.12, dmgK:4, dmgCap:12 };   /* 수리검 통로: 폭 1.5→1.0, 길이 maxLen 까지만 (지구 한 바퀴를 감고도 남아서, 벽 따라 끌려온 운석에 박치기 당했음) */
@@ -355,7 +355,8 @@ const RVB={ on:true, from:120, chance:{large:.2,heavy:.3,mini:.3,special:1}, n:{
 /* 특수 운석 일정표 (MON-002 §4·§5): 한 판(300초) 동안 종류마다 per × 인원수 번. 시간대별 비율 bands [시작, 끝, 비율]로 나눠 뿌림(반올림으로 빠지는 종류 없게),
    lastAt 초 뒤엔 새로 안 냄(끝나기 전에 못 잡는 운석 방지), 같은 종류 연달아 안 나오게 섞음, 방향은 8방향을 돌아가며.
    maxAlive: 동시에 살아 있는 최대 (종류별·전체), 막히면 retry 초 뒤 다시. weight: 특수 운석 하나를 보통 운석 몇 개로 칠지(그만큼 보통 운석을 덜 냄, 부하 관리) */
-const METPLAN={ per:{tango:1,spike:1,drill:1,spiral:1},   /* MON-003: ×1 → ×1.5, DIF-001 (디렉터 2026-12-22): 다시 ×1 (2인 3→2, 8인 12→8 종류마다) */ bands:[[0,60,0],[60,120,.15],[120,180,.25],[180,240,.25],[240,300,.35]], lastAt:270,
+const METPLAN={ per:{tango:1,spike:1,drill:1,spiral:1},   /* 종류 목록 (값은 안 씀). MON-003 ×1.5 → DIF-001 ×1 → 아래 head 로 바뀜 */
+  head:{easy:2,normal:3,hard:4},   /* DIF-001 (디렉터 2026-12-23: 1인 쉬움 지구 2% 남기고 깸, 막판 특수는 못 막음): 1인당 특수 운석 수. 총수 = head × 인원, 4종에 고르게 (나머지는 무작위 종류) */ bands:[[0,60,0],[60,120,.15],[120,180,.25],[180,240,.25],[240,300,.35]], lastAt:270,
   maxAlive:{tango:3,spike:3,drill:3,spiral:3,all:7}, retry:3, weight:3 };
 /* 스튜디오 캐릭터 모델 (ui/toon.js · mixer.js): 캐릭터 번호(말 순서) → {url GLB, scale, x·y·z 말 옆 자리, ry 돌림, anim 춤 이름, head 머리 뼈 이름(얼굴 SDF용),
    mats:{재질이름:{kind:'face'|'hair'|'skin'|'cloth', ramp, rampRow, ilm, sdf, shadow, rim, rimI, spec, specI, step, soft}}}. all = 모두에 같은 모델 (시험용). 아직 비어 있음 */

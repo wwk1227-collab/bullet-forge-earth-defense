@@ -46,10 +46,14 @@ function traitStep(dt){
 /* 유노 충전 분신: 부스터 멈추면 그때 게이지를 담은 분신 하나 (게이지 0). 최대면 게이지 그대로, 단 30% 이하 분신 있으면 터트리고 새로 */
 let cloneWas=false;
 /* 분신·호위무사 남은 충전 띠: 둘레에 어두운 원 + 남은 만큼 밝은 호 (12시부터). 여울 방패 게이지 띠와 같은 모양 */
-function miniG(col,hi='#ffffff'){ const g=new THREE.Group(); [0,1].forEach(k=>{ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(41*2*3),3)); const idx=[]; for(let q=0;q<40;q++){ const a=q*2; idx.push(a,a+2,a+1, a+1,a+2,a+3); } geo.setIndex(idx);
-    const o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:k?hi:col,transparent:true,opacity:k?.95:.3,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=6; o.frustumCulled=false; g.add(o); }); scene.add(g); g.userData.f=-1; return g; }
+function miniG(col,hi='#ffffff',shape=null){ const g=new THREE.Group(); [0,1].forEach(k=>{ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(41*2*3),3)); const idx=[]; for(let q=0;q<40;q++){ const a=q*2; idx.push(a,a+2,a+1, a+1,a+2,a+3); } geo.setIndex(idx);
+    const o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:k?hi:col,transparent:true,opacity:k?.95:.3,depthWrite:false,side:THREE.DoubleSide})); o.renderOrder=6; o.frustumCulled=false; g.add(o); }); scene.add(g); g.userData.f=-1;
+  if(shape){ const cum=[0]; for(let i=0;i<shape.length;i++){ const a=shape[i], b=shape[(i+1)%shape.length]; cum.push(cum[i]+Math.hypot(b[0]-a[0],b[1]-a[1])); } g.userData.shape={pts:shape,cum,L:cum[shape.length]}; }   /* MOV-001: 말 모양 게이지 (꼭짓점 0 = 앞) */
+  return g; }
+function shapePt(S,u){ u=((u%1)+1)%1; const d=u*S.L, n=S.pts.length; let i=0; while(i<n-1&&S.cum[i+1]<d) i++; const a=S.pts[i], b=S.pts[(i+1)%n], t=(d-S.cum[i])/((S.cum[i+1]-S.cum[i])||1); return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]; }
 function miniGSet(g,x,z,r,w,f,ac){ f=Math.max(0,Math.min(1,f)); g.position.set(x,1.3,z); const hasA=typeof ac==='number'; if(hasA) g.rotation.y=-ac; if(g.userData.f===f&&g.userData.r===r) return; g.userData.f=f; g.userData.r=r;   /* ac 있으면: 앞(ac)을 가운데로 양쪽 대칭 호 → 닳으면 뒤쪽부터 깎임 */
-  g.children.forEach((o,k)=>{ const ff=k?f:1, P=o.geometry.attributes.position.array; for(let q=0;q<=40;q++){ const a=hasA?(q/40-.5)*Math.PI*2*ff:-Math.PI/2+q/40*Math.PI*2*ff, cs=Math.cos(a), sn=Math.sin(a), b=q*6; P[b]=r*cs; P[b+1]=0; P[b+2]=r*sn; P[b+3]=(r+w)*cs; P[b+4]=0; P[b+5]=(r+w)*sn; } o.geometry.attributes.position.needsUpdate=true; }); }
+  const S=g.userData.shape, rb=hasA?0:-Math.PI/2, rc=Math.cos(rb), rs=Math.sin(rb);
+  g.children.forEach((o,k)=>{ const ff=k?f:1, P=o.geometry.attributes.position.array; for(let q=0;q<=40;q++){ let cs,sn; if(S){ const p=shapePt(S,hasA?(q/40-.5)*ff:q/40*ff); cs=p[0]*rc-p[1]*rs; sn=p[0]*rs+p[1]*rc; } else { const a=hasA?(q/40-.5)*Math.PI*2*ff:-Math.PI/2+q/40*Math.PI*2*ff; cs=Math.cos(a); sn=Math.sin(a); } const b=q*6; P[b]=r*cs; P[b+1]=0; P[b+2]=r*sn; P[b+3]=(r+w)*cs; P[b+4]=0; P[b+5]=(r+w)*sn; } o.geometry.attributes.position.needsUpdate=true; }); }
 function rmC(c){ scene.remove(c.o); if(c.g) scene.remove(c.g); }
 function cloneBreak(c){ const p=c.o.position; chgScatter(sel,[[p.x,p.z]],c.c); rmC(c); const i=CLONES.indexOf(c); if(i>=0) CLONES.splice(i,1); }
 /* 분신 마지막 한 발: 남은 충전 전부를 운석 쪽 넓은 산탄으로 (갓 태어난 자탄, 알 수·탄각 = 산탄 규칙 × blastK) */
@@ -63,9 +67,16 @@ let curClone=null;
 function turShoot(c,m){ const mx=btMax(), cost=CHG.cloneCost*mx, p=c.o.position, pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,c.c/mx), N=Math.max(1,Math.floor(btVolume(sel)*pw)), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
   turVolley(from,dir,N,false); CUR=ow; c.c-=cost; burst(from,TYPES[sel].c,4,.4); }
 /* MOV-001: 터렛 한 번 쏘기. 네모(유노)는 예전 산탄 그대로, 다른 말은 자기 자탄 묶음 (blast = 마지막 한 발, 넓게) */
-function turVolley(from,dir,N,blast){ if(sel===5){ const bb=sgBundles(N), an=shotgunAngles(bb.length,blast?N*CHG.blastW:N); bb.forEach((nn,i)=>blast?spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)):soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); return; }
+function turVolley(from,dir,N,blast){
+  /* MOV-001 (디렉터 12-23): 주입·섞기로 바뀐 본탄 구성을 그대로 — 종류별 몫(카드 수 비율)만큼 그 종류 자탄, 형질 물려받기(inherit)도 본탄과 같음 */
+  const mi=mixInfo(); if(mi){ const sum=mi.cnt.reduce((a,c)=>a+c,0), fake={mix:{cnt:mi.cnt}}, shots=[]; let left=N;
+    mi.ord.forEach((t,j)=>{ const nt=j===mi.ord.length-1?left:Math.round(N*mi.cnt[t]/sum); left-=nt; if(nt>0) bundles(nt,bsOf(nt)).forEach(nn=>shots.push([t,nn])); });
+    const w=blast?.4:.16; shots.forEach(([t,nn],i)=>{ const a=(i-(shots.length-1)/2)*w*(sel===5?1.4:1), o=kidOpt(t,{kid:true,noJit:true,n:nn,sp:26,life:blast?1:1.2});
+      if(t===0) o.home=true; else if(t===3) o.curl=2.6; else if(t===5) Object.assign(o,{sp:SG_SP,life:SG_LIFE,drag:SG_DRAG}); else if(t===6) Object.assign(o,{mine:true,drag:3.2});
+      inherit(o,t,fake); spawnBullet(t,from,rotY(dir,a),o); }); return; }
+  if(sel===5){ const bb=sgBundles(N), an=shotgunAngles(bb.length,blast?N*CHG.blastW:N); bb.forEach((nn,i)=>blast?spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)):soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); return; }
   const bb=bundles(N,bsOf(N)), w=blast?.4:.16, t=sel; bb.forEach((nn,i)=>{ const a=(i-(bb.length-1)/2)*w; spawnBullet(t,from,rotY(dir,a),kidOpt(t,{kid:true,noJit:true,n:nn,sp:26,life:blast?1:1.2})); }); }
-function cloneTurStep(dt,n){ const max=Math.min(CHG.cloneMax,CHG.cloneBase+Math.floor(n/TRAIT.clonePerInj)), mx=btMax();   /* MOV-001: 기본 동시 터렛 1→cloneBase (예전엔 부스터 다시 쓰면 앞 터렛이 바로 터짐) */
+function cloneTurStep(dt,n){ const max=CHG.cloneMax, mx=btMax();   /* MOV-001 (디렉터 12-23): 개수 제한 없이 부스터 게이지 되는 대로 (자주 세우면 한 터렛이 적게 참 → 적게 쏨). cloneMax 는 발열 안전선 */
   if(!turClone()){ if(CLONES.length){ for(const c of CLONES) rmC(c); CLONES.length=0; } curClone=null; cloneWas=BOOSTVIS; return; }
   if(BOOSTVIS&&!cloneWas){   /* MOV-001: 앞 터렛은 새 터렛이 다 찼을 때(부스터 놓을 때)만 밀려남. 짧게 톡 쓴 부스터로는 안 깨짐 */
     const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.position.set(UPP.x,player.position.y,UPP.z); o.rotation.copy(player.rotation); scene.add(o);
