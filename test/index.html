@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="b00fd74e75d830c3160733ed520742a2aa8e0973">
+<meta name="uju-test-source" content="5f3a0b78cb9dffcd30fcb30219990966f5e929f2">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -751,7 +751,7 @@ const RVB={ on:true, from:120, chance:{large:.2,heavy:.3,mini:.3,special:1}, n:{
    lastAt 초 뒤엔 새로 안 냄(끝나기 전에 못 잡는 운석 방지), 같은 종류 연달아 안 나오게 섞음, 방향은 8방향을 돌아가며.
    maxAlive: 동시에 살아 있는 최대 (종류별·전체), 막히면 retry 초 뒤 다시. weight: 특수 운석 하나를 보통 운석 몇 개로 칠지(그만큼 보통 운석을 덜 냄, 부하 관리) */
 const METPLAN={ per:{tango:1,spike:1,drill:1,spiral:1},   /* 종류 목록 (값은 안 씀). MON-003 ×1.5 → DIF-001 ×1 → 아래 head 로 바뀜 */
-  head:{easy:2,normal:3,hard:4},   /* DIF-001 (디렉터 2026-12-23: 1인 쉬움 지구 2% 남기고 깸, 막판 특수는 못 막음): 1인당 특수 운석 수. 총수 = head × 인원, 4종에 고르게 (나머지는 무작위 종류) */ bands:[[0,60,0],[60,120,.15],[120,180,.25],[180,240,.25],[240,300,.35]], lastAt:270,
+  head:{easy:1,normal:2,hard:3},   /* 디렉터 12-23 저녁: 쉬움 2→1 · 보통 3→2 · 어려움 4→3. 1인당 4개는 특성 넣을 때 헬 모드로 */   /* DIF-001 (디렉터 2026-12-23: 1인 쉬움 지구 2% 남기고 깸, 막판 특수는 못 막음): 1인당 특수 운석 수. 총수 = head × 인원, 4종에 고르게 (나머지는 무작위 종류) */ bands:[[0,60,0],[60,120,.15],[120,180,.25],[180,240,.25],[240,300,.35]], lastAt:270,
   maxAlive:{tango:3,spike:3,drill:3,spiral:3,all:7}, retry:3, weight:3 };
 /* 스튜디오 캐릭터 모델 (ui/toon.js · mixer.js): 캐릭터 번호(말 순서) → {url GLB, scale, x·y·z 말 옆 자리, ry 돌림, anim 춤 이름, head 머리 뼈 이름(얼굴 SDF용),
    mats:{재질이름:{kind:'face'|'hair'|'skin'|'cloth', ramp, rampRow, ilm, sdf, shadow, rim, rimI, spec, specI, step, soft}}}. all = 모두에 같은 모델 (시험용). 아직 비어 있음 */
