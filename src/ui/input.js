@@ -157,7 +157,9 @@ function movePlayer(dt){
     if(boosting){ fuel=Math.max(0,fuel-dt*CTRL.boostDrain); if(fuel===0) exhausted=true; } else if(!boostKey){ fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; }
   }
   /* MOV-002 뒤·옆 부스터: ▲ 부스터가 아닐 때 ▼·◀▶ 누르면 연료 써서 재장전+이동 속도만 (특수기 BOOSTVIS 는 안 켬). 연료 바닥나면 손 뗄 때까지 꺼짐 */
-  const sideWant=!!CTRL.sideBoost&&!boosting&&!boostKey&&!wGo&&!!TGT&&(backKey||!!strafe);
+  const sideWant=!!CTRL.sideBoost&&!boosting&&!boostKey&&!wGo&&!!TGT&&!backKey&&!!strafe;   /* 디렉터 12-23: ▼(사격 모드)는 부스터 안 켬, ◀▶ 옆걸음만 */
+  /* ▼ 사격 모드: 부스터 게이지가 CTRL.backRegen 배 빨리 참 (▲ 부스터로 탄 게이지 채우고 ↔ ▼ 사격 모드로 부스터 게이지 채우고) */
+  if(backKey&&!boostKey&&!wGo) fuel=Math.min(1,fuel+dt*CTRL.boostRegen*(CTRL.backRegen-1));
   if(!sideWant) SIDEEX=false; else if(fuel<=0) SIDEEX=true;
   SIDEB=sideWant&&!SIDEEX&&fuel>0;
   if(SIDEB) fuel=Math.max(0,fuel-dt*(CTRL.boostDrain+CTRL.boostRegen));   /* 위에서 더해진 회복분까지 빼서 ▲ 부스터와 같은 속도로 닳음 */

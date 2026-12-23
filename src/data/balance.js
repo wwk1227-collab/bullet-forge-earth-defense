@@ -88,7 +88,8 @@ const CTRL={
   decel:69,                     // 감속 (공통)
   spin:false, spinRate:9, spinAcc:10, spinBack:4.2, spinBackK:9, spinKeep:1.75, spinBackMin:3, wheel:true, wheelAim:false, wheelWorld:true, wheelSteer:false, steerK:1.8, steerMax:1.6, strafeBoost:1.6, inheritK:.5,   /* 탄 가속: 탄속 × (1 + 0.5 × 속도스탯/10 × 달리는빠르기/최고속 × 앞방향) */
   rollMax:35, rollK:.35, rollSmooth:8, rollLift:.4,   /* 선회 기울기 (디렉터 12-23): 최대 35° (90°면 위에서 볼 때 말이 옆으로 누워 납작해 보임), rollK 도는 빠르기(rad/초)×속도비 → 기울기 비율, rollSmooth 따라가는 빠르기, rollLift 기울 때 들어 올림 (×|sin 기울기|, 네모가 35°에서 바닥을 파고들어서) */
-  sideBoost:true,   /* MOV-002 (디렉터 2026-12-22): ▼·◀▶ 로 갈 때도 언제나 부스터 (연료 씀). 효과는 재장전(탄통 빨리 참)+이동 속도만, 사격 버프·부스터 탄통·특수기는 ▲ 부스터만 */
+  backRegen:2.5,   /* 디렉터 12-23: ▼ 사격 모드 동안 부스터 게이지 회복 배수 (▼ 부스터는 뺌) */
+  sideBoost:true,   /* MOV-002 (디렉터 2026-12-22, 12-23 ▼ 뺌): ◀▶ 옆걸음 때 언제나 부스터 (연료 씀). 효과는 재장전(탄통 빨리 참)+이동 속도만, 사격 버프·부스터 탄통·특수기는 ▲ 부스터만 */
   backRev:true, backFar:220, backNear:80, backMax:.85,   /* 레버 아래 = 후진: 줄(말~목표원)이 화면 backFar px 보다 길면 정지, 짧아질수록 세게 후진 (backNear 이하면 최대 = 일반 속도×backMax) */
   wheelGo:false, goBack:.85, wheelK:1, wheelMove:false, wheelDead:14, wheelPull:26, wheelSp:9, wheelSide:1, wheelBackK:7, wheelBackMin:4,   // wheel: 레버 양옆 손잡이 = 스티어링 휠 (잡고 돌린 만큼 말도 돎, 놓으면 휠·말 정면 복귀)
     // spinBack: 한 번 누르고 이만큼(라디안, 약 240°) 넘게 돌리면 회전 사격으로 보고 놓을 때 정면으로 되돌림 (spinBackK 빠르기)   // 레버 좌우 = 제자리 회전 (rad/초, 붙는 빠르기). false 면 예전 옆걸음
