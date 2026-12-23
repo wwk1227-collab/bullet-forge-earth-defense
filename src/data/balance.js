@@ -203,7 +203,7 @@ const IMPFX={ zone:1.6, minScale:.6, heat:.85, heatC:'#ff7a2e', ringC:'#ffb27a',
 /* 몸통 박치기 막기 (디렉터 12-23): 특수 운석(조각 포함)에 부딪히면 운석은 그대로, 말이 sp 속도로 반대로 튕기고 decay 로 줄어듦. 카드(피)는 예전처럼 빠짐. 쉬움은 원래 부딪힘이 없음 */
 const PLBUMP={ on:true, sp:16, decay:5 };
 /* 디렉터 12-24 말별 방패 개성: SHOVE 네모(유노) 방패 밀치기 — 닿은 마름모 면 바깥쪽으로 sp 속도 (÷ 운석 무게, 무게 최소 massMin) */
-const SHOVE={ on:true, sp:34, massMin:.5 };
+const SHOVE={ on:true, sp:34, massMin:.5, hold:.14, dent:.32 };   /* hold 면이 눌려 운석을 붙잡는 초, dent 휘어 들어가는 깊이 (방패 반경 대비) — 08:24 디렉터 스프링 */
 /* RWAVE 원(여울) 방패 파동 — 펼친 동안 gap 초마다, 방패 반경×reach 까지 life 초 동안 퍼짐, 닿으면 피해 = 방패 한 대 몫 × k (밀지 않음), 원 탄 카드마다 한 줄 더 (stagger 초 간격, 최대 max) */
 const RWAVE={ gap:.8, reach:1.6, life:.45, width:.8, k:.25, stagger:.12, max:5 };
 const OVK={ on:true, k:.5, max:12, fan:.22, layers:true };
