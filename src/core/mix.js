@@ -65,6 +65,9 @@ function onHit(b,m){
   if(!b.kid&&KNOCK>0&&m.kick&&!m.dead){ const sp=Math.hypot(b.v.x,b.v.z)||1, f=KNOCK*spdR(b)*Math.cbrt(Math.max(1,b.g||1))/((m.mass?1.76:Math.max(.5,m.r))*meteorMass(m))   /* MON-002: 종류별 질량이 있으면 보통 운석 반지름(1.76) × 질량 배수로 나눔 (크기 대신 질량으로 밀림) */; m.kick.x+=b.v.x/sp*f; m.kick.z+=b.v.z/sp*f; m.kickBy=b.owner; }
   if(!b.kid&&SPD_DMG>0){ const x=(spdR(b)-1)*SPD_DMG; let e=Math.floor(x)+(Math.random()<x%1?1:0); while(e-->0&&!m.dead) hitMeteor(m); }   /* 가속 붙은 만큼 더 세게 (빠를수록 추가 타격) */
   if(b.kid&&KID_FRESH>0){ const fr=Math.max(0,1-(SIMT-(b.t0??SIMT))/KID_FRESH)*KID_FRESHK; let e=Math.round((b.n||1)*fr); while(e-->0&&!m.dead) hitMeteor(m); }   /* 자탄은 갓 태어났을 때 제일 셈: 나오자마자 맞으면 2배, KID_FRESH 초에 걸쳐 1배로 (근거리 한 방) */
+  /* 산탄 자탄 몰아치기 밀어내기 (디렉터 12-24): 산탄 자탄은 말에서 바로 쏟아져 나와 셈 → 한 운석에 win 초 안에 산탄 자탄이 n 발 이상 맞으면, 날아온 평균 방향으로 밂 (모탄 밀어내기와 같은 무게 나눗셈). 다른 탄 자탄은 안 밂 */
+  if(b.kid&&b.t===5&&KIDPUSH.on&&m.kick&&!m.dead){ if(SIMT-(m.kpT??-9)>KIDPUSH.win){ m.kpN=0; m.kpX=0; m.kpZ=0; } m.kpT=SIMT; const w=b.n||1, sp=Math.hypot(b.v.x,b.v.z)||1; m.kpN+=w; m.kpX+=b.v.x/sp*w; m.kpZ+=b.v.z/sp*w;
+    if(m.kpN>=KIDPUSH.n){ const L=Math.hypot(m.kpX,m.kpZ)||1, f=KIDPUSH.sp*Math.min(KIDPUSH.cap,m.kpN/KIDPUSH.n)/((m.mass?1.76:Math.max(.5,m.r))*meteorMass(m)); m.kick.x+=m.kpX/L*f; m.kick.z+=m.kpZ/L*f; m.kickBy=b.owner; m.kpN=0; m.kpX=0; m.kpZ=0; KIDPUSH.fired++; } }
   if(b.kid){ let n=(b.n||1)-1; while(n>0 && !m.dead){ hitMeteor(m); n--; }   // 묶음: 처음 맞은 운석에 몰아서 때림
     if(n>0){ b.n=n; b.ks=Math.cbrt(n); b.hitR=.45*b.ks; if(b.o) b.o.scale.setScalar(b.ks); return false; }  // 운석이 먼저 부서지면 남은 묶음은 계속 날아감
     b.n=1;
