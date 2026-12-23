@@ -8,6 +8,7 @@ function setAim(e){ const r=cv.getBoundingClientRect(); ndc.set((e.clientX-r.lef
 // ── 목표원 조작 ──
 // 손가락 위쪽(조금 떨어진 곳)에 큰 원(목표원)이 생기고, 말은 줄에 끌리듯 목표원을 따라감. 원 안에 들어오면 멈춤.
 // 큰 원 안의 조준원에 운석이 들어오면 자동 사격. 십자키: 레버: ▲부스터 ◀▶옆걸음 ▼뒤로 가며 사격 · 조준원에 운석이 들어오면 멈춰서 쏨
+const PLKICK=new THREE.Vector3();   /* 특수 운석에 부딪혀 튕기는 속도 (game.js gameHit, PLBUMP) */
 const PL=new THREE.Vector3(0,0,15); let pHead=-Math.PI/2, pSpd=0, ROLL=0, ROLLH=-Math.PI/2;   /* ROLL 선회 기울기(rad), ROLLH 지난 프레임 진행 방향 */   // 말 위치(x,z)·진행 방향·속도
 let TGT=null, tPid=null, tOff={x:0,y:0}, tScr=null, touching=false;  // 목표원(월드), 잡은 손가락, 손가락→원 거리
 let BUFF=0; const bufK=(k,b=BUFF)=>1+(BOOSTBUF[k]-1)*b, BPOST={arm:false,t:0};
@@ -186,6 +187,7 @@ function movePlayer(dt){
   let dA=Math.atan2(Math.sin(want-pHead),Math.cos(want-pHead)); const turn=(CTRL.turnBase+mo.t*CTRL.turnPer)*dt; /* 선회: 탄마다 다름. 남은 각도에 비례해서 부드럽게 (최대 선회력까지) → 지구 둘레에서 좌우로 떨지 않음 */ pHead+=Math.max(-turn,Math.min(turn,dA*Math.min(1,dt*CTRL.turnSmooth)));
   const step=(req>pSpd?(CTRL.accelBase+mo.a*CTRL.accelPer)*CTRL.unit:CTRL.decel)*dt*(1+boostFraction); /* 가속: 탄마다 다름, 감속은 공통 */ pSpd+=Math.max(-step,Math.min(step,req-pSpd)); if(req===0&&TGT&&!boosting&&Math.hypot(TGT.x-PL.x,TGT.z-PL.z)<stop) pSpd=0;   // 원작 가속·감속, 작은 원 안이면 바로 멈춤
   PL.x+=Math.cos(pHead)*pSpd*dt; PL.z+=Math.sin(pHead)*pSpd*dt;
+  if(PLKICK.lengthSq()>.01){ let [kx,kz]=slideEarth(PLKICK.x,PLKICK.z); PL.x+=kx*dt; PL.z+=kz*dt; PLKICK.multiplyScalar(Math.exp(-PLBUMP.decay*dt)); } else PLKICK.set(0,0,0);   /* 튕김 (지구 안으로는 안 들어감) */
   /* ▼ 사격 모드: 큰 원 안에서 쏘는 운석이 사거리×keep 보다 가까우면 그 운석 반대쪽으로 물러나며 쏨 (거리 두기)
      쏠 운석이 없으면 제자리에서 조준원 쪽으로 쏨 */
   if(bRev>0){ const d=Math.hypot(TGT.x-PL.x,TGT.z-PL.z)||1; let [bx,bz]=slideEarth((PL.x-TGT.x)/d,(PL.z-TGT.z)/d); const v=TOP*CTRL.backMax*bRev*(SIDEB?BM:1); PL.x+=bx*v*dt; PL.z+=bz*v*dt; }   /* 후진 (목표원 반대쪽). 대각선이면 옆걸음이랑 같이 */

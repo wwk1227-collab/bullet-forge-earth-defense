@@ -55,7 +55,9 @@ function gameTake(id,mode,slot){
 }
 // 맞음: 마지막 카드가 빠짐. 카드가 없으면 끝
 function gameHit(m){
-  burst(m.p,'#ff6688',12,.9); removeMeteor(m);
+  /* 디렉터 12-23 (윤호 실기: 특수 운석을 몸으로 들이받아 없앰): 특수 운석·그 조각은 안 없어지고 말이 반대로 튕겨 나감 (카드는 똑같이 빠짐) */
+  if(m.mx&&PLBUMP.on){ const dx=PL.x-m.p.x, dz=PL.z-m.p.z, d=Math.hypot(dx,dz)||1; PLKICK.set(dx/d*PLBUMP.sp,0,dz/d*PLBUMP.sp); burst(new THREE.Vector3(PL.x-dx/d*1.2,1.2,PL.z-dz/d*1.2),'#ff6688',12,.9); m.flash=1; }
+  else { burst(m.p,'#ff6688',12,.9); removeMeteor(m); }
   if(GAME.practice){ GAME.inv=1; return; }   /* 탄 실험: 맞아도 빌드가 안 줄어듦 */
   if(!GAME.gains.length){ gameEnd(false,'말이 부서졌어요'); return; }
   GAME.gains.pop(); GAME.lv--;
