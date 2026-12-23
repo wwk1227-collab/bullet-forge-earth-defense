@@ -2,7 +2,7 @@
 
 - 테스트: https://wwk1227-collab.github.io/bullet-forge-earth-defense/test/
 - 정식: https://wwk1227-collab.github.io/bullet-forge-earth-defense/play.html
-- 현재 시험 기준: mov/mov-001-stance 5f3a0b78cb9dffcd30fcb30219990966f5e929f2 (특수 운석 1인당 쉬움 1·보통 2·어려움 3, 바닥 내림·이펙트 그림자, 선회 기울기, 방패 말 모양, FX-001, MOV-001, GPT audio/lab-shared cfa2e9f 포함)
+- 현재 시험 기준: mov/mov-001-stance 3b60652f96cc452987ff8bae8d98528137077a57 (▼ 사격 모드 부스터 게이지 회복, 특수 운석 1인당 1·2·3, 바닥 내림·이펙트 그림자, 선회 기울기, 방패 말 모양, FX-001, MOV-001, GPT audio/lab-shared cfa2e9f 포함)
 - 후보 소스는 각 작업 브랜치에서 유지하고, 승인된 시험 스냅샷만 이 경로에 반영. 정식 플레이본 및 게임 소스는 시험본 게시 과정에서 수정하지 않는다.
 - GPT / Claude / Codex 공통: TASKS.md에 시험 담당·기준 커밋·작업 범위 기록 후 갱신. 기존 담당자와 중복 작업 금지. 테스트 자체는 정식 적용 승인이 아님.
 
