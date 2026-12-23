@@ -170,6 +170,7 @@ function weaponSample(points,N){
   });
 }
 function weaponRingPath(x,z,r,N=WPNVIS.ringSegments){
+  const sp=shieldPath(x,z,r,N); if(sp) return sp;   /* MOV-001: 방패는 말 모양 */
   return Array.from({length:N+1},(_,j)=>{const a=j/N*Math.PI*2;return [x+r*Math.cos(a),z+r*Math.sin(a)];});
 }
 function weaponNormal(points,j,closed){

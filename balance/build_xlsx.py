@@ -366,7 +366,7 @@ for i,(k,v,d) in enumerate(OV):
 head(q,36,['지구 충돌 연출 (IMPFX, FX-001)','수치','설명'])
 IM=[('IMPFX.zone',1.6,'지구 반경(6.7)의 몇 배부터 운석 겉모습이 작아지기 시작'),('IMPFX.minScale',0.6,'지구에 닿을 때 겉모습 배율 (맞는 판정은 그대로)'),('IMPFX.heat',0.85,'달아오름 세기 (일반 운석만)'),
     ('IMPFX.ringR',5,'고리 충격파 최대 반경 (지구 피해 5 기준, 1이면 0.52배)'),('IMPFX.scarR',1.1,'그을린 자국 반경'),('IMPFX.scarA',0.55,'그을린 자국 진하기'),('IMPFX.scarLife',3.5,'그을린 자국 남는 초'),('IMPFX.scarMax',12,'동시 자국 최대'),
-    ('IMPFX.tint',1,'고리 원 안쪽 지구를 주황으로 물들이는 세기 (12-23 디렉터)'),('IMPFX.tintHold',1.2,'고리가 끝난 뒤 주황이 사라지는 초'),('IMPFX.flash',0.35,'지구 붉게 번쩍 세기'),('IMPFX.shake',0.45,'화면 흔들림 크기')]
+    ('IMPFX.tint',1,'맞은 곳 둘레 지구를 주황으로 물들이는 세기 (12-23 디렉터)'),('IMPFX.tintHold',1.2,'고리가 끝난 뒤 주황이 사라지는 초'),('IMPFX.tintK',0.45,'주황 원 반경 = 고리 반경 × 이 값 (화면에서 동그랗게)'),('IMPFX.flash',0.35,'지구 붉게 번쩍 세기'),('IMPFX.shake',0.45,'화면 흔들림 크기')]
 for i,(k,v,d) in enumerate(IM):
     q.cell(37+i,1,k).font=N; x=q.cell(37+i,2,v); x.font=B; x.fill=IN; q.cell(37+i,3,d).font=N
 for col,w in zip('ABCDEFGH',[18,10,10,10,14,10,10,40]): q.column_dimensions[col].width=w

@@ -577,7 +577,7 @@ const SKILLS={ list:[['escort','shield','turret'],['shield','escort','turret'],[
 const STANCE={ sword:{s:10,a:9,t:9,hitK:.5,fr:1,rg:1,tag:'very fast'}, shield:{s:7.5,a:7,t:7,hitK:.25,fr:1,rg:1,tag:'fast'}, escort:{s:5,a:5,t:5,hitK:0,fr:1,rg:1,tag:'normal'}, turret:{s:2,a:3,t:3,hitK:0,fr:1.3,rg:1.15,tag:'slow'} };
 /* 오버댐 (MOV-001, 디렉터): 근접(검·방패)으로 깨고 남은 피해 → 자기 자탄으로 바깥쪽에 뿌림. k 남은 피해 1당 자탄 수, max 한 번 최대, fan 퍼짐(라디안), layers 장갑 겹에서 남는 피해도 */
 /* FX-001 지구 충돌 연출 (디렉터 12-23): zone 지구 반경(6.7)의 몇 배부터 작아지기 시작 · minScale 닿을 때 겉모습 배율(판정 그대로) · heat 달아오름 세기 · 섬광/고리/그을음/번쩍/흔들림 (지구 피해 5 = 최대, 1 = 작게) */
-const IMPFX={ zone:1.6, minScale:.6, heat:.85, heatC:'#ff7a2e', ringC:'#ffb27a', ringR:5, scarC:'#2a1a12', scarA:.55, scarR:1.1, scarLife:3.5, scarMax:12, flashC:'#ff3b30', flash:.35, shake:.45, tint:1, tintHold:1.2 };   /* tint: 고리 원 안쪽 지구 주황 세기, tintHold: 고리 끝난 뒤 사라지는 초 (디렉터 12-23) */
+const IMPFX={ zone:1.6, minScale:.6, heat:.85, heatC:'#ff7a2e', ringC:'#ffb27a', ringR:5, scarC:'#2a1a12', scarA:.55, scarR:1.1, scarLife:3.5, scarMax:12, flashC:'#ff3b30', flash:.35, shake:.45, tint:1, tintHold:1.2, tintK:.45 };   /* tint: 맞은 곳 둘레 지구 주황 세기, tintHold: 고리 끝난 뒤 사라지는 초, tintK: 주황 원 반경 = 고리 반경 × 이 값 (디렉터 12-23: 동그랗게, 더 작게) */
 const OVK={ on:true, k:.5, max:12, fan:.22, layers:true };
 const WPNMANUAL={reserveDrain:CTRL.boostDrain,turnMin:.5,ringMoveMin:.5,hitGap:.18,hitPad:.35,sweepStep:1.5,sweepMax:8};
 const WPNKID={pierce:1,bounce:1,fan:1.1};
@@ -805,7 +805,14 @@ function stanceMom(){ const mo=moOf(), top=(CTRL.speedBase+mo.s*CTRL.speedPer)*C
 /* 오버댐: 근접으로 깨고 남은 피해를 자기 자탄으로 바깥쪽에 뿌림 */
 /* 말 모양 (게이지용, 꼭짓점 0 = 앞): 오각 · 원(동그라미 그대로) · 세모 · 수리검(4갈래 별) · 별 · 네모 · 팔각 · 육각 */
 function pieceShape(t){ const poly=n=>Array.from({length:n},(_,i)=>{ const a=i/n*Math.PI*2; return [Math.cos(a),Math.sin(a)]; }), star=(n,ri)=>Array.from({length:2*n},(_,i)=>{ const a=i/(2*n)*Math.PI*2, r=i%2?ri:1; return [r*Math.cos(a),r*Math.sin(a)]; });
-  return [poly(5),null,poly(3),star(4,.42),star(5,.45),poly(4),poly(8),poly(6)][t]||null; }
+  const sq=poly(4).map(([x,z])=>[(x-z)*Math.SQRT1_2,(x+z)*Math.SQRT1_2]);   /* 네모는 면이 정면 (몸통과 같게, 디렉터 12-23 "네모는 네모 모양") */
+  return [poly(5),null,poly(3),star(4,.42),star(5,.45),sq,poly(8),poly(6)][t]||null; }
+/* 방패(원형 검)도 말 모양 (디렉터 12-23): 테두리를 N 칸으로, 꼭짓점은 꼭 지나게 (모서리 안 깎이게). 앞 = 말이 보는 쪽 pHead. 원은 동그라미 그대로 */
+function shieldPath(x,z,r,N,t=sel){ const P=pieceShape(t); if(!P) return null; const n=P.length, len=P.map((a,i)=>{ const b=P[(i+1)%n]; return Math.hypot(b[0]-a[0],b[1]-a[1]); }), L=len.reduce((a,b)=>a+b,0);
+  const cnt=len.map(l=>Math.max(1,Math.floor(N*l/L))); let left=N-cnt.reduce((a,b)=>a+b,0); for(let i=0;left>0;i=(i+1)%n,left--) cnt[i]++;
+  const h=typeof pHead==='number'?pHead:0, c=Math.cos(h), s=Math.sin(h), out=[];
+  P.forEach((a,i)=>{ const b=P[(i+1)%n]; for(let k=0;k<cnt[i];k++){ const f=k/cnt[i], px=(a[0]+(b[0]-a[0])*f)*r, pz=(a[1]+(b[1]-a[1])*f)*r; out.push([x+px*c-pz*s,z+px*s+pz*c]); } });
+  out.push(out[0].slice()); return out; }
 const OVKSTAT={n:0,hits:0};
 /* 자기 탄 성질 (근접 자탄과 같게): 세모 관통 · 원 튕김 · 육각 폭발 */
 const kidOpt=(t,o)=>Object.assign(o,{kp:t===2?WPNKID.pierce:0,kb:t===1?WPNKID.bounce:0,boom:t===7});
@@ -1489,8 +1496,8 @@ if(ART==='dream'){
   geo.computeVertexNormals();
   ocean.geometry.dispose(); ocean.geometry=geo;
   ocean.material=new THREE.ShaderMaterial({
-    uniforms:{ uImp:{value:Array.from({length:6},()=>new THREE.Vector4(0,0,0,0))}, uImpC:{value:new THREE.Color('#ff8a3d')} },   /* FX-001: 충돌 고리 안쪽 지구를 주황으로 (x,z 중심 · 반경 · 세기), impactfx.js 가 채움 */
-    vertexShader:'varying vec3 vP; varying vec3 vN; varying vec3 vW; void main(){ vP=normalize(position); vN=normalize(normalMatrix*normal); vW=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    uniforms:{ uImp:{value:Array.from({length:6},()=>new THREE.Vector4(0,0,0,0))}, uImpC:{value:new THREE.Color('#ff8a3d')} },   /* FX-001: 충돌 지점 둘레 지구를 주황으로 (카메라 화면 기준 x,y 중심 · 반경 · 세기 → 늘 동그랗게), impactfx.js 가 채움 */
+    vertexShader:'varying vec3 vP; varying vec3 vN; varying vec3 vW; void main(){ vP=normalize(position); vN=normalize(normalMatrix*normal); vW=(modelViewMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader:GL+`varying vec3 vP; varying vec3 vN; varying vec3 vW; uniform vec4 uImp[6]; uniform vec3 uImpC;
       void main(){ vec3 u=vP*2.2; float n=fb(u+vec3(3.1,1.7,.4)), lat=abs(vP.y), t=fb(vP*6.5+5.);
         float land=smoothstep(${LT},${LT}+.012,n)*(1.-smoothstep(.88,.97,lat));
@@ -1501,7 +1508,7 @@ if(ART==='dream'){
         vec3 N=normalize(vN); float d=dot(N,normalize(vec3(.45,.62,.65))); c*=mix(.6,1.08,smoothstep(-.55,.85,d));   /* 부드러운 빛 */
         float rim=pow(1.-max(0.,N.z),3.); c=mix(c,vec3(.56,.86,.84),rim*.38);   /* 가장자리 청록 대기빛 */
         c*=vec3(.97,1.,1.04);   /* 쿨톤 (디렉터 2026-12-22, 바닥·운석에 맞춤) */
-        for(int i=0;i<6;i++){ vec4 q=uImp[i]; if(q.w<=0.) continue; float e=1.-smoothstep(q.z*.82,q.z,length(vW.xz-q.xy)); c=mix(c,uImpC*(.9+.25*q.w),e*q.w*.75); }   /* FX-001 충돌 고리 원 안쪽 주황 (가장자리 부드럽게) */
+        for(int i=0;i<6;i++){ vec4 q=uImp[i]; if(q.w<=0.) continue; float e=1.-smoothstep(q.z*.8,q.z,length(vW.xy-q.xy)); c=mix(c,uImpC*(.9+.25*q.w),e*q.w*.75); }   /* FX-001 충돌 고리 원 안쪽 주황 (가장자리 부드럽게) */
         gl_FragColor=vec4(c,1.); }`});
   ocean.castShadow=true;
   /* 뭉게구름: 작은 공 4~6개를 모은 구름 26개를 한 덩어리로 (그리기 한 번) */
@@ -1614,7 +1621,7 @@ function impactFx(m){ if(STRESS) return; const k=Math.max(.2,Math.min(1,(m.edmg?
   burst(P,'#fff1c9',Math.round(4+8*k),.6+.6*k);   /* 섬광 */
   const RR=IMPFX.ringR*(.4+.6*k), RL=.5+.3*k, cx=Math.cos(a)*6.4, cz=Math.sin(a)*6.4;
   ringFx(new THREE.Vector3(cx,0,cz),IMPFX.ringC,RR,RL,'boom');   /* 고리 충격파 */
-  IMPTINT.push({x:cx+ocean.position.x,z:cz+ocean.position.z,R:RR,life:RL,t:0}); if(IMPTINT.length>6) IMPTINT.shift();   /* 디렉터 12-23: 고리 원 크기만큼 지구를 주황으로 (고리와 같이 커지고, 끝난 뒤 tintHold 초 동안 사라짐) */
+  IMPTINT.push({P:P.clone(),R:RR,life:RL,t:0}); if(IMPTINT.length>6) IMPTINT.shift();   /* 디렉터 12-23: 맞은 곳 둘레 지구를 주황 원으로 (화면에서 동그랗게, 고리와 같이 커지고 끝난 뒤 tintHold 초 동안 사라짐) */
   const o=new THREE.Mesh(impScarGeo,new THREE.MeshBasicMaterial({color:IMPFX.scarC,transparent:true,opacity:IMPFX.scarA,depthWrite:false}));
   o.position.copy(P); o.lookAt(P.clone().add(n)); o.scale.setScalar(IMPFX.scarR*(.4+.6*k)); o.renderOrder=3; scene.add(o);
   IMPSCARS.push({o,t:IMPFX.scarLife}); while(IMPSCARS.length>IMPFX.scarMax){ const s=IMPSCARS.shift(); scene.remove(s.o); s.o.material.dispose(); }
@@ -1622,7 +1629,7 @@ function impactFx(m){ if(STRESS) return; const k=Math.max(.2,Math.min(1,(m.edmg?
 function impactStep(dt){
   for(let i=IMPSCARS.length-1;i>=0;i--){ const s=IMPSCARS[i]; s.t-=dt; s.o.material.opacity=IMPFX.scarA*Math.min(1,s.t/(IMPFX.scarLife*.5)); if(s.t<=0){ scene.remove(s.o); s.o.material.dispose(); IMPSCARS.splice(i,1); } }
   { const U=ocean.material.uniforms&&ocean.material.uniforms.uImp; for(let i=IMPTINT.length-1;i>=0;i--){ const s=IMPTINT[i]; s.t+=dt; if(s.t>s.life+IMPFX.tintHold) IMPTINT.splice(i,1); }
-    if(U) U.value.forEach((v,i)=>{ const s=IMPTINT[i]; if(!s){ v.w=0; return; } const q=Math.min(1,s.t/s.life), r=.5+s.R*Math.sqrt(q), w=s.t<s.life?1:1-(s.t-s.life)/IMPFX.tintHold; v.set(s.x,s.z,r,Math.max(0,w)*IMPFX.tint); }); }
+    if(U){ camera.updateMatrixWorld(); const V=new THREE.Vector3(); U.value.forEach((v,i)=>{ const s=IMPTINT[i]; if(!s){ v.w=0; return; } const q=Math.min(1,s.t/s.life), r=(.3+s.R*Math.sqrt(q))*IMPFX.tintK, w=s.t<s.life?1:1-(s.t-s.life)/IMPFX.tintHold; V.copy(s.P).applyMatrix4(camera.matrixWorldInverse); v.set(V.x,V.y,r,Math.max(0,w)*IMPFX.tint); }); } }
   impFlash=Math.max(0,impFlash-dt*2.5); impFlashMesh.visible=impFlash>.01; impFlashMat.opacity=impFlash;
   camera.position.sub(impShakeOff); impShakeOff.set(0,0,0);   /* 지난 프레임 흔들림 되돌림 */
   if(impShake>.002&&!PERF.lowFx){ impShakeOff.set((Math.random()-.5)*2*impShake,0,(Math.random()-.5)*2*impShake); camera.position.add(impShakeOff); }
@@ -2837,6 +2844,7 @@ function weaponSample(points,N){
   });
 }
 function weaponRingPath(x,z,r,N=WPNVIS.ringSegments){
+  const sp=shieldPath(x,z,r,N); if(sp) return sp;   /* MOV-001: 방패는 말 모양 */
   return Array.from({length:N+1},(_,j)=>{const a=j/N*Math.PI*2;return [x+r*Math.cos(a),z+r*Math.sin(a)];});
 }
 function weaponNormal(points,j,closed){
@@ -4317,9 +4325,9 @@ const selEl=el('div','scrSel'); selEl.hidden=true;
 let NPLAY=1;
 function selDraw(){ selEl.innerHTML=`<h1>Select</h1><div class="shapes">${[0,1,2,3,4,5,6,7].map(t=>`<button class="sh${t===sel?' on':''}" data-t="${t}" aria-label="${TYPES[t].n}">${bigShape(t)}</button>`).join('')}</div>
   <div class="nm"><b>${EN[sel][0]}</b><b>${EN[sel][1]}</b><small>${TYPES[sel].n}</small></div>
-  <div class="opt"><span>player</span><div><button data-o="p-">◀</button><b>${NPLAY}</b><button data-o="p+">▶</button></div>
-  <span>difficulty</span><div><button data-o="d-">◀</button><b>${DIFF}</b><button data-o="d+">▶</button></div>
-  <span>special</span><div><button data-o="s-">◀</button><b>${SKILLS.name[skillOf()]}<small style="display:block;font-size:11px;opacity:.7">${STANCE[skillOf()].tag}</small></b><button data-o="s+">▶</button></div></div>
+  <div class="opt"><span>special</span><div><button data-o="s-">◀</button><b>${SKILLS.name[skillOf()]}<small style="display:block;font-size:11px;opacity:.7">${STANCE[skillOf()].tag}</small></b><button data-o="s+">▶</button></div>
+  <span>player</span><div><button data-o="p-">◀</button><b>${NPLAY}</b><button data-o="p+">▶</button></div>
+  <span>difficulty</span><div><button data-o="d-">◀</button><b>${DIFF}</b><button data-o="d+">▶</button></div></div>
   <button class="start">Start</button><button class="mixb">mix ›</button>`; }
 selEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.t!==undefined){ PICKED=true; setSel(+b.dataset.t); selDraw(); return; }

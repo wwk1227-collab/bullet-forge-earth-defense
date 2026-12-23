@@ -194,7 +194,7 @@ const SKILLS={ list:[['escort','shield','turret'],['shield','escort','turret'],[
 const STANCE={ sword:{s:10,a:9,t:9,hitK:.5,fr:1,rg:1,tag:'very fast'}, shield:{s:7.5,a:7,t:7,hitK:.25,fr:1,rg:1,tag:'fast'}, escort:{s:5,a:5,t:5,hitK:0,fr:1,rg:1,tag:'normal'}, turret:{s:2,a:3,t:3,hitK:0,fr:1.3,rg:1.15,tag:'slow'} };
 /* 오버댐 (MOV-001, 디렉터): 근접(검·방패)으로 깨고 남은 피해 → 자기 자탄으로 바깥쪽에 뿌림. k 남은 피해 1당 자탄 수, max 한 번 최대, fan 퍼짐(라디안), layers 장갑 겹에서 남는 피해도 */
 /* FX-001 지구 충돌 연출 (디렉터 12-23): zone 지구 반경(6.7)의 몇 배부터 작아지기 시작 · minScale 닿을 때 겉모습 배율(판정 그대로) · heat 달아오름 세기 · 섬광/고리/그을음/번쩍/흔들림 (지구 피해 5 = 최대, 1 = 작게) */
-const IMPFX={ zone:1.6, minScale:.6, heat:.85, heatC:'#ff7a2e', ringC:'#ffb27a', ringR:5, scarC:'#2a1a12', scarA:.55, scarR:1.1, scarLife:3.5, scarMax:12, flashC:'#ff3b30', flash:.35, shake:.45, tint:1, tintHold:1.2 };   /* tint: 고리 원 안쪽 지구 주황 세기, tintHold: 고리 끝난 뒤 사라지는 초 (디렉터 12-23) */
+const IMPFX={ zone:1.6, minScale:.6, heat:.85, heatC:'#ff7a2e', ringC:'#ffb27a', ringR:5, scarC:'#2a1a12', scarA:.55, scarR:1.1, scarLife:3.5, scarMax:12, flashC:'#ff3b30', flash:.35, shake:.45, tint:1, tintHold:1.2, tintK:.45 };   /* tint: 맞은 곳 둘레 지구 주황 세기, tintHold: 고리 끝난 뒤 사라지는 초, tintK: 주황 원 반경 = 고리 반경 × 이 값 (디렉터 12-23: 동그랗게, 더 작게) */
 const OVK={ on:true, k:.5, max:12, fan:.22, layers:true };
 const WPNMANUAL={reserveDrain:CTRL.boostDrain,turnMin:.5,ringMoveMin:.5,hitGap:.18,hitPad:.35,sweepStep:1.5,sweepMax:8};
 const WPNKID={pierce:1,bounce:1,fan:1.1};

@@ -21,9 +21,9 @@ const selEl=el('div','scrSel'); selEl.hidden=true;
 let NPLAY=1;
 function selDraw(){ selEl.innerHTML=`<h1>Select</h1><div class="shapes">${[0,1,2,3,4,5,6,7].map(t=>`<button class="sh${t===sel?' on':''}" data-t="${t}" aria-label="${TYPES[t].n}">${bigShape(t)}</button>`).join('')}</div>
   <div class="nm"><b>${EN[sel][0]}</b><b>${EN[sel][1]}</b><small>${TYPES[sel].n}</small></div>
-  <div class="opt"><span>player</span><div><button data-o="p-">◀</button><b>${NPLAY}</b><button data-o="p+">▶</button></div>
-  <span>difficulty</span><div><button data-o="d-">◀</button><b>${DIFF}</b><button data-o="d+">▶</button></div>
-  <span>special</span><div><button data-o="s-">◀</button><b>${SKILLS.name[skillOf()]}<small style="display:block;font-size:11px;opacity:.7">${STANCE[skillOf()].tag}</small></b><button data-o="s+">▶</button></div></div>
+  <div class="opt"><span>special</span><div><button data-o="s-">◀</button><b>${SKILLS.name[skillOf()]}<small style="display:block;font-size:11px;opacity:.7">${STANCE[skillOf()].tag}</small></b><button data-o="s+">▶</button></div>
+  <span>player</span><div><button data-o="p-">◀</button><b>${NPLAY}</b><button data-o="p+">▶</button></div>
+  <span>difficulty</span><div><button data-o="d-">◀</button><b>${DIFF}</b><button data-o="d+">▶</button></div></div>
   <button class="start">Start</button><button class="mixb">mix ›</button>`; }
 selEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.t!==undefined){ PICKED=true; setSel(+b.dataset.t); selDraw(); return; }

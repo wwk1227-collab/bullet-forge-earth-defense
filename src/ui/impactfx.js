@@ -16,7 +16,7 @@ function impactFx(m){ if(STRESS) return; const k=Math.max(.2,Math.min(1,(m.edmg?
   burst(P,'#fff1c9',Math.round(4+8*k),.6+.6*k);   /* 섬광 */
   const RR=IMPFX.ringR*(.4+.6*k), RL=.5+.3*k, cx=Math.cos(a)*6.4, cz=Math.sin(a)*6.4;
   ringFx(new THREE.Vector3(cx,0,cz),IMPFX.ringC,RR,RL,'boom');   /* 고리 충격파 */
-  IMPTINT.push({x:cx+ocean.position.x,z:cz+ocean.position.z,R:RR,life:RL,t:0}); if(IMPTINT.length>6) IMPTINT.shift();   /* 디렉터 12-23: 고리 원 크기만큼 지구를 주황으로 (고리와 같이 커지고, 끝난 뒤 tintHold 초 동안 사라짐) */
+  IMPTINT.push({P:P.clone(),R:RR,life:RL,t:0}); if(IMPTINT.length>6) IMPTINT.shift();   /* 디렉터 12-23: 맞은 곳 둘레 지구를 주황 원으로 (화면에서 동그랗게, 고리와 같이 커지고 끝난 뒤 tintHold 초 동안 사라짐) */
   const o=new THREE.Mesh(impScarGeo,new THREE.MeshBasicMaterial({color:IMPFX.scarC,transparent:true,opacity:IMPFX.scarA,depthWrite:false}));
   o.position.copy(P); o.lookAt(P.clone().add(n)); o.scale.setScalar(IMPFX.scarR*(.4+.6*k)); o.renderOrder=3; scene.add(o);
   IMPSCARS.push({o,t:IMPFX.scarLife}); while(IMPSCARS.length>IMPFX.scarMax){ const s=IMPSCARS.shift(); scene.remove(s.o); s.o.material.dispose(); }
@@ -24,7 +24,7 @@ function impactFx(m){ if(STRESS) return; const k=Math.max(.2,Math.min(1,(m.edmg?
 function impactStep(dt){
   for(let i=IMPSCARS.length-1;i>=0;i--){ const s=IMPSCARS[i]; s.t-=dt; s.o.material.opacity=IMPFX.scarA*Math.min(1,s.t/(IMPFX.scarLife*.5)); if(s.t<=0){ scene.remove(s.o); s.o.material.dispose(); IMPSCARS.splice(i,1); } }
   { const U=ocean.material.uniforms&&ocean.material.uniforms.uImp; for(let i=IMPTINT.length-1;i>=0;i--){ const s=IMPTINT[i]; s.t+=dt; if(s.t>s.life+IMPFX.tintHold) IMPTINT.splice(i,1); }
-    if(U) U.value.forEach((v,i)=>{ const s=IMPTINT[i]; if(!s){ v.w=0; return; } const q=Math.min(1,s.t/s.life), r=.5+s.R*Math.sqrt(q), w=s.t<s.life?1:1-(s.t-s.life)/IMPFX.tintHold; v.set(s.x,s.z,r,Math.max(0,w)*IMPFX.tint); }); }
+    if(U){ camera.updateMatrixWorld(); const V=new THREE.Vector3(); U.value.forEach((v,i)=>{ const s=IMPTINT[i]; if(!s){ v.w=0; return; } const q=Math.min(1,s.t/s.life), r=(.3+s.R*Math.sqrt(q))*IMPFX.tintK, w=s.t<s.life?1:1-(s.t-s.life)/IMPFX.tintHold; V.copy(s.P).applyMatrix4(camera.matrixWorldInverse); v.set(V.x,V.y,r,Math.max(0,w)*IMPFX.tint); }); } }
   impFlash=Math.max(0,impFlash-dt*2.5); impFlashMesh.visible=impFlash>.01; impFlashMat.opacity=impFlash;
   camera.position.sub(impShakeOff); impShakeOff.set(0,0,0);   /* 지난 프레임 흔들림 되돌림 */
   if(impShake>.002&&!PERF.lowFx){ impShakeOff.set((Math.random()-.5)*2*impShake,0,(Math.random()-.5)*2*impShake); camera.position.add(impShakeOff); }
