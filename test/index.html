@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="1b5af5bf02c08fa89b02ee7a561dd8b1eb08fa55">
+<meta name="uju-test-source" content="c8455115701f3854b47165db75d56011be15f042">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -478,7 +478,7 @@ const CTRL={
   accelBase:300, accelPer:38,   // 가속 = (300 + 가속×38) × unit
   decel:69,                     // 감속 (공통)
   spin:false, spinRate:9, spinAcc:10, spinBack:4.2, spinBackK:9, spinKeep:1.75, spinBackMin:3, wheel:true, wheelAim:false, wheelWorld:true, wheelSteer:false, steerK:1.8, steerMax:1.6, strafeBoost:1.6, inheritK:.5,   /* 탄 가속: 탄속 × (1 + 0.5 × 속도스탯/10 × 달리는빠르기/최고속 × 앞방향) */
-  rollMax:35, rollK:.35, rollSmooth:8, rollLift:.4,   /* 선회 기울기 (디렉터 12-23): 최대 35° (90°면 위에서 볼 때 말이 옆으로 누워 납작해 보임), rollK 도는 빠르기(rad/초)×속도비 → 기울기 비율, rollSmooth 따라가는 빠르기, rollLift 기울 때 들어 올림 (×|sin 기울기|, 네모가 35°에서 바닥을 파고들어서) */
+  rollMax:70, rollK:.35, rollSmooth:8, rollLift:.4,   /* 선회 기울기 (디렉터 12-23): 최대 70° (디렉터 12-23 저녁: 35° → 70° 보고 싶음. 바닥을 내려서 70°도 안 파고듦), rollK 도는 빠르기(rad/초)×속도비 → 기울기 비율, rollSmooth 따라가는 빠르기, rollLift 기울 때 들어 올림 (×|sin 기울기|, 네모가 35°에서 바닥을 파고들어서) */
   backRegen:2.5,   /* 디렉터 12-23: ▼ 사격 모드 동안 부스터 게이지 회복 배수 (▼ 부스터는 뺌) */
   sideBoost:true,   /* MOV-002 (디렉터 2026-12-22, 12-23 ▼ 뺌): ◀▶ 옆걸음 때 언제나 부스터 (연료 씀). 효과는 재장전(탄통 빨리 참)+이동 속도만, 사격 버프·부스터 탄통·특수기는 ▲ 부스터만 */
   backRev:true, backFar:220, backNear:80, backMax:.85,   /* 레버 아래 = 후진: 줄(말~목표원)이 화면 backFar px 보다 길면 정지, 짧아질수록 세게 후진 (backNear 이하면 최대 = 일반 속도×backMax) */
@@ -576,7 +576,7 @@ const HEX={ pxMax:56, att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.
 // 지구는 탄을 붙잡지 않고 보냄: 중력으로 속도가 줄지 않음 (휘기만 하고, 빨라지는 건 처음 속도의 maxK 배까지)
 const GRAV={ R:22, K:3200, r0:6.7+(.5+10*.042)*.5,   /* 예전 혜성 크기 10 기준 그대로 (MON-002에서 혜성 R이 커져도 중력 우물 안 바뀜) */ maxK:1.4, vRef:25 };
 // 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
-const FLOOR={ bright:1.18, shadow:.5, discMul:.94, drop:2 };   /* drop (디렉터 12-23): 바닥 전체를 이만큼 밑으로 → 말·탄·운석(y 1.2)과 바닥 사이가 벌어져 그림자가 옆으로 더 빠져 잘 보임 */   /* discMul: 안쪽 판을 불투명으로 바꾸며 예전 투명도(.92)만큼 어둡게 맞춤 (PRF-001) */
+const FLOOR={ bright:1.18, shadow:.5, discMul:.94, drop:3.5 };   /* drop (디렉터 12-23: 2 → 3.5, 큰 운석·스파이럴이 -2.9까지 내려감): 바닥 전체를 이만큼 밑으로 → 말·탄·운석(y 1.2)과 바닥 사이가 벌어져 그림자가 옆으로 더 빠져 잘 보임 */   /* discMul: 안쪽 판을 불투명으로 바꾸며 예전 투명도(.92)만큼 어둡게 맞춤 (PRF-001) */
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
 // WPN-006: 공통 5회 근접 무기, 반경/길이는 테스트 수치.
 const WPNCYCLE={hits:{1:5,2:5,4:5,7:5},ringR:12,grow:.22,waveR:8,ringDmg:.5,swordL:14,hamDmg:.7};   /* MOV-001: 방패(원형 검) 반경 7→12 (검 13~16에 맞춤), 방패 한 대 = 검 한 대 × ringDmg (360°라 낮춤), 자기 검 없는 말(하늬·태을)의 검 길이 swordL */
@@ -1361,7 +1361,7 @@ const METLOOK2=(()=>{
     L.drillCone=paint(g,(c)=>{ const h=c.x/H; return h<.55?mix(C('#8c5862'),C('#5f5c84'),h/.55):mix(C('#5f5c84'),C('#bccfdc'),(h-.55)/.45); }); }
   /* 스파이크: 붉은 보라 속 + 가시 8개 (밑은 붉고 끝은 회청색) */
   { const core=paint(rock(4.4,1,.2),()=>C('#4c3d5e')), parts=[core];
-    const dirs=[[1,.1,0],[.5,.15,.86],[-.5,.05,.86],[-1,.12,0],[-.5,.1,-.86],[.5,.05,-.86],[.15,1,.1],[-.1,-1,.15]];
+    const dirs=[[1,.1,0],[.5,.15,.86],[-.5,.05,.86],[-1,.12,0],[-.5,.1,-.86],[.5,.05,-.86],[.15,1,.1],[-.2,-.35,-.9]];   /* 마지막 가시: 바로 밑(-y)이면 바닥을 뚫어서 비스듬히 옆으로 (디렉터 12-23, 위에서는 원래 안 보이던 가시) */
     dirs.forEach((d,i)=>{ const dir=new THREE.Vector3(...d).normalize(), h=1.55+.25*hash(i,3,1), s=new THREE.ConeGeometry(.36,h,5,2).toNonIndexed(), sa=s.attributes.position, v=V();
       for(let k=0;k<sa.count;k++){ v.fromBufferAttribute(sa,k); v.x+=(hash(v.y,i,k%3)-.5)*.08; v.z+=(hash(i,v.y,1)-.5)*.08; sa.setXYZ(k,v.x,v.y,v.z); }
       s.translate(0,h/2+.55,0); s.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir)));
@@ -1374,7 +1374,8 @@ const METLOOK2=(()=>{
   function apply(m,kind){
     const k=kind||m.mx;
     if(k==='drill'||k==='drillM'||k==='drillS'){ body(m,L.drillBase); if(m.drillO){ m.drillO.geometry=L.drillCone; m.drillO.material=mat(); m.drillO.position.x=.55; } }
-    else if(k==='spike'||k==='spikeM'||k==='spikeS'){ strip(m,c=>c===m.layRing||c===m.fireO); body(m,L.spikeStar); }
+    else if(k==='spike'||k==='spikeM'||k==='spikeS'){ strip(m,c=>c===m.layRing||c===m.fireO); body(m,L.spikeStar);
+      if(m.spin){ m.spin.y=(m.spin.y>=0?1:-1)*Math.max(.6,Math.hypot(m.spin.x,m.spin.y)); m.spin.x=0; } m.o.rotation.x=0; m.o.rotation.z=0; }   /* 디렉터 12-23: 구르면 가시가 바닥을 뚫음 → 바닥과 나란히 팽이처럼만 돎 */
     else if(k==='spiral'){ body(m,L.spiralCore); m.o.geometry=L.spiralCore; if(m.wrapO){ m.wrapO.children.forEach((c,i)=>{ c.geometry=L.arrow; c.material=mat(); c.scale.setScalar(.55); c.rotation.set(0,0,0); }); } }
     else if(k==='spiralM'){ body(m,L.arrow); if(m.wrapO){ m.wrapO.children.forEach(c=>{ c.geometry=L.arrow; c.material=mat(); c.scale.setScalar(.35); c.rotation.set(0,0,0); }); } }
     else if(k==='spiralS'){ body(m,L.arrow); }
