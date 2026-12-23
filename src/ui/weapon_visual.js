@@ -19,7 +19,7 @@ function weaponStrokeState(type,ct=type){
       colors.set([c.r,c.g,c.b,c.r,c.g,c.b],j*6);
     }
     g.setAttribute('color',new THREE.BufferAttribute(colors,3));
-    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:1,depthWrite:false,side:THREE.DoubleSide}));
+    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:1,depthWrite:false,side:THREE.DoubleSide})); m.castShadow=PERF.fxShadow;   /* 검·방패 그림자 */
     m.frustumCulled=false;m.renderOrder=6;group.add(m);
   }
   scene.add(group);return weaponStrokes[key]={group,bend:new Float32Array(N+1),pop:null};

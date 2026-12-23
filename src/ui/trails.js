@@ -3,7 +3,7 @@
 const TRQ=14000, trPos=new Float32Array(TRQ*18), trCol=new Float32Array(TRQ*18);
 const trGeo=new THREE.BufferGeometry(); trGeo.setAttribute('position',new THREE.BufferAttribute(trPos,3)); trGeo.setAttribute('color',new THREE.BufferAttribute(trCol,3));
 const trMesh=new THREE.Mesh(trGeo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
-trMesh.frustumCulled=false; scene.add(trMesh);
+trMesh.frustumCulled=false; trMesh.castShadow=PERF.fxShadow; scene.add(trMesh);   /* 트레일 그림자 (PERF.fxShadow) */
 const TR_N=32, BOOST_N=45, boostPts=[]; let BOOSTVIS=false, trQ=0;
 const _tc=new THREE.Color();
 // 점마다 밝기(a)가 있는 띠 (통로 벽: 오래될수록 흐려짐)

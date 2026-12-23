@@ -3,8 +3,8 @@ const UPP=player.position;   /* 말이 실제로 그려진 자리 (반동 포함
 let mineD=0, escT=0, wasBoost=false;
 const MINES=[], ESC=[];
 /* 호위탄은 모탄 모양(오각) 그대로 작게 */
-const escMesh=()=>{ const o=mesh(GEO[sel]||KID[sel],MAT[sel],false); o.scale.setScalar(T2ESC()); scene.add(o); return o; }, T2ESC=()=>TRAIT2.escScale||.6;
-const smallMesh=t=>{ const o=mesh(KID[t],MAT[t],false); o.scale.setScalar(1.6); scene.add(o); return o; };
+const escMesh=()=>{ const o=mesh(GEO[sel]||KID[sel],MAT[sel],PERF.fxShadow);   /* 가드 그림자 */ o.scale.setScalar(T2ESC()); scene.add(o); return o; }, T2ESC=()=>TRAIT2.escScale||.6;
+const smallMesh=t=>{ const o=mesh(KID[t],MAT[t],PERF.fxShadow); o.scale.setScalar(1.6); scene.add(o); return o; };
 const TPATH=[];   /* 팔각 꼬리 길 */
 /* 터렛 한 발: 먹은 자탄 kk 개 묶음을 운석 tg 쪽으로 (터렛이 쏜 탄은 다시 안 빨아들임) */
 function turShot(q,tg,kk){ const d=new THREE.Vector3(tg.p.x-q.x,0,tg.p.z-q.z).normalize(), ow=CUR; CUR=player;

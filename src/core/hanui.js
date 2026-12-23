@@ -6,7 +6,7 @@ function hanuiStep(dt,n){ const H=HANUI;
   if(sel!==3||skillOf()!=='turret'||!H.on){ if(HORB.length) hanuiClear(); if(HVX.length) hanuiDropClear(); hnWas=false; return; }
   if(H.mode==='drop'){ hanuiDrop(dt,n); return; }
   const max=Math.min(H.max,H.o0+Math.floor(n*H.oPer)), cost=H.cost*btMax();
-  if(BOOSTVIS){ hnT+=dt; while(hnT>=H.every&&HORB.length<max&&BT.p>=cost){ hnT-=H.every; BT.p-=cost; const o=shuriken(); o.scale.setScalar(H.size); scene.add(o); HORB.push({o,a:(HORB.length?HORB[HORB.length-1].a:0)+Math.PI*2/Math.max(3,max)+.3}); } if(HORB.length>=max) hnT=0; }
+  if(BOOSTVIS){ hnT+=dt; while(hnT>=H.every&&HORB.length<max&&BT.p>=cost){ hnT-=H.every; BT.p-=cost; const o=shuriken(); o.scale.setScalar(H.size); o.traverse(c=>c.castShadow=PERF.fxShadow); scene.add(o); HORB.push({o,a:(HORB.length?HORB[HORB.length-1].a:0)+Math.PI*2/Math.max(3,max)+.3}); } if(HORB.length>=max) hnT=0; }
   else if(hnWas&&HORB.length) hanuiRelease(n);
   hnWas=BOOSTVIS;
   const R=H.r+H.rPer*HORB.length;
@@ -26,7 +26,7 @@ function hanuiClear(){ if(typeof hanuiDropClear==='function') hanuiDropClear(); 
 const HVX=[]; let hvCur=null, hvWas=false;
 const hvRingMat=new THREE.MeshBasicMaterial({color:'#F3A6CB',transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide});
 function hanuiDrop(dt,n){ const H=HANUI;
-  if(BOOSTVIS&&!hvWas){ const sh=shuriken(); sh.scale.setScalar(.8); sh.position.set(PL.x,1.2,PL.z); scene.add(sh);
+  if(BOOSTVIS&&!hvWas){ const sh=shuriken(); sh.scale.setScalar(.8); sh.position.set(PL.x,1.2,PL.z); sh.traverse(c=>c.castShadow=PERF.fxShadow); scene.add(sh);
     const ring=new THREE.Mesh(new THREE.RingGeometry(.92,1,64).rotateX(-Math.PI/2),hvRingMat.clone()); ring.position.set(PL.x,.2,PL.z); scene.add(ring);
     const tg=new THREE.BufferGeometry().setFromPoints(Array.from({length:129},(_,i)=>{ const a=-Math.PI/2+i/128*Math.PI*2; return new THREE.Vector3(Math.cos(a),0,Math.sin(a)); }));
     const timer=new THREE.Line(tg,new THREE.LineBasicMaterial({color:'#ffd6ea',transparent:true,opacity:.85,depthWrite:false})); timer.position.set(PL.x,.25,PL.z); scene.add(timer);   /* 남은 시간 띠: 얇은 원이 시계 방향으로 줄어듦 */
