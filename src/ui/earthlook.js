@@ -17,8 +17,9 @@
   geo.computeVertexNormals();
   ocean.geometry.dispose(); ocean.geometry=geo;
   ocean.material=new THREE.ShaderMaterial({
-    vertexShader:'varying vec3 vP; varying vec3 vN; void main(){ vP=normalize(position); vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader:GL+`varying vec3 vP; varying vec3 vN;
+    uniforms:{ uImp:{value:Array.from({length:6},()=>new THREE.Vector4(0,0,0,0))}, uImpC:{value:new THREE.Color('#ff8a3d')} },   /* FX-001: 충돌 고리 안쪽 지구를 주황으로 (x,z 중심 · 반경 · 세기), impactfx.js 가 채움 */
+    vertexShader:'varying vec3 vP; varying vec3 vN; varying vec3 vW; void main(){ vP=normalize(position); vN=normalize(normalMatrix*normal); vW=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader:GL+`varying vec3 vP; varying vec3 vN; varying vec3 vW; uniform vec4 uImp[6]; uniform vec3 uImpC;
       void main(){ vec3 u=vP*2.2; float n=fb(u+vec3(3.1,1.7,.4)), lat=abs(vP.y), t=fb(vP*6.5+5.);
         float land=smoothstep(${LT},${LT}+.012,n)*(1.-smoothstep(.88,.97,lat));
         vec3 c=mix(vec3(.2,.47,.6),vec3(.3,.6,.66),smoothstep(${LT}-.03,${LT},n));   /* 바다: 깊은 청록 → 해안 얕은 띠 (좁게: 넓으면 땅이 물에 잠긴 것처럼 보임) */
@@ -28,6 +29,7 @@
         vec3 N=normalize(vN); float d=dot(N,normalize(vec3(.45,.62,.65))); c*=mix(.6,1.08,smoothstep(-.55,.85,d));   /* 부드러운 빛 */
         float rim=pow(1.-max(0.,N.z),3.); c=mix(c,vec3(.56,.86,.84),rim*.38);   /* 가장자리 청록 대기빛 */
         c*=vec3(.97,1.,1.04);   /* 쿨톤 (디렉터 2026-12-22, 바닥·운석에 맞춤) */
+        for(int i=0;i<6;i++){ vec4 q=uImp[i]; if(q.w<=0.) continue; float e=1.-smoothstep(q.z*.82,q.z,length(vW.xz-q.xy)); c=mix(c,uImpC*(.9+.25*q.w),e*q.w*.75); }   /* FX-001 충돌 고리 원 안쪽 주황 (가장자리 부드럽게) */
         gl_FragColor=vec4(c,1.); }`});
   ocean.castShadow=true;
   /* 뭉게구름: 작은 공 4~6개를 모은 구름 26개를 한 덩어리로 (그리기 한 번) */
