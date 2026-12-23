@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="b24a3bcd7227f520fc5e3a657a7d5a6957a5c30d">
+<meta name="uju-test-source" content="5e742460ffd9875198c2d9b898c4ac945a6a4de2">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -585,7 +585,7 @@ const SKILLS={ list:[['escort','shield','turret'],['shield','escort','turret'],[
 const STANCE={ sword:{s:10,a:9,t:9,hitK:.5,fr:1,rg:1,tag:'very fast'}, shield:{s:7.5,a:7,t:7,hitK:.25,fr:1,rg:1,tag:'fast'}, escort:{s:5,a:5,t:5,hitK:0,fr:1,rg:1,tag:'normal'}, turret:{s:2,a:3,t:3,hitK:0,fr:1.3,rg:1.15,tag:'slow'} };
 /* 오버댐 (MOV-001, 디렉터): 근접(검·방패)으로 깨고 남은 피해 → 자기 자탄으로 바깥쪽에 뿌림. k 남은 피해 1당 자탄 수, max 한 번 최대, fan 퍼짐(라디안), layers 장갑 겹에서 남는 피해도 */
 /* FX-001 지구 충돌 연출 (디렉터 12-23): zone 지구 반경(6.7)의 몇 배부터 작아지기 시작 · minScale 닿을 때 겉모습 배율(판정 그대로) · heat 달아오름 세기 · 섬광/고리/그을음/번쩍/흔들림 (지구 피해 5 = 최대, 1 = 작게) */
-const IMPFX={ zone:1.6, minScale:.6, heat:.85, heatC:'#ff7a2e', ringC:'#ffb27a', ringR:5, scarC:'#2a1a12', scarA:.55, scarR:1.1, scarLife:3.5, scarMax:12, flashC:'#ff3b30', flash:.35, shake:.45 };
+const IMPFX={ zone:1.6, minScale:.6, heat:.85, heatC:'#ff7a2e', ringC:'#ffb27a', ringR:5, scarC:'#2a1a12', scarA:.55, scarR:1.1, scarLife:3.5, scarMax:12, flashC:'#ff3b30', flash:.35, shake:.45, tint:1, tintHold:1.2 };   /* tint: 고리 원 안쪽 지구 주황 세기, tintHold: 고리 끝난 뒤 사라지는 초 (디렉터 12-23) */
 const OVK={ on:true, k:.5, max:12, fan:.22, layers:true };
 const WPNMANUAL={reserveDrain:CTRL.boostDrain,turnMin:.5,ringMoveMin:.5,hitGap:.18,hitPad:.35,sweepStep:1.5,sweepMax:8};
 const WPNKID={pierce:1,bounce:1,fan:1.1};
@@ -1497,8 +1497,9 @@ if(ART==='dream'){
   geo.computeVertexNormals();
   ocean.geometry.dispose(); ocean.geometry=geo;
   ocean.material=new THREE.ShaderMaterial({
-    vertexShader:'varying vec3 vP; varying vec3 vN; void main(){ vP=normalize(position); vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader:GL+`varying vec3 vP; varying vec3 vN;
+    uniforms:{ uImp:{value:Array.from({length:6},()=>new THREE.Vector4(0,0,0,0))}, uImpC:{value:new THREE.Color('#ff8a3d')} },   /* FX-001: 충돌 고리 안쪽 지구를 주황으로 (x,z 중심 · 반경 · 세기), impactfx.js 가 채움 */
+    vertexShader:'varying vec3 vP; varying vec3 vN; varying vec3 vW; void main(){ vP=normalize(position); vN=normalize(normalMatrix*normal); vW=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader:GL+`varying vec3 vP; varying vec3 vN; varying vec3 vW; uniform vec4 uImp[6]; uniform vec3 uImpC;
       void main(){ vec3 u=vP*2.2; float n=fb(u+vec3(3.1,1.7,.4)), lat=abs(vP.y), t=fb(vP*6.5+5.);
         float land=smoothstep(${LT},${LT}+.012,n)*(1.-smoothstep(.88,.97,lat));
         vec3 c=mix(vec3(.2,.47,.6),vec3(.3,.6,.66),smoothstep(${LT}-.03,${LT},n));   /* 바다: 깊은 청록 → 해안 얕은 띠 (좁게: 넓으면 땅이 물에 잠긴 것처럼 보임) */
@@ -1508,6 +1509,7 @@ if(ART==='dream'){
         vec3 N=normalize(vN); float d=dot(N,normalize(vec3(.45,.62,.65))); c*=mix(.6,1.08,smoothstep(-.55,.85,d));   /* 부드러운 빛 */
         float rim=pow(1.-max(0.,N.z),3.); c=mix(c,vec3(.56,.86,.84),rim*.38);   /* 가장자리 청록 대기빛 */
         c*=vec3(.97,1.,1.04);   /* 쿨톤 (디렉터 2026-12-22, 바닥·운석에 맞춤) */
+        for(int i=0;i<6;i++){ vec4 q=uImp[i]; if(q.w<=0.) continue; float e=1.-smoothstep(q.z*.82,q.z,length(vW.xz-q.xy)); c=mix(c,uImpC*(.9+.25*q.w),e*q.w*.75); }   /* FX-001 충돌 고리 원 안쪽 주황 (가장자리 부드럽게) */
         gl_FragColor=vec4(c,1.); }`});
   ocean.castShadow=true;
   /* 뭉게구름: 작은 공 4~6개를 모은 구름 26개를 한 덩어리로 (그리기 한 번) */
@@ -1605,7 +1607,7 @@ function vortexStep(f,dt){ const V=f.vort, q=1-f.life/f.max; if(f.sh) f.sh.rotat
 // FX-001 (디렉터 2026-12-23): 운석 지구 충돌 연출. 값은 data/balance.js 의 IMPFX
 // 지구에 가까워지면 겉모습만 원래 비율 쪽으로 작아지며 달아오름 (맞는 판정 m.r 은 그대로) → 지구 표면에 섬광 · 고리 충격파 · 그을린 자국 · 지구 붉게 번쩍 · 화면 살짝 흔들림
 // 크기는 지구 피해량에 비례 (특수 운석 5 = 가장 큼, 일반 1 = 작게)
-const IMPSCARS=[]; let impFlash=0, impShake=0, impShakeOff=new THREE.Vector3();
+const IMPSCARS=[], IMPTINT=[]; let impFlash=0, impShake=0, impShakeOff=new THREE.Vector3();
 const impScarGeo=new THREE.CircleGeometry(1,20);
 const impFlashMat=new THREE.MeshBasicMaterial({color:IMPFX.flashC,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
 const impFlashMesh=new THREE.Mesh(new THREE.SphereGeometry(6.06,32,24),impFlashMat); impFlashMesh.position.copy(ocean.position); impFlashMesh.visible=false; impFlashMesh.renderOrder=4; scene.add(impFlashMesh);
@@ -1618,13 +1620,17 @@ function entryHeat(m){ if(m.mx||!m.o.material||!m.o.material.emissive) return; c
 function impactFx(m){ if(STRESS) return; const k=Math.max(.2,Math.min(1,(m.edmg??m.size/10*2)/5)), a=Math.atan2(m.p.z,m.p.x);
   const n=new THREE.Vector3(Math.cos(a)*6,1.6,Math.sin(a)*6).normalize(), P=n.clone().multiplyScalar(6.03).add(ocean.position);   /* 지구 표면의 맞은 곳 */
   burst(P,'#fff1c9',Math.round(4+8*k),.6+.6*k);   /* 섬광 */
-  ringFx(new THREE.Vector3(Math.cos(a)*6.4,0,Math.sin(a)*6.4),IMPFX.ringC,IMPFX.ringR*(.4+.6*k),.5+.3*k,'boom');   /* 고리 충격파 */
+  const RR=IMPFX.ringR*(.4+.6*k), RL=.5+.3*k, cx=Math.cos(a)*6.4, cz=Math.sin(a)*6.4;
+  ringFx(new THREE.Vector3(cx,0,cz),IMPFX.ringC,RR,RL,'boom');   /* 고리 충격파 */
+  IMPTINT.push({x:cx+ocean.position.x,z:cz+ocean.position.z,R:RR,life:RL,t:0}); if(IMPTINT.length>6) IMPTINT.shift();   /* 디렉터 12-23: 고리 원 크기만큼 지구를 주황으로 (고리와 같이 커지고, 끝난 뒤 tintHold 초 동안 사라짐) */
   const o=new THREE.Mesh(impScarGeo,new THREE.MeshBasicMaterial({color:IMPFX.scarC,transparent:true,opacity:IMPFX.scarA,depthWrite:false}));
   o.position.copy(P); o.lookAt(P.clone().add(n)); o.scale.setScalar(IMPFX.scarR*(.4+.6*k)); o.renderOrder=3; scene.add(o);
   IMPSCARS.push({o,t:IMPFX.scarLife}); while(IMPSCARS.length>IMPFX.scarMax){ const s=IMPSCARS.shift(); scene.remove(s.o); s.o.material.dispose(); }
   impFlash=Math.max(impFlash,IMPFX.flash*(.4+.6*k)); impShake=Math.max(impShake,IMPFX.shake*(.3+.7*k)); }
 function impactStep(dt){
   for(let i=IMPSCARS.length-1;i>=0;i--){ const s=IMPSCARS[i]; s.t-=dt; s.o.material.opacity=IMPFX.scarA*Math.min(1,s.t/(IMPFX.scarLife*.5)); if(s.t<=0){ scene.remove(s.o); s.o.material.dispose(); IMPSCARS.splice(i,1); } }
+  { const U=ocean.material.uniforms&&ocean.material.uniforms.uImp; for(let i=IMPTINT.length-1;i>=0;i--){ const s=IMPTINT[i]; s.t+=dt; if(s.t>s.life+IMPFX.tintHold) IMPTINT.splice(i,1); }
+    if(U) U.value.forEach((v,i)=>{ const s=IMPTINT[i]; if(!s){ v.w=0; return; } const q=Math.min(1,s.t/s.life), r=.5+s.R*Math.sqrt(q), w=s.t<s.life?1:1-(s.t-s.life)/IMPFX.tintHold; v.set(s.x,s.z,r,Math.max(0,w)*IMPFX.tint); }); }
   impFlash=Math.max(0,impFlash-dt*2.5); impFlashMesh.visible=impFlash>.01; impFlashMat.opacity=impFlash;
   camera.position.sub(impShakeOff); impShakeOff.set(0,0,0);   /* 지난 프레임 흔들림 되돌림 */
   if(impShake>.002&&!PERF.lowFx){ impShakeOff.set((Math.random()-.5)*2*impShake,0,(Math.random()-.5)*2*impShake); camera.position.add(impShakeOff); }
