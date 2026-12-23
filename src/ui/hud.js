@@ -34,7 +34,7 @@ selEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) r
   if(b.classList.contains('start')){ menuHide(); GAME.players=NPLAY; gameStart(); hudShow(); return; }
   selDraw(); });
 // 메뉴 화면에선 카메라를 기본 자리에 고정 (처음 켰을 때와 같은 크기, 제목 아래 가운데에 지구). 게임 시작하면 다시 따라감
-function menuCam(){ FOLLOW=false; camera.position.set(0,60*CAMK,30*CAMK); camera.lookAt(0,0,3); camera.updateProjectionMatrix(); }
+function menuCam(){ FOLLOW=false; if(typeof impShakeOff!=='undefined'){ impShakeOff.set(0,0,0); impShake=0; } camera.position.set(0,60*CAMK,30*CAMK); camera.lookAt(0,0,3); camera.updateProjectionMatrix(); }
 function menuShow(which){ document.body.classList.add('menu'); menuCam(); titleEl.hidden=which!=='title'; selEl.hidden=which!=='sel'; if(which==='sel') selDraw(); }
 function menuHide(){ document.body.classList.remove('menu'); FOLLOW=true; titleEl.hidden=true; selEl.hidden=true; }
 const goSel=()=>{ if(!titleEl.hidden) menuShow('sel'); };

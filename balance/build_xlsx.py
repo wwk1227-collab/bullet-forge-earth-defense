@@ -363,5 +363,11 @@ OV=[('WPNCYCLE.ringR',12,'방패(원형 검) 반경. 예전 7 → 검 길이(13~
     ('CHG.cloneMax',12,'동시 터렛 최대 (발열 안전선). 12-23: 개수 제한 없이 부스터 게이지 되는 대로 (예전 1개 + 주입, 최대 4)'),('CHG.cloneCost',0.1,'터렛 한 발에 쓰는 양 (부스터 가득 = 1). 12-23 .25→.1'),('CHG.cloneLow',0.1,'터렛 남은 양이 이 밑이면 마지막 폭발. 12-23 .3→.1'),('OVK.k',0.5,'오버댐: 근접으로 깨고 남은 피해 1당 자탄 수'),('OVK.max',12,'오버댐: 한 번에 최대 자탄'),('OVK.fan',0.22,'오버댐: 자탄 퍼짐 (라디안, 바깥쪽)'),('OVK.layers',1,'장갑 겹에서 남는 피해도 자탄으로 (1 켬)')]
 for i,(k,v,d) in enumerate(OV):
     q.cell(23+i,1,k).font=N; x=q.cell(23+i,2,v); x.font=B; x.fill=IN; q.cell(23+i,3,d).font=N
+head(q,36,['지구 충돌 연출 (IMPFX, FX-001)','수치','설명'])
+IM=[('IMPFX.zone',1.6,'지구 반경(6.7)의 몇 배부터 운석 겉모습이 작아지기 시작'),('IMPFX.minScale',0.6,'지구에 닿을 때 겉모습 배율 (맞는 판정은 그대로)'),('IMPFX.heat',0.85,'달아오름 세기 (일반 운석만)'),
+    ('IMPFX.ringR',5,'고리 충격파 최대 반경 (지구 피해 5 기준, 1이면 0.52배)'),('IMPFX.scarR',1.1,'그을린 자국 반경'),('IMPFX.scarA',0.55,'그을린 자국 진하기'),('IMPFX.scarLife',3.5,'그을린 자국 남는 초'),('IMPFX.scarMax',12,'동시 자국 최대'),
+    ('IMPFX.flash',0.35,'지구 붉게 번쩍 세기'),('IMPFX.shake',0.45,'화면 흔들림 크기')]
+for i,(k,v,d) in enumerate(IM):
+    q.cell(37+i,1,k).font=N; x=q.cell(37+i,2,v); x.font=B; x.fill=IN; q.cell(37+i,3,d).font=N
 for col,w in zip('ABCDEFGH',[18,10,10,10,14,10,10,40]): q.column_dimensions[col].width=w
 wb.save(Path(__file__).with_name('지구방어대_탄_밸런스표.xlsx')); print('saved')

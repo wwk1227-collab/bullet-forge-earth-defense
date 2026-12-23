@@ -576,6 +576,8 @@ const SKILLS={ list:[['escort','shield','turret'],['shield','escort','turret'],[
 /* 기동 성향 = 고른 특수기 (모든 말 공통, 예전 말별 MOT 편차 없앰). s 속도 · a 가속 · t 선회 (0~10 눈금, 공식은 CTRL). hitK 달리는 빠르기만큼 근접 한 대 위력 + (최고속에서 ×(1+hitK)). fr 연사 배수 · rg 사거리 배수 */
 const STANCE={ sword:{s:10,a:9,t:9,hitK:.5,fr:1,rg:1,tag:'very fast'}, shield:{s:7.5,a:7,t:7,hitK:.25,fr:1,rg:1,tag:'fast'}, escort:{s:5,a:5,t:5,hitK:0,fr:1,rg:1,tag:'normal'}, turret:{s:2,a:3,t:3,hitK:0,fr:1.3,rg:1.15,tag:'slow'} };
 /* 오버댐 (MOV-001, 디렉터): 근접(검·방패)으로 깨고 남은 피해 → 자기 자탄으로 바깥쪽에 뿌림. k 남은 피해 1당 자탄 수, max 한 번 최대, fan 퍼짐(라디안), layers 장갑 겹에서 남는 피해도 */
+/* FX-001 지구 충돌 연출 (디렉터 12-23): zone 지구 반경(6.7)의 몇 배부터 작아지기 시작 · minScale 닿을 때 겉모습 배율(판정 그대로) · heat 달아오름 세기 · 섬광/고리/그을음/번쩍/흔들림 (지구 피해 5 = 최대, 1 = 작게) */
+const IMPFX={ zone:1.6, minScale:.6, heat:.85, heatC:'#ff7a2e', ringC:'#ffb27a', ringR:5, scarC:'#2a1a12', scarA:.55, scarR:1.1, scarLife:3.5, scarMax:12, flashC:'#ff3b30', flash:.35, shake:.45 };
 const OVK={ on:true, k:.5, max:12, fan:.22, layers:true };
 const WPNMANUAL={reserveDrain:CTRL.boostDrain,turnMin:.5,ringMoveMin:.5,hitGap:.18,hitPad:.35,sweepStep:1.5,sweepMax:8};
 const WPNKID={pierce:1,bounce:1,fan:1.1};
@@ -1590,6 +1592,35 @@ function vortexStep(f,dt){ const V=f.vort, q=1-f.life/f.max; if(f.sh) f.sh.rotat
     if(ins.length) burst(f.p,'#F3A6CB',6,.6);
     if(last&&V.left>0){ const bb=bundles(V.left,V.bs), c=bb.length; bb.forEach((n,j)=>spawnBullet(3,f.p,rotY(X1,360*j/c+70),{kid:true,n,sp:10,life:1,curl:2.6})); V.left=0; }
     CUR=ow; } }
+</script>
+<script>
+// FX-001 (디렉터 2026-12-23): 운석 지구 충돌 연출. 값은 data/balance.js 의 IMPFX
+// 지구에 가까워지면 겉모습만 원래 비율 쪽으로 작아지며 달아오름 (맞는 판정 m.r 은 그대로) → 지구 표면에 섬광 · 고리 충격파 · 그을린 자국 · 지구 붉게 번쩍 · 화면 살짝 흔들림
+// 크기는 지구 피해량에 비례 (특수 운석 5 = 가장 큼, 일반 1 = 작게)
+const IMPSCARS=[]; let impFlash=0, impShake=0, impShakeOff=new THREE.Vector3();
+const impScarGeo=new THREE.CircleGeometry(1,20);
+const impFlashMat=new THREE.MeshBasicMaterial({color:IMPFX.flashC,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+const impFlashMesh=new THREE.Mesh(new THREE.SphereGeometry(6.06,32,24),impFlashMat); impFlashMesh.position.copy(ocean.position); impFlashMesh.visible=false; impFlashMesh.renderOrder=4; scene.add(impFlashMesh);
+const impHeatC=new THREE.Color(IMPFX.heatC), impBaseC=new THREE.Color(METLOOK.glowC);
+/* 지구까지 남은 거리로 0(멀다) ~ 1(닿음). 겉모습 배율과 달아오름에 씀 */
+function entryT(m){ const d=Math.hypot(m.p.x,m.p.z), hit=6.7+m.r*.5, far=6.7*IMPFX.zone; if(d>=far) return 0; const t=Math.min(1,Math.max(0,(far-d)/(far-hit))); return t*t*(3-2*t); }
+const entryScale=m=>1-(1-IMPFX.minScale)*entryT(m);
+/* 일반 운석만 달아오름 (특수 운석은 모양 재질을 같이 써서 색은 안 바꿈, 크기만) */
+function entryHeat(m){ if(m.mx||!m.o.material||!m.o.material.emissive) return; const t=entryT(m); if(t<=0&&!m.heated) return; m.heated=t>0; m.o.material.emissive.copy(impBaseC).lerp(impHeatC,t*IMPFX.heat); }
+function impactFx(m){ if(STRESS) return; const k=Math.max(.2,Math.min(1,(m.edmg??m.size/10*2)/5)), a=Math.atan2(m.p.z,m.p.x);
+  const n=new THREE.Vector3(Math.cos(a)*6,1.6,Math.sin(a)*6).normalize(), P=n.clone().multiplyScalar(6.03).add(ocean.position);   /* 지구 표면의 맞은 곳 */
+  burst(P,'#fff1c9',Math.round(4+8*k),.6+.6*k);   /* 섬광 */
+  ringFx(new THREE.Vector3(Math.cos(a)*6.4,0,Math.sin(a)*6.4),IMPFX.ringC,IMPFX.ringR*(.4+.6*k),.5+.3*k,'boom');   /* 고리 충격파 */
+  const o=new THREE.Mesh(impScarGeo,new THREE.MeshBasicMaterial({color:IMPFX.scarC,transparent:true,opacity:IMPFX.scarA,depthWrite:false}));
+  o.position.copy(P); o.lookAt(P.clone().add(n)); o.scale.setScalar(IMPFX.scarR*(.4+.6*k)); o.renderOrder=3; scene.add(o);
+  IMPSCARS.push({o,t:IMPFX.scarLife}); while(IMPSCARS.length>IMPFX.scarMax){ const s=IMPSCARS.shift(); scene.remove(s.o); s.o.material.dispose(); }
+  impFlash=Math.max(impFlash,IMPFX.flash*(.4+.6*k)); impShake=Math.max(impShake,IMPFX.shake*(.3+.7*k)); }
+function impactStep(dt){
+  for(let i=IMPSCARS.length-1;i>=0;i--){ const s=IMPSCARS[i]; s.t-=dt; s.o.material.opacity=IMPFX.scarA*Math.min(1,s.t/(IMPFX.scarLife*.5)); if(s.t<=0){ scene.remove(s.o); s.o.material.dispose(); IMPSCARS.splice(i,1); } }
+  impFlash=Math.max(0,impFlash-dt*2.5); impFlashMesh.visible=impFlash>.01; impFlashMat.opacity=impFlash;
+  camera.position.sub(impShakeOff); impShakeOff.set(0,0,0);   /* 지난 프레임 흔들림 되돌림 */
+  if(impShake>.002&&!PERF.lowFx){ impShakeOff.set((Math.random()-.5)*2*impShake,0,(Math.random()-.5)*2*impShake); camera.position.add(impShakeOff); }
+  impShake=Math.max(0,impShake-dt*IMPFX.shake*3); }
 </script>
 <script>
 // 성장·장전: 주입, 펌프·탄통, 뭉침 능력, 확률 발동, 자동 밸런스
@@ -4293,7 +4324,7 @@ selEl.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) r
   if(b.classList.contains('start')){ menuHide(); GAME.players=NPLAY; gameStart(); hudShow(); return; }
   selDraw(); });
 // 메뉴 화면에선 카메라를 기본 자리에 고정 (처음 켰을 때와 같은 크기, 제목 아래 가운데에 지구). 게임 시작하면 다시 따라감
-function menuCam(){ FOLLOW=false; camera.position.set(0,60*CAMK,30*CAMK); camera.lookAt(0,0,3); camera.updateProjectionMatrix(); }
+function menuCam(){ FOLLOW=false; if(typeof impShakeOff!=='undefined'){ impShakeOff.set(0,0,0); impShake=0; } camera.position.set(0,60*CAMK,30*CAMK); camera.lookAt(0,0,3); camera.updateProjectionMatrix(); }
 function menuShow(which){ document.body.classList.add('menu'); menuCam(); titleEl.hidden=which!=='title'; selEl.hidden=which!=='sel'; if(which==='sel') selDraw(); }
 function menuHide(){ document.body.classList.remove('menu'); FOLLOW=true; titleEl.hidden=true; selEl.hidden=true; }
 const goSel=()=>{ if(!titleEl.hidden) menuShow('sel'); };
@@ -5513,13 +5544,14 @@ function simStep(dt,t,now){ checks=0;
       if(m.fragD>=FRAG_STEP){ m.fragD-=FRAG_STEP; m.frag--; const ow=CUR; CUR=m.fragOw||player; burst(m.p,'#d9b07a',5,.7); hitMeteor(m); CUR=ow; if(m.dead) continue; } }
     m.o.rotation.x+=m.spin.x*dt; m.o.rotation.y+=m.spin.y*dt;
     if(m.flash>0){ m.flash=Math.max(0,m.flash-dt*6); m.o.material.emissiveIntensity=METLOOK.glow+m.flash*.22; }   /* 운석 기본 밝기 METLOOK.glow + 맞으면 번쩍 */
-    m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.hp1||m.size/10))));
+    m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.hp1||m.size/10)))*entryScale(m)); entryHeat(m);   /* FX-001: 지구 가까이 겉모습만 작아지며 달아오름 */
     if(m.trail.length){ for(let i=m.trail.length-1;i>0;i--) m.trail[i].position.lerp(m.trail[i-1].position,.5); m.trail[0].position.copy(m.p); }
     if(Math.hypot(m.p.x,m.p.z)>(BENCH?SPAWN.benchRemove:SPAWN.removeR)){ if(BENCH && m.kickBy===player && BENCH.T>=BENCH.warm) BENCH.hits+=Math.max(0,m.hp); removeMeteor(m); continue; } /* 밀어내서 쫓아낸 운석은 남은 체력만큼 처리한 걸로 침 */ // 밀려서 화면 밖으로 나간 운석은 지우고 새로 뿌림 (안 지우면 운석 수가 꽉 차서 새 운석이 안 옴)
-    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-(m.edmg??m.size/10*2)*(GAME.on?(diffX().edmg??1):1));   /* DIF-001 난이도별 지구 피해 배수 */ if(m.mx==='rvb'&&typeof RVBSTAT!=='undefined') RVBSTAT.earth++; burst(m.p,'#ff4650',14,1.2); if(PERF.coreSix)SFXPHYS.coreCue('earth'); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on&&!GAME.practice) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
+    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-(m.edmg??m.size/10*2)*(GAME.on?(diffX().edmg??1):1));   /* DIF-001 난이도별 지구 피해 배수 */ if(m.mx==='rvb'&&typeof RVBSTAT!=='undefined') RVBSTAT.earth++; burst(m.p,'#ff4650',14,1.2); impactFx(m); if(PERF.coreSix)SFXPHYS.coreCue('earth'); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on&&!GAME.practice) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
+  impactStep(dt);
   for(const f of FX){ f.life-=dt; const q=1-f.life/f.max;
     if(f.kind==='boom'){ f.o.scale.setScalar(.5+f.R*Math.sqrt(q)); f.f.scale.setScalar(.5+f.R*Math.sqrt(q)); f.o.material.opacity=.85*(1-q); f.f.material.opacity=.2*(1-q); }
     else { const sc=f.vort?f.R*(1+.04*Math.sin(q*40)):f.R*(1-q*.6); f.o.scale.setScalar(sc); f.f.scale.setScalar(sc); f.o.rotation.y+=dt*6; if(f.vort) vortexStep(f,dt); f.o.material.opacity=.7*(1-q); f.f.material.opacity=.16*(1-q);
