@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="cc5e91b2740cc485ee84040de7a04528fe632493">
+<meta name="uju-test-source" content="28a87fe57020655f4e331dbc39949787bea9c401">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -594,7 +594,7 @@ const IMPFX={ zone:1.6, minScale:.6, heat:.85, heatC:'#ff7a2e', ringC:'#ffb27a',
 /* 몸통 박치기 막기 (디렉터 12-23): 특수 운석(조각 포함)에 부딪히면 운석은 그대로, 말이 sp 속도로 반대로 튕기고 decay 로 줄어듦. 카드(피)는 예전처럼 빠짐. 쉬움은 원래 부딪힘이 없음 */
 const PLBUMP={ on:true, sp:16, decay:5 };
 /* 디렉터 12-24 말별 방패 개성: SHOVE 네모(유노) 방패 밀치기 — 닿은 마름모 면 바깥쪽으로 sp 속도 (÷ 운석 무게, 무게 최소 massMin) */
-const SHOVE={ on:true, sp:34, massMin:.5 };
+const SHOVE={ on:true, sp:34, massMin:.5, hold:.14, dent:.32 };   /* hold 면이 눌려 운석을 붙잡는 초, dent 휘어 들어가는 깊이 (방패 반경 대비) — 08:24 디렉터 스프링 */
 /* RWAVE 원(여울) 방패 파동 — 펼친 동안 gap 초마다, 방패 반경×reach 까지 life 초 동안 퍼짐, 닿으면 피해 = 방패 한 대 몫 × k (밀지 않음), 원 탄 카드마다 한 줄 더 (stagger 초 간격, 최대 max) */
 const RWAVE={ gap:.8, reach:1.6, life:.45, width:.8, k:.25, stagger:.12, max:5 };
 const OVK={ on:true, k:.5, max:12, fan:.22, layers:true };
@@ -830,12 +830,19 @@ function pieceShape(t){ const poly=n=>Array.from({length:n},(_,i)=>{ const a=i/n
 function shieldPath(x,z,r,N,t=sel){ const P=pieceShape(t); if(!P) return null; const n=P.length, len=P.map((a,i)=>{ const b=P[(i+1)%n]; return Math.hypot(b[0]-a[0],b[1]-a[1]); }), L=len.reduce((a,b)=>a+b,0);
   const cnt=len.map(l=>Math.max(1,Math.floor(N*l/L))); let left=N-cnt.reduce((a,b)=>a+b,0); for(let i=0;left>0;i=(i+1)%n,left--) cnt[i]++;
   const h=typeof pHead==='number'?pHead:0, c=Math.cos(h), s=Math.sin(h), out=[];
-  P.forEach((a,i)=>{ const b=P[(i+1)%n]; for(let k=0;k<cnt[i];k++){ const f=k/cnt[i], px=(a[0]+(b[0]-a[0])*f)*r, pz=(a[1]+(b[1]-a[1])*f)*r; out.push([x+px*c-pz*s,z+px*s+pz*c]); } });
+  P.forEach((a,i)=>{ const b=P[(i+1)%n]; for(let k=0;k<cnt[i];k++){ const f=k/cnt[i], dn=t===5?1-(SHDENT[i]||0)*Math.sin(Math.PI*f):1, px=(a[0]+(b[0]-a[0])*f)*r*dn, pz=(a[1]+(b[1]-a[1])*f)*r*dn; out.push([x+px*c-pz*s,z+px*s+pz*c]); } });   /* 네모 면 휨 (SHDENT) */
   out.push(out[0].slice()); return out; }
 /* 네모(유노) 방패 = 밀치기 (디렉터 12-24): 모서리가 앞인 마름모의 닿은 면 바깥쪽(대각선)으로 밀어냄 → 앞에서 받으면 좌우로 갈라짐. 지구 쪽으로 밀어 넣을 수도 있음. 큰 운석일수록 덜 밀림 */
-function shieldShove(m){ if(!SHOVE.on||m.dead) return; let rel=Math.atan2(m.p.z-PL.z,m.p.x-PL.x)-pHead; rel=((rel%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
-  const a=pHead+(Math.floor(rel/(Math.PI/2))+.5)*(Math.PI/2), sp=SHOVE.sp/Math.max(SHOVE.massMin,bladeMass(m));
-  m.kick.set(Math.cos(a)*sp,0,Math.sin(a)*sp); m.kickBy=player; SHOVESTAT.n++; }
+/* 08:24 디렉터: 스프링처럼 — 면이 안으로 휘어 들어가며 운석을 hold 초 붙잡았다가, 탁 펴지며 면 바깥 대각선으로 튕김 */
+const SHPEND=[], SHDENT=[0,0,0,0], SHDENTT=[9,9,9,9];
+function shieldShove(m){ if(!SHOVE.on||m.dead||SHPEND.some(p=>p.m===m)) return; let rel=Math.atan2(m.p.z-PL.z,m.p.x-PL.x)-pHead; rel=((rel%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
+  const q=Math.floor(rel/(Math.PI/2))%4; SHPEND.push({m,q,t:SHOVE.hold}); SHDENTT[q]=0; SHOVESTAT.n++; }
+function shoveStep(dt){
+  for(let i=0;i<4;i++){ SHDENTT[i]+=dt; const s=SHDENTT[i]/SHOVE.hold; SHDENT[i]=s<1?SHOVE.dent*Math.sin(s*Math.PI/2):s<2.5?SHOVE.dent*Math.cos((s-1)*Math.PI*1.25)*Math.exp(-(s-1)*2.2):0; }   /* 눌림 → 펴지며 살짝 바깥으로 넘쳤다 제자리 */
+  for(let i=SHPEND.length-1;i>=0;i--){ const p=SHPEND[i], m=p.m; p.t-=dt;
+    if(m.dead||sel!==5){ SHPEND.splice(i,1); continue; }
+    if(p.t>0){ m.kick.set(-m.v.x*.9,0,-m.v.z*.9); continue; }   /* 붙잡힘: 거의 멈춤 */
+    const a=pHead+(p.q+.5)*(Math.PI/2), sp=SHOVE.sp/Math.max(SHOVE.massMin,bladeMass(m)); m.kick.set(Math.cos(a)*sp,0,Math.sin(a)*sp); m.kickBy=player; SHPEND.splice(i,1); } }
 const SHOVESTAT={n:0};
 /* 원(여울) 방패 = 파동 (디렉터 12-24): 방패를 펼친 동안 gap 초마다 중심에서 동그란 파동이 퍼지며 닿는 운석에 피해만 (밀지 않음). 원 탄 카드 하나마다 파동 한 줄 더 (최대 max) */
 const RWAVES=[]; let rwaveT=0; const RWSTAT={fronts:0,hits:0};
@@ -5702,7 +5709,7 @@ function simStep(dt,t,now){ checks=0;
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
-  impactStep(dt); ringWaveStep(dt);
+  impactStep(dt); ringWaveStep(dt); shoveStep(dt);
   for(const f of FX){ f.life-=dt; const q=1-f.life/f.max;
     if(f.kind==='boom'){ f.o.scale.setScalar(.5+f.R*Math.sqrt(q)); f.f.scale.setScalar(.5+f.R*Math.sqrt(q)); f.o.material.opacity=.85*(1-q); f.f.material.opacity=.2*(1-q); }
     else { const sc=f.vort?f.R*(1+.04*Math.sin(q*40)):f.R*(1-q*.6); f.o.scale.setScalar(sc); f.f.scale.setScalar(sc); f.o.rotation.y+=dt*6; if(f.vort) vortexStep(f,dt); f.o.material.opacity=.7*(1-q); f.f.material.opacity=.16*(1-q);
