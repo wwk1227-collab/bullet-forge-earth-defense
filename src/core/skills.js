@@ -160,33 +160,27 @@ function starMineStep(dt){ for(let i=SMINES.length-1;i>=0;i--){ const q=SMINES[i
 /* 12-25 00:18 디렉터: 와류 띠는 곧은 줄이 아니라 탄·가드가 실제로 지나간 길(휘면 휜 대로)을 따라 깔림. 모양은 '<' 결 + 양옆 세로선 (옛 하늬 통로처럼).
    띠 = 점 줄 (지나간 자리마다 점, 점마다 태어난 시각) → 점은 SIA.band 초 뒤 사라짐. 닿은 자탄은 그 마디 방향으로 휨 */
 const BANDS=[], SIASTAT={spear:0,spearHits:0,bands:0,bent:0};
-let BANDTEX=null;
-function bandTex(){ if(BANDTEX) return BANDTEX; const cv=document.createElement('canvas'); cv.width=64; cv.height=64; const c=cv.getContext('2d');
-  const g=c.createLinearGradient(0,0,0,64); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(.5,'rgba(255,255,255,.55)'); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,64,64);   /* 비행운: 가운데 진하고 가장자리 흐림 */
-  for(let i=0;i<40;i++){ const x=Math.random()*64, y=16+Math.random()*32, r=3+Math.random()*6; const rg=c.createRadialGradient(x,y,0,x,y,r); rg.addColorStop(0,'rgba(255,255,255,.35)'); rg.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=rg; c.fillRect(x-r,y-r,r*2,r*2); }   /* 뭉게뭉게 */
-  c.strokeStyle='rgba(255,255,255,.4)'; c.lineCap='round'; c.lineJoin='round'; c.lineWidth=3; for(const x0 of [12,44]){ c.beginPath(); c.moveTo(x0,22); c.lineTo(x0+10,32); c.lineTo(x0,42); c.stroke(); }   /* 흐름 방향 '<' 은 옅게 */
-  BANDTEX=new THREE.CanvasTexture(cv); BANDTEX.wrapS=THREE.RepeatWrapping; return BANDTEX; }
+/* 12-25 00:57 디렉터: 구름 대신 비행기 날개 끝 트레일 두 줄 — 좌우 날개 끝에서 시작해 점점 좌우로 벌어지며 사라짐. 두 줄 사이가 와류 (닿은 자탄·운석이 그 방향으로) */
 function bandNew(w=SIA.bandW){ const N=SIA.bandPts, g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*2*3),3)); g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(N*2*2),2)); g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(N*2*3),3));
-  const idx=[]; for(let i=0;i<N-1;i++){ const a=i*2; idx.push(a,a+1,a+2,a+1,a+3,a+2); } g.setIndex(idx); g.setDrawRange(0,0);
-  const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:bandTex(),color:lighten(TYPES[2].c,.55),vertexColors:true,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*4*3),3)); g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(N*4*3),3));
+  const idx=[]; for(let i=0;i<N-1;i++){ const a=i*4, b=a+4; idx.push(a,a+1,b,a+1,b+1,b, a+2,a+3,b+2,a+3,b+3,b+2); } g.setIndex(idx); g.setDrawRange(0,0);   /* 점마다 왼줄 2 + 오른줄 2 */
+  const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:lighten(TYPES[2].c,.45),vertexColors:true,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
   o.frustumCulled=false; o.renderOrder=5; scene.add(o);
   const q={pts:[],w,o,done:false,src:null,t0:SIMT}; BANDS.push(q); SIASTAT.bands++;
   while(BANDS.length>SIA.bandMax){ const r=BANDS.shift(); scene.remove(r.o); r.o.geometry.dispose(); r.o.material.dispose(); } return q; }
 function bandPush(q,x,z){ if(!q||q.done) return; const L=q.pts[q.pts.length-1]; if(L&&Math.hypot(x-L.x,z-L.z)<SIA.bandStep) return; q.pts.push({x,z,t:SIMT}); if(q.pts.length>SIA.bandPts) q.pts.shift(); }
-function bandDraw(q){ const P=q.pts, n=P.length, pos=q.o.geometry.attributes.position, uv=q.o.geometry.attributes.uv, col=q.o.geometry.attributes.color; let u=0;
-  for(let i=0;i<n;i++){ const age=SIMT-P[i].t, w=q.w*(1+age*SIA.spread), a=P[Math.max(0,i-1)], b=P[Math.min(n-1,i+1)], dx=b.x-a.x, dz=b.z-a.z, L=Math.hypot(dx,dz)||1, nx=-dz/L*w, nz=dx/L*w;   /* 비행운: 시간 지날수록 흩어지며 넓어짐 */
-    if(i>0) u+=Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z)/(q.w*2);
-    pos.setXYZ(i*2,P[i].x+nx,.6,P[i].z+nz); pos.setXYZ(i*2+1,P[i].x-nx,.6,P[i].z-nz); uv.setXY(i*2,u,0); uv.setXY(i*2+1,u,1);
-    const f=Math.max(0,1-age/SIA.band)*Math.min(1,age/.08)/(1+age*SIA.spread*.5); col.setXYZ(i*2,f,f,f); col.setXYZ(i*2+1,f,f,f); }   /* 지나간 뒤에 생기고(머리 .08초는 안 보임), 넓어질수록 옅어짐 */
-  pos.needsUpdate=uv.needsUpdate=col.needsUpdate=true; q.o.geometry.setDrawRange(0,Math.max(0,n-1)*6); }
+function bandDraw(q){ const P=q.pts, n=P.length, pos=q.o.geometry.attributes.position, col=q.o.geometry.attributes.color, lw=SIA.lineW;
+  for(let i=0;i<n;i++){ const age=SIMT-P[i].t, w=q.w*(1+age*SIA.spread), a=P[Math.max(0,i-1)], b=P[Math.min(n-1,i+1)], dx=b.x-a.x, dz=b.z-a.z, L=Math.hypot(dx,dz)||1, nx=-dz/L, nz=dx/L, x=P[i].x, z=P[i].z;
+    pos.setXYZ(i*4,x+nx*(w+lw),.7,z+nz*(w+lw)); pos.setXYZ(i*4+1,x+nx*(w-lw),.7,z+nz*(w-lw));   /* 왼 날개 끝 줄 */
+    pos.setXYZ(i*4+2,x-nx*(w-lw),.7,z-nz*(w-lw)); pos.setXYZ(i*4+3,x-nx*(w+lw),.7,z-nz*(w+lw));   /* 오른 날개 끝 줄 */
+    const f=Math.max(0,1-age/SIA.band)*Math.min(1,age/.05); for(let k=0;k<4;k++) col.setXYZ(i*4+k,f,f,f); }   /* 벌어질수록 사라짐 */
+  pos.needsUpdate=col.needsUpdate=true; q.o.geometry.setDrawRange(0,Math.max(0,n-1)*12); }
 function bandStep(dt){
   for(let i=BANDS.length-1;i>=0;i--){ const q=BANDS[i];
     if(q.src){ if(q.src.dead){ q.src=null; q.done=true; } else bandPush(q,q.src.p.x,q.src.p.z); }   /* 탄 따라 그림 */
     while(q.pts.length&&SIMT-q.pts[0].t>SIA.band) q.pts.shift();
     if((!q.pts.length&&(q.done||SIMT-q.t0>SIA.band*4))||!GAME.on){ scene.remove(q.o); q.o.geometry.dispose(); q.o.material.dispose(); BANDS.splice(i,1); continue; }
     bandDraw(q); }
-  if(BANDTEX) BANDTEX.offset.x-=dt*SIA.flow;   /* 결이 지나간 방향으로 흐름 */
   if(!BANDS.length) return;
   for(const q of BANDS){ let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9; for(const p of q.pts){ if(p.x<x0)x0=p.x; if(p.x>x1)x1=p.x; if(p.z<z0)z0=p.z; if(p.z>z1)z1=p.z; } const W=q.w*(1+SIA.band*SIA.spread); q.bb=[x0-W,z0-W,x1+W,z1+W]; }
   /* 12-25 00:45 디렉터: 비행운을 따라 운석의 진행 방향이 바뀜 (닿은 마디 방향으로 밀림, 무거울수록 덜) */
