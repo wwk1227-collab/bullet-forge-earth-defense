@@ -324,7 +324,10 @@ const SFXPHYS=(function(){
       for(let i=0;i<a.length;i++){
         const j=Math.max(0,i-rate*.014)*speed,n=Math.floor(j);
         const tail=(high[n]||0)*(1-j+n)+(high[n+1]||0)*(j-n);
-        a[i]=Math.tanh(1.16*(low[i]||0)+1.03*tail)*Math.min(1,(a.length-i)/(.05*rate));
+        const u=kind===7?i*.51:i,k=Math.floor(u);
+        const bass=(low[k]||0)*(1-u+k)+(low[k+1]||0)*(u-k);
+        const bodyGain=kind===7?1.46+1.4*i/a.length:1.16;
+        a[i]=Math.tanh(bodyGain*bass+(kind===4?1.4:1.03)*tail)*Math.min(1,(a.length-i)/(.05*rate));
       }
       bank[id]=buf;
     }
@@ -425,7 +428,7 @@ const SFXPHYS=(function(){
     const cfg=C();
     level*=key==='hurt'||key==='earth'?cfg.hurt/.777:key==='empty'?cfg.walnut/.86:engine?cfg.boost/.35:blade?1:key==='break'?cfg.kill/.6:key==='hit'?cfg.imp/.7:cfg.launch/.35;
     level*=SFXWindow.gain(pos);
-    if(finish)level*=1.38*cfg.imp/.7;
+    if(finish)level*=(kind===4?1.94:1.38)*cfg.imp/.7;
     else if(key==='hit'||key==='break')level*=ally===null?(voice==='kid'?2.4:1.65):1;
     else if(key==='fire'||key==='spread')level*=.63;
     if(style==='gugak'&&key==='empty')level*=1.32;
