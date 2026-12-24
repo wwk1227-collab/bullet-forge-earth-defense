@@ -641,6 +641,7 @@ const SFXPHYS=(function(){
     const o=io();if(!o)return;
     const ctx=o.ctx,hero=sel;
     const edge=hero===4&&skill==='sword'&&(action==='create'||action==='dismiss');
+    const ringDraw=hero===1&&skill==='shield'&&action==='create';
     const ring=hero===1&&skill==='shield'&&action==='strike';
     const sia=hero===2&&skill==='sword'&&action==='strike';
     const ajaeng=hero===7&&action==='strike';
@@ -672,34 +673,36 @@ const SFXPHYS=(function(){
         bank[name]=mixed;
       }
       src.buffer=bank[name];
-    }else if(melee&&edge&&action==='create'){
+    }else if(ringDraw||(melee&&edge&&action==='create')){
       // Bowed friction rises before the existing yanggeum tail. Skip its percussive attack.
-      if(!bank.sheathSlide){
+      const slideId=ringDraw?'ringSlide':'sheathSlide';
+      if(!bank[slideId]){
         const hz=ctx.sampleRate,slide=ctx.createBuffer(1,Math.round(.86*hz),hz);
-        const out=slide.getChannelData(0),grain=noise(ctx).getChannelData(0),ring=base.getChannelData(0);
+        const out=slide.getChannelData(0),grain=noise(ctx).getChannelData(0),ring=(ringDraw?bladeBuffer(ctx,hero):base).getChannelData(0);
         let slow=0,fast=0;
         for(let i=0;i<out.length;i++){
           const s=i/hz,x=Math.min(1,s/.32);
           slow+=(grain[i]-slow)*(1-Math.exp(-6.28*(650+1450*x)/hz));
           fast+=(grain[i]-fast)*(1-Math.exp(-6.28*(1400+2450*x)/hz));
           const rub=Math.sin(Math.PI*Math.min(1,s/.345));
-          const j=i-Math.round(.21*hz),fade=Math.min(1,Math.max(0,j/(.10*hz)));
-          out[i]=(.54*rub*(fast-slow)+.82*fade*(ring[j+Math.round(.047*hz)]||0))*Math.min(1,(out.length-i)/(.12*hz));
+          const j=i-Math.round((ringDraw?.075:.21)*hz),fade=Math.min(1,Math.max(0,j/(.10*hz)));
+          out[i]=(.54*rub*(fast-slow)+(ringDraw?.57:.82)*fade*(ring[j+Math.round(.047*hz)]||0))*Math.min(1,(out.length-i)/(.12*hz));
         }
-        bank.sheathSlide=slide;
+        bank[slideId]=slide;
       }
-      src.buffer=bank.sheathSlide;
+      src.buffer=bank[slideId];
     }else src.buffer=base;
-    const rate=edge?pitch:(impact?1:pitch)*(skillRate[skill]||1),offset=hold?boostIntro:0;
-    const dur=Math.min(impact?.88:len,(src.buffer.duration-offset)/rate);
+    const rate=ringDraw?1.12:edge?pitch:(impact?1:pitch)*(skillRate[skill]||1),offset=hold?boostIntro:0;
+    const support=impact&&skill==='escort';
+    const dur=Math.min(ringDraw?.62:support?.36:impact?.88:len,(src.buffer.duration-offset)/rate);
     src.playbackRate.setValueAtTime(rate,t);
     if(action==='dismiss'&&!edge)src.playbackRate.linearRampToValueAtTime(rate*.53,t+dur);
     // Keep skill auditions separate from weapon contact and handling.
     const handling=melee&&edge;
-    const weight=handling?(action==='create'?.65:.44):!impact?.42:melee?(hero===1?1.68:hero===2?1.55:1):1;
+    const weight=ringDraw?.82:support?.62:handling?(action==='create'?.65:.44):!impact?.42:melee?(hero===1?1.68:hero===2?1.55:1):1;
     const level=SFXWindow.gain(pos)*amp*weight*(impact?1.55:1)*(taeulDismiss?1.68:1)*(child||action==='strike'?C().imp/.7:hold?C().boost/.35:C().launch/.35);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+(handling?.032:.004));
-    if(edge||impact)g.gain.setValueAtTime(level,t+dur*.48);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+(ringDraw?.075:handling?.032:.004));
+    if(ringDraw||edge||impact)g.gain.setValueAtTime(level,t+dur*(support?.21:.48));
     g.gain.linearRampToValueAtTime(0,t+dur);src.connect(g);g.connect(bus);
     src.start(t,offset);src.stop(t+dur);
   }
