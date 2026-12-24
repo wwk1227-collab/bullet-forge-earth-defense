@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),set=(id,s)=>$(id).textContent=s,press=(el,v)=>el.setAttribute('aria-pressed',String(v));
-const fields={vol:['전체',1.2],launch:['발사',.9],imp:['타격',1.4],kill:['파괴',1.2],boost:['부스터',.8],dist:['효과음 반경',90,1,5],split:['자탄 분열',1],hurt:['내 피격',1.2,.001],emptyWood:['탄 부족음 · 0 기존 / 1 나무구슬',1,1],walnut:['나무구슬',1.4],magGather:['모이기',1.4],magOrbit:['회전',1],magLaunch:['자탄 발사',1.4],splitHz:['첫 음 높이',2200,10,300]};
-const keys=Object.keys(fields), initial=()=>Object.fromEntries(keys.map(k=>[k,defaults[k]]));
+const fields={vol:['전체',1.2],launch:['발사',.9],imp:['타격',1.4],kill:['파괴',1.2],boost:['부스터',.8],dist:['효과음 반경',22,1,5],split:['자탄 분열',1],hurt:['내 피격',1.2,.001],emptyWood:['탄 부족음 · 0 기존 / 1 나무구슬',1,1],walnut:['나무구슬',1.4],magGather:['모이기',1.4],magOrbit:['회전',1],magLaunch:['자탄 발사',1.4],splitHz:['첫 음 높이',2200,10,300]};
+const keys=Object.keys(fields), initial=()=>Object.fromEntries(keys.map(k=>[k,k==='dist'?Math.min(22,defaults[k]):defaults[k]]));
 const palette={
  original:'기존 초능력 · 자탄 발사와 지구 피격은 무음',
  saeng:'캐릭터별 부스터 · 소금 나선탄 · 대금과 생황 나선폭풍',
@@ -30,6 +30,8 @@ for(const [k,label] of [['kid','12 · 자탄 타격'],['light','13 · 가벼운 
 for(const it of sounds.filter(x=>['theme3','theme5','hit0'].includes(x.id))){
  const e=it.events[0];it.events=[8,32].map(f=>[f,...e.slice(1)]);it.duration=1.8;it.info='전투 음색과 동일 · 두 번 재생';
 }
+const finishSet={...isolated('finishSet',1),key:'finishSet',id:'finishSet',group:3,wind:'saeng',label:'근접 파괴 4인 비교',info:'여울 → 시아 → 윤슬 → 우리'};
+sounds.push(finishSet);
 const rockReview={hero:0,key:'rockReview',id:'rockReview',group:1,wind:'saeng',fps:30,duration:4.4,
  label:'운석 타격 · 일반과 대형',info:'국악 · 일반 → 대형 두 번씩',events:[0,1,2,3].map(i=>[8+i*30,'hit',i%2?'large':0,0,0,0,null])};
 sounds.push(rockReview);
@@ -52,7 +54,7 @@ const conch=traditional('magOrbit','태을 · 나각 자탄 회전',6);
 traditional('launch','태을 · 국악 모탄 · 편종',6).id='taeulMain6';
 traditional('magLaunch','태을 · 모은 자탄 발사 · 용고',6);
 const signals=traditional('signals','경고음과 명중음 비교',5);
-signals.info='유노 발사 → 피격 → 탄 부족 → 내 명중 → 아군 3명 명중';
+signals.info='거리 0 · 유노 발사 → 피격 → 탄 부족 → 내 명중 → 아군 3명 명중';
 const compare=traditional('magCompare','태을 · 모탄과 모은 자탄',6);
 compare.info='모탄은 편종, 모은 자탄은 용고 · 두 번 반복';
 const bullets=traditional('bullets','모탄 비행 → 분열 → 자탄 첫 비행');
@@ -96,7 +98,7 @@ function validate(d){
  const clean={notes:{}};
  for(const s of ['A','B']){
    clean[s]=preset(s);if(d[s].theme==='gugak')clean[s].theme='saeng';else if(Object.hasOwn(palette,d[s].theme))clean[s].theme=d[s].theme;
-   for(const k of keys){const v=d[s][k]??preset(s)[k];if(!Number.isFinite(v)||v<(fields[k][3]||0)||v>fields[k][1])throw Error(k);clean[s][k]=v}
+   for(const k of keys){const raw=d[s][k]??preset(s)[k],v=k==='dist'?Math.min(raw,22):raw;if(!Number.isFinite(v)||v<(fields[k][3]||0)||v>fields[k][1])throw Error(k);clean[s][k]=v}
  }
  for(const item of reviewItems)for(const s of ['A','B']){
    const id=item.id+s,n=d.notes[id];if(n)clean.notes[id]={v:choices.includes(n.v)?n.v:'',m:String(n.m||'').slice(0,3000)};
@@ -161,7 +163,7 @@ $('memo').oninput=e=>{note().m=e.target.value;save()};
 $('memo').maxLength=3000;
 $('tone').onchange=e=>replaceSet({...data[side],theme:e.target.value});
 $('demo').onclick=()=>{group=2;mode(true);play()};
-const shortcuts={rockReview,hitReview,signals,skills:skills[2],boostSet,taeul,compare,conch,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
+const shortcuts={finishSet,rockReview,hitReview,signals,skills:skills[2],boostSet,taeul,compare,conch,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
 for(const [id,item] of Object.entries(shortcuts))$(id).onclick=()=>{group=item.group;mode(true,item);play()};
 function panel(){
  const voice=scene.wind||data[side].theme;
@@ -174,7 +176,7 @@ function panel(){
  $('verdict').replaceChildren(...choices.map(v=>{
    const b=document.createElement('button');b.textContent=v;press(b,note().v===v);
    b.onclick=()=>{note().v=note().v===v?'':v;save();panel()};return b}));
- const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],rockReview:['imp'],hitReview:['imp','launch'],cut:['imp'],draw:['launch'],fold:['launch'],solo:['imp','launch','kill','hurt'],signals:['launch','hurt','walnut','imp'],skills:['launch','imp','boost'],phrase:['boost'],boostSet:['boost'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magCompare:['launch','magLaunch'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
+ const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],finishSet:['imp'],cleave:['imp'],rockReview:['imp'],hitReview:['imp','launch'],cut:['imp'],draw:['launch'],fold:['launch'],solo:['imp','launch','kill','hurt'],signals:['launch','hurt','walnut','imp'],skills:['launch','imp','boost'],phrase:['boost'],boostSet:['boost'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magCompare:['launch','magLaunch'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
  $('sliders').replaceChildren(...list.map(k=>{
    const [label,max,step=.01,min=0]=fields[k],el=document.createElement('label');
    el.className='slider';el.innerHTML='<span class="row"><span>'+label+' <code>PHYSFX.'+k+'</code></span><output></output></span><input type="range">';
@@ -202,6 +204,7 @@ function pick(item){
  }
  if(scene.key==='skills')marks=scene.events.map(([f,k,w])=>[f/30,({sword:'검',shield:'실드',escort:'호위무사',turret:'터렛'}[w]||'')+' '+({create:'생성',strike:'타격',dismiss:'소멸',bounce:'튕김',fuelFull:'부스터 충전',ammoFull:'탄 충전'}[k])]);
  if(scene===boostSet)marks=instruments.map((n,i)=>[i*3,CHARNAME[i]+' · '+n]);
+ if(scene===finishSet)marks=scene.events.map(([f,k,h])=>[f/30,CHARNAME[h]+' · 근접 파괴']);
  if(scene===rockReview)marks=scene.events.map(([f,k,v])=>[f/30,v?'대형 운석 착탄':'운석 타격']);
  if(scene===hitReview)marks=scene.events.map(([f],i)=>[f/30,['12 자탄','13 모탄','14 대형','여울 19 타격','윤슬 17 뽑기','윤슬 17 넣기','시아 19 타격','태을 세 번째 · 검 소멸','우리 · 검 타격','우리 · 실드 타격','우리 · 호위무사 타격','우리 · 터렛 발사'][i]]);
  if(scene===signals)marks=['유노 발사','내 피격','탄 부족','내 명중 · 유노','아군 명중 · 시아','아군 명중 · 태을','아군 명중 · 유노'].map((n,i)=>[i,n]);
@@ -304,13 +307,13 @@ if(location.hash==="#check"){const test=async()=>{
     }
   }
   log('120 skill and charge cues OK');
-  for(const id of ['theme3','kid0','light0','heavy0','cut1','cut2','draw4','fold4','rockReview','hitReview']){
+  for(const id of ['theme3','kid0','light0','heavy0','cut1','cut2','draw4','fold4','rockReview','hitReview','cleave1','cleave2','cleave4','cleave7','finishSet']){
     const item=sounds.find(x=>x.id===id),buf=await renderScene(item,preset('A')),pcm=buf.getChannelData(0);
     for(const [frame,k] of item.events){
       const at=frame/item.fps;
       const part=(a,b)=>pcm.subarray((at+a)*buf.sampleRate,(at+b)*buf.sampleRate);
       if(!part(0,.2).some(v=>Math.abs(v)>.002))throw Error('quiet '+id);
-      if(['draw','fold','strike'].includes(k)&&!part(.45,.65).some(v=>Math.abs(v)>.001))throw Error('short '+id);
+      if(['draw','fold','strike','cleave'].includes(k)&&!part(.45,.65).some(v=>Math.abs(v)>.001))throw Error('short '+id);
     }
   }
   log('individual hits and Yoonseul tails OK');
@@ -320,8 +323,8 @@ if(location.hash==="#check"){const test=async()=>{
   for(const item of tracks){
     const audit={total:0,missed:0};
     await renderScene({...item,audit},{...initial(),theme:'saeng'});
-    log(item.label+' priority '+audit.missed+'/'+audit.total+' missed');
-    if(audit.missed||!audit.total)throw Error('signal priority '+item.label);
+    log(item.label+' peak '+audit.peak+' dropped '+JSON.stringify(audit.counts));
+    if(!audit.total||!audit.peak||audit.peak>10||audit.far)throw Error('signal priority '+item.label);
   }
   const reel=await renderScene(boostSet,preset('A'));
   const pcm8=reel.getChannelData(0);

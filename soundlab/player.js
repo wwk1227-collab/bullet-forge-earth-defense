@@ -35,11 +35,20 @@ function renderScene(scene,values){
  // Only used by #check. Observe admission without changing the game mixer.
  if(scene.audit){
    const take=SFXWindow.take;
-   SFXWindow.take=(ctx,pos,key)=>{
-     const ok=take(ctx,pos,key);
-     if(['fire','spread','hurt','empty','start','stop','earth','magLaunch'].includes(key)){
-       scene.audit.total++;
-       if(!ok)scene.audit.missed++;
+   const probe={currentTime:0},times=[],a=scene.audit;
+   if(take(probe,{x:23,z:0},'hit')||![null,null,'fire','fire','fire','start','stop','hit','hit','hit'].every(k=>take(probe,null,k))||take(probe,null,'hit'))throw Error('priority');
+   SFXWindow.reset();
+   a.peak=0;a.far=0;a.counts={};
+   SFXWindow.take=(ctx,p,key)=>{
+     const ok=take(ctx,p,key);
+     if(ok){
+       while(times.length&&times[0]<=ctx.currentTime-1)times.shift();
+       times.push(ctx.currentTime);a.peak=Math.max(a.peak,times.length);
+       if(!SFXWindow.near(p))a.far++;
+     }
+     if(['hit','cleave','start','stop','fire','spread','empty','hurt','earth'].includes(key)){
+       a.total++;
+       if(!ok){a.missed++;a.counts[key]=(a.counts[key]||0)+1}
      }
      return ok;
    };
@@ -57,7 +66,7 @@ function renderScene(scene,values){
    while(tick<=when){clock=tick;fx.turnGuard();tick+=.05}
    clock=when;
    if(scene.key==='boostSet')sel=kind;
-   if(scene.key==='hitReview')sel=scene.heroes[frame];
+   if(scene.heroes)sel=scene.heroes[frame];
    if(['create','strike','dismiss','fuelFull','ammoFull','bounce'].includes(key))fx.variation(key,kind,{x,z});
    else if(key==='spin'){
      HVX=[];FX=[];
@@ -73,7 +82,7 @@ function renderScene(scene,values){
    else if(key==='motor'){BOOSTVIS=data[0];exhausted=data[1];fx.audition(key)}
    else if(['tick','full','move'].includes(key))fx.audition(key,scene.gauge);
    else if(actor)fx.allyCue({position:{x,z},soundHero:scene.roster?.[actor]},key,kind);
-   else if((key==='cut'||key==='cleave')&&['gugak','saeng'].includes(PHYSFX.theme))fx.variation('strike',skillOf(),{x,z});
+   else if(key==='cut'&&['gugak','saeng'].includes(PHYSFX.theme))fx.variation('strike',skillOf(),{x,z});
    else fx.coreCue(key,kind,{x,z});
  }
  for(const [dest,nodes] of inputs){
@@ -95,6 +104,12 @@ Object.assign(PERF,{sfxPhys:true,coreSix:true,sfxOnly:true,allySound:true,spinSo
 const defaults={...PHYSFX};
 function isolated(key,hero){
  const events=[],add=(f,k,data=null)=>events.push([f,k,hero,0,0,0,data]);
+ if(key==='cleave'){add(8,key);return {events,hero,fps:30,duration:1.6}}
+ if(key==='finishSet'){
+   const heroes={};
+   [1,2,4,7].forEach((h,i)=>{const frame=8+i*45;heroes[frame]=h;events.push([frame,'cleave',h,0,0,0,null])});
+   return {hero,heroes,events,fps:30,duration:6.3}
+ }
  if(key==='hitReview'){
    const heroes={},review=[['hit','kid',0],['hit',0,0],['hit','large',0],['cut',1,1],['draw',4,4],['fold',4,4],['cut',2,2],['dismiss','sword',6],...['sword','shield','escort','turret'].map(skill=>['strike',skill,7])];
    for(const [i,[k,value,h]] of review.entries()){
@@ -112,7 +127,7 @@ function isolated(key,hero){
  if(key==='signals'){
    const roster=[5,2,6,5];
    const cues=[['fire',5,0],['hurt',0,0],['empty',0,0],['hit',0,0],['hit',0,1],['hit',0,2],['hit',0,3]];
-   return {hero,roster,fps:30,duration:7,events:cues.map(([k,n,a],i)=>[30*i,k,n,a,a?4:0,0,null])};
+   return {hero,roster,fps:30,duration:7,events:cues.map(([k,n,a],i)=>[30*i,k,n,a,0,0,null])};
  }
  if(key==='skills'){
    ['sword','shield','escort','turret'].forEach((skill,i)=>{
