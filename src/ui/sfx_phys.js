@@ -219,7 +219,10 @@ const SFXPHYS=(function(){
     }
     // Eun-a retains both approved takes. The others use the same spread
     // with the hero's own cached attack and release, mixed once per tier.
-    if(hero===0)return b;
+    if(hero===0){
+      if(tier===1)for(let i=0;i<out.length;i++)out[i]*=1.15;
+      return b;
+    }
     const voice=['fire','fire','giant','fire','yangEdge','fire','fire','ajaengHit'][hero];
     const wood=hero===2,wind=hero===3,drum=hero===5;
     const id=hero===4||hero===7?voice:'gugak'+voice+hero;
@@ -231,7 +234,8 @@ const SFXPHYS=(function(){
     const bodyGain=[0,.34,.74,.56,.69,1,.45,.08][hero];
     const bowed=hero===1||hero===7;
     const sustain=bowed||wind||wood||hero===6?(bank['booststart'+hero]??=boostPhrase(ctx,hero,true)).getChannelData(0).subarray(Math.round(ctx.sampleRate*boostIntro)):null;
-    let target=0,energy=0,peak=0,low=0;
+    let target=0,energy=0,peak=0,low=0,lowTreble=0;
+    const trebleRate=1-Math.exp(-2*Math.PI*1050/ctx.sampleRate);
     for(let i=0;i<out.length;i++){
       target+=out[i]*out[i];
       let v=mix*out[i];
@@ -239,19 +243,25 @@ const SFXPHYS=(function(){
         const k=i-Math.round(j*spread*ctx.sampleRate);
         if(k<0)break;
         const u=k/ctx.sampleRate;
-        const fade=Math.max(0,1-u/(drum?.09:wood?.18:.21));
+        const fade=Math.max(0,1-u/(drum?.09:wood?.205:.21));
         const weight=j===0?1:j===taps-1?.78:.54;
-        v+=weight*fade*(bodyGain*(wood?Math.max(.19,1-u/.034):1)*(body[k]||0)+(wind||drum?.1:wood?.12:.22)*(release[k]||0));
+        v+=weight*fade*(bodyGain*(wood?Math.max(.19,1-u/.034):1)*(body[k]||0)+(wind||drum?.1:wood?.16:.22)*(release[k]||0));
       }
       if(sustain)v+=(bowed?1.22:wood?1.3:hero===6?1.48:1.07)*(sustain[i]||0)*Math.min(1,i/(ctx.sampleRate*.009),Math.max(0,((tier===1?.31:.44)-i/ctx.sampleRate)/.11));
       if(wood){
         low+=.043*(v-low);
         v-=.77*low;
+        // Keep the initial pluck dry, then bring up its own bright overtones.
+        lowTreble+=trebleRate*(v-lowTreble);
+        v+=.29*(v-lowTreble)*Math.min(1,i/(ctx.sampleRate*.036));
+      }else if(hero===6){
+        lowTreble+=trebleRate*(v-lowTreble);
+        v+=4.2*(v-lowTreble);
       }
       v*=Math.min(1,(out.length-i)/(.045*ctx.sampleRate));
       out[i]=v;energy+=v*v;peak=Math.max(peak,Math.abs(v));
     }
-    const scale=Math.min(.90/Math.max(peak,.001),Math.sqrt(target/Math.max(energy,.001)));
+    const scale=Math.min(.90/Math.max(peak,.001),(hero===6?1.35:wood?1.04:1)*Math.sqrt(target/Math.max(energy,.001)));
     for(let i=0;i<out.length;i++)out[i]*=scale;
     return b;
   }
