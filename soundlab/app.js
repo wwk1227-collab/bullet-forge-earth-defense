@@ -30,7 +30,7 @@ for(const [k,label] of [['kid','12 · 자탄 타격'],['light','13 · 가벼운 
 for(const it of sounds.filter(x=>['theme3','theme5','hit0'].includes(x.id))){
  const e=it.events[0];it.events=[8,32].map(f=>[f,...e.slice(1)]);it.duration=1.8;it.info='전투 음색과 동일 · 두 번 재생';
 }
-const births={hero:0,key:'births',id:'births',group:2,wind:'saeng',fps:30,duration:5,label:'자탄 생성 · 3~15발',info:'은아 · 3발씩 한 묶음 · 1~5묶음 비교',events:[]};
+const births={hero:0,key:'births',id:'births',group:2,wind:'saeng',fps:30,duration:5,label:'자탄 생성 · 3~15발',info:'은아 · 1~3발은 3발음, 4발부터 6발음',events:[]};
 for(let n=1;n<=5;n++)for(let j=0;j<n;j++)births.events.push([(n-1)*30,'child',3,0,0,0,null]);
 sounds.push(births);
 const weaponSet={...isolated('weaponSet',0),key:'weaponSet',id:'weaponSet',group:1,wind:'saeng',label:'무기 생성과 파열 · 8인',info:'캐릭터별 생성 → 파열 · 여울은 원형 검, 나머지는 검 계열'};
@@ -209,7 +209,7 @@ function pick(item){
  }
  if(scene.key==='skills')marks=scene.events.map(([f,k,w])=>[f/30,({sword:'검',shield:'실드',escort:'호위무사',turret:'터렛'}[w]||'')+' '+({create:'생성',strike:'타격',dismiss:'파열',bounce:'튕김',fuelFull:'부스터 충전',ammoFull:'탄 충전'}[k])]);
  if(scene===boostSet)marks=instruments.map((n,i)=>[i*3,CHARNAME[i]+' · '+n]);
- if(scene===births)marks=[1,2,3,4,5].map(n=>[n-1,n*3+'발 · '+n+'묶음']);
+ if(scene===births)marks=[1,2,3,4,5].map(n=>[n-1,n*3+'발 · '+(n===1?'3발음':'6발음')]);
  if(scene===weaponSet)marks=scene.events.map(([f,k,h])=>[f/30,CHARNAME[h]+' · '+instruments[h]+' · '+labels[k]]);
  if(scene===finishSet)marks=scene.events.map(([f,k,h])=>[f/30,CHARNAME[h]+' · 근접 파괴']);
  if(scene===rockReview)marks=scene.events.map(([f,k,v])=>[f/30,v?'대형 운석 착탄':'운석 타격']);
@@ -312,9 +312,9 @@ if(location.hash==="#check"){const test=async()=>{
   if(wave.some((v,i)=>Math.abs(v-ref[i])>.00001))throw Error('child count mismatch');
   for(let j=0;j<5;j++){
     const slice=wave.subarray(j*rate,j*rate+rate*.52);
-    if(!slice.some(v=>Math.abs(v)>.004)||j&&!slice.some((v,i)=>Math.abs(v-wave[(j-1)*rate+i])>.005))throw Error('child variant '+j);
+    if(!slice.some(v=>Math.abs(v)>.004)||j===1&&!slice.some((v,i)=>Math.abs(v-wave[i])>.005)||j>1&&slice.some((v,i)=>Math.abs(v-wave[rate+i])>.0001))throw Error('child variant '+j);
   }
-  log('5 child densities OK');
+  log('3 and 6 child clips OK, 9-15 capped at 6');
   const weapons=await renderScene(weaponSet,preset('A'));
   for(const [f,k,h] of weaponSet.events){
     const i=Math.round(f*weapons.sampleRate/30);
