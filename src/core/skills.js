@@ -34,17 +34,24 @@ function shoveStep(dt){
 const SHOVESTAT={n:0};
 /* 원(여울) 방패 = 파동 (디렉터 12-24): 방패를 펼친 동안 gap 초마다 중심에서 동그란 파동이 퍼지며 닿는 운석에 피해만 (밀지 않음). 원 탄 카드 하나마다 파동 한 줄 더 (최대 max) */
 const RWAVES=[]; let rwaveT=0; const RWSTAT={fronts:0,hits:0};
+/* 12-24 디렉터: 여울 방패는 고정 원 대신 노바처럼 — 방패 선 모양(여러 겹 고리)이 가운데서 방패 반경까지 커지며 사라짐. 고정 방패 선은 숨김 (판정은 그대로) */
+let NOVAGEO=null;
+function novaMesh(){ if(!NOVAGEO){ NOVAGEO=[]; const n=WPNVIS.lines[1]||5; for(let k=0;k<n;k++){ const g=new THREE.RingGeometry(1-k*.014-.007,1-k*.014,96); g.rotateX(-Math.PI/2); NOVAGEO.push(g); } }
+  const grp=new THREE.Group(), root=new THREE.Color(TYPES[1].c), tip=new THREE.Color(lighten(TYPES[1].c,WPNVIS.tipLight)), n=NOVAGEO.length;
+  NOVAGEO.forEach((g,k)=>{ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:root.clone().lerp(tip,1-k/(n-1||1)),transparent:true,depthWrite:false,side:THREE.DoubleSide})); m.renderOrder=6; grp.add(m); });
+  grp.position.y=1.32; scene.add(grp); return grp; }
 function ringWaveStep(dt){
   const on=sel===1&&cycleRing()&&WPN.c>0&&Object.values(weaponStrokes).some(s=>s.group.visible);
+  for(const k in weaponStrokes) if(+k.split(':')[0]===1){ const hide=sel===1&&cycleRing(); weaponStrokes[k].group.children.forEach(m=>m.visible=!hide); }
   if(on){ rwaveT-=dt; if(rwaveT<=0){ rwaveT=RWAVE.gap; const n=Math.min(RWAVE.max,1+GAME.gains.filter(g=>g.id===1).length), R=WPNCYCLE.ringR*RWAVE.reach;
-      for(let i=0;i<n;i++) RWAVES.push({x:PL.x,z:PL.z,t:-i*RWAVE.stagger,R,hit:new Set(),fx:false}); } } else rwaveT=0;
+      for(let i=0;i<n;i++) RWAVES.push({x:PL.x,z:PL.z,t:-i*RWAVE.stagger,R,hit:new Set(),o:null}); } } else rwaveT=0;
   for(let i=RWAVES.length-1;i>=0;i--){ const w=RWAVES[i]; w.t+=dt; if(w.t<0) continue;
-    w.x=PL.x; w.z=PL.z;   /* 12-24 디렉터: 바닥에 두지 않고 말(방패 중심)을 따라감 */
-    if(!w.fx){ w.fx=true; RWSTAT.fronts++; ringFx(new THREE.Vector3(w.x,1.2,w.z),TYPES[1].c,w.R,RWAVE.life,'boom'); w.fe=FX[FX.length-1]; }
-    if(w.fe&&!w.fe.dead){ w.fe.o.position.x=w.fe.f.position.x=w.x; w.fe.o.position.z=w.fe.f.position.z=w.z; w.fe.p.set(w.x,w.fe.p.y,w.z); w.fe.o.position.y=1.32; w.fe.f.position.y=1.3; }   /* 방패 선과 같은 높이 (바닥에 그리면 비스듬히 볼 때 어긋나 보임) */
+    w.x=PL.x; w.z=PL.z;   /* 말(방패 중심)을 따라감 */
+    if(!w.o){ w.o=novaMesh(); RWSTAT.fronts++; }
     const q=Math.min(1,w.t/RWAVE.life), r=.5+w.R*Math.sqrt(q);
+    w.o.position.x=w.x; w.o.position.z=w.z; w.o.scale.setScalar(r); const op=q<.6?1:1-(q-.6)/.4; w.o.children.forEach(m=>m.material.opacity=op);
     for(const m of M){ if(m.dead||w.hit.has(m)) continue; const d=Math.hypot(m.p.x-w.x,m.p.z-w.z); if(Math.abs(d-r)<m.r*.55+RWAVE.width){ w.hit.add(m); const ow=CUR; CUR=player; hitMeteor(m,manualUnit()*RWAVE.k); CUR=ow; RWSTAT.hits++; } }
-    if(q>=1) RWAVES.splice(i,1); } }
+    if(q>=1){ scene.remove(w.o); w.o.children.forEach(m=>m.material.dispose()); RWAVES.splice(i,1); } } }
 /* ABL-002 여울 공놀이 (디렉터 12-24): 가드(무사)끼리 · 터렛끼리 공을 주고받으며 사이의 운석을 침. 원 탄 도탄답게, 근처(range 안)에 운석이 있으면 공이 그 운석을 맞히고 튕겨 짝에게 감 (가는 길에 닿는 운석도 맞음). 짝은 자탄 사거리(range) 안에서만. 공은 포물선 */
 const BALLS={esc:null,tur:null}, BALLSTAT={pass:0,hits:0,via:0};
 function ballLeg(b,P,Q){ b.sx=P.x; b.sz=P.z; b.tx=Q.x; b.tz=Q.z; b.len=Math.max(1,Math.hypot(Q.x-P.x,Q.z-P.z)); b.t=0; }
