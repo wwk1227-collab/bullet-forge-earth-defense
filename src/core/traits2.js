@@ -57,12 +57,13 @@ function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
   for(const e of ESC.slice()){ e.a+=dt*T.escSpin*.5; e.cd-=dt; e.o.scale.setScalar(T2ESC()*(.7+.6*Math.min(1,e.c/mx)));
     const hx=UPP.x+Math.cos(e.a)*r, hz=UPP.z+Math.sin(e.a)*r, P=e.o.position;
     if(e.st===0){ P.set(hx,1.2,hz);
-      if(e.cd<=0){ let best=null, bd=C.escSeek; for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; const d=Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)-m.r; if(d<bd&&!ESC.some(o=>o!==e&&o.tg===m)){ bd=d; best=m; } } if(best){ e.tg=best; e.st=1; } } }
+      if(e.cd<=0){ let best=null, bd=C.escSeek; for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; const d=Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)-m.r; if(d<bd&&!ESC.some(o=>o!==e&&o.tg===m)){ bd=d; best=m; } } if(best){ e.tg=best; e.st=1; e.sx=P.x; e.sz=P.z; } } }
     else if(e.st===1){ const m=e.tg; if(!m||m.dead){ e.st=2; e.tg=null; continue; } const dx=m.p.x-P.x, dz=m.p.z-P.z, d=Math.hypot(dx,dz)||1, st=Math.min(d,C.escGo*dt); P.x+=dx/d*st; P.z+=dz/d*st;
       if(d<m.r*.55+.7){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m); if(sel===4&&!m.dead) m.anchorT=SIMT+VUL.anchor;   /* 윤슬 가드: 박치기한 운석에 앵커 → 별자리에 이어짐 */ if(!m.dead&&m.kick) m.kick.set(dx/d*C.escPush,0,dz/d*C.escPush);
         if(e.c>=cost){ const pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,e.c/mx); e.c-=cost; const k=Math.max(1,Math.round((T.escK+Math.floor(T.escKPer*n))*pw)), bb=bundles(k,bsOf(k)), a0=Math.atan2(dz,dx);
           bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*.5; spawnBullet(sel,new THREE.Vector3(P.x,1.2,P.z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:nn,sp:26,life:1.2}); }); }
-        CUR=ow; burst(m.p,TYPES[sel].c,6,.6); e.st=2; e.tg=null; if(e.c<cost){ escBreak(e); continue; } } }
+        CUR=ow; burst(m.p,TYPES[sel].c,6,.6); e.tg=null; if(sel===2){ e.st=3; e.tx=dx/d; e.tz=dz/d; e.thr=SIA.escThrough+m.r; e.sx=e.sx??P.x; } else e.st=2; if(e.c<cost){ escBreak(e); continue; } } }
+    else if(e.st===3){ const st=Math.min(e.thr,C.escGo*dt); P.x+=e.tx*st; P.z+=e.tz*st; e.thr-=st; if(e.thr<=0){ bandAdd(e.sx,e.sz,P.x,P.z); e.sx=undefined; e.st=2; } }   /* 시아 가드: 꿰뚫고 지나갔다가 되돌아옴, 지나간 길 = 와류 띠 */
     else { const dx=hx-P.x, dz=hz-P.z, d=Math.hypot(dx,dz)||1, st=Math.min(d,C.escBack*dt); P.x+=dx/d*st; P.z+=dz/d*st; if(d<=st+.6){ e.st=0; e.cd=C.escCd; } } }
   for(const e of ESC){ const P=e.o.position; if(e.px!==undefined){ const vx=P.x-e.px, vz=P.z-e.pz; if(vx*vx+vz*vz>1e-6){ const h=Math.atan2(vz,vx); e.h=e.h===undefined?h:e.h+Math.atan2(Math.sin(h-e.h),Math.cos(h-e.h))*Math.min(1,dt*14); } }   /* 보는 방향 = 움직이는 방향 (부드럽게) */
     e.px=P.x; e.pz=P.z; const h=e.h||0; e.o.rotation.y=-h+Math.PI/2;

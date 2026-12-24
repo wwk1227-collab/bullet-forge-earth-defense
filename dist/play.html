@@ -785,6 +785,10 @@ const STARMINE={ per:.5, gap:3, max:10, life:12, size:1, touch:3, R:4, kidK:.5 }
 /* TRAIN 유노 가드 = 기차놀이 (ABL-002 3단계, 12-24 디렉터: 옛 분신 기차 되살림). 부스터 놓을 때마다 그때 게이지(min 이상)를 담은 분신 칸이 말이 지나온 길을 줄줄이 따라옴 (CHG.trainFirst·trainGap), 최대 max 칸.
    내가 쏠 때 칸마다 산탄만 같이 쏨 (한 발 CHG.cloneCost), 게이지가 CHG.cloneLow 이하면 가까운 운석으로 가서 산탄 파열 (cloneBlast). 짧게 끊은 부스터 = 한 발 쏘고 파열 */
 const TRAIN={ max:8, min:.05 };
+/* SIA 시아 (ABL-002 4단계, 12-24 디렉터). band 와류 띠 남는 초, bandW 띠 반폭, flow 결 흐르는 빠르기, bend 자탄이 띠 방향으로 휘는 빠르기(초당), bandMax 동시 띠 최대.
+   검기: 넘친 부스터탄을 btMax × cap 까지 칼끝에 모음, min 이상이면 부스터 놓았다 한 번 더 누를 때 발사. spearSp 속도, spearL 길이, spearW 맞는 폭, aim 앞쪽 이 각(라디안) 안 운석으로 겨눔, dmgK 꿰뚫은 운석마다 피해 = 모은 탄 × dmgK, kidK 끝에서 관통 자탄 = 모은 탄 × kidK.
+   가드: 꿰뚫고 escThrough 더 지나갔다 되돌아옴. 터렛: 쏘는 간격 × turCdK (느림), 겨누는 거리 × turRgK, 자탄 사거리 × turLifeK (길게) */
+const SIA={ band:1, bandW:1.2, flow:4, bend:6, bandMax:30, cap:1, min:.15, spearSp:70, spearL:44, spearW:1.2, aim:.5, dmgK:.6, kidK:.5, escThrough:6, turCdK:2, turRgK:1.5, turLifeK:1.6 };
 </script>
 <script>
 // WPN-006 공통 5선. 길이/굵기/탄성은 테스트 값.
@@ -971,6 +975,53 @@ function starMinePop(q){ const P=new THREE.Vector3(q.x,1.2,q.z); burst(P,lighten
 function starMineStep(dt){ for(let i=SMINES.length-1;i>=0;i--){ const q=SMINES[i]; q.life-=dt; q.o.rotation.y+=dt*3; q.o.position.y=1.2+Math.sin(SIMT*4+i)*.12;
     let hit=false; for(const m of M){ if(m.dead||m.bladeOnly) continue; if(Math.hypot(m.p.x-q.x,m.p.z-q.z)<m.r+STARMINE.touch){ hit=true; break; } }
     if(hit) starMinePop(q); if(hit||q.life<=0||!GAME.on){ scene.remove(q.o); SMINES.splice(i,1); } else if(q.life<1) q.o.scale.setScalar(STARMINE.size*Math.max(.05,q.life)); } }
+/* ABL-002 4단계 시아 (세모 · 관통 / 왜곡) — 디렉터 12-24 14:02~14:08
+   와류 띠: 검기·가드·터렛이 지나간 줄이 SIA.band 초 동안 띠로 남고, 닿은 누구 자탄이든 띠 방향으로 휘어 길을 따라감.
+   검: 검이 가득 찬 뒤 넘친 부스터탄만 칼끝에 모임(세모 창) → 부스터를 놓았다가 한 번 더 누르면 일직선 관통 검기 발사 (길이 와류 띠).
+   가드: 박치기 대신 꿰뚫고 지나갔다가 되돌아옴 (지나간 길이 와류 띠). 터렛: 느리지만 길게 쏨 (쏜 줄이 와류 띠). */
+const BANDS=[], SIASTAT={spear:0,spearHits:0,bands:0,bent:0}; let BANDGEO=null;
+let BANDTEX=null;
+function bandTex(){ if(BANDTEX) return BANDTEX; const cv=document.createElement('canvas'); cv.width=64; cv.height=64; const c=cv.getContext('2d');
+  c.strokeStyle='rgba(255,255,255,.95)'; c.lineWidth=5; c.lineCap='round'; for(const x0 of [8,40]){ c.beginPath(); c.moveTo(x0,10); c.quadraticCurveTo(x0+18,32,x0,54); c.stroke(); }   /* 흐르는 결 (휘는 화살 모양) */
+  const g=c.createLinearGradient(0,0,0,64); g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(.3,'rgba(0,0,0,0)'); g.addColorStop(.7,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,1)'); c.globalCompositeOperation='destination-out'; c.fillStyle=g; c.fillRect(0,0,64,64);   /* 가장자리 흐리게 */
+  BANDTEX=new THREE.CanvasTexture(cv); BANDTEX.wrapS=THREE.RepeatWrapping; return BANDTEX; }
+function bandAdd(ax,az,bx,bz){ const dx=bx-ax, dz=bz-az, L=Math.hypot(dx,dz); if(L<1) return;
+  const g=new THREE.PlaneGeometry(1,1); g.rotateX(-Math.PI/2); const uv=g.attributes.uv; for(let i=0;i<uv.count;i++) uv.setX(i,uv.getX(i)*L/(SIA.bandW*2));   /* 결 간격 = 띠 폭 */
+  const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:bandTex(),color:lighten(TYPES[2].c,.2),transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
+  o.position.set((ax+bx)/2,.6,(az+bz)/2); o.rotation.y=-Math.atan2(dz,dx); o.scale.set(L,1,SIA.bandW*2); o.renderOrder=5; scene.add(o);
+  BANDS.push({ax,az,ux:dx/L,uz:dz/L,L,t:SIA.band,o}); SIASTAT.bands++; while(BANDS.length>SIA.bandMax){ const q=BANDS.shift(); scene.remove(q.o); q.o.material.dispose(); q.o.geometry.dispose(); } }
+function bandStep(dt){
+  for(let i=BANDS.length-1;i>=0;i--){ const q=BANDS[i]; q.t-=dt; if(q.t<=0||!GAME.on){ scene.remove(q.o); q.o.material.dispose(); q.o.geometry.dispose(); BANDS.splice(i,1); continue; }
+    q.o.material.opacity=.6*Math.min(1,q.t/SIA.band*2); }
+  if(BANDTEX) BANDTEX.offset.x-=dt*SIA.flow;   /* 결이 띠 방향으로 흐름 */
+  if(!BANDS.length) return;
+  for(const b of B){ if(!b.kid||!b.v) continue; const px=b.p.x, pz=b.p.z;
+    for(const q of BANDS){ const rx=px-q.ax, rz=pz-q.az, s=rx*q.ux+rz*q.uz; if(s<0||s>q.L) continue; const d=Math.abs(rx*q.uz-rz*q.ux); if(d>SIA.bandW) continue;
+      const sp=Math.hypot(b.v.x,b.v.z)||1, k=Math.min(1,SIA.bend*dt), vx=b.v.x/sp+(q.ux-b.v.x/sp)*k, vz=b.v.z/sp+(q.uz-b.v.z/sp)*k, n=Math.hypot(vx,vz)||1;   /* 띠 방향으로 휨 (빠르기 그대로) */
+      b.v.x=vx/n*sp; b.v.z=vz/n*sp; if(!b.bent){ b.bent=1; SIASTAT.bent++; } break; } } }
+/* 시아 검기 */
+const SPEARS=[]; let siaAcc=0, siaArmed=false, siaPrevBoost=false, siaOrb=null;
+function siaFeed(over){ if(sel!==2||typeof cycleSword!=='function'||!cycleSword()) return; siaAcc=Math.min(btMax()*SIA.cap,siaAcc+over); siaArmed=false; }
+function siaFire(){ const tip=typeof SWTR!=='undefined'&&SWTR[0]?SWTR[0]:{x:PL.x,z:PL.z}, len=SIA.spearL; let ux=Math.cos(pHead), uz=Math.sin(pHead);
+  { let best=null, bs=-1; for(const m of M){ if(m.dead||m.bladeOnly) continue; const dx=m.p.x-tip.x, dz=m.p.z-tip.z, d=Math.hypot(dx,dz); if(d<1||d>len) continue; const c=(dx*ux+dz*uz)/d; if(c<Math.cos(SIA.aim)) continue; const sc=c*2-d/len; if(sc>bs){ bs=sc; best=[dx/d,dz/d]; } } if(best){ ux=best[0]; uz=best[1]; } }   /* 앞쪽 aim 안 운석으로 살짝 겨눔 */
+  const o=mesh(GEO[2],MAT[2],PERF.fxShadow); o.scale.set(1.2+siaAcc/btMax()*2.5,1,.8); o.position.set(tip.x,1.2,tip.z); o.rotation.y=-Math.atan2(uz,ux)+Math.PI/2; scene.add(o);
+  SPEARS.push({x:tip.x,z:tip.z,ux,uz,d:0,amt:siaAcc,hit:new Set(),o}); bandAdd(tip.x,tip.z,tip.x+ux*len,tip.z+uz*len); burst(new THREE.Vector3(tip.x,1.2,tip.z),TYPES[2].c,12,1); SIASTAT.spear++; siaAcc=0; }
+function siaStep(dt){
+  const sword=sel===2&&typeof cycleSword==='function'&&cycleSword();
+  if(!sword) siaAcc=0;
+  if(siaAcc>0&&!boostKey) siaArmed=true;   /* 놓았다가 */
+  if(boostKey&&!siaPrevBoost&&siaArmed&&siaAcc>=btMax()*SIA.min) siaFire();   /* 한 번 더 누르면 발사 */
+  siaPrevBoost=boostKey;
+  /* 칼끝 세모 창 (모인 만큼 커짐) */
+  const tip=sword&&typeof SWTR!=='undefined'&&SWTR[0];
+  if(siaAcc>0&&tip){ if(!siaOrb){ siaOrb=mesh(GEO[2],MAT[2],PERF.fxShadow); scene.add(siaOrb); } siaOrb.visible=true; siaOrb.position.set(tip.x,1.3,tip.z); siaOrb.rotation.y+=dt*(siaArmed?12:5); siaOrb.scale.setScalar(.5+1.3*siaAcc/(btMax()*SIA.cap)); }
+  else if(siaOrb) siaOrb.visible=false;
+  for(let i=SPEARS.length-1;i>=0;i--){ const q=SPEARS[i], st=SIA.spearSp*dt, x0=q.x, z0=q.z; q.x+=q.ux*st; q.z+=q.uz*st; q.d+=st; q.o.position.set(q.x,1.2,q.z);
+    for(const m of M){ if(m.dead||q.hit.has(m)) continue; if(segD(m.p.x,m.p.z,x0,z0,q.x,q.z)<m.r+SIA.spearW){ q.hit.add(m); const ow=CUR; CUR=player; hitMeteor(m,Math.max(1,q.amt*SIA.dmgK)); CUR=ow; burst(m.p,TYPES[2].c,6,.7); SIASTAT.spearHits++; } }
+    if(q.d>=SIA.spearL||!GAME.on){ const k=Math.round(q.amt*SIA.kidK);   /* 끝에서 남은 몫은 관통 자탄으로 앞으로 */
+      if(k>0&&GAME.on){ const bb=bundles(k,bsOf(k)), from=new THREE.Vector3(q.x,1.2,q.z), ow=CUR; CUR=player; bb.forEach((nn,j)=>{ const a=(j-(bb.length-1)/2)*.12; spawnBullet(2,from,rotY(new THREE.Vector3(q.ux,0,q.uz),a),kidOpt(2,{kid:true,noJit:true,n:nn,sp:WPNCFG.kidSp,life:WPNCFG.kidLife})); }); CUR=ow; }
+      scene.remove(q.o); SPEARS.splice(i,1); } }
+  bandStep(dt); }
 </script>
 <script>
 // 3D 장면: 렌더러, 조명, 바닥, 지구, 말, 탄 모양, 입자
@@ -2635,12 +2686,13 @@ function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
   for(const e of ESC.slice()){ e.a+=dt*T.escSpin*.5; e.cd-=dt; e.o.scale.setScalar(T2ESC()*(.7+.6*Math.min(1,e.c/mx)));
     const hx=UPP.x+Math.cos(e.a)*r, hz=UPP.z+Math.sin(e.a)*r, P=e.o.position;
     if(e.st===0){ P.set(hx,1.2,hz);
-      if(e.cd<=0){ let best=null, bd=C.escSeek; for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; const d=Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)-m.r; if(d<bd&&!ESC.some(o=>o!==e&&o.tg===m)){ bd=d; best=m; } } if(best){ e.tg=best; e.st=1; } } }
+      if(e.cd<=0){ let best=null, bd=C.escSeek; for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; const d=Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)-m.r; if(d<bd&&!ESC.some(o=>o!==e&&o.tg===m)){ bd=d; best=m; } } if(best){ e.tg=best; e.st=1; e.sx=P.x; e.sz=P.z; } } }
     else if(e.st===1){ const m=e.tg; if(!m||m.dead){ e.st=2; e.tg=null; continue; } const dx=m.p.x-P.x, dz=m.p.z-P.z, d=Math.hypot(dx,dz)||1, st=Math.min(d,C.escGo*dt); P.x+=dx/d*st; P.z+=dz/d*st;
       if(d<m.r*.55+.7){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m); if(sel===4&&!m.dead) m.anchorT=SIMT+VUL.anchor;   /* 윤슬 가드: 박치기한 운석에 앵커 → 별자리에 이어짐 */ if(!m.dead&&m.kick) m.kick.set(dx/d*C.escPush,0,dz/d*C.escPush);
         if(e.c>=cost){ const pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,e.c/mx); e.c-=cost; const k=Math.max(1,Math.round((T.escK+Math.floor(T.escKPer*n))*pw)), bb=bundles(k,bsOf(k)), a0=Math.atan2(dz,dx);
           bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*.5; spawnBullet(sel,new THREE.Vector3(P.x,1.2,P.z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:nn,sp:26,life:1.2}); }); }
-        CUR=ow; burst(m.p,TYPES[sel].c,6,.6); e.st=2; e.tg=null; if(e.c<cost){ escBreak(e); continue; } } }
+        CUR=ow; burst(m.p,TYPES[sel].c,6,.6); e.tg=null; if(sel===2){ e.st=3; e.tx=dx/d; e.tz=dz/d; e.thr=SIA.escThrough+m.r; e.sx=e.sx??P.x; } else e.st=2; if(e.c<cost){ escBreak(e); continue; } } }
+    else if(e.st===3){ const st=Math.min(e.thr,C.escGo*dt); P.x+=e.tx*st; P.z+=e.tz*st; e.thr-=st; if(e.thr<=0){ bandAdd(e.sx,e.sz,P.x,P.z); e.sx=undefined; e.st=2; } }   /* 시아 가드: 꿰뚫고 지나갔다가 되돌아옴, 지나간 길 = 와류 띠 */
     else { const dx=hx-P.x, dz=hz-P.z, d=Math.hypot(dx,dz)||1, st=Math.min(d,C.escBack*dt); P.x+=dx/d*st; P.z+=dz/d*st; if(d<=st+.6){ e.st=0; e.cd=C.escCd; } } }
   for(const e of ESC){ const P=e.o.position; if(e.px!==undefined){ const vx=P.x-e.px, vz=P.z-e.pz; if(vx*vx+vz*vz>1e-6){ const h=Math.atan2(vz,vx); e.h=e.h===undefined?h:e.h+Math.atan2(Math.sin(h-e.h),Math.cos(h-e.h))*Math.min(1,dt*14); } }   /* 보는 방향 = 움직이는 방향 (부드럽게) */
     e.px=P.x; e.pz=P.z; const h=e.h||0; e.o.rotation.y=-h+Math.PI/2;
@@ -2778,17 +2830,17 @@ function cloneDive(c){ const m=nearest(c.o.position,CHG.diveR,null); if(m){ c.di
    30% 이하면 마지막 한 발 = 넓은 산탄 퐉 하고 사라짐. 최대 개수면 가장 오래된 분신이 마지막 한 발 쏘고 자리 내줌 */
 let curClone=null;
 function turShoot(c,m){ const mx=btMax(), cost=CHG.cloneCost*mx, p=c.o.position, pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,c.c/mx), N=Math.max(1,Math.floor(btVolume(sel)*pw)), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
-  turVolley(from,dir,N,false); CUR=ow; c.c-=cost; burst(from,TYPES[sel].c,4,.4); }
+  turVolley(from,dir,N,false); CUR=ow; c.c-=cost; burst(from,TYPES[sel].c,4,.4); if(sel===2) bandAdd(p.x,p.z,p.x+dir.x*CHG.turR*SIA.turRgK,p.z+dir.z*CHG.turR*SIA.turRgK); }   /* 시아 터렛: 쏜 줄 = 와류 띠 */
 /* MOV-001: 터렛 한 번 쏘기. 네모(유노)는 예전 산탄 그대로, 다른 말은 자기 자탄 묶음 (blast = 마지막 한 발, 넓게) */
 function turVolley(from,dir,N,blast){
   /* MOV-001 (디렉터 12-23): 주입·섞기로 바뀐 본탄 구성을 그대로 — 종류별 몫(카드 수 비율)만큼 그 종류 자탄, 형질 물려받기(inherit)도 본탄과 같음 */
   const mi=mixInfo(); if(mi){ const sum=mi.cnt.reduce((a,c)=>a+c,0), fake={mix:{cnt:mi.cnt}}, shots=[]; let left=N;
     mi.ord.forEach((t,j)=>{ const nt=j===mi.ord.length-1?left:Math.round(N*mi.cnt[t]/sum); left-=nt; if(nt>0) bundles(nt,bsOf(nt)).forEach(nn=>shots.push([t,nn])); });
-    const w=blast?.4:.16; shots.forEach(([t,nn],i)=>{ const a=(i-(shots.length-1)/2)*w*(sel===5?1.4:1), o=kidOpt(t,{kid:true,noJit:true,n:nn,sp:26,life:blast?1:1.2});
+    const w=blast?.4:.16; shots.forEach(([t,nn],i)=>{ const a=(i-(shots.length-1)/2)*w*(sel===5?1.4:1), o=kidOpt(t,{kid:true,noJit:true,n:nn,sp:26,life:(blast?1:1.2)*(sel===2?SIA.turLifeK:1)});
       if(t===0) o.home=true; else if(t===3) o.curl=2.6; else if(t===5) Object.assign(o,{sp:SG_SP,life:SG_LIFE,drag:SG_DRAG}); else if(t===6) Object.assign(o,{mine:true,drag:3.2});
       inherit(o,t,fake); spawnBullet(t,from,rotY(dir,a),o); }); return; }
   if(sel===5){ const bb=sgBundles(N), an=shotgunAngles(bb.length,blast?N*CHG.blastW:N); bb.forEach((nn,i)=>blast?spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)):soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); return; }
-  const bb=bundles(N,bsOf(N)), w=blast?.4:.16, t=sel; bb.forEach((nn,i)=>{ const a=(i-(bb.length-1)/2)*w; spawnBullet(t,from,rotY(dir,a),kidOpt(t,{kid:true,noJit:true,n:nn,sp:26,life:blast?1:1.2})); }); }
+  const bb=bundles(N,bsOf(N)), w=blast?.4:.16, t=sel; bb.forEach((nn,i)=>{ const a=(i-(bb.length-1)/2)*w; spawnBullet(t,from,rotY(dir,a),kidOpt(t,{kid:true,noJit:true,n:nn,sp:26,life:(blast?1:1.2)*(sel===2?SIA.turLifeK:1)})); }); }
 function cloneTurStep(dt,n){ const max=CHG.cloneMax, mx=btMax();   /* MOV-001 (디렉터 12-23): 개수 제한 없이 부스터 게이지 되는 대로 (자주 세우면 한 터렛이 적게 참 → 적게 쏨). cloneMax 는 발열 안전선 */
   if(!turClone()){ if(CLONES.length){ for(const c of CLONES) rmC(c); CLONES.length=0; } curClone=null; cloneWas=BOOSTVIS; return; }
   if(BOOSTVIS&&!cloneWas){   /* MOV-001: 앞 터렛은 새 터렛이 다 찼을 때(부스터 놓을 때)만 밀려남. 짧게 톡 쓴 부스터로는 안 깨짐 */
@@ -2800,9 +2852,9 @@ function cloneTurStep(dt,n){ const max=CHG.cloneMax, mx=btMax();   /* MOV-001 (�
     else while(CLONES.length>max){ const o=CLONES[0], m=nearest(o.o.position,CHG.turR*1.5,null); if(m) cloneBlast(o,m); else cloneBreak(o); } }
   cloneWas=BOOSTVIS;
   for(const c of CLONES.slice()){ const P=c.o.position; c.o.scale.setScalar(.55+.45*Math.min(1,c.c/mx)); if(c===curClone) { if(c.g) miniGSet(c.g,P.x,P.z,1.5,.24,c.c/mx,c.h); continue; }
-    c.cd-=dt; const m=nearest(P,CHG.turR,null);
+    c.cd-=dt; const m=nearest(P,CHG.turR*(sel===2?SIA.turRgK:1),null);   /* 시아 터렛: 길게 */
     if(m){ const h=Math.atan2(m.p.z-P.z,m.p.x-P.x); c.h+=Math.atan2(Math.sin(h-c.h),Math.cos(h-c.h))*Math.min(1,dt*10);
-      if(c.cd<=0){ if(c.c<=CHG.cloneLow*mx){ cloneBlast(c,m); continue; } turShoot(c,m); c.cd=CHG.turCd; } }
+      if(c.cd<=0){ if(c.c<=CHG.cloneLow*mx){ cloneBlast(c,m); continue; } turShoot(c,m); c.cd=CHG.turCd*(sel===2?SIA.turCdK:1); }   /* 시아 터렛: 느리게 */ }
     c.o.rotation.y=-c.h+Math.PI/2; if(c.g) miniGSet(c.g,P.x,P.z,1.5,.24,c.c/mx,c.h); } }
 function cloneStep2(dt,n){ const max=trainOn()?TRAIN.max:Math.min(CHG.cloneMax,1+Math.floor(n/TRAIT.clonePerInj)), mx=btMax();
   if(sel!==5){ if(CLONES.length){ for(const c of CLONES) rmC(c); CLONES.length=0; } cloneWas=BOOSTVIS; return; }
@@ -2866,7 +2918,7 @@ function cycleDeposit(charge){
   if(!WPN.on){
     resetWeaponPath(); Object.assign(WPN,{on:true,c:0,c0:0,spawnMax:btMax(),pop:SIMT}); if(PERF.coreSix) SFXPHYS.bladeEdge(true); WC.used=0; WC.cd=0;
   }
-  const over=Math.max(0,WPN.c+charge-btMax()); if(over>0&&typeof starMineFeed==='function') starMineFeed(over);   /* 윤슬: 넘친 탄 → 파편 지뢰 */
+  const over=Math.max(0,WPN.c+charge-btMax()); if(over>0&&typeof starMineFeed==='function'){ starMineFeed(over); siaFeed(over); }   /* 넘친 부스터탄: 윤슬 파편 지뢰 · 시아 칼끝 검기 */
   WPN.c=Math.min(btMax(),WPN.c+charge); WPN.c0=Math.max(WPN.c0,WPN.c); WPN.spawnMax=btMax();
 }
 function cycleTarget(x,z,r){
@@ -5968,7 +6020,7 @@ function simStep(dt,t,now){ checks=0;
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
-  impactStep(dt); ringWaveStep(dt); shoveStep(dt); ballStep(dt); sparkleStep(dt);
+  impactStep(dt); ringWaveStep(dt); shoveStep(dt); ballStep(dt); sparkleStep(dt); siaStep(dt);
   for(const f of FX){ f.life-=dt; const q=1-f.life/f.max;
     if(f.kind==='boom'){ f.o.scale.setScalar(.5+f.R*Math.sqrt(q)); f.f.scale.setScalar(.5+f.R*Math.sqrt(q)); f.o.material.opacity=.85*(1-q); f.f.material.opacity=.2*(1-q); }
     else { const sc=f.vort?f.R*(1+.04*Math.sin(q*40)):f.R*(1-q*.6); f.o.scale.setScalar(sc); f.f.scale.setScalar(sc); f.o.rotation.y+=dt*6; if(f.vort) vortexStep(f,dt); f.o.material.opacity=.7*(1-q); f.f.material.opacity=.16*(1-q);

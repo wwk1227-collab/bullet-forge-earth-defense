@@ -26,7 +26,7 @@ function cycleDeposit(charge){
   if(!WPN.on){
     resetWeaponPath(); Object.assign(WPN,{on:true,c:0,c0:0,spawnMax:btMax(),pop:SIMT}); if(PERF.coreSix) SFXPHYS.bladeEdge(true); WC.used=0; WC.cd=0;
   }
-  const over=Math.max(0,WPN.c+charge-btMax()); if(over>0&&typeof starMineFeed==='function') starMineFeed(over);   /* 윤슬: 넘친 탄 → 파편 지뢰 */
+  const over=Math.max(0,WPN.c+charge-btMax()); if(over>0&&typeof starMineFeed==='function'){ starMineFeed(over); siaFeed(over); }   /* 넘친 부스터탄: 윤슬 파편 지뢰 · 시아 칼끝 검기 */
   WPN.c=Math.min(btMax(),WPN.c+charge); WPN.c0=Math.max(WPN.c0,WPN.c); WPN.spawnMax=btMax();
 }
 function cycleTarget(x,z,r){

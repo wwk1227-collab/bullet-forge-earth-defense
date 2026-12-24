@@ -150,3 +150,50 @@ function starMinePop(q){ const P=new THREE.Vector3(q.x,1.2,q.z); burst(P,lighten
 function starMineStep(dt){ for(let i=SMINES.length-1;i>=0;i--){ const q=SMINES[i]; q.life-=dt; q.o.rotation.y+=dt*3; q.o.position.y=1.2+Math.sin(SIMT*4+i)*.12;
     let hit=false; for(const m of M){ if(m.dead||m.bladeOnly) continue; if(Math.hypot(m.p.x-q.x,m.p.z-q.z)<m.r+STARMINE.touch){ hit=true; break; } }
     if(hit) starMinePop(q); if(hit||q.life<=0||!GAME.on){ scene.remove(q.o); SMINES.splice(i,1); } else if(q.life<1) q.o.scale.setScalar(STARMINE.size*Math.max(.05,q.life)); } }
+/* ABL-002 4단계 시아 (세모 · 관통 / 왜곡) — 디렉터 12-24 14:02~14:08
+   와류 띠: 검기·가드·터렛이 지나간 줄이 SIA.band 초 동안 띠로 남고, 닿은 누구 자탄이든 띠 방향으로 휘어 길을 따라감.
+   검: 검이 가득 찬 뒤 넘친 부스터탄만 칼끝에 모임(세모 창) → 부스터를 놓았다가 한 번 더 누르면 일직선 관통 검기 발사 (길이 와류 띠).
+   가드: 박치기 대신 꿰뚫고 지나갔다가 되돌아옴 (지나간 길이 와류 띠). 터렛: 느리지만 길게 쏨 (쏜 줄이 와류 띠). */
+const BANDS=[], SIASTAT={spear:0,spearHits:0,bands:0,bent:0}; let BANDGEO=null;
+let BANDTEX=null;
+function bandTex(){ if(BANDTEX) return BANDTEX; const cv=document.createElement('canvas'); cv.width=64; cv.height=64; const c=cv.getContext('2d');
+  c.strokeStyle='rgba(255,255,255,.95)'; c.lineWidth=5; c.lineCap='round'; for(const x0 of [8,40]){ c.beginPath(); c.moveTo(x0,10); c.quadraticCurveTo(x0+18,32,x0,54); c.stroke(); }   /* 흐르는 결 (휘는 화살 모양) */
+  const g=c.createLinearGradient(0,0,0,64); g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(.3,'rgba(0,0,0,0)'); g.addColorStop(.7,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,1)'); c.globalCompositeOperation='destination-out'; c.fillStyle=g; c.fillRect(0,0,64,64);   /* 가장자리 흐리게 */
+  BANDTEX=new THREE.CanvasTexture(cv); BANDTEX.wrapS=THREE.RepeatWrapping; return BANDTEX; }
+function bandAdd(ax,az,bx,bz){ const dx=bx-ax, dz=bz-az, L=Math.hypot(dx,dz); if(L<1) return;
+  const g=new THREE.PlaneGeometry(1,1); g.rotateX(-Math.PI/2); const uv=g.attributes.uv; for(let i=0;i<uv.count;i++) uv.setX(i,uv.getX(i)*L/(SIA.bandW*2));   /* 결 간격 = 띠 폭 */
+  const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:bandTex(),color:lighten(TYPES[2].c,.2),transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
+  o.position.set((ax+bx)/2,.6,(az+bz)/2); o.rotation.y=-Math.atan2(dz,dx); o.scale.set(L,1,SIA.bandW*2); o.renderOrder=5; scene.add(o);
+  BANDS.push({ax,az,ux:dx/L,uz:dz/L,L,t:SIA.band,o}); SIASTAT.bands++; while(BANDS.length>SIA.bandMax){ const q=BANDS.shift(); scene.remove(q.o); q.o.material.dispose(); q.o.geometry.dispose(); } }
+function bandStep(dt){
+  for(let i=BANDS.length-1;i>=0;i--){ const q=BANDS[i]; q.t-=dt; if(q.t<=0||!GAME.on){ scene.remove(q.o); q.o.material.dispose(); q.o.geometry.dispose(); BANDS.splice(i,1); continue; }
+    q.o.material.opacity=.6*Math.min(1,q.t/SIA.band*2); }
+  if(BANDTEX) BANDTEX.offset.x-=dt*SIA.flow;   /* 결이 띠 방향으로 흐름 */
+  if(!BANDS.length) return;
+  for(const b of B){ if(!b.kid||!b.v) continue; const px=b.p.x, pz=b.p.z;
+    for(const q of BANDS){ const rx=px-q.ax, rz=pz-q.az, s=rx*q.ux+rz*q.uz; if(s<0||s>q.L) continue; const d=Math.abs(rx*q.uz-rz*q.ux); if(d>SIA.bandW) continue;
+      const sp=Math.hypot(b.v.x,b.v.z)||1, k=Math.min(1,SIA.bend*dt), vx=b.v.x/sp+(q.ux-b.v.x/sp)*k, vz=b.v.z/sp+(q.uz-b.v.z/sp)*k, n=Math.hypot(vx,vz)||1;   /* 띠 방향으로 휨 (빠르기 그대로) */
+      b.v.x=vx/n*sp; b.v.z=vz/n*sp; if(!b.bent){ b.bent=1; SIASTAT.bent++; } break; } } }
+/* 시아 검기 */
+const SPEARS=[]; let siaAcc=0, siaArmed=false, siaPrevBoost=false, siaOrb=null;
+function siaFeed(over){ if(sel!==2||typeof cycleSword!=='function'||!cycleSword()) return; siaAcc=Math.min(btMax()*SIA.cap,siaAcc+over); siaArmed=false; }
+function siaFire(){ const tip=typeof SWTR!=='undefined'&&SWTR[0]?SWTR[0]:{x:PL.x,z:PL.z}, len=SIA.spearL; let ux=Math.cos(pHead), uz=Math.sin(pHead);
+  { let best=null, bs=-1; for(const m of M){ if(m.dead||m.bladeOnly) continue; const dx=m.p.x-tip.x, dz=m.p.z-tip.z, d=Math.hypot(dx,dz); if(d<1||d>len) continue; const c=(dx*ux+dz*uz)/d; if(c<Math.cos(SIA.aim)) continue; const sc=c*2-d/len; if(sc>bs){ bs=sc; best=[dx/d,dz/d]; } } if(best){ ux=best[0]; uz=best[1]; } }   /* 앞쪽 aim 안 운석으로 살짝 겨눔 */
+  const o=mesh(GEO[2],MAT[2],PERF.fxShadow); o.scale.set(1.2+siaAcc/btMax()*2.5,1,.8); o.position.set(tip.x,1.2,tip.z); o.rotation.y=-Math.atan2(uz,ux)+Math.PI/2; scene.add(o);
+  SPEARS.push({x:tip.x,z:tip.z,ux,uz,d:0,amt:siaAcc,hit:new Set(),o}); bandAdd(tip.x,tip.z,tip.x+ux*len,tip.z+uz*len); burst(new THREE.Vector3(tip.x,1.2,tip.z),TYPES[2].c,12,1); SIASTAT.spear++; siaAcc=0; }
+function siaStep(dt){
+  const sword=sel===2&&typeof cycleSword==='function'&&cycleSword();
+  if(!sword) siaAcc=0;
+  if(siaAcc>0&&!boostKey) siaArmed=true;   /* 놓았다가 */
+  if(boostKey&&!siaPrevBoost&&siaArmed&&siaAcc>=btMax()*SIA.min) siaFire();   /* 한 번 더 누르면 발사 */
+  siaPrevBoost=boostKey;
+  /* 칼끝 세모 창 (모인 만큼 커짐) */
+  const tip=sword&&typeof SWTR!=='undefined'&&SWTR[0];
+  if(siaAcc>0&&tip){ if(!siaOrb){ siaOrb=mesh(GEO[2],MAT[2],PERF.fxShadow); scene.add(siaOrb); } siaOrb.visible=true; siaOrb.position.set(tip.x,1.3,tip.z); siaOrb.rotation.y+=dt*(siaArmed?12:5); siaOrb.scale.setScalar(.5+1.3*siaAcc/(btMax()*SIA.cap)); }
+  else if(siaOrb) siaOrb.visible=false;
+  for(let i=SPEARS.length-1;i>=0;i--){ const q=SPEARS[i], st=SIA.spearSp*dt, x0=q.x, z0=q.z; q.x+=q.ux*st; q.z+=q.uz*st; q.d+=st; q.o.position.set(q.x,1.2,q.z);
+    for(const m of M){ if(m.dead||q.hit.has(m)) continue; if(segD(m.p.x,m.p.z,x0,z0,q.x,q.z)<m.r+SIA.spearW){ q.hit.add(m); const ow=CUR; CUR=player; hitMeteor(m,Math.max(1,q.amt*SIA.dmgK)); CUR=ow; burst(m.p,TYPES[2].c,6,.7); SIASTAT.spearHits++; } }
+    if(q.d>=SIA.spearL||!GAME.on){ const k=Math.round(q.amt*SIA.kidK);   /* 끝에서 남은 몫은 관통 자탄으로 앞으로 */
+      if(k>0&&GAME.on){ const bb=bundles(k,bsOf(k)), from=new THREE.Vector3(q.x,1.2,q.z), ow=CUR; CUR=player; bb.forEach((nn,j)=>{ const a=(j-(bb.length-1)/2)*.12; spawnBullet(2,from,rotY(new THREE.Vector3(q.ux,0,q.uz),a),kidOpt(2,{kid:true,noJit:true,n:nn,sp:WPNCFG.kidSp,life:WPNCFG.kidLife})); }); CUR=ow; }
+      scene.remove(q.o); SPEARS.splice(i,1); } }
+  bandStep(dt); }
