@@ -845,6 +845,7 @@ let NOVAGEO=null;
 function novaMesh(){ if(!NOVAGEO){ NOVAGEO=[]; const n=WPNVIS.lines[1]||5; for(let k=0;k<n;k++){ const g=new THREE.RingGeometry(1-k*.014-.007,1-k*.014,96); g.rotateX(-Math.PI/2); NOVAGEO.push(g); } }
   const grp=new THREE.Group(), root=new THREE.Color(TYPES[1].c), tip=new THREE.Color(lighten(TYPES[1].c,WPNVIS.tipLight)), n=NOVAGEO.length;
   NOVAGEO.forEach((g,k)=>{ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:root.clone().lerp(tip,1-k/(n-1||1)),transparent:true,depthWrite:false,side:THREE.DoubleSide})); m.renderOrder=6; grp.add(m); });
+  if(PERF.fxShadow){ if(!NOVAGEO.sh){ NOVAGEO.sh=new THREE.RingGeometry(1-n*.014-.01,1,96); NOVAGEO.sh.rotateX(-Math.PI/2); } const sh=new THREE.Mesh(NOVAGEO.sh,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide})); sh.castShadow=true; grp.add(sh); }   /* 12-24 디렉터: 노바 그림자 — 가는 선은 그림자 맵에 안 잡혀서, 고리 띠 전체 폭의 보이지 않는 그림자용 띠 */
   grp.position.y=1.32; scene.add(grp); return grp; }
 function ringWaveStep(dt){
   const on=sel===1&&cycleRing()&&WPN.c>0&&Object.values(weaponStrokes).some(s=>s.group.visible);
@@ -855,7 +856,7 @@ function ringWaveStep(dt){
     w.x=PL.x; w.z=PL.z;   /* 말(방패 중심)을 따라감 */
     if(!w.o){ w.o=novaMesh(); RWSTAT.fronts++; }
     const q=Math.min(1,w.t/RWAVE.life), r=.5+w.R*Math.sqrt(q);
-    w.o.position.x=w.x; w.o.position.z=w.z; w.o.scale.setScalar(r); const op=q<.6?1:1-(q-.6)/.4; w.o.children.forEach(m=>m.material.opacity=op);
+    w.o.position.x=w.x; w.o.position.z=w.z; w.o.scale.setScalar(r); const op=q<.6?1:1-(q-.6)/.4; w.o.children.forEach(m=>{ if(m.castShadow) m.visible=op>.35; else m.material.opacity=op; });
     for(const m of M){ if(m.dead||w.hit.has(m)) continue; const d=Math.hypot(m.p.x-w.x,m.p.z-w.z); if(Math.abs(d-r)<m.r*.55+RWAVE.width){ w.hit.add(m); const ow=CUR; CUR=player; hitMeteor(m,manualUnit()*RWAVE.k); CUR=ow; RWSTAT.hits++; } }
     if(q>=1){ scene.remove(w.o); w.o.children.forEach(m=>m.material.dispose()); RWAVES.splice(i,1); } } }
 /* ABL-002 여울 공놀이 (디렉터 12-24): 가드(무사)끼리 · 터렛끼리 공을 주고받으며 사이의 운석을 침. 원 탄 도탄답게, 근처(range 안)에 운석이 있으면 공이 그 운석을 맞히고 튕겨 짝에게 감 (가는 길에 닿는 운석도 맞음). 짝은 자탄 사거리(range) 안에서만. 공은 포물선 */
