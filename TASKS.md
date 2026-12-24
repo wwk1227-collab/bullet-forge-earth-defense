@@ -594,3 +594,5 @@
 - SFX · audio/lab-shared 917f22107a821debe575865816b87dda382c95ba (f096339 기반). 반경 22, 최근 1초 10개, 근접 타격 우선. #finishSet 근접 파괴, #signals 거리 0 명중 비교, #bullets 분열 완화, #skills 타격 잔향 보강. 정식 미반영.
 
 - SFX · audio/lab-shared cb7274b194fae32dd006b2fe0b68483fe3697d0c (917f221 기반). 특수기 타격 버퍼 중복 할당 수정. 정식 미반영.
+
+- SFX · audio/lab-shared 703caaa2bfe6d60b6aa268c358f717465a53d630 (cb7274b 기반). 윤슬 근접 파괴 음량과 우리 저역 잔향 강화. 정식 미반영.
