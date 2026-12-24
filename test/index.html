@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-audio" content="aeeb9859d5254cded43f879dd1390a3940bf6716">
+<meta name="uju-test-audio" content="f7a632335cf2c64ffb423146c2d1903929b6b70f">
 <meta name="uju-test-source" content="5ee761e05580d5eef0e4495d9755bd782d2c2920">
 <meta name="robots" content="noindex,nofollow">
 </head>
@@ -4292,6 +4292,8 @@ return {clearTail,song:()=>({cur:CURS,pend:PENDS,n:SONGS[CURS].n,bpm:BPM}),setSo
 <script>
 // One admission per effect, shared by both mixers. Never queue a rejected sound.
 const SFXWindow=(()=>{
+  // Temporary listening trial. ?limit=10 restores the prior rolling budget.
+  const limited=PHYSFX.limitTrial??(typeof location!=='undefined'&&new URLSearchParams(location.search).get('limit')==='10');
   const starts=[];
   let clock;
   const radius=()=>Math.min(22,PHYSFX.dist);
@@ -4308,6 +4310,7 @@ const SFXWindow=(()=>{
   function take(ctx,p,signal){
     const d=range(p);
     if(!(d<1))return false;
+    if(!limited)return true;
     const now=ctx.currentTime;
     if(ctx!==clock||now<starts.at(-1)?.time){reset();clock=ctx;}
     while(starts.length&&starts[0].time<=now-1)starts.shift();

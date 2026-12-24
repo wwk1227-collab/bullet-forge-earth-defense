@@ -138,10 +138,10 @@ async function play(){if(silent())return;
  try{
    ac??=new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
    if(id!==token)return;
-   const key=scene.id+JSON.stringify(data[side]);
+   const key=scene.id+limitTrial+JSON.stringify(data[side]);
    let buffer=cache.get(key);
    if(!buffer){
-     buffer=await renderScene(scene,{...data[side]});
+     buffer=await renderScene(scene,{...data[side],limitTrial});
      if(id!==token)return;
      if(cache.size>=3)cache.delete(cache.keys().next().value);
      cache.set(key,buffer);
@@ -244,7 +244,16 @@ function draw(){
  if(source)raf=requestAnimationFrame(draw)
 }
 $('battle').onclick=()=>mode(false);$('single').onclick=()=>mode(true);
-set('version','GAME  /  '+revision.slice(0,7));mode(false);
+let limitTrial=new URLSearchParams(location.search).get('limit')==='10';
+function limitButtons(){press($('uncapped'),!limitTrial);press($('capped'),limitTrial)}
+function chooseLimit(v){
+ if(limitTrial===v)return;
+ const resume=playing;
+ stop(0);limitTrial=v;limitButtons();draw();
+ if(resume)play();
+}
+$('uncapped').onclick=()=>chooseLimit(false);$('capped').onclick=()=>chooseLimit(true);limitButtons();
+set('version','GAME  /  '+revision.slice(0,7));mode(false,tracks.find(t=>'#'+t.id===location.hash));
 if(shortcuts[location.hash.slice(1)]){group=shortcuts[location.hash.slice(1)].group;mode(true,shortcuts[location.hash.slice(1)])}
 if(['#skills6','#skills7','#cut2','#blade1','#draw1'].includes(location.hash)){
  const item=sounds.find(x=>x.id===location.hash.slice(1));group=item.group;mode(true,item);
@@ -354,11 +363,11 @@ if(location.hash==="#check"){const test=async()=>{
   const checkSignals=await renderScene(signals,preset('A'));
   const alertPCM=checkSignals.getChannelData(0),sr=checkSignals.sampleRate;
   for(let i=0;i<7;i++)if(!alertPCM.subarray(i*sr,(i+1)*sr).some(x=>Math.abs(x)>.001))throw Error('silent signal '+i);
-  for(const item of tracks){
+  for(const item of tracks)for(const limitTrial of [true,false]){
     const audit={total:0,missed:0};
-    await renderScene({...item,audit},{...initial(),theme:'saeng'});
-    log(item.label+' peak '+audit.peak+' dropped '+JSON.stringify(audit.counts));
-    if(!audit.total||!audit.peak||audit.peak>10||audit.far)throw Error('signal priority '+item.label);
+    await renderScene({...item,audit},{...initial(),theme:'saeng',limitTrial});
+    log(item.label+(limitTrial?' capped':' open')+' peak '+audit.peak+' child '+audit.children+' blocked '+audit.blocked);
+    if(!audit.total||!audit.peak||(limitTrial?audit.peak>10:audit.blocked>0)||audit.far)throw Error('signal priority '+item.label);
   }
   const reel=await renderScene(boostSet,preset('A'));
   const pcm8=reel.getChannelData(0);

@@ -36,11 +36,13 @@ function renderScene(scene,values){
  if(scene.audit){
    const take=SFXWindow.take;
    const probe={currentTime:0},times=[],a=scene.audit;
-   if(take(probe,{x:23,z:0},'hit')||![null,null,'fire','fire','fire','start','stop','hit','hit','hit'].every(k=>take(probe,null,k))||take(probe,null,'hit'))throw Error('priority');
+   if(take(probe,{x:23,z:0},'hit')||![null,null,'fire','fire','fire','start','stop','hit','hit','hit'].every(k=>take(probe,null,k))||take(probe,null,'hit')===PHYSFX.limitTrial)throw Error('priority');
    SFXWindow.reset();
-   a.peak=0;a.far=0;a.counts={};
+   a.peak=0;a.far=0;a.blocked=0;a.children=0;a.counts={};
    SFXWindow.take=(ctx,p,key)=>{
      const ok=take(ctx,p,key);
+     if(!ok&&SFXWindow.near(p))a.blocked++;
+     if(ok&&key==='child')a.children++;
      if(ok){
        while(times.length&&times[0]<=ctx.currentTime-1)times.shift();
        times.push(ctx.currentTime);a.peak=Math.max(a.peak,times.length);
