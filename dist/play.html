@@ -5314,27 +5314,48 @@ const SFXPHYS=(function(){
     if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden||theme()!=='gugak'||!SFXWindow.near(pos))return;
     const o=io();if(!o)return;
     const ctx=o.ctx,hero=sel;
-    const edge=hero===4&&skill==='sword'&&(action==='create'||action==='dismiss');
-    const ringDraw=hero===1&&skill==='shield'&&action==='create';
+    const weapon=skill==='sword'||skill==='shield';
+    const draw=weapon&&action==='create',burst=weapon&&action==='dismiss';
+    const edge=draw&&hero===4;
+    const ringDraw=draw&&hero===1;
     const ring=hero===1&&skill==='shield'&&action==='strike';
     const sia=hero===2&&skill==='sword'&&action==='strike';
     const ajaeng=hero===7&&action==='strike';
-    const taeulDismiss=hero===6&&skill==='sword'&&action==='dismiss';
-    const shape=edge?(action==='create'?['edge',1,.96,1.16]:['edge',.9,.85,1.04]):
+
+    const shape=burst?['burst',1,.73,1]:edge?['edge',1,.96,1.16]:
       ajaeng?['ajaengHit',1,.76,1.15]:sia?['hit',1.06,.35,1.12]:
       ring?['hit',1.08,.26,.94]:{
       create:['fire',.86,.34,.82],strike:['child',1.12,.16,.82],dismiss:['hold',.78,.32,.84],
       bounce:['child',.69,.078,.44],fuelFull:['hold',1.69,.36,.54],ammoFull:['fire',1.82,.32,.49]
     }[action];
-    if(!shape||!gapOk(action+skill,.095)||!SFXWindow.take(ctx,pos,action))return;
-    const [part,pitch,len,amp]=shape,t=ctx.currentTime+.004;
+    if(!shape||!gapOk(action+skill,.095)||!SFXWindow.take(ctx,pos,burst?'fire':action))return;
+    const [part,pitch,len,amp]=shape,t=ctx.currentTime+(burst?.049:.004);
     if(!powers.has(ctx))powers.set(ctx,{});
     const bank=powers.get(ctx),src=ctx.createBufferSource(),g=ctx.createGain();
     const hold=part==='hold',child=part==='child';
     const id=ajaeng?'ajaengHit':edge?'yangEdge':part==='hit'?'bladeContact'+hero:hold?'booststart'+hero:child?'gugakchild'+hero:'gugak'+(hero===2?'giant':'fire')+hero;
     const base=bank[id]??=(edge||ajaeng||part==='hit'?instrument(ctx,edge?'yangEdge':part==='hit'?'bladeContact':part,hero):hold?boostPhrase(ctx,hero,true):instrument(ctx,child?'child':hero===2?'giant':'fire',hero));
     const impact=action==='strike';
-    if(impact){
+    if(burst){
+      // One cached shatter per instrument. The game already fires the fragments.
+      const name='shatter'+hero;
+      if(!bank[name]){
+        const hz=ctx.sampleRate,b=ctx.createBuffer(1,Math.round(.73*hz),hz),out=b.getChannelData(0);
+        const body=base.getChannelData(0);
+        const edgeKey=hero===4?'yangEdge':hero===7?'ajaengHit':'bladeContact';
+        const shards=(bank[edgeKey+(edgeKey==='bladeContact'?hero:'')]??=instrument(ctx,edgeKey,hero)).getChannelData(0);
+        const snap=(bank['gugakbreak'+hero]??=instrument(ctx,'break',hero)).getChannelData(0);
+        const stretch=[.94,.83,.78,1.06,1,.88,.79,.71][hero];
+        const at=(a,u)=>{const j=Math.floor(u);return (a[j]||0)*(1+j-u)+(a[j+1]||0)*(u-j)};
+        for(let i=0;i<out.length;i++){
+          const s=i/hz;
+          const scatter=.53*at(shards,(i-.036*hz)*stretch)+.28*at(shards,(i-.082*hz)*1.19)+.15*at(shards,(i-.134*hz)*1.48);
+          out[i]=Math.tanh(1.1*at(body,i*.86)+.49*at(snap,i*1.24)*Math.max(0,1-s/.17)+scatter)*Math.min(1,(.73-s)/.09);
+        }
+        bank[name]=b;
+      }
+      src.buffer=bank[name];
+    }else if(impact){
       const name='skillImpact'+hero;
       if(!bank[name]){
         const low=(bank['gugaklarge'+hero]??=instrument(ctx,'large',hero)).getChannelData(0);
@@ -5347,36 +5368,36 @@ const SFXPHYS=(function(){
         bank[name]=mixed;
       }
       src.buffer=bank[name];
-    }else if(ringDraw||(melee&&edge&&action==='create')){
+    }else if(draw){
       // Bowed friction rises before the existing yanggeum tail. Skip its percussive attack.
-      const slideId=ringDraw?'ringSlide':'sheathSlide';
+      const slideId='sheathSlide'+hero;
       if(!bank[slideId]){
         const hz=ctx.sampleRate,slide=ctx.createBuffer(1,Math.round(.86*hz),hz);
-        const out=slide.getChannelData(0),grain=noise(ctx).getChannelData(0),ring=(ringDraw?bladeBuffer(ctx,hero):base).getChannelData(0);
+        const out=slide.getChannelData(0),grain=noise(ctx).getChannelData(0),ring=base.getChannelData(0);
         let slow=0,fast=0;
         for(let i=0;i<out.length;i++){
           const s=i/hz,x=Math.min(1,s/.32);
           slow+=(grain[i]-slow)*(1-Math.exp(-6.28*(650+1450*x)/hz));
           fast+=(grain[i]-fast)*(1-Math.exp(-6.28*(1400+2450*x)/hz));
           const rub=Math.sin(Math.PI*Math.min(1,s/.345));
-          const j=i-Math.round((ringDraw?.075:.21)*hz),fade=Math.min(1,Math.max(0,j/(.10*hz)));
-          out[i]=(.54*rub*(fast-slow)+(ringDraw?.57:.82)*fade*(ring[j+Math.round(.047*hz)]||0))*Math.min(1,(out.length-i)/(.12*hz));
+          const j=i-Math.round((edge?.21:.115)*hz),fade=Math.min(1,Math.max(0,j/((edge?.10:.043)*hz)));
+          out[i]=(.54*rub*(fast-slow)+(edge?.82:1.36)*fade*(ring[Math.floor(j*(edge?1:.74))+Math.round((edge?.047:.009)*hz)]||0))*Math.min(1,(out.length-i)/(.12*hz));
         }
         bank[slideId]=slide;
       }
       src.buffer=bank[slideId];
     }else src.buffer=base;
-    const rate=ringDraw?1.12:edge?pitch:(impact?1:pitch)*(skillRate[skill]||1),offset=hold?boostIntro:0;
+    const rate=burst?1:draw?(ringDraw?1.08:1):(impact?1:pitch)*(skillRate[skill]||1),offset=hold?boostIntro:0;
     const support=impact&&skill==='escort';
-    const dur=Math.min(ringDraw?.62:support?.36:impact?.88:len,(src.buffer.duration-offset)/rate);
+    const dur=Math.min(draw?.86:support?.36:impact?.88:len,(src.buffer.duration-offset)/rate);
     src.playbackRate.setValueAtTime(rate,t);
-    if(action==='dismiss'&&!edge)src.playbackRate.linearRampToValueAtTime(rate*.53,t+dur);
+    if(action==='dismiss'&&!burst)src.playbackRate.linearRampToValueAtTime(rate*.53,t+dur);
     // Keep skill auditions separate from weapon contact and handling.
-    const handling=melee&&edge;
-    const weight=ringDraw?.82:support?.62:handling?(action==='create'?.65:.44):!impact?.42:melee?(hero===1?1.68:hero===2?1.55:1):1;
-    const level=SFXWindow.gain(pos)*amp*weight*(impact?1.55:1)*(taeulDismiss?1.68:1)*(child||action==='strike'?C().imp/.7:hold?C().boost/.35:C().launch/.35);
+    const handling=draw;
+    const weight=burst?(hero===6?.79:.68):support?.62:handling?(edge?.65:.9):!impact?.42:melee?(hero===1?1.68:hero===2?1.55:1):1;
+    const level=SFXWindow.gain(pos)*amp*weight*(impact?1.55:1)*(child||action==='strike'?C().imp/.7:hold?C().boost/.35:C().launch/.35);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+(ringDraw?.075:handling?.032:.004));
-    if(ringDraw||edge||impact)g.gain.setValueAtTime(level,t+dur*(support?.21:.48));
+    if(draw||burst||impact)g.gain.setValueAtTime(level,t+dur*(support?.21:.48));
     g.gain.linearRampToValueAtTime(0,t+dur);src.connect(g);g.connect(bus);
     src.start(t,offset);src.stop(t+dur);
   }
