@@ -241,7 +241,8 @@ function manualWeaponStep(dt,n){
   drawWeaponStrokes(cycleRing()?1:(sel===2||sel===4||sel===7)?sel:2,safe,manualRemaining(),span,dt,sel);   /* MOV-001: 모양은 특수기, 색은 말 (자기 검 없는 말은 세모 검 모양) */
   if(cycleSword()){
     const tip=safe[safe.length-1];SWTR.unshift({x:tip[0],z:tip[1],t:SIMT});
-    while(SWTR.length&&(SIMT-SWTR[SWTR.length-1].t>TRAIT.swTrail||SWTR.length>60)) SWTR.pop();
+    const life=sel===4?VUL.trail:TRAIT.swTrail;   /* 윤슬 검: 트레일이 오래 남아 반짝이를 묻힘 (ABL-002) */
+    while(SWTR.length&&(SIMT-SWTR[SWTR.length-1].t>life||SWTR.length>(sel===4?160:60))) SWTR.pop();
   }
 }
 

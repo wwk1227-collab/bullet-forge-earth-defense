@@ -50,15 +50,17 @@ function hitMeteor(m,damage=1){
   if(m.dashT&&SIMT<m.dashT) return;   /* 가속 돌진 중 무적 (MON-003) */
   if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++;
   let mul=typeof metXDmg==='function'?metXDmg(m):1;
+  const vul=typeof vulOf==='function'?vulOf(m):0;   /* 윤슬 반짝이: 누가 때려도 더 아픔, 특수 운석은 껍질도 약해짐 */
+  if(sel===4&&CUR===player&&!((HITB&&HITB.kid)||KIDHIT)&&typeof vulAdd==='function') vulAdd(m);   /* 윤슬 모탄·검·가드·터렛 (자탄 제외) */
   if(m.armor&&typeof KARMOR!=='undefined'&&KARMOR.on){ const A=KARMOR, kid=!!((HITB&&HITB.kid)||KIDHIT), front=typeof metXFront==='function'&&metXFront(m);   /* 자탄 방탄 (MON-002) */
     m.sh=Math.max(0,(m.sh||0)-A.decay*(SIMT-(m.shT??SIMT))); m.shT=SIMT;
-    if(kid&&!front){ m.sh+=1; if(m.sh<A.thr){ if((m.tinkT||0)<SIMT){ m.tinkT=SIMT+.08; burst(m.p,'#dff1ff',2,.35); } if(typeof onArmor==='function') onArmor(m); return; } mul*=Math.min(1,(m.sh-A.thr+1)/A.ramp); }
+    if(kid&&!front){ m.sh+=1; if(m.sh<A.thr*(1-vul)){ if((m.tinkT||0)<SIMT){ m.tinkT=SIMT+.08; burst(m.p,'#dff1ff',2,.35); } if(typeof onArmor==='function') onArmor(m); return; } mul*=Math.min(1,(m.sh-A.thr*(1-vul)+1)/A.ramp); }
     else if(!kid) m.sh+=A.mother; }
   if(m.shield&&typeof shieldKid==='function'){ const kid=!!((HITB&&HITB.kid)||KIDHIT); if(kid){ if(shieldKid(m,1,null)) return; } else shieldMother(m); }   /* 보호막 (자탄 폭발 등 탄 없는 자탄 피해, 모탄·검) */
   if(m.layers>0){ if(SIMT<(m.layT||0)) return;   /* 다층 장갑: 깨진 직후엔 피해 없음 */
-    m.layHp-=mul*damage; m.flash=.6; if(m.layHp<=0){ if(BLADEHIT&&OVK.on&&OVK.layers&&m.layHp<0&&typeof ovkSpray==='function') ovkSpray(m,-m.layHp*mul); m.layers--; m.layT=SIMT+LAYERS.gap; m.layHp=m.layHp0;   /* 장갑 깨진 뒤 무적엔 불꽃 안 씀 (디렉터 2026-12-22: 불꽃은 분열 무적에만) */ burst(m.p,'#e9f2ff',10,1.1); if(typeof onLayer==='function') onLayer(m); if(m.shield&&m.shield.st!=='regen') shieldRegen(m); if(m.layRing) m.layRing.scale.setScalar(m.layers?1+.12*m.layers:.01); }
+    m.layHp-=mul*damage/(1-vul); m.flash=.6; if(m.layHp<=0){ if(BLADEHIT&&OVK.on&&OVK.layers&&m.layHp<0&&typeof ovkSpray==='function') ovkSpray(m,-m.layHp*mul); m.layers--; m.layT=SIMT+LAYERS.gap; m.layHp=m.layHp0;   /* 장갑 깨진 뒤 무적엔 불꽃 안 씀 (디렉터 2026-12-22: 불꽃은 분열 무적에만) */ burst(m.p,'#e9f2ff',10,1.1); if(typeof onLayer==='function') onLayer(m); if(m.shield&&m.shield.st!=='regen') shieldRegen(m); if(m.layRing) m.layRing.scale.setScalar(m.layers?1+.12*m.layers:.01); }
     return; }   /* 남는 피해는 버림 */
-  m.hp-=mul*damage; if(BLADEHIT&&OVK.on&&m.hp<0&&typeof ovkSpray==='function') ovkSpray(m,Math.min(-m.hp,mul*damage)); m.flash=1; burst(m.p,'#8a6447',3,.55);
+  mul*=1+vul; m.hp-=mul*damage; if(BLADEHIT&&OVK.on&&m.hp<0&&typeof ovkSpray==='function') ovkSpray(m,Math.min(-m.hp,mul*damage)); m.flash=1; burst(m.p,'#8a6447',3,.55);
   if(m.crust && m.hp<=m.hpMax/(m.th||2)){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
   if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(m.mx!=='rvb'){ if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); } if(m.mx==='spike'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m); if(m.mx==='spikeS'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m,METMINI.spikeS.n); if(typeof metXSplit==='function') metXSplit(m); if(m.mx==='rvb'){ RVBSTAT.cut++; burst(m.p,'#ffb199',8,.8); } else if(typeof metXSpit==='function') metXSpit(m); removeMeteor(m); }
 }

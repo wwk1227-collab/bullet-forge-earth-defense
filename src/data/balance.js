@@ -387,3 +387,6 @@ Object.assign(PULSE,{ eq:false,   /* 눈금은 미룸 (사용자: 컨펌 여력 
   eqLoM:36, eqHiM:96, eqSpeed:1.6, eqWidth:.12, eqDecay:1.6, eqWaveT:1.4,   // 음 높이 범위(MIDI) → 물결 출발 자리, 물결이 아래로 가는 속도·폭·사그라듦
   eqHi:'#5eead4', eqLo:'#7b78ff',
   eqUN:32, eqUR:2.35, eqUMin:.35, eqUMax:1.3, eqUW:.08, cardHop:.55, hopK:7 });
+/* VUL 윤슬 반짝이 (취약) — ABL-002 2단계 (디렉터 12-24). k: 한 번 묻을 때 1% × √모탄 자탄 수, cap 상한 30%, hold 안 맞힌 뒤 털리기 시작하는 초, decay 초당 털리는 양,
+   tick 계속 닿아 있을 때 다시 묻는 간격(초), trail 윤슬 검 트레일 남는 초, trailW 트레일 닿는 폭, lineR 별자리 선 잇는 거리 상한, lineW 선 그림 반폭, lineHit 선 닿는 폭, spark 상한일 때 운석 하나 반짝이 점 수, sparkSize 점 크기 */
+const VUL={ k:.01, cap:.3, hold:2, decay:.1, tick:.3, trail:1.2, trailW:.9, lineR:22, lineW:.09, lineHit:.6, spark:20, sparkSize:2.6, sparkMax:1200, lineMax:24 };

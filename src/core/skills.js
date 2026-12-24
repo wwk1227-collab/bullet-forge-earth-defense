@@ -87,3 +87,48 @@ function ovkSpray(m,over){ const k=Math.min(OVK.max,Math.round(over*OVK.k)); if(
   bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*OVK.fan; spawnBullet(sel,from,new THREE.Vector3(Math.cos(a),0,Math.sin(a)),kidOpt(sel,{kid:true,noJit:true,n:nn,sp:WPNCFG.kidSp,life:WPNCFG.kidLife})); });
   CUR=ow; }
 function setSkill(k,t=sel){ if(!SKILLS.list[t].includes(k)) return; SKSAVE[t]=k; try{ localStorage.setItem('uju_skill',JSON.stringify(SKSAVE)); }catch(e){} }   /* 고르기 화면(hud.js selDraw)의 special 줄에서 바꿈 */
+/* ABL-002 2단계 윤슬 반짝이 (취약) — 디렉터 12-24 08:37~08:39, 14:02
+   윤슬(별)에게 맞을 때마다 반짝이 가루가 묻음: 1% × √(윤슬 모탄 자탄 수) 씩 쌓임, 상한 30%. 그 운석은 누구한테 맞든 피해 +반짝이%.
+   특수 운석은 껍질 약화: 자탄방탄 깨지는 자탄 수·장갑 겹 피해가 같은 비율로 쉬워짐. 안 맞히면 hold 초 뒤부터 서서히 털림. 자탄은 안 묻힘 (너무 빨리 쌓여서).
+   검 = 지나간 자리(트레일)에 닿으면 묻힘 (피해 대신). 가드·터렛 = 서로 별자리 선으로 이어지고 선에 닿으면 묻힘 */
+const VULSTAT={add:0,trail:0,line:0};
+function vulOf(m){ if(!m.vul) return 0; const v=m.vul-VUL.decay*Math.max(0,SIMT-m.vulT-VUL.hold); return v>0?v:0; }
+function vulAmt(){ return VUL.k*Math.sqrt(Math.max(1,player.userData.kn||1)); }
+function vulAdd(m,amt=vulAmt()){ if(!m||m.dead) return; m.vul=Math.min(VUL.cap,vulOf(m)+amt); m.vulT=SIMT; VULSTAT.add++; }
+function vulTick(m,key){ const k='vt'+key; if((m[k]||0)>SIMT) return false; m[k]=SIMT+VUL.tick; return true; }   /* 계속 닿아 있으면 tick 초마다 한 번 */
+/* 반짝이 그림: 점 하나로 몰아서 (운석마다 따로 안 만듦). 진할수록 점이 많고 큼 */
+let VSPARK=null;
+function vsparkInit(){ const N=VUL.sparkMax, g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3)); g.setDrawRange(0,0);
+  const cv=document.createElement('canvas'); cv.width=cv.height=64; const cx=cv.getContext('2d'), gr=cx.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.45,'rgba(255,255,255,.85)'); gr.addColorStop(1,'rgba(255,255,255,0)');
+  cx.fillStyle=gr; cx.beginPath(); for(let i=0;i<8;i++){ const a=i/8*Math.PI*2-Math.PI/2, r=i%2?11:32; cx.lineTo(32+r*Math.cos(a),32+r*Math.sin(a)); } cx.closePath(); cx.fill();   /* 네 갈래 반짝 별 */
+  const mat=new THREE.PointsMaterial({map:new THREE.CanvasTexture(cv),color:lighten(TYPES[4].c,.75),size:VUL.sparkSize,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending});
+  VSPARK=new THREE.Points(g,mat); VSPARK.frustumCulled=false; VSPARK.renderOrder=7; scene.add(VSPARK); }
+/* 별자리 선: 가는 띠를 한 메시로 */
+let VLINE=null;
+function vlineInit(){ const N=VUL.lineMax, g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*4*3),3)); const idx=[]; for(let i=0;i<N;i++){ const a=i*4; idx.push(a,a+1,a+2,a+1,a+3,a+2); } g.setIndex(idx); g.setDrawRange(0,0);
+  VLINE=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:lighten(TYPES[4].c,.35),transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide})); VLINE.frustumCulled=false; VLINE.renderOrder=6; VLINE.castShadow=PERF.fxShadow; scene.add(VLINE); }
+function segD(px,pz,ax,az,bx,bz){ const dx=bx-ax, dz=bz-az, L=dx*dx+dz*dz; let t=L>0?((px-ax)*dx+(pz-az)*dz)/L:0; t=t<0?0:t>1?1:t; return Math.hypot(px-ax-dx*t,pz-az-dz*t); }
+/* 별자리: 가까운 것끼리 잇는 최소 연결 (range 안만) */
+function starEdges(U){ const n=U.length, E=[]; if(n<2) return E; const inT=[true], best=new Array(n).fill(1e9), from=new Array(n).fill(0);
+  for(let i=1;i<n;i++){ inT[i]=false; best[i]=Math.hypot(U[i].o.position.x-U[0].o.position.x,U[i].o.position.z-U[0].o.position.z); }
+  for(let s=1;s<n;s++){ let j=-1; for(let i=0;i<n;i++) if(!inT[i]&&(j<0||best[i]<best[j])) j=i; if(j<0) break; inT[j]=true; if(best[j]<=VUL.lineR) E.push([U[from[j]],U[j]]);
+    for(let i=0;i<n;i++) if(!inT[i]){ const d=Math.hypot(U[i].o.position.x-U[j].o.position.x,U[i].o.position.z-U[j].o.position.z); if(d<best[i]){ best[i]=d; from[i]=j; } } }
+  return E; }
+function sparkleStep(dt){
+  if(!VSPARK) vsparkInit(); if(!VLINE) vlineInit();
+  /* 검 트레일: 지나간 자리에 닿은 운석에 반짝이 */
+  if(sel===4&&typeof SWTR!=='undefined'&&SWTR.length>1&&typeof cycleSword==='function'&&cycleSword()){
+    for(const m of M){ if(m.dead||m.bladeOnly) continue; for(let i=0;i<SWTR.length;i+=2){ const a=SWTR[i]; if(Math.hypot(m.p.x-a.x,m.p.z-a.z)<m.r+VUL.trailW){ if(vulTick(m,'tr')){ vulAdd(m); VULSTAT.trail++; } break; } } } }
+  /* 별자리 선: 윤슬 가드끼리 · 터렛끼리 */
+  const E=[]; if(sel===4){ if(skillOf()==='escort') E.push(...starEdges(ESC.filter(u=>u&&u.o&&!u.dead))); if(turClone()) E.push(...starEdges(CLONES.filter(u=>u&&u.o&&!u.dead))); }
+  const lp=VLINE.geometry.attributes.position, ne=Math.min(E.length,VUL.lineMax), w=VUL.lineW;
+  for(let i=0;i<ne;i++){ const a=E[i][0].o.position, b=E[i][1].o.position, dx=b.x-a.x, dz=b.z-a.z, L=Math.hypot(dx,dz)||1, nx=-dz/L*w, nz=dx/L*w, y=1.32;
+    lp.setXYZ(i*4,a.x+nx,y,a.z+nz); lp.setXYZ(i*4+1,a.x-nx,y,a.z-nz); lp.setXYZ(i*4+2,b.x+nx,y,b.z+nz); lp.setXYZ(i*4+3,b.x-nx,y,b.z-nz);
+    for(const m of M){ if(m.dead||m.bladeOnly) continue; if(segD(m.p.x,m.p.z,a.x,a.z,b.x,b.z)<m.r+VUL.lineHit&&vulTick(m,'ln')){ vulAdd(m); VULSTAT.line++; } } }
+  lp.needsUpdate=true; VLINE.geometry.setDrawRange(0,ne*6); VLINE.visible=ne>0; VLINE.castShadow=PERF.fxShadow; VLINE.material.opacity=.7+.2*Math.sin(SIMT*6);
+  /* 반짝이 점: 묻은 운석 + 검 트레일 */
+  const sp=VSPARK.geometry.attributes.position; let n=0; const put=(x,y,z)=>{ if(n<VUL.sparkMax){ sp.setXYZ(n,x,y,z); n++; } };
+  for(const m of M){ if(m.dead) continue; const v=vulOf(m); if(v<=0) continue; const c=2+Math.round(VUL.spark*v/VUL.cap), r=m.r*1.12, y0=m.o?m.o.position.y:1.2;
+    for(let i=0;i<c;i++){ if(Math.random()<.35) continue; const u=Math.random()*.9+.1, a=Math.random()*Math.PI*2, s=Math.sqrt(1-u*u); put(m.p.x+r*s*Math.cos(a),y0+r*u,m.p.z+r*s*Math.sin(a));   /* 위쪽 반구만 (아래는 운석에 가려 안 보임) */ } }
+  if(sel===4&&typeof SWTR!=='undefined'&&cycleSword()) for(let i=0;i<SWTR.length;i+=2){ if(Math.random()<.5) continue; const a=SWTR[i]; put(a.x+(Math.random()-.5)*VUL.trailW*2,1.3+Math.random()*.4,a.z+(Math.random()-.5)*VUL.trailW*2); }
+  sp.needsUpdate=true; VSPARK.geometry.setDrawRange(0,n); VSPARK.visible=n>0; }
