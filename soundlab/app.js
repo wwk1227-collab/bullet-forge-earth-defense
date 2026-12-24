@@ -239,7 +239,7 @@ function draw(){
 $('battle').onclick=()=>mode(false);$('single').onclick=()=>mode(true);
 set('version','GAME  /  '+revision.slice(0,7));mode(false);
 if(shortcuts[location.hash.slice(1)]){group=shortcuts[location.hash.slice(1)].group;mode(true,shortcuts[location.hash.slice(1)])}
-if(['#skills6','#skills7','#cut2'].includes(location.hash)){
+if(['#skills6','#skills7','#cut2','#blade1','#draw1'].includes(location.hash)){
  const item=sounds.find(x=>x.id===location.hash.slice(1));group=item.group;mode(true,item);
 }
 if(location.hash==='#storm'){group=2;mode(true,sounds.find(it=>it.key==='storm'&&it.wind==='saeng'))}
@@ -307,13 +307,15 @@ if(location.hash==="#check"){const test=async()=>{
     }
   }
   log('120 skill and charge cues OK');
-  for(const id of ['theme3','kid0','light0','heavy0','cut1','cut2','draw4','fold4','rockReview','hitReview','cleave1','cleave2','cleave4','cleave7','finishSet']){
+  for(const id of ['theme3','kid0','light0','heavy0','cut1','cut2','draw1','draw4','fold4','rockReview','hitReview','cleave1','cleave2','cleave4','cleave7','finishSet']){
     const item=sounds.find(x=>x.id===id),buf=await renderScene(item,preset('A')),pcm=buf.getChannelData(0);
-    for(const [frame,k] of item.events){
+    for(const [frame,k,skill] of item.events){
       const at=frame/item.fps;
       const part=(a,b)=>pcm.subarray((at+a)*buf.sampleRate,(at+b)*buf.sampleRate);
       if(!part(0,.2).some(v=>Math.abs(v)>.002))throw Error('quiet '+id);
-      if(['draw','fold','strike','cleave'].includes(k)&&!part(.45,.65).some(v=>Math.abs(v)>.001))throw Error('short '+id);
+      if(k==='strike'&&skill==='escort'){
+        if(part(.4,.65).some(v=>Math.abs(v)>.001))throw Error('long escort '+id);
+      }else if(['draw','fold','strike','cleave'].includes(k)&&!part(.45,.65).some(v=>Math.abs(v)>.001))throw Error('short '+id);
     }
   }
   log('individual hits and Yoonseul tails OK');
