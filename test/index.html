@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="09e778c3a9799614164b135a6dbbab09bc7b44e7">
+<meta name="uju-test-source" content="6ecc2b2b549cc44592aafa0fc64a16c6877c096f">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -4766,7 +4766,7 @@ const SFXPHYS=(function(){
   function theme(){return C().theme==='saeng'?'gugak':themes.includes(C().theme)?C().theme:'original'}
   function themeBuffer(ctx,style,voice,kind){
     const rate=ctx.sampleRate, tau=2*Math.PI;
-    const duration=voice==='ajaengHit'?.95:voice==='yangEdge'?1.04:style==='gugak'&&voice==='empty'?.31:style==='gugak'&&voice==='hit'?.46:style==='gugak'&&voice==='fire'?.49:({fire:.32,giant:.47,child:.18,kid:.12,hit:.21,large:.29,break:.42,special:.83,start:.69,stop:.36,earth:.56,hurt:.32,empty:.24})[voice];
+    const duration=voice==='bladeContact'?.46:style==='gugak'&&voice==='large'?.54:voice==='ajaengHit'?.95:voice==='yangEdge'?1.04:style==='gugak'&&voice==='empty'?.31:style==='gugak'&&voice==='hit'?.46:style==='gugak'&&voice==='fire'?.49:({fire:.32,giant:.47,child:.18,kid:.12,hit:.21,large:.29,break:.42,special:.83,start:.69,stop:.36,earth:.56,hurt:.32,empty:.24})[voice];
     const buf=ctx.createBuffer(1,Math.ceil(rate*duration),rate),samples=buf.getChannelData(0);
     const root=[294,247,330,220,370,174,196,147][kind]||294;
     let seed=9341,air=0,low=0;
@@ -4851,7 +4851,11 @@ const SFXPHYS=(function(){
         const heavy=voice==='large',p=heavy?98:soft?375:196;
         if(style==='gugak'){
           const h=[587,494,440,698,740,392,523,330][kind]||494;
-          v=soft?.54*metal(h*.78,.029):.47*drum(p,.04)+.52*string(h,.126);
+          // Keep the blade's long bright contact separate from rock impacts.
+          if(soft)v=.54*metal(h*.78,.029);
+          else if(voice==='bladeContact')v=.47*drum(p,.04)+.52*string(h,.126);
+          else if(heavy)v=.95*drum(92,.145)+.42*tone(173,.102,.003,.45)+.12*string(h*.52,.056);
+          else v=.78*drum(149,.092)+.37*tone(235,.067,.002,.32)+.26*string(h*.72,.081);
         }
         if(style==='rock')v=soft?snap*Math.exp(-t/.022):drum(p*.76,.056);
         if(style==='classic')v=soft?.45*metal(1420,.028):drum(p*.86,.077)+.36*tone(p*1.28,.069);
@@ -5285,8 +5289,8 @@ const SFXPHYS=(function(){
     if(!powers.has(ctx))powers.set(ctx,{});
     const bank=powers.get(ctx),src=ctx.createBufferSource(),g=ctx.createGain();
     const hold=part==='hold',child=part==='child';
-    const id=ajaeng?'ajaengHit':edge?'yangEdge':part==='hit'?'gugakhit'+hero:hold?'booststart'+hero:child?'gugakchild'+hero:'gugak'+(hero===2?'giant':'fire')+hero;
-    src.buffer=bank[id]??=(edge||ajaeng||part==='hit'?instrument(ctx,edge?'yangEdge':part,hero):hold?boostPhrase(ctx,hero,true):instrument(ctx,child?'child':hero===2?'giant':'fire',hero));
+    const id=ajaeng?'ajaengHit':edge?'yangEdge':part==='hit'?'bladeContact'+hero:hold?'booststart'+hero:child?'gugakchild'+hero:'gugak'+(hero===2?'giant':'fire')+hero;
+    src.buffer=bank[id]??=(edge||ajaeng||part==='hit'?instrument(ctx,edge?'yangEdge':part==='hit'?'bladeContact':part,hero):hold?boostPhrase(ctx,hero,true):instrument(ctx,child?'child':hero===2?'giant':'fire',hero));
     const rate=edge?pitch:pitch*(skillRate[skill]||1),offset=hold?boostIntro:0;
     const dur=Math.min(len,(src.buffer.duration-offset)/rate);
     src.playbackRate.setValueAtTime(rate,t);

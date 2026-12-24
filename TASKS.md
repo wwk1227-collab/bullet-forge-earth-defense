@@ -588,3 +588,5 @@
 - SFX · audio/lab-shared 8b15cc36464647a30991b79dfea8006d91197421 (bb673d1 기반). #hitReview 7.5초. 개별 12~14번은 전투 hit 이벤트로 연결, 여울 19번 실드 타격, 윤슬 17번 뽑기·넣기는 길게 울리는 높은 양금. 정식 미반영.
 
 - SFX · audio/lab-shared 09e778c3a9799614164b135a6dbbab09bc7b44e7 (8b15cc3 기반). #hitReview 14.5초로 확장. 시아 19번, 태을 검 소멸 게인만 1.68배, 우리 특수기 타격 4종 아쟁 고음 여운. 정식 미반영.
+
+- SFX · audio/lab-shared 6ecc2b2b549cc44592aafa0fc64a16c6877c096f (09e778c 기반). 일반·대형 운석 타격 저역 보강, #rockReview 4.4초. 지구 피격·내 피격·검·실드 접촉 음색 유지. 정식 미반영.
