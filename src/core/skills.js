@@ -208,3 +208,41 @@ function siaSupport(c,cost){ const U=CLONES.filter(u=>u&&u.o&&!u.dead&&u!==curCl
   let sum=0; for(const d of seen){ if(d===c) continue; if(nearest(d.o.position,CHG.turR*SIA.turRgK,null)) continue; const give=Math.min(cost*SIA.turShare,d.c-CHG.cloneLow*btMax()); if(give<=0) continue;
     d.c-=give; sum+=give; burst(d.o.position,TYPES[2].c,4,.4); }
   if(sum>0){ SIASUP.n++; SIASUP.amt+=sum; } return sum; }
+/* ABL-002 5단계 태을 (팔각 · 집속 / 자력) — 디렉터 12-24 14:02, 21:04 (자력 칼 = 가득 차면 자동 발사, 자성 띠 큰 운석 = 부스터 한 번 더 누르면 발사)
+   검 = 자력 칼: 부스터 중 근처 놀고 있는 내 자탄을 검 끝으로 끌어와 모으고(운석도 검 끝 쪽으로 살살), 다 차면(swFull) 가까운 운석 쪽으로 자탄 덩이를 쏴서 터지며 사방으로.
+   가드 = 자성 띠 (기존 자성 고리에 더함): 부스터 중 주변 운석도 끌려와 띠 밖에서 멈춤, 띠에 닿은 운석은 갈려 부서짐. 큰 운석(bigR 이상)은 부스터를 놓았다 한 번 더 누르면 바깥으로 날려 버림.
+   터렛 = 자성 포탑: 근처 놀고 있는 내 자탄을 빨아들여 탄으로 쓰고, 주변 운석을 끌어당겨 쏨 */
+const TAESTAT={swAbs:0,swShot:0,grind:0,fling:0,turAbs:0}; const TBOMBS=[]; let taeAcc=0, taePrev=false, taeOrb=null;
+const kidIdle=b=>b&&!b.dead&&b.kid&&b.owner===player&&!b.mag&&!b.stuck&&((b.hover&&!b.dashed)||b.v.length()<MAGCFG.idleV);
+function pullMet(m,x,z,sp,stop,dt){ const dx=x-m.p.x, dz=z-m.p.z, d=Math.hypot(dx,dz); if(d<=stop+m.r) return d; const st=Math.min(d-stop-m.r,sp/Math.max(.5,m.mass||1)*dt); m.p.x+=dx/d*st; m.p.z+=dz/d*st; return d; }
+function taeStep(dt){
+  const on=sel===6, boost=typeof BOOSTVIS!=='undefined'&&BOOSTVIS;
+  /* 자력 칼 */
+  const sword=on&&typeof cycleSword==='function'&&cycleSword(), tip=sword&&typeof SWTR!=='undefined'&&SWTR[0];
+  if(!sword) taeAcc=0;
+  if(tip&&boost){ for(const b of B){ if(!kidIdle(b)&&!b.taePull) continue; if(b.dead) continue; const dx=tip.x-b.p.x, dz=tip.z-b.p.z, d=Math.hypot(dx,dz);
+      if(!b.taePull){ if(d>TAE.swR) continue; b.taePull=true; }
+      if(d<TAE.grab){ taeAcc+=b.n||1; TAESTAT.swAbs+=b.n||1; kill(b); continue; } b.hover=false; b.dashed=true; b.drag=0; b.life=0; b.max=9; b.v.set(dx/d*TAE.pullSp,0,dz/d*TAE.pullSp); }
+    for(const m of M){ if(m.dead||m.bladeOnly) continue; const d=Math.hypot(m.p.x-tip.x,m.p.z-tip.z); if(d<TAE.swR) pullMet(m,tip.x,tip.z,TAE.metSp,TAE.swStop,dt); } }
+  if(tip&&taeAcc>0){ if(!taeOrb){ taeOrb=mesh(GEO[6],MAT[6],PERF.fxShadow); scene.add(taeOrb); } taeOrb.visible=true; taeOrb.position.set(tip.x,1.3,tip.z); taeOrb.rotation.y+=dt*6; taeOrb.scale.setScalar(.4+1.2*Math.min(1,taeAcc/TAE.swFull)); }
+  else if(taeOrb) taeOrb.visible=false;
+  if(tip&&taeAcc>=TAE.swFull){ let ux=Math.cos(pHead), uz=Math.sin(pHead); const m=nearest(new THREE.Vector3(tip.x,0,tip.z),TAE.shotL,null); if(m){ const dx=m.p.x-tip.x, dz=m.p.z-tip.z, d=Math.hypot(dx,dz)||1; ux=dx/d; uz=dz/d; }   /* 다 차면 자동 발사 */
+    const o=mesh(GEO[6],MAT[6],PERF.fxShadow); o.scale.setScalar(1.6); o.position.set(tip.x,1.2,tip.z); scene.add(o); TBOMBS.push({x:tip.x,z:tip.z,ux,uz,d:0,n:taeAcc,o}); taeAcc=0; TAESTAT.swShot++; burst(o.position,TYPES[6].c,10,.8); }
+  for(let i=TBOMBS.length-1;i>=0;i--){ const q=TBOMBS[i], st=TAE.shotSp*dt; q.x+=q.ux*st; q.z+=q.uz*st; q.d+=st; q.o.position.set(q.x,1.2,q.z); q.o.rotation.y+=dt*10;
+    const hit=M.some(m=>!m.dead&&!m.bladeOnly&&Math.hypot(m.p.x-q.x,m.p.z-q.z)<m.r+.8);
+    if(hit||q.d>=TAE.shotL||!GAME.on){ if(GAME.on){ const P=new THREE.Vector3(q.x,1.2,q.z), ow=CUR; CUR=player; explode(P,Math.max(1,q.n/4),1); const k=Math.round(q.n*TAE.kidK), bb=bundles(k,bsOf(k));   /* 터지며 모은 자탄을 사방으로 */
+        bb.forEach((nn,j)=>{ const a=j/bb.length*Math.PI*2; spawnBullet(6,P,new THREE.Vector3(Math.cos(a),0,Math.sin(a)),kidOpt(6,{kid:true,noJit:true,n:nn,sp:WPNCFG.kidSp,life:WPNCFG.kidLife})); }); CUR=ow; }
+      scene.remove(q.o); TBOMBS.splice(i,1); } }
+  /* 자성 띠: 운석 끌어오기 · 갈기 · 큰 운석 날리기 */
+  if(on&&skillOf()==='escort'&&MAGCFG.on){ const L=MAGCFG.rings, R=L[L.length-1].r+MAGCFG.rPer*MAG.length;
+    for(const m of M){ if(m.dead||m.bladeOnly) continue; const d=Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z);
+      if(boost&&d<TAE.bandR) pullMet(m,UPP.x,UPP.z,TAE.metSp,R+TAE.bandStop,dt);   /* 띠 밖에서 멈춤 (자기 피해 막기) */
+      if(MAG.length&&d-m.r<R+TAE.grindW&&vulTick(m,'gr')){ const ow=CUR; CUR=player; hitMeteor(m,TAE.grind*(1+MAG.length/magCap())); CUR=ow; burst(m.p,TYPES[6].c,3,.4); TAESTAT.grind++; } }   /* 띠에 닿으면 갈림 (tick 마다) */
+    if(boostKey&&!taePrev) for(const m of M){ if(m.dead||m.r<TAE.bigR) continue; const dx=m.p.x-UPP.x, dz=m.p.z-UPP.z, d=Math.hypot(dx,dz)||1; if(d-m.r>R+TAE.bigZone) continue;   /* 한 번 더 누르면 큰 운석 발사 */
+      m.kick.set(dx/d*TAE.fling/Math.max(.5,m.mass||1),0,dz/d*TAE.fling/Math.max(.5,m.mass||1)); const ow=CUR; CUR=player; hitMeteor(m,TAE.flingDmg); CUR=ow; burst(m.p,TYPES[6].c,10,1); TAESTAT.fling++; } }
+  taePrev=boostKey;
+  /* 자성 포탑 */
+  if(on&&turClone()) for(const c of CLONES){ if(!c.o||c===curClone) continue; const P=c.o.position;
+    for(const b of B){ if(!kidIdle(b)&&b.taeTur!==c) continue; if(b.dead) continue; const dx=P.x-b.p.x, dz=P.z-b.p.z, d=Math.hypot(dx,dz); if(!b.taeTur){ if(d>TAE.turR) continue; b.taeTur=c; }
+      if(d<TAE.grab){ c.c=Math.min(btMax()*TAE.turCap,c.c+(b.n||1)*TAE.turGain*btMax()); TAESTAT.turAbs+=b.n||1; kill(b); continue; } b.hover=false; b.dashed=true; b.drag=0; b.life=0; b.max=9; b.v.set(dx/d*TAE.pullSp,0,dz/d*TAE.pullSp); }
+    for(const m of M){ if(m.dead||m.bladeOnly) continue; if(Math.hypot(m.p.x-P.x,m.p.z-P.z)<TAE.turR) pullMet(m,P.x,P.z,TAE.metSp*.6,TAE.turStop,dt); } } }
