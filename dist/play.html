@@ -5315,7 +5315,7 @@ const SFXPHYS=(function(){
     const o=io();if(!o)return;
     const ctx=o.ctx,hero=sel;
     const weapon=skill==='sword'||skill==='shield';
-    const draw=weapon&&action==='create',burst=weapon&&action==='dismiss';
+    const draw=weapon&&action==='create',burst=action==='dismiss';
     const edge=draw&&hero===4;
     const ringDraw=draw&&hero===1;
     const ring=hero===1&&skill==='shield'&&action==='strike';
@@ -5325,7 +5325,7 @@ const SFXPHYS=(function(){
     const shape=burst?['burst',1,.73,1]:edge?['edge',1,.96,1.16]:
       ajaeng?['ajaengHit',1,.76,1.15]:sia?['hit',1.06,.35,1.12]:
       ring?['hit',1.08,.26,.94]:{
-      create:['fire',.86,.34,.82],strike:['child',1.12,.16,.82],dismiss:['hold',.78,.32,.84],
+      create:['fire',.86,.34,.82],strike:['child',1.12,.16,.82],
       bounce:['child',.69,.078,.44],fuelFull:['hold',1.69,.36,.54],ammoFull:['fire',1.82,.32,.49]
     }[action];
     if(!shape||!gapOk(action+skill,.095)||!SFXWindow.take(ctx,pos,burst?'fire':action))return;
@@ -5391,7 +5391,6 @@ const SFXPHYS=(function(){
     const support=impact&&skill==='escort';
     const dur=Math.min(draw?.86:support?.36:impact?.88:len,(src.buffer.duration-offset)/rate);
     src.playbackRate.setValueAtTime(rate,t);
-    if(action==='dismiss'&&!burst)src.playbackRate.linearRampToValueAtTime(rate*.53,t+dur);
     // Keep skill auditions separate from weapon contact and handling.
     const handling=draw;
     const weight=burst?(hero===6?.79:.68):support?.62:handling?(edge?.65:.9):!impact?.42:melee?(hero===1?1.68:hero===2?1.55:1):1;
@@ -5686,9 +5685,10 @@ const SFXPHYS=(function(){
   function wrapB(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ if(on()) fn(arguments); }catch(e){} return f.apply(this,arguments); }; }
   setTimeout(()=>{
     wrap('gameStart',resetCore);
-    wrapB('turVolley',a=>variation('strike','turret',a[0]));
+    // The last volley shatters the turret. Cleanup and cancelled charges are silent.
+    wrapB('turVolley',a=>variation(a[3]?'dismiss':'strike','turret',a[0]));
     wrapB('escBreak',a=>variation('dismiss','escort',a[0].o.position));
-    wrapB('rmC',a=>{if(a[0].h!==undefined&&typeof CLONES!=='undefined'&&CLONES.includes(a[0]))variation('dismiss','turret',a[0].o.position)});
+    wrapB('cloneBreak',a=>variation('dismiss','turret',a[0].o.position));
     wrap('onHit',(r,a)=>{const b=a[0];if(r&&b?.kid&&b.owner===player&&b.life===0&&b.max===.9)variation('bounce','',b.p)});
     function shotSound(unit,kind){
       if(!PERF.coreSix)return;
