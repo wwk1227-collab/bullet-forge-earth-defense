@@ -5325,13 +5325,13 @@ const SFXPHYS=(function(){
     const bank=powers.get(ctx),src=ctx.createBufferSource(),g=ctx.createGain();
     const hold=part==='hold',child=part==='child';
     const id=ajaeng?'ajaengHit':edge?'yangEdge':part==='hit'?'bladeContact'+hero:hold?'booststart'+hero:child?'gugakchild'+hero:'gugak'+(hero===2?'giant':'fire')+hero;
-    src.buffer=bank[id]??=(edge||ajaeng||part==='hit'?instrument(ctx,edge?'yangEdge':part==='hit'?'bladeContact':part,hero):hold?boostPhrase(ctx,hero,true):instrument(ctx,child?'child':hero===2?'giant':'fire',hero));
+    const base=bank[id]??=(edge||ajaeng||part==='hit'?instrument(ctx,edge?'yangEdge':part==='hit'?'bladeContact':part,hero):hold?boostPhrase(ctx,hero,true):instrument(ctx,child?'child':hero===2?'giant':'fire',hero));
     const impact=action==='strike';
     if(impact){
       const name='skillImpact'+hero;
       if(!bank[name]){
         const low=(bank['gugaklarge'+hero]??=instrument(ctx,'large',hero)).getChannelData(0);
-        const top=src.buffer.getChannelData(0),hz=ctx.sampleRate;
+        const top=base.getChannelData(0),hz=ctx.sampleRate;
         const mixed=ctx.createBuffer(1,Math.round(hz*.88),hz),out=mixed.getChannelData(0);
         for(let i=0;i<out.length;i++){
           const j=i*.65,n=Math.floor(j),body=(low[n]||0)*(1-j+n)+(low[n+1]||0)*(j-n);
@@ -5340,7 +5340,7 @@ const SFXPHYS=(function(){
         bank[name]=mixed;
       }
       src.buffer=bank[name];
-    }
+    }else src.buffer=base;
     const rate=edge?pitch:(impact?1:pitch)*(skillRate[skill]||1),offset=hold?boostIntro:0;
     const dur=Math.min(impact?.88:len,(src.buffer.duration-offset)/rate);
     src.playbackRate.setValueAtTime(rate,t);
