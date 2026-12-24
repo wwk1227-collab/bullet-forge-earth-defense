@@ -27,19 +27,19 @@ const SFXPHYS=(function(){
   const wt=b=>b.kid?0:Math.cbrt(Math.max(1,b.g||1));              /* 탄 무게 등급 (모탄 1~ , 자탄 0) */
   const mt=m=>Math.max(.4,(m.r||1.76)/1.76)*Math.cbrt(typeof METMASS==='number'?METMASS:1);   /* 운석 무게 (보통 운석 1) */
   const sp=b=>Math.hypot(b.v.x,b.v.z);
-  function launch(c){ const o=io(); if(!o||!room(1)||!gapOk('launch',C().launchGap)||!SFXWindow.take(o.ctx,c.p)) return;   /* 다다다 겹치는 꼬리 = 가글 → 최소 간격 */ const t=o.ctx.currentTime+.005, g=o.ctx.createGain(), v=place(o,c.p,g)*C().launch;
+  function launch(c){ const o=io(); if(!o||!room(1)||!gapOk('launch',C().launchGap)||!SFXWindow.take(o.ctx,c.p,'fire')) return;   /* 다다다 겹치는 꼬리 = 가글 → 최소 간격 */ const t=o.ctx.currentTime+.005, g=o.ctx.createGain(), v=place(o,c.p,g)*C().launch;
     const heavy=Math.min(1,(c.w-1)/2.5), f0=520-300*heavy, sTier=c.s<C().spSlow?0:c.s<C().spFast?1:2, dur=.08+.18*heavy;
     const j=jit(); g.gain.value=v; sine(o,g,t,f0*j,f0*.6*j,dur,.5,.006); sine(o,g,t,f0*2*j,f0*1.2*j,dur*.6,.08,.006);
     const tail=C().tail>0?[.55,.38,.24][sTier]:0, fc=[700,1400,2800][sTier]; if(tail) hiss(o,g,t+.01,fc,.8,tail,.18*(.7+.3*heavy)*C().tail);   /* 비행 꼬리: 빠를수록 밝고 짧게 (tail 0 = 끔, 게이지 소리 우선) */
     hold(Math.max(dur,tail)); }
   function impact(c){ const o=io(); if(!o||!room(2)) return; const t=o.ctx.currentTime+.003, g=o.ctx.createGain(), v=place(o,c.p,g)*C().imp*Math.min(1.3,.75+.25*c.sr);
     const k=Math.pow(1/c.m,.8)*jit(); g.gain.value=v;   /* k: 운석이 클수록 작음 → 낮은 음, 칠 때마다 살짝 흔듦 */
-    const kind=c.kid?'kid':c.w<1.6?'light':'heavy'; if(!gapOk(kind,C().impGap[kind])||!SFXWindow.take(o.ctx,c.p)) return;
+    const kind=c.kid?'kid':c.w<1.6?'light':'heavy'; if(!gapOk(kind,C().impGap[kind])||!SFXWindow.take(o.ctx,c.p,'hit')) return;
     if(c.kid){ sine(o,g,t,1000*k,940*k,.06,.3,.002); hold(.06); }
     else if(c.w<1.6){ sine(o,g,t,320*k,250*k,.16,.45); sine(o,g,t,640*k,640*k,.06,.12); hold(.16); }
     else { const L=Math.min(.5,.28+.06*c.w); sine(o,g,t,100*k,58*k,L,.7); sine(o,g,t,200*k,180*k,.07,.2); hiss(o,g,t,1600,.7,.025,.25,'lowpass'); hold(L); } }   /* 딸깍: 높은 대역 잡음 → 낮게 깎은 잡음 */
   function kill(c){ const o=io(); if(!o||!room(2)) return; const t=o.ctx.currentTime+.004, g=o.ctx.createGain(), v=place(o,c.p,g)*C().kill, k=Math.pow(1/c.m,.7);
-    if(!gapOk('kill',C().killGap)||!SFXWindow.take(o.ctx,c.p)) return; g.gain.value=v; hiss(o,g,t,Math.min(1800,700*k+300),.5,.3+.1*c.m,.45,'lowpass'); sine(o,g,t,150*k*jit(),62*k,.3+.1*c.m,.45); hold(.45); }   /* 찢어지는 고음 잡음 → 낮은 쪽만 */
+    if(!gapOk('kill',C().killGap)||!SFXWindow.take(o.ctx,c.p,'break')) return; g.gain.value=v; hiss(o,g,t,Math.min(1800,700*k+300),.5,.3+.1*c.m,.45,'lowpass'); sine(o,g,t,150*k*jit(),62*k,.3+.1*c.m,.45); hold(.45); }   /* 찢어지는 고음 잡음 → 낮은 쪽만 */
   /* 내 말 바람 (이동 속도) + 부스터 */
   function motion(){ const o=io(); if(!o) return; const ctx=o.ctx, now=ctx.currentTime, s=typeof pSpd==='number'?pSpd:0, top=typeof MOT!=='undefined'&&MOT[sel]?(105+MOT[sel].s*8)*.1:15, r=Math.min(1.6,s/Math.max(1,top));
     if(!fly&&C().fly>0){ const src=ctx.createBufferSource(); src.buffer=noise(ctx); src.loop=true; const f=ctx.createBiquadFilter(); f.type='bandpass'; f.Q.value=.9; const g=ctx.createGain(); g.gain.value=0; src.connect(f).connect(g).connect(bus); src.start(); fly={f,g}; }
@@ -56,7 +56,7 @@ const SFXPHYS=(function(){
     boostWas=bo; }
   /* 말 이동음 (실험): 속도 단계(0 멈춤·1 보통·2 빠름·3 최고)가 오를 때 지나가는 전자음 한 번, 내려갈 때 짧게. 같은 속도로 가면 조용 */
   const tierOf=(r,prev)=>{ const th=[.3,.7,1.05], h=.06; let t=0; for(let i=0;i<3;i++) if(r>th[i]+(prev>i?-h:h)) t=i+1; return t; };   /* 경계에서 깜빡이지 않게 h만큼 늦게 바꿈 */
-  function passTone(o,p,dur,hi,lo,vol){ if(!room(1)||!SFXWindow.take(o.ctx,p)) return; const ctx=o.ctx, t=ctx.currentTime+.01, g=ctx.createGain(), v=place(o,p,g)*vol; g.connect(bus); hold(dur);
+  function passTone(o,p,dur,hi,lo,vol){ if(!room(1)||!SFXWindow.take(o.ctx,p,'move')) return; const ctx=o.ctx, t=ctx.currentTime+.01, g=ctx.createGain(), v=place(o,p,g)*vol; g.connect(bus); hold(dur);
     const e=ctx.createGain(); e.connect(g); e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(v,t+Math.min(.06,dur*.1)); e.gain.setTargetAtTime(v*.85,t+dur*.1,dur*.15); e.gain.setTargetAtTime(0,t+dur*.4,dur*.18); e.gain.setValueAtTime(0,t+dur+.05);
     [[1,1],[2,.18]].forEach(([m,a])=>{ const x=ctx.createOscillator(); x.type='sine'; const j=1+(Math.random()*2-1)*C().jitter*.5; x.frequency.setValueAtTime(hi*m*j,t); x.frequency.setTargetAtTime(lo*m*j,t+dur*.25,dur*.12);   /* 다가올 땐 높게, 지나가며 뚝 떨어짐 (도플러) */
       const a_=ctx.createGain(); a_.gain.value=a; x.connect(a_).connect(e); x.start(t); x.stop(t+dur+.06); }); }
@@ -206,9 +206,9 @@ const SFXPHYS=(function(){
     }
     return buf;
   }
-  function accent(key){
+  function accent(key,pos){
     if(theme()==='original'||!PERF.coreSix)return;
-    const o=io();if(o&&gapOk(key,key==='earth'?.28:.19))return energy(o,o.ctx.currentTime+.004,key);
+    const o=io();if(o&&gapOk(key,key==='earth'?.28:.19))return energy(o,o.ctx.currentTime+.004,key,0,1,null,pos);
   }
   // Attack and ostinato share one cached buffer. Only its last phrase loops.
   const boostIntro=.18;
@@ -298,8 +298,8 @@ const SFXPHYS=(function(){
       fadeEngine(turbine.ctx.currentTime);prevBoost=false;
     }
   }
-  function energy(o,t,key,kind=0,level=1,ally=null){
-    if(!SFXWindow.take(o.ctx,null,ally===null?key:null)){if(key==='stop')fadeEngine(t);return false;}
+  function energy(o,t,key,kind=0,level=1,ally=null,pos){
+    if(!SFXWindow.take(o.ctx,pos,ally===null?key:'ally')){if(key==='stop')fadeEngine(t);return false;}
     const engine=key==='start'||key==='stop', up=key==='start';
     const pitch=[294,247,330,220,370,174,196,147][kind]||294;
     const blade=key==='draw'||key==='fold'||key==='cut'||key==='cleave';
@@ -307,11 +307,27 @@ const SFXPHYS=(function(){
     const voice=key==='spread'||key==='fire'?(kind===2?'giant':'fire'):
       key==='hit'&&(kind==='kid'||kind==='large')?kind:key==='break'&&kind==='special'?kind:key;
     if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=ally??sel;
+    const finish=style==='gugak'&&key==='cleave';
     const musical=engine&&style==='gugak',hero=musical?sel:0;
-    const id=musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
+    const id=finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
+    if(finish&&!bank[id]){
+      // A single cached voice blends the existing rock body and the hero's ringing contact.
+      const body=bank['gugaklarge'+kind]??=instrument(ctx,'large',kind);
+      const bright=kind===4?'yangEdge':'ajaengHit';
+      const ring=bank[bright]??=instrument(ctx,bright,kind);
+      const buf=ctx.createBuffer(1,Math.round(rate*1.08),rate);
+      const a=buf.getChannelData(0),low=body.getChannelData(0),high=ring.getChannelData(0);
+      const speed=({1:.94,2:1.08,4:1,7:.84})[kind]||1;
+      for(let i=0;i<a.length;i++){
+        const j=Math.max(0,i-rate*.014)*speed,n=Math.floor(j);
+        const tail=(high[n]||0)*(1-j+n)+(high[n+1]||0)*(j-n);
+        a[i]=Math.tanh(1.16*(low[i]||0)+1.03*tail)*Math.min(1,(a.length-i)/(.05*rate));
+      }
+      bank[id]=buf;
+    }
     if(musical&&!bank[id])bank[id]=boostPhrase(ctx,hero,up);
     if(themed&&!bank[id]){
       bank[id]=style==='gugak'?instrument(ctx,voice,kind):themeBuffer(ctx,style,voice,kind);
@@ -403,11 +419,15 @@ const SFXPHYS=(function(){
     // Shorter, darker ally contact, including mirror matches.
     if(ally!==null&&key==='hit'){
       src.playbackRate.value=.81;
-      level*=.78;
+      level*=1.1;
     }
     // Keep original reference levels. PHYSFX values now drive the core mixer too.
     const cfg=C();
     level*=key==='hurt'||key==='earth'?cfg.hurt/.777:key==='empty'?cfg.walnut/.86:engine?cfg.boost/.35:blade?1:key==='break'?cfg.kill/.6:key==='hit'?cfg.imp/.7:cfg.launch/.35;
+    level*=SFXWindow.gain(pos);
+    if(finish)level*=1.38*cfg.imp/.7;
+    else if(key==='hit'||key==='break')level*=ally===null?(voice==='kid'?2.4:1.65):1;
+    else if(key==='fire'||key==='spread')level*=.63;
     if(style==='gugak'&&key==='empty')level*=1.32;
     const out=(key==='fire'||key==='spread')?shotOutput(ctx):bus;
     if(engine){
@@ -428,7 +448,7 @@ const SFXPHYS=(function(){
     else { const g=ctx.createGain(); g.gain.value=level;
       if(ally!==null&&key==='hit'){
         g.gain.setValueAtTime(level,t);
-        g.gain.linearRampToValueAtTime(0,t+.105);
+        g.gain.linearRampToValueAtTime(0,t+.155);
         src.connect(g);g.connect(out);
       }else{src.connect(g);g.connect(out);}
     }
@@ -445,12 +465,12 @@ const SFXPHYS=(function(){
   }
   function allyCue(unit,key,kind,pos){
     if(!PERF.allySound||!unit||typeof PL==='undefined'||!unit.position||!GAME.on||GAME.over)return;
-    const p=pos||unit.position, d=Math.hypot(p.x-PL.x,p.z-PL.z);
-    if(!(d<C().dist))return;
+    const p=pos||unit.position;
+    if(!SFXWindow.near(p))return;
     const o=io();
     if(!o||!gapOk('ally',.15))return;
     const hero=unit.soundHero??(typeof AI!=='undefined'?AI.find(a=>a.o===unit)?.t:undefined);
-    energy(o,o.ctx.currentTime+.004,key,kind,.43*(1-d/C().dist),hero??-1);
+    energy(o,o.ctx.currentTime+.004,key,kind,key==='hit'?.93:.43,hero??-1,p);
   }
   // A single cached source for each gesture, regardless of pellet count.
   const gestureBanks=new WeakMap();
@@ -461,7 +481,7 @@ const SFXPHYS=(function(){
     if(!traditional.has(ctx))traditional.set(ctx,{});
     const bank=traditional.get(ctx);
     if(bank[key])return bank[key];
-    const duration={magGather:.58,magOrbit:2,taeulMain:.62,magString:.62,plant:.42,roll:.19,tail:.28,flight:.103}[key];
+    const duration={magGather:.58,magOrbit:2,taeulMain:.62,magString:.62,plant:.42,roll:.112,tail:.28,flight:.103}[key];
     const sr=ctx.sampleRate,b=ctx.createBuffer(1,Math.round(sr*duration),sr);
     const a=b.getChannelData(0),tau=2*Math.PI;
     let seed=1427,air=0;
@@ -495,9 +515,9 @@ const SFXPHYS=(function(){
           +.31*note(207,.002,.05,.026,.47);
         v=key==='taeulMain'?string+body+drum:drum+body+.64*note(218,.002,.16)+.27*note(522,.002,.083)+.56*air*Math.exp(-t/.023);
       }else if(key==='roll'){
-        const p=tau*(1010*t-565*t*t+.53*Math.sin(2*Math.PI*23*t));
-        const env=Math.sin(Math.PI*t/duration)**.62*(.64+.36*Math.cos(tau*26*t));
-        v=env*(.6*Math.sin(p)+.08*Math.sin(2*p)+.06*air);
+        const p=tau*(493*t-210*t*t+.038*Math.sin(2*Math.PI*18*t));
+        const env=Math.sin(Math.PI*t/duration)**.78*(.88+.12*Math.cos(tau*18*t));
+        v=env*(.32*Math.sin(p)+.054*Math.sin(2*p)+.015*air);
       }else if(key==='flight'){
         v=.31*note(1175,.007,.039,0,-.64)+.04*note(2350,.006,.026);
       }else if(key==='tail'){
@@ -586,7 +606,7 @@ const SFXPHYS=(function(){
       const shell=theme()==='gugak';
       if(orbit&&(orbit.ctx!==ctx||orbit.shell!==shell))stopOrbit();
       if(!orbit){
-      if(!SFXWindow.take(ctx))return;
+      if(!SFXWindow.take(ctx,null,'move'))return;
         const src=ctx.createBufferSource(),g=ctx.createGain();
         src.buffer=gestureBuffer(ctx,key);src.loop=true;g.gain.value=0;
         src.connect(g);g.connect(bus);src.start(t);orbit={src,g,ctx,shell,fill:-1};
@@ -625,7 +645,7 @@ const SFXPHYS=(function(){
       create:['fire',.86,.34,.82],strike:['child',1.12,.16,.82],dismiss:['hold',.78,.32,.84],
       bounce:['child',.69,.078,.44],fuelFull:['hold',1.69,.36,.54],ammoFull:['fire',1.82,.32,.49]
     }[action];
-    if(!shape||!gapOk(action+skill,.095)||!SFXWindow.take(ctx))return;
+    if(!shape||!gapOk(action+skill,.095)||!SFXWindow.take(ctx,pos,action))return;
     const [part,pitch,len,amp]=shape,t=ctx.currentTime+.004;
     if(!powers.has(ctx))powers.set(ctx,{});
     const bank=powers.get(ctx),src=ctx.createBufferSource(),g=ctx.createGain();
@@ -636,7 +656,7 @@ const SFXPHYS=(function(){
     const dur=Math.min(len,(src.buffer.duration-offset)/rate);
     src.playbackRate.setValueAtTime(rate,t);
     if(action==='dismiss'&&!edge)src.playbackRate.linearRampToValueAtTime(rate*.53,t+dur);
-    const level=amp*(taeulDismiss?1.68:1)*(child||action==='strike'?C().imp/.7:hold?C().boost/.35:C().launch/.35);
+    const level=SFXWindow.gain(pos)*amp*(action==='strike'?1.15:1)*(taeulDismiss?1.68:1)*(child||action==='strike'?C().imp/.7:hold?C().boost/.35:C().launch/.35);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+.004);
     if(edge||ajaeng)g.gain.setValueAtTime(level,t+dur*.48);
     g.gain.linearRampToValueAtTime(0,t+dur);src.connect(g);g.connect(bus);
@@ -656,29 +676,29 @@ const SFXPHYS=(function(){
   function coreCue(key,kind=0,pos){
     if(!SFXWindow.near(pos))return;
     if(key==='child'||key==='earth'){
-      if(!accent(key))return;
-      if(key==='child'&&theme()==='gugak'&&io())ornament('flight',ctxRef.currentTime+.014,C().launch*.76);
+      if(!accent(key,pos))return;
+      if(key==='child'&&theme()==='gugak'&&io())ornament('flight',ctxRef.currentTime+.014,C().launch*.76*SFXWindow.gain(pos));
       return;
     }
     const o=io(); if(!o) return;
     const t=o.ctx.currentTime+.004;
     if(['plant','roll','flight','tail'].includes(key)&&theme()!=='gugak')return;
     if(['cardPick','cardUse','plant','roll','flight','tail'].includes(key)||theme()==='original'&&(key==='hurt'||key==='empty'&&!C().emptyWood)){
-      if(!SFXWindow.take(o.ctx,null,key))return;
+      if(!SFXWindow.take(o.ctx,pos,key))return;
     }
     const play=(a,b,len,level,attack=.002)=>sine(o,bus,t,a,b,len,level,attack);
     switch(key){
       case 'plant':ornament(key,t,.7);break;
-      case 'roll':ornament(key,t,C().split);break;
+      case 'roll':ornament(key,t,C().split*SFXWindow.gain(pos));break;
       case 'flight':ornament(key,t,C().launch*.76);break;
       case 'tail':ornament(key,t,C().launch*.85);break;
-      case 'hit': if(gapOk(key,.105)) energy(o,t,key,kind); break;
-      case 'cut': case 'cleave': if(gapOk('bladeHit',.1)) energy(o,t,key,sel); break;
+      case 'hit': if(gapOk(key,.18)) energy(o,t,key,kind,1,null,pos); break;
+      case 'cut': case 'cleave': if(gapOk(key,.12)) energy(o,t,key,sel,1,null,pos); break;
       case 'cardPick': play(523,587,.135,.28);sine(o,bus,t+.047,784,784,.21,.16);break;
       case 'cardUse': play(330,392,.18,.27);sine(o,bus,t+.042,494,494,.25,.21);sine(o,bus,t+.085,659,660,.37,.18);break;
       case 'hurt': if(theme()!=='original'){energy(o,t,key);break;} play(245,65,.34,C().hurt); break;
-      case 'break': if(gapOk(key,.23)) energy(o,t,key,kind); break;
-      case 'spread': case 'fire': if(gapOk(key,.13)){if(energy(o,t,key,kind))ornament('tail',t+.041,C().launch*.85);} break;
+      case 'break': if(gapOk(key,.23)) energy(o,t,key,kind,1,null,pos); break;
+      case 'spread': case 'fire': if(gapOk(key,.24)){if(energy(o,t,key,kind))ornament('tail',t+.041,C().launch*.85);} break;
       case 'empty':
         if(theme()!=='original'){energy(o,t,key);break;}
         if(C().emptyWood){magnetSound('walnut');break;}
@@ -777,14 +797,14 @@ const SFXPHYS=(function(){
     if(active&&typeof FX!=='undefined')for(const f of FX){
       if(!f.vort||f.life<=0)continue;
       const r=Math.hypot(f.p.x-PL.x,f.p.z-PL.z);
-      if(r<=C().dist&&r<d){near=f;d=r}
+      if(r<SFXWindow.radius()&&r<d){near=f;d=r}
     }
     const o=near&&io();
     if(!o||flute&&flute.ctx!==o.ctx){stopWind(flute);flute=null;if(!o)return}
     const ctx=o.ctx,t=ctx.currentTime;
-    if(!flute&&!SFXWindow.take(ctx))return;
+    if(!flute&&!SFXWindow.take(ctx,near.p))return;
     if(!flute)flute=windSource(ctx,'sogeum',bus,t,1);
-    flute.g.gain.setTargetAtTime(.46*(1-d/28)*Math.min(1,near.life/.32),t,.05);
+    flute.g.gain.setTargetAtTime(.46*SFXWindow.gain(near.p)*Math.min(1,near.life/.32),t,.05);
     flute.src.playbackRate.setTargetAtTime(.991+.009*near.life/near.max+.003*Math.min(2,near.spin/16),t,.08);
   }
   function spinBuffer(ctx){
@@ -803,14 +823,14 @@ const SFXPHYS=(function(){
     let nearest=null, distance=Infinity;
     for(const v of list){
       const d=Math.hypot(pos.x-v.x,pos.z-v.z);
-      if(d<=C().dist&&d<v.R+32 && d<distance){nearest=v;distance=d;}
+      if(d<SFXWindow.radius()&&d<v.R+32 && d<distance){nearest=v;distance=d;}
     }
     if(!nearest)return null;
     const {R,life,max,spin}=nearest;
     const edge=Math.max(0,distance-R), size=Math.min(1,R/16);
     const end=max?Math.min(1,Math.max(0,(max-life)/.48)):1;
     const age=max?life/max:0;
-    return {close:Math.max(0,1-distance/(R+14))*end,gain:(.45+.18*size)*(1-edge/32)*end,
+    return {position:nearest,close:Math.max(0,1-distance/(R+14))*end,gain:SFXWindow.gain(nearest)*(.45+.18*size)*(1-edge/32)*end,
       rate:(spin/8)*(.82+.52*size)*(1-.32*age)*(.67+.33*end),
       pan:Math.max(-.65,Math.min(.65,(nearest.x-pos.x)/28))};
   }
@@ -834,7 +854,7 @@ const SFXPHYS=(function(){
     const soft=style==='saeng',rate=soft?1:mix.rate;
     if(spinVoice&&(spinVoice.ctx!==ctx||spinVoice.style!==style))spinStop();
     if(!spinVoice){
-      if(!SFXWindow.take(ctx))return;
+      if(!SFXWindow.take(ctx,mix.position))return;
       const src=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner?.();
       src.buffer=style?windLoop(ctx,"bamboo"):spinBuffer(ctx); src.loop=true; src.playbackRate.value=rate;
       g.gain.value=0; src.connect(g);
@@ -904,7 +924,7 @@ const SFXPHYS=(function(){
     }
     const m=turnMix(speed);
     if(!turnVoice){
-      if(!SFXWindow.take(ctx))return;
+      if(!SFXWindow.take(ctx,null,'move'))return;
       const src=ctx.createBufferSource(),g=ctx.createGain();
       src.buffer=bladeBuffer(ctx,sel);src.loop=true;src.playbackRate.value=m.rate;
       g.gain.value=0;src.connect(g);g.connect(bus);src.start(t);
@@ -943,7 +963,7 @@ const SFXPHYS=(function(){
     wrap('spawnBullet',(b)=>{ if(PERF.coreSix){ if(b?.kid&&b.owner===player)coreCue('child',0,b.p);return; } if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
     wrapB('onHit',(a)=>{ if(PERF.coreSix){ return; } const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
-    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'?variation('strike',skillOf(),m.p):coreCue(key==='break'?'cleave':'cut')); else {
+    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'&&key!=='break'?variation('strike',skillOf(),m.p):coreCue(key==='break'?'cleave':'cut',sel,m.p)); else {
       const detail=key==='break'?(m.mx||m.r>=3?'special':0):
         (typeof HITB!=='undefined'&&HITB?.kid?'kid':m.r>=3?'large':0);
       if(unit===player)coreCue(key,detail,m.p);else allyCue(unit,key,detail,m.p);

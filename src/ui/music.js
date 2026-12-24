@@ -6,7 +6,7 @@ let meter=null,supMeter=null,bedMeter=null;
 const rms=a=>{if(!a)return 0;const d=new Float32Array(a.fftSize);a.getFloatTimeDomainData(d);let s=0;for(const v of d)s+=v*v;return Math.sqrt(s/d.length);};
 const L=new Array(10).fill(0), on=L.map((_,i)=>i>=8);
 /* ── 소리 ── */
-let supG=null,supF=null,ctx=null,master,sfxOut,amb,bus,duck,lay=[],noise,tremLFO,playing=false,timer=null,step=0,nextT=0,boosting=false;
+let planetGain,supG=null,supF=null,ctx=null,master,sfxOut,amb,bus,duck,lay=[],noise,tremLFO,playing=false,timer=null,step=0,nextT=0,boosting=false;
 let BPM=88,S16=60/BPM/4,SWING=.56; const LOOK=.9;   /* 넉넉히 미리 예약 (부스터 때 화면이 무거워 타이머가 늦으면 음이 빠졌음. PC 에서 부스터 때 부스터 소리만 남던 것 → .3 에서 .9초로) */
 let {CH,HOOK,CHB,CHR,HOOKB,HOOKR,rep8,SONG,SONGLEN,LOOP0,SONGS,SONGSET,MENUSONG}=createMusicScore();
 let CURS=2, PENDS=0;
@@ -42,7 +42,8 @@ function clearTail(t){
 function init(){
   { const AC=window.AudioContext||window.webkitAudioContext, o={}; if(typeof PERF!=='undefined'&&PERF.audioRate) o.sampleRate=PERF.audioRate; try{ ctx=new AC(o); }catch(_){ ctx=new AC(); } }   /* PRF-001: 음악 가볍게 = 오디오 계산 빈도 낮춤 */
   sfxOut=ctx.createGain();sfxOut.gain.value=.85;   /* 꼭대기 찌그러짐 막기. 효과음은 여기로 바로 */
-  master=ctx.createGain();master.gain.value=(typeof SFXCFG!=='undefined'&&SFXCFG.musicVol)||.7;master.connect(sfxOut);   /* 배경음 전체 볼륨 */
+  planetGain=ctx.createGain();planetGain.connect(sfxOut);musicRange=undefined;
+  master=ctx.createGain();master.gain.value=(typeof SFXCFG!=='undefined'&&SFXCFG.musicVol)||.7;master.connect(planetGain);   /* 배경음 전체 볼륨 */
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;
   const lowCut=ctx.createBiquadFilter();lowCut.type='lowshelf';lowCut.frequency.value=160;lowCut.gain.value=-7;   /* 폰 스피커는 낮은 소리를 못 내고 크면 찌그러져 갈리는 소리가 남 → 낮은 쪽 줄임 */
   sfxOut.connect(lowCut).connect(comp).connect(ctx.destination);
@@ -50,7 +51,7 @@ function init(){
   meter=ctx.createAnalyser();meter.fftSize=2048;comp.connect(meter);supMeter=ctx.createAnalyser();supMeter.fftSize=2048;
   songBus=ctx.createGain();clearGain=ctx.createGain();songBus.connect(clearGain).connect(master);
   duck=ctx.createGain();duck.connect(songBus);bus=duck;
-  amb=ctx.createGain();amb.gain.value=(typeof SFXCFG!=='undefined'&&SFXCFG.ambVol!=null)?SFXCFG.ambVol:.7;amb.connect(sfxOut);   /* 앰비언트(바탕) 볼륨 */
+  amb=ctx.createGain();amb.gain.value=(typeof SFXCFG!=='undefined'&&SFXCFG.ambVol!=null)?SFXCFG.ambVol:.7;amb.connect(planetGain);   /* 앰비언트(바탕) 볼륨 */
   const len=ctx.sampleRate;noise=ctx.createBuffer(1,len,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
   tremLFO=ctx.createOscillator();tremLFO.frequency.value=5.2;tremLFO.start();
   lay=L.map((l,i)=>{const g=ctx.createGain();g.gain.value=on[i]?1:0;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=CUT[i];f.Q.value=.7;
@@ -223,10 +224,18 @@ function rollLevel(u,m,layer,repeat){
   // 반복음은 이미 낮췄으니 4층 보정은 높은 음에만 한 번 더 적용한다.
   return gain*(repeat?1:c.fourth)*(1-high*(1-c.bright));
 }
+// In a round, the optional planet score and ambience originate at Earth.
+const earthOrigin={x:0,z:0};
+let musicRange;
 function tick(){
+  const proximity=typeof GAME!=='undefined'&&GAME.on&&!GAME.over&&typeof SFXWindow!=='undefined'?SFXWindow.gain(earthOrigin):1;
+  if(musicRange!==proximity){
+    planetGain.gain.setTargetAtTime(proximity,ctx.currentTime,.035);
+    musicRange=proximity;
+  }
   while(nextT<ctx.currentTime+LOOK){
     nextSongBeat();
-    if(nextT>=ctx.currentTime-.02){
+    if(proximity>0&&nextT>=ctx.currentTime-.02){
       const sw=step%2?(SWING-.5)*2*S16:0, t=nextT+sw;
       if(typeof PERF!=='undefined'&&PERF.sfxPhys&&!PERF.sfxOnly) bed(step,nextT,ME,S16);   /* MUS-005 작동음 모드: 행성 바탕음 하나만 */
       else if(!(typeof PERF!=='undefined'&&PERF.sfxOnly)){   /* MUS-004 효과음만: 악보·바탕·부착·주입 음 전부 쉼 (박자는 계속 흐름) */
