@@ -162,23 +162,23 @@ function starMineStep(dt){ for(let i=SMINES.length-1;i>=0;i--){ const q=SMINES[i
 const BANDS=[], SIASTAT={spear:0,spearHits:0,bands:0,bent:0};
 let BANDTEX=null;
 function bandTex(){ if(BANDTEX) return BANDTEX; const cv=document.createElement('canvas'); cv.width=64; cv.height=64; const c=cv.getContext('2d');
-  c.strokeStyle='rgba(255,255,255,.95)'; c.lineCap='round'; c.lineJoin='round'; c.lineWidth=5;
-  for(const x0 of [10,42]){ c.beginPath(); c.moveTo(x0,16); c.lineTo(x0+14,32); c.lineTo(x0,48); c.stroke(); }   /* 결: 꺾인 화살 (곡선 대신) */
-  c.lineWidth=4; c.beginPath(); c.moveTo(0,3); c.lineTo(64,3); c.moveTo(0,61); c.lineTo(64,61); c.stroke();   /* 양옆 세로선 (띠 가장자리 따라 이어짐) */
+  const g=c.createLinearGradient(0,0,0,64); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(.5,'rgba(255,255,255,.55)'); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(0,0,64,64);   /* 비행운: 가운데 진하고 가장자리 흐림 */
+  for(let i=0;i<40;i++){ const x=Math.random()*64, y=16+Math.random()*32, r=3+Math.random()*6; const rg=c.createRadialGradient(x,y,0,x,y,r); rg.addColorStop(0,'rgba(255,255,255,.35)'); rg.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=rg; c.fillRect(x-r,y-r,r*2,r*2); }   /* 뭉게뭉게 */
+  c.strokeStyle='rgba(255,255,255,.4)'; c.lineCap='round'; c.lineJoin='round'; c.lineWidth=3; for(const x0 of [12,44]){ c.beginPath(); c.moveTo(x0,22); c.lineTo(x0+10,32); c.lineTo(x0,42); c.stroke(); }   /* 흐름 방향 '<' 은 옅게 */
   BANDTEX=new THREE.CanvasTexture(cv); BANDTEX.wrapS=THREE.RepeatWrapping; return BANDTEX; }
 function bandNew(w=SIA.bandW){ const N=SIA.bandPts, g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*2*3),3)); g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(N*2*2),2)); g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(N*2*3),3));
   const idx=[]; for(let i=0;i<N-1;i++){ const a=i*2; idx.push(a,a+1,a+2,a+1,a+3,a+2); } g.setIndex(idx); g.setDrawRange(0,0);
-  const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:bandTex(),color:lighten(TYPES[2].c,.2),vertexColors:true,transparent:true,opacity:.75,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
+  const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:bandTex(),color:lighten(TYPES[2].c,.55),vertexColors:true,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
   o.frustumCulled=false; o.renderOrder=5; scene.add(o);
   const q={pts:[],w,o,done:false,src:null,t0:SIMT}; BANDS.push(q); SIASTAT.bands++;
   while(BANDS.length>SIA.bandMax){ const r=BANDS.shift(); scene.remove(r.o); r.o.geometry.dispose(); r.o.material.dispose(); } return q; }
 function bandPush(q,x,z){ if(!q||q.done) return; const L=q.pts[q.pts.length-1]; if(L&&Math.hypot(x-L.x,z-L.z)<SIA.bandStep) return; q.pts.push({x,z,t:SIMT}); if(q.pts.length>SIA.bandPts) q.pts.shift(); }
 function bandDraw(q){ const P=q.pts, n=P.length, pos=q.o.geometry.attributes.position, uv=q.o.geometry.attributes.uv, col=q.o.geometry.attributes.color; let u=0;
-  for(let i=0;i<n;i++){ const a=P[Math.max(0,i-1)], b=P[Math.min(n-1,i+1)], dx=b.x-a.x, dz=b.z-a.z, L=Math.hypot(dx,dz)||1, nx=-dz/L*q.w, nz=dx/L*q.w;
+  for(let i=0;i<n;i++){ const age=SIMT-P[i].t, w=q.w*(1+age*SIA.spread), a=P[Math.max(0,i-1)], b=P[Math.min(n-1,i+1)], dx=b.x-a.x, dz=b.z-a.z, L=Math.hypot(dx,dz)||1, nx=-dz/L*w, nz=dx/L*w;   /* 비행운: 시간 지날수록 흩어지며 넓어짐 */
     if(i>0) u+=Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z)/(q.w*2);
     pos.setXYZ(i*2,P[i].x+nx,.6,P[i].z+nz); pos.setXYZ(i*2+1,P[i].x-nx,.6,P[i].z-nz); uv.setXY(i*2,u,0); uv.setXY(i*2+1,u,1);
-    const f=Math.max(0,Math.min(1,(SIA.band-(SIMT-P[i].t))/SIA.band*2)); col.setXYZ(i*2,f,f,f); col.setXYZ(i*2+1,f,f,f); }   /* 오래된 점일수록 흐려짐 */
+    const f=Math.max(0,1-age/SIA.band)*Math.min(1,age/.08)/(1+age*SIA.spread*.5); col.setXYZ(i*2,f,f,f); col.setXYZ(i*2+1,f,f,f); }   /* 지나간 뒤에 생기고(머리 .08초는 안 보임), 넓어질수록 옅어짐 */
   pos.needsUpdate=uv.needsUpdate=col.needsUpdate=true; q.o.geometry.setDrawRange(0,Math.max(0,n-1)*6); }
 function bandStep(dt){
   for(let i=BANDS.length-1;i>=0;i--){ const q=BANDS[i];
@@ -188,10 +188,15 @@ function bandStep(dt){
     bandDraw(q); }
   if(BANDTEX) BANDTEX.offset.x-=dt*SIA.flow;   /* 결이 지나간 방향으로 흐름 */
   if(!BANDS.length) return;
-  for(const q of BANDS){ let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9; for(const p of q.pts){ if(p.x<x0)x0=p.x; if(p.x>x1)x1=p.x; if(p.z<z0)z0=p.z; if(p.z>z1)z1=p.z; } q.bb=[x0-q.w,z0-q.w,x1+q.w,z1+q.w]; }
+  for(const q of BANDS){ let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9; for(const p of q.pts){ if(p.x<x0)x0=p.x; if(p.x>x1)x1=p.x; if(p.z<z0)z0=p.z; if(p.z>z1)z1=p.z; } const W=q.w*(1+SIA.band*SIA.spread); q.bb=[x0-W,z0-W,x1+W,z1+W]; }
+  /* 12-25 00:45 디렉터: 비행운을 따라 운석의 진행 방향이 바뀜 (닿은 마디 방향으로 밀림, 무거울수록 덜) */
+  for(const m of M){ if(m.dead||m.bladeOnly||!m.kick||String(m.mx||'').startsWith('drill')) continue;
+    for(const q of BANDS){ const bb=q.bb; if(q.pts.length<2||m.p.x<bb[0]-m.r||m.p.x>bb[2]+m.r||m.p.z<bb[1]-m.r||m.p.z>bb[3]+m.r) continue; let hit=null;
+      for(let i=1;i<q.pts.length;i++){ const a=q.pts[i-1], c=q.pts[i], age=SIMT-c.t; if(age<.08) continue; if(segD(m.p.x,m.p.z,a.x,a.z,c.x,c.z)<q.w*(1+age*SIA.spread)+m.r*.5){ hit=[c.x-a.x,c.z-a.z]; break; } }
+      if(!hit) continue; const hl=Math.hypot(hit[0],hit[1])||1, k=SIA.metPush*dt/Math.max(.5,m.mass||1); m.kick.x+=hit[0]/hl*k; m.kick.z+=hit[1]/hl*k; if(!m.bentT||m.bentT<SIMT){ m.bentT=SIMT+1; SIASTAT.metBent=(SIASTAT.metBent||0)+1; } break; } }
   for(const b of B){ if(!b.kid||!b.v) continue; const px=b.p.x, pz=b.p.z;
     for(const q of BANDS){ const bb=q.bb; if(q.pts.length<2||px<bb[0]||px>bb[2]||pz<bb[1]||pz>bb[3]) continue; let hit=null;
-      for(let i=1;i<q.pts.length;i++){ const a=q.pts[i-1], c=q.pts[i]; if(segD(px,pz,a.x,a.z,c.x,c.z)<q.w){ hit=[c.x-a.x,c.z-a.z]; break; } }
+      for(let i=1;i<q.pts.length;i++){ const a=q.pts[i-1], c=q.pts[i]; if(segD(px,pz,a.x,a.z,c.x,c.z)<q.w*(1+(SIMT-c.t)*SIA.spread)){ hit=[c.x-a.x,c.z-a.z]; break; } }
       if(!hit) continue; const hl=Math.hypot(hit[0],hit[1])||1, ux=hit[0]/hl, uz=hit[1]/hl;
       const sp=Math.hypot(b.v.x,b.v.z)||1, k=Math.min(1,SIA.bend*dt), vx=b.v.x/sp+(ux-b.v.x/sp)*k, vz=b.v.z/sp+(uz-b.v.z/sp)*k, n=Math.hypot(vx,vz)||1;   /* 그 마디 방향으로 휨 (빠르기 그대로) */
       b.v.x=vx/n*sp; b.v.z=vz/n*sp; if(!b.bent){ b.bent=1; SIASTAT.bent++; } break; } } }

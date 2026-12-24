@@ -396,12 +396,12 @@ const STARMINE={ per:.5, gap:3, max:10, life:12, size:1, touch:3, R:4, kidK:.5 }
 /* TRAIN 유노 가드 = 기차놀이 (ABL-002 3단계, 12-24 디렉터: 옛 분신 기차 되살림). 부스터 놓을 때마다 그때 게이지(min 이상)를 담은 분신 칸이 말이 지나온 길을 줄줄이 따라옴 (CHG.trainFirst·trainGap), 최대 max 칸.
    내가 쏠 때 칸마다 산탄만 같이 쏨 (한 발 CHG.cloneCost), 게이지가 CHG.cloneLow 이하면 가까운 운석으로 가서 산탄 파열 (cloneBlast). 짧게 끊은 부스터 = 한 발 쏘고 파열 */
 const TRAIN={ max:8, min:.05 };
-/* SIA 시아 (ABL-002 4단계, 12-24 디렉터). band 와류 띠 남는 초, bandW 띠 반폭, bandPer 시아 지뢰 검기 띠는 합친 지뢰 하나 더마다 반폭 × (1 + bandPer), flow 결 흐르는 빠르기, bend 자탄이 띠 방향으로 휘는 빠르기(초당), bandMax 동시 띠 최대, bandStep 띠 점 간격, bandPts 띠 하나 점 최대 (12-25 디렉터: 곧은 줄 대신 실제로 지나간 길 따라, '<' 결 + 양옆 세로선).
+/* SIA 시아 (ABL-002 4단계, 12-24 디렉터). band 와류 띠(비행운) 남는 초 (12-25 00:45 디렉터: 1→2.2, 지나간 뒤에 생기고 spread 초당 넓어지는 비율로 흩어지며 넓어짐, 닿은 운석은 metPush/질량 으로 비행운 방향으로 밀려 진행 방향이 바뀜(드릴 제외)), bandW 띠 반폭, bandPer 시아 지뢰 검기 띠는 합친 지뢰 하나 더마다 반폭 × (1 + bandPer), flow 결 흐르는 빠르기, bend 자탄이 띠 방향으로 휘는 빠르기(초당), bandMax 동시 띠 최대, bandStep 띠 점 간격, bandPts 띠 하나 점 최대 (12-25 디렉터: 곧은 줄 대신 실제로 지나간 길 따라, '<' 결 + 양옆 세로선).
    검 (20:49 디렉터 변경): 넘친 부스터탄 → 관통 지뢰 (STARMINE 규칙, 서로 링크). 운석이 근처 오면 링크된 지뢰를 gatherSp 속도로 끌어모아(최대 gatherT 초) 합쳐 관통 검기 발사. spearSp 속도, spearL 길이, spearW 맞는 폭, dmgK 꿰뚫은 운석마다 피해 = 합친 탄 × dmgK, kidK 끝에서 관통 자탄 = 합친 탄 × kidK.
    가드: 꿰뚫고 escThrough 더 지나갔다 되돌아옴. 터렛: 쏘는 간격 × turCdK (느림), 겨누는 거리 × turRgK, 자탄 사거리 × turLifeK (길게).
    20:59 디렉터: 가드 = 말 뒤 길을 줄줄이 (첫 trailFirst, 간격 trailGap, 뒤로 갈수록 크기 −trailTaper, 최소 trailMin) 마우스 트레일처럼, 운석 보면 꿰뚫고 제자리로.
    터렛 탄 지원: turLink 안 터렛끼리 링크, 쏠 때 링크된 쉬는(겨눌 운석 없는) 터렛이 한 발 값 × turShare 씩 탄을 보내 함께 쏨 */
-const SIA={ band:1, bandW:1.2, bandPer:.3, bandStep:.8, bandPts:64, flow:4, bend:6, bandMax:30, gatherSp:45, gatherT:.5, spearSp:70, spearL:44, spearW:1.2, dmgK:.6, kidK:.5, escThrough:6, turCdK:2, turRgK:1.5, turLifeK:1.6, trailFirst:3.5, trailGap:2.2, trailTaper:.12, trailMin:.45, turLink:24, turShare:1 };
+const SIA={ band:2.2, spread:.8, metPush:40, bandW:1.2, bandPer:.3, bandStep:.8, bandPts:64, flow:4, bend:6, bandMax:30, gatherSp:45, gatherT:.5, spearSp:70, spearL:44, spearW:1.2, dmgK:.6, kidK:.5, escThrough:6, turCdK:2, turRgK:1.5, turLifeK:1.6, trailFirst:3.5, trailGap:2.2, trailTaper:.12, trailMin:.45, turLink:24, turShare:1 };
 /* TAE 태을 (ABL-002 5단계, 12-24 디렉터). 자력 칼: 부스터 중 검 끝 swR 안 놀고 있는 내 자탄을 pullSp 로 끌어와 grab 안에서 모음 (운석도 metSp/질량 으로 검 끝 swStop 밖까지, 한 번 잡히면 hold 초 동안 놓거나 멀어져도 계속 끌림, 끌리는 운석마다 자력선 최대 lineMax),
    최대 swFull 개까지 모으고 부스터를 놓았다 다시 누르면(swMin 개 이상) 가까운(shotL 안) 운석 쪽으로 자탄 덩이 발사(shotSp) (21:52 디렉터: 자동 발사 → 다시 누를 때) → 맞거나 끝에서 폭발 + 모은 자탄 × kidK 를 사방으로.
    자성 띠: 부스터 중 bandR 안 운석을 띠 바깥 + bandStop 에서 멈추게 끌어옴, 띠 + grindW 에 닿은 운석은 tick 마다 grind × (1 + 띠 자탄 비율) 피해.
