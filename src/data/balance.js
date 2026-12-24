@@ -393,3 +393,6 @@ const VUL={ k:.01, cap:.3, hold:2, decay:.1, tick:.3, lineR:22, lineW:.09, lineH
 /* STARMINE 윤슬 파편 지뢰 (12-24 18:36 디렉터): 검이 가득 찬 뒤 넘친 부스터 탄을 per(검 한 대 몫 대비)만큼 모아 검 끝 길목에 gap 간격으로 떨굼, 최대 max개, life 초.
    운석이 touch 안으로 가까이 오면 터짐 (12-24 19:08 디렉터: 근처 오면, 별 모탄 모양, 지뢰끼리 별자리 선): 반경 R 안 운석에 반짝이 + 별 파편 자탄 (모은 탄 × kidK) */
 const STARMINE={ per:.5, gap:3, max:10, life:12, size:1, touch:3, R:4, kidK:.5 };
+/* TRAIN 유노 가드 = 기차놀이 (ABL-002 3단계, 12-24 디렉터: 옛 분신 기차 되살림). 부스터 놓을 때마다 그때 게이지(min 이상)를 담은 분신 칸이 말이 지나온 길을 줄줄이 따라옴 (CHG.trainFirst·trainGap), 최대 max 칸.
+   내가 쏠 때 칸마다 산탄만 같이 쏨 (한 발 CHG.cloneCost), 게이지가 CHG.cloneLow 이하면 가까운 운석으로 가서 산탄 파열 (cloneBlast). 짧게 끊은 부스터 = 한 발 쏘고 파열 */
+const TRAIN={ max:4, min:.05 };

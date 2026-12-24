@@ -6,7 +6,8 @@ const skillOf=(t=sel)=>SKSAVE[t]||SKILLS.def[t];
 const moOf=(t=sel)=>STANCE[skillOf(t)];
 /* 터렛: 하늬는 회오리(hanui.js), 나머지는 분신 포탑(traits.js) · 호위무사: 태을은 자성 고리(magnet.js), 나머지는 무사(traits2.js) */
 const turClone=()=>skillOf()==='turret'&&sel!==3;
-const escGuard=()=>skillOf()==='escort'&&sel!==6;
+const escGuard=()=>skillOf()==='escort'&&sel!==6&&sel!==5;   /* 유노 가드는 기차놀이 (trainOn) */
+const trainOn=()=>sel===5&&skillOf()==='escort';
 /* 빠른 성향: 달리는 빠르기만큼 근접 한 대가 셈 (최고속에서 ×(1+hitK)) */
 function stanceMom(){ const mo=moOf(), top=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, v=typeof pSpd==='number'?pSpd:0; return 1+(mo.hitK||0)*Math.min(1,v/top); }
 /* 오버댐: 근접으로 깨고 남은 피해를 자기 자탄으로 바깥쪽에 뿌림 */
