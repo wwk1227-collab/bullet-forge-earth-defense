@@ -397,6 +397,6 @@ const STARMINE={ per:.5, gap:3, max:10, life:12, size:1, touch:3, R:4, kidK:.5 }
    내가 쏠 때 칸마다 산탄만 같이 쏨 (한 발 CHG.cloneCost), 게이지가 CHG.cloneLow 이하면 가까운 운석으로 가서 산탄 파열 (cloneBlast). 짧게 끊은 부스터 = 한 발 쏘고 파열 */
 const TRAIN={ max:8, min:.05 };
 /* SIA 시아 (ABL-002 4단계, 12-24 디렉터). band 와류 띠 남는 초, bandW 띠 반폭, flow 결 흐르는 빠르기, bend 자탄이 띠 방향으로 휘는 빠르기(초당), bandMax 동시 띠 최대.
-   검기: 넘친 부스터탄을 btMax × cap 까지 칼끝에 모음, min 이상이면 부스터 놓았다 한 번 더 누를 때 발사. spearSp 속도, spearL 길이, spearW 맞는 폭, aim 앞쪽 이 각(라디안) 안 운석으로 겨눔, dmgK 꿰뚫은 운석마다 피해 = 모은 탄 × dmgK, kidK 끝에서 관통 자탄 = 모은 탄 × kidK.
+   검 (20:49 디렉터 변경): 넘친 부스터탄 → 관통 지뢰 (STARMINE 규칙, 서로 링크). 운석이 근처 오면 링크된 지뢰를 gatherSp 속도로 끌어모아(최대 gatherT 초) 합쳐 관통 검기 발사. spearSp 속도, spearL 길이, spearW 맞는 폭, dmgK 꿰뚫은 운석마다 피해 = 합친 탄 × dmgK, kidK 끝에서 관통 자탄 = 합친 탄 × kidK.
    가드: 꿰뚫고 escThrough 더 지나갔다 되돌아옴. 터렛: 쏘는 간격 × turCdK (느림), 겨누는 거리 × turRgK, 자탄 사거리 × turLifeK (길게) */
-const SIA={ band:1, bandW:1.2, flow:4, bend:6, bandMax:30, cap:1, min:.15, spearSp:70, spearL:44, spearW:1.2, aim:.5, dmgK:.6, kidK:.5, escThrough:6, turCdK:2, turRgK:1.5, turLifeK:1.6 };
+const SIA={ band:1, bandW:1.2, flow:4, bend:6, bandMax:30, gatherSp:45, gatherT:.5, spearSp:70, spearL:44, spearW:1.2, dmgK:.6, kidK:.5, escThrough:6, turCdK:2, turRgK:1.5, turLifeK:1.6 };

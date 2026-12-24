@@ -124,11 +124,12 @@ function sparkleStep(dt){
       E.push(...starEdges(U)); }
     if(turClone()) E.push(...starEdges(CLONES.filter(u=>u&&u.o&&!u.dead)));
     if(SMINES.length>1) E.push(...starEdges(SMINES)); }   /* 파편 지뢰끼리도 이어짐 */
+  const nv=E.length; if(sel===2&&SMINES.length>1) E.push(...starEdges(SMINES.filter(q=>!q.g)));   /* 시아 관통 지뢰끼리 링크 (반짝이 없음, 그림만) */
   const lp=VLINE.geometry.attributes.position, ne=Math.min(E.length,VUL.lineMax), w=VUL.lineW;
   for(let i=0;i<ne;i++){ const a=E[i][0].o.position, b=E[i][1].o.position, dx=b.x-a.x, dz=b.z-a.z, L=Math.hypot(dx,dz)||1, nx=-dz/L*w, nz=dx/L*w, y=1.32;
     lp.setXYZ(i*4,a.x+nx,y,a.z+nz); lp.setXYZ(i*4+1,a.x-nx,y,a.z-nz); lp.setXYZ(i*4+2,b.x+nx,y,b.z+nz); lp.setXYZ(i*4+3,b.x-nx,y,b.z-nz);
-    for(const m of M){ if(m.dead||m.bladeOnly) continue; if(segD(m.p.x,m.p.z,a.x,a.z,b.x,b.z)<m.r+VUL.lineHit&&vulTick(m,'ln')){ vulAdd(m); VULSTAT.line++; } } }
-  lp.needsUpdate=true; VLINE.geometry.setDrawRange(0,ne*6); VLINE.visible=ne>0; VLINE.castShadow=PERF.fxShadow; VLINE.material.opacity=.7+.2*Math.sin(SIMT*6);
+    if(i<nv) for(const m of M){ if(m.dead||m.bladeOnly) continue; if(segD(m.p.x,m.p.z,a.x,a.z,b.x,b.z)<m.r+VUL.lineHit&&vulTick(m,'ln')){ vulAdd(m); VULSTAT.line++; } } }
+  lp.needsUpdate=true; VLINE.geometry.setDrawRange(0,ne*6); VLINE.visible=ne>0; VLINE.castShadow=PERF.fxShadow; VLINE.material.opacity=.7+.2*Math.sin(SIMT*6); VLINE.material.color.set(lighten(TYPES[sel===2?2:4].c,.35));
   /* 반짝이 점: 묻은 운석 + 검 트레일 */
   const sp=VSPARK.geometry.attributes.position; let n=0; const put=(x,y,z)=>{ if(n<VUL.sparkMax){ sp.setXYZ(n,x,y,z); n++; } };
   for(const m of M){ if(m.dead) continue; const v=vulOf(m); if(v<=0) continue; const c=2+Math.round(VUL.spark*v/VUL.cap), r=m.r*1.12, y0=m.o?m.o.position.y:1.2;
@@ -137,17 +138,18 @@ function sparkleStep(dt){
 /* 윤슬 파편 지뢰 (12-24 18:36 디렉터): 시아 검처럼 넘친 부스터 탄(검이 가득 찬 뒤 더 들어온 탄)을 모아, 검 끝이 지나가는 길목마다 지뢰로 떨굼.
    운석이 닿으면 터지며 둘레(R)에 반짝이 + 별 파편 자탄 (모은 탄 × kidK) */
 const SMINES=[]; let smAcc=0; const SMSTAT={drop:0,pop:0};
-function starMineFeed(over){ if(sel!==4||typeof cycleSword!=='function'||!cycleSword()) return; smAcc=Math.min(smAcc+over,manualUnit()*STARMINE.per*3);
+function starMineFeed(over){ if((sel!==4&&sel!==2)||typeof cycleSword!=='function'||!cycleSword()) return; smAcc=Math.min(smAcc+over,manualUnit()*STARMINE.per*3);
   const tip=typeof SWTR!=='undefined'&&SWTR[0]; if(!tip) return; const need=manualUnit()*STARMINE.per;
   while(smAcc>=need&&SMINES.length<STARMINE.max){ const last=SMINES[SMINES.length-1]; if(last&&Math.hypot(last.x-tip.x,last.z-tip.z)<STARMINE.gap) break;
-    smAcc-=need; const o=mesh(GEO[4],MAT[4],PERF.fxShadow);   /* 자탄을 뭉친 별 모탄 모양 */ o.scale.setScalar(STARMINE.size); o.position.set(tip.x,1.2,tip.z); scene.add(o);
-    SMINES.push({o,x:tip.x,z:tip.z,ammo:need,life:STARMINE.life}); SMSTAT.drop++; } }
+    smAcc-=need; const o=mesh(GEO[sel],MAT[sel],PERF.fxShadow);   /* 자탄을 뭉친 모탄 모양 (윤슬 별 · 시아 세모) */ o.scale.setScalar(STARMINE.size); o.position.set(tip.x,1.2,tip.z); scene.add(o);
+    SMINES.push({o,t:sel,x:tip.x,z:tip.z,ammo:need,life:STARMINE.life}); SMSTAT.drop++; } }
 function starMinePop(q){ const P=new THREE.Vector3(q.x,1.2,q.z); burst(P,lighten(TYPES[4].c,.5),12,1); SMSTAT.pop++;
   for(const m of M){ if(m.dead||m.bladeOnly) continue; if(Math.hypot(m.p.x-q.x,m.p.z-q.z)<STARMINE.R+m.r) vulAdd(m); }
   const k=Math.max(1,Math.round(q.ammo*STARMINE.kidK)), bb=bundles(k,bsOf(k)), ow=CUR; CUR=player;
   bb.forEach((nn,j)=>{ const a=j/bb.length*Math.PI*2+Math.random()*.5; spawnBullet(4,P,new THREE.Vector3(Math.cos(a),0,Math.sin(a)),kidOpt(4,{kid:true,noJit:true,n:nn,sp:WPNCFG.kidSp,life:WPNCFG.kidLife})); });
   CUR=ow; }
-function starMineStep(dt){ for(let i=SMINES.length-1;i>=0;i--){ const q=SMINES[i]; q.life-=dt; q.o.rotation.y+=dt*3; q.o.position.y=1.2+Math.sin(SIMT*4+i)*.12;
+function starMineStep(dt){ for(let i=SMINES.length-1;i>=0;i--){ const q=SMINES[i]; if(!SMINES.includes(q)) continue; q.o.rotation.y+=dt*3; q.o.position.y=1.2+Math.sin(SIMT*4+i)*.12;
+    if(q.t===2){ siaMineStep(q,dt); continue; } q.life-=dt;
     let hit=false; for(const m of M){ if(m.dead||m.bladeOnly) continue; if(Math.hypot(m.p.x-q.x,m.p.z-q.z)<m.r+STARMINE.touch){ hit=true; break; } }
     if(hit) starMinePop(q); if(hit||q.life<=0||!GAME.on){ scene.remove(q.o); SMINES.splice(i,1); } else if(q.life<1) q.o.scale.setScalar(STARMINE.size*Math.max(.05,q.life)); } }
 /* ABL-002 4단계 시아 (세모 · 관통 / 왜곡) — 디렉터 12-24 14:02~14:08
@@ -174,23 +176,24 @@ function bandStep(dt){
     for(const q of BANDS){ const rx=px-q.ax, rz=pz-q.az, s=rx*q.ux+rz*q.uz; if(s<0||s>q.L) continue; const d=Math.abs(rx*q.uz-rz*q.ux); if(d>SIA.bandW) continue;
       const sp=Math.hypot(b.v.x,b.v.z)||1, k=Math.min(1,SIA.bend*dt), vx=b.v.x/sp+(q.ux-b.v.x/sp)*k, vz=b.v.z/sp+(q.uz-b.v.z/sp)*k, n=Math.hypot(vx,vz)||1;   /* 띠 방향으로 휨 (빠르기 그대로) */
       b.v.x=vx/n*sp; b.v.z=vz/n*sp; if(!b.bent){ b.bent=1; SIASTAT.bent++; } break; } } }
-/* 시아 검기 */
-const SPEARS=[]; let siaAcc=0, siaArmed=false, siaPrevBoost=false, siaOrb=null;
-function siaFeed(over){ if(sel!==2||typeof cycleSword!=='function'||!cycleSword()) return; siaAcc=Math.min(btMax()*SIA.cap,siaAcc+over); siaArmed=false; }
-function siaFire(){ const tip=typeof SWTR!=='undefined'&&SWTR[0]?SWTR[0]:{x:PL.x,z:PL.z}, len=SIA.spearL; let ux=Math.cos(pHead), uz=Math.sin(pHead);
-  { let best=null, bs=-1; for(const m of M){ if(m.dead||m.bladeOnly) continue; const dx=m.p.x-tip.x, dz=m.p.z-tip.z, d=Math.hypot(dx,dz); if(d<1||d>len) continue; const c=(dx*ux+dz*uz)/d; if(c<Math.cos(SIA.aim)) continue; const sc=c*2-d/len; if(sc>bs){ bs=sc; best=[dx/d,dz/d]; } } if(best){ ux=best[0]; uz=best[1]; } }   /* 앞쪽 aim 안 운석으로 살짝 겨눔 */
-  const o=mesh(GEO[2],MAT[2],PERF.fxShadow); o.scale.set(1.2+siaAcc/btMax()*2.5,1,.8); o.position.set(tip.x,1.2,tip.z); o.rotation.y=-Math.atan2(uz,ux)+Math.PI/2; scene.add(o);
-  SPEARS.push({x:tip.x,z:tip.z,ux,uz,d:0,amt:siaAcc,hit:new Set(),o}); bandAdd(tip.x,tip.z,tip.x+ux*len,tip.z+uz*len); burst(new THREE.Vector3(tip.x,1.2,tip.z),TYPES[2].c,12,1); SIASTAT.spear++; siaAcc=0; }
+/* 시아 관통 지뢰 (12-24 20:49 디렉터: 검기 발사는 생소하고 조작이 어려워 → 별이(윤슬)처럼). 넘친 부스터탄이 검 끝 길목마다 세모 관통 지뢰로 남고 서로 링크.
+   지뢰 근처(touch)에 운석이 오면 그 지뢰가 링크된 지뢰를 전부 끌어모아 합쳐 그 운석 쪽으로 관통 검기 발사 (꿰뚫은 운석마다 피해, 끝에서 관통 자탄, 길 = 와류 띠) */
+const SPEARS=[];
+function siaComp(q){ const U=SMINES.filter(o=>o.t===2&&!o.g), E=starEdges(U), seen=new Set([q]), st=[q];
+  while(st.length){ const a=st.pop(); for(const [x,y] of E){ const o=x===a?y:y===a?x:null; if(o&&!seen.has(o)){ seen.add(o); st.push(o); } } } return [...seen]; }
+function siaMineStep(q,dt){
+  if(q.g){ if(q.g!==q){ const L=q.g, dx=L.x-q.x, dz=L.z-q.z, d=Math.hypot(dx,dz), st=Math.min(d,SIA.gatherSp*dt); if(d>.01){ q.x+=dx/d*st; q.z+=dz/d*st; } q.o.position.x=q.x; q.o.position.z=q.z; if(!SMINES.includes(L)){ scene.remove(q.o); SMINES.splice(SMINES.indexOf(q),1); } return; }
+    q.gT-=dt; const grp=SMINES.filter(o=>o.g===q), all=grp.every(o=>o===q||Math.hypot(o.x-q.x,o.z-q.z)<.8);
+    if(all||q.gT<=0||!GAME.on){ const amt=grp.reduce((a,o)=>a+o.ammo,0); if(GAME.on) siaVolley(q.x,q.z,q.tg,amt,grp.length); for(const o of grp){ scene.remove(o.o); SMINES.splice(SMINES.indexOf(o),1); } }
+    else q.o.scale.setScalar(STARMINE.size*(1+.35*Math.sqrt(grp.filter(o=>Math.hypot(o.x-q.x,o.z-q.z)<.8).length-1)));   /* 합쳐질수록 커짐 */
+    return; }
+  q.life-=dt; let tg=null, bd=1e9; for(const m of M){ if(m.dead||m.bladeOnly) continue; const d=Math.hypot(m.p.x-q.x,m.p.z-q.z)-m.r; if(d<STARMINE.touch&&d<bd){ bd=d; tg=m; } }
+  if(tg){ const grp=siaComp(q); for(const o of grp) o.g=q; q.tg=tg; q.gT=SIA.gatherT; SMSTAT.pop++; burst(new THREE.Vector3(q.x,1.2,q.z),TYPES[2].c,8,.6); return; }
+  if(q.life<=0||!GAME.on){ scene.remove(q.o); SMINES.splice(SMINES.indexOf(q),1); } else if(q.life<1) q.o.scale.setScalar(STARMINE.size*Math.max(.05,q.life)); }
+function siaVolley(x,z,tg,amt,n){ let ux=1, uz=0; const m=tg&&!tg.dead?tg:nearest(new THREE.Vector3(x,0,z),SIA.spearL,null); if(m){ const dx=m.p.x-x, dz=m.p.z-z, d=Math.hypot(dx,dz)||1; ux=dx/d; uz=dz/d; }
+  const o=mesh(GEO[2],MAT[2],PERF.fxShadow); o.scale.set(1+Math.sqrt(n)*.8,1,.8); o.position.set(x,1.2,z); o.rotation.y=-Math.atan2(uz,ux)+Math.PI/2; scene.add(o);
+  SPEARS.push({x,z,ux,uz,d:0,amt,hit:new Set(),o}); bandAdd(x,z,x+ux*SIA.spearL,z+uz*SIA.spearL); burst(new THREE.Vector3(x,1.2,z),TYPES[2].c,12,1); SIASTAT.spear++; }
 function siaStep(dt){
-  const sword=sel===2&&typeof cycleSword==='function'&&cycleSword();
-  if(!sword) siaAcc=0;
-  if(siaAcc>0&&!boostKey) siaArmed=true;   /* 놓았다가 */
-  if(boostKey&&!siaPrevBoost&&siaArmed&&siaAcc>=btMax()*SIA.min) siaFire();   /* 한 번 더 누르면 발사 */
-  siaPrevBoost=boostKey;
-  /* 칼끝 세모 창 (모인 만큼 커짐) */
-  const tip=sword&&typeof SWTR!=='undefined'&&SWTR[0];
-  if(siaAcc>0&&tip){ if(!siaOrb){ siaOrb=mesh(GEO[2],MAT[2],PERF.fxShadow); scene.add(siaOrb); } siaOrb.visible=true; siaOrb.position.set(tip.x,1.3,tip.z); siaOrb.rotation.y+=dt*(siaArmed?12:5); siaOrb.scale.setScalar(.5+1.3*siaAcc/(btMax()*SIA.cap)); }
-  else if(siaOrb) siaOrb.visible=false;
   for(let i=SPEARS.length-1;i>=0;i--){ const q=SPEARS[i], st=SIA.spearSp*dt, x0=q.x, z0=q.z; q.x+=q.ux*st; q.z+=q.uz*st; q.d+=st; q.o.position.set(q.x,1.2,q.z);
     for(const m of M){ if(m.dead||q.hit.has(m)) continue; if(segD(m.p.x,m.p.z,x0,z0,q.x,q.z)<m.r+SIA.spearW){ q.hit.add(m); const ow=CUR; CUR=player; hitMeteor(m,Math.max(1,q.amt*SIA.dmgK)); CUR=ow; burst(m.p,TYPES[2].c,6,.7); SIASTAT.spearHits++; } }
     if(q.d>=SIA.spearL||!GAME.on){ const k=Math.round(q.amt*SIA.kidK);   /* 끝에서 남은 몫은 관통 자탄으로 앞으로 */
