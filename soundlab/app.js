@@ -8,7 +8,7 @@ const palette={
  classic:'피치카토 · 트롬본 · 실로폰 · 트라이앵글 · 팀파니 · 대북 · 심벌 · 합주 · 현악 · 저음 현과 북',
  retro:'사각파 · 저음 신스 · 전자음 · 비프 · 전자 드럼 · 펄스 · 노이즈 · 화음 · 슬라이드 · 저음'
 };
-const labels={roll:'자탄 분열',plant:'폭풍 설치',flight:'자탄 생성',tail:'모탄 비행',child:'자탄 발사',earth:'지구 피격',magGather:'자탄 모이기',magLaunch:'자탄 발사',magOrbit:'자탄 회전',fire:'발사',spread:'산탄',hit:'타격',break:'파괴',cut:'근접 타격',cleave:'근접 파괴',hurt:'피격',empty:'탄 부족',start:'가속',stop:'감속',draw:'무기 생성',fold:'무기 소멸',split:'자탄 분열'};
+const labels={roll:'자탄 분열',plant:'폭풍 설치',flight:'자탄 생성',tail:'모탄 비행',child:'자탄 발사',earth:'지구 피격',magGather:'자탄 모이기',magLaunch:'자탄 발사',magOrbit:'자탄 회전',fire:'발사',spread:'산탄',hit:'타격',break:'파괴',cut:'근접 타격',cleave:'근접 파괴',hurt:'피격',empty:'탄 부족',start:'가속',stop:'감속',draw:'무기 생성',fold:'무기 파열',split:'자탄 분열'};
 const tracks=runs.map((r,i)=>({...r,label:['1인 · 첫 교전','8인 · 합동 전투','8인 · 마지막 몰아치기','1인 · 태을 자탄 부스터'][i],duration:30,id:'run'+i}));
 const groups=['타격 시','발사 시','파괴 시','이동 시','자원 사용과 생산 시','카드 선택과 사용'],sounds=[];
 const off='핵심음 모드에서 꺼짐 · 미리 듣기',candidate='시안 · 게임에는 아직 연결 안 됨';
@@ -30,6 +30,8 @@ for(const [k,label] of [['kid','12 · 자탄 타격'],['light','13 · 가벼운 
 for(const it of sounds.filter(x=>['theme3','theme5','hit0'].includes(x.id))){
  const e=it.events[0];it.events=[8,32].map(f=>[f,...e.slice(1)]);it.duration=1.8;it.info='전투 음색과 동일 · 두 번 재생';
 }
+const weaponSet={...isolated('weaponSet',0),key:'weaponSet',id:'weaponSet',group:1,wind:'saeng',label:'무기 생성과 파열 · 8인',info:'캐릭터별 생성 → 파열 · 여울은 원형 검, 나머지는 검 계열'};
+sounds.push(weaponSet);
 const finishSet={...isolated('finishSet',1),key:'finishSet',id:'finishSet',group:3,wind:'saeng',label:'근접 파괴 4인 비교',info:'여울 → 시아 → 윤슬 → 우리'};
 sounds.push(finishSet);
 const rockReview={hero:0,key:'rockReview',id:'rockReview',group:1,wind:'saeng',fps:30,duration:4.4,
@@ -40,7 +42,7 @@ sounds.push(hitReview);
 for(const i of [1,2,4,7]){
  const n=CHARNAME[i]+' · ';
  add(1,'blade',n+(i===1?'원형 검':i===7?'망치':'광선검')+' 연속 듣기',i);
- for(const [k,l] of Object.entries({draw:'17 · 뽑기',fold:'17 · 넣기',swing:'18 · 휘두르기',cut:'19 · 운석 때리기',miss:'20 · 헛침'}))
+ for(const [k,l] of Object.entries({draw:'17 · 무기 생성',fold:'17 · 무기 파열',swing:'18 · 휘두르기',cut:'19 · 운석 때리기',miss:'20 · 헛침'}))
    add(1,k,n+l,i,k==='miss'?'타격 없이 선회음만 재생해.':'');
  add(3,'cleave',n+'근접 파괴',i)
 }
@@ -163,7 +165,7 @@ $('memo').oninput=e=>{note().m=e.target.value;save()};
 $('memo').maxLength=3000;
 $('tone').onchange=e=>replaceSet({...data[side],theme:e.target.value});
 $('demo').onclick=()=>{group=2;mode(true);play()};
-const shortcuts={finishSet,rockReview,hitReview,signals,skills:skills[2],boostSet,taeul,compare,conch,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
+const shortcuts={weaponSet,finishSet,rockReview,hitReview,signals,skills:skills[2],boostSet,taeul,compare,conch,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
 for(const [id,item] of Object.entries(shortcuts))$(id).onclick=()=>{group=item.group;mode(true,item);play()};
 function panel(){
  const voice=scene.wind||data[side].theme;
@@ -176,7 +178,7 @@ function panel(){
  $('verdict').replaceChildren(...choices.map(v=>{
    const b=document.createElement('button');b.textContent=v;press(b,note().v===v);
    b.onclick=()=>{note().v=note().v===v?'':v;save();panel()};return b}));
- const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],finishSet:['imp'],cleave:['imp'],rockReview:['imp'],hitReview:['imp','launch'],cut:['imp'],draw:['launch'],fold:['launch'],solo:['imp','launch','kill','hurt'],signals:['launch','hurt','walnut','imp'],skills:['launch','imp','boost'],phrase:['boost'],boostSet:['boost'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magCompare:['launch','magLaunch'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
+ const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],weaponSet:['launch'],finishSet:['imp'],cleave:['imp'],rockReview:['imp'],hitReview:['imp','launch'],cut:['imp'],draw:['launch'],fold:['launch'],solo:['imp','launch','kill','hurt'],signals:['launch','hurt','walnut','imp'],skills:['launch','imp','boost'],phrase:['boost'],boostSet:['boost'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magCompare:['launch','magLaunch'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
  $('sliders').replaceChildren(...list.map(k=>{
    const [label,max,step=.01,min=0]=fields[k],el=document.createElement('label');
    el.className='slider';el.innerHTML='<span class="row"><span>'+label+' <code>PHYSFX.'+k+'</code></span><output></output></span><input type="range">';
@@ -202,11 +204,12 @@ function pick(item){
    bars[Math.min(77,Math.floor(t*78/scene.duration))]+=labels[e[1]]?1:.1;
    if(scene===demo)marks.push([t,e[1]==='stop'?'부스터 종료':cueNames[e[0]/30]]);else if(labels[e[1]])marks.push([t,CHARNAME[scene.roster?.[e[3]]??scene.hero]+' · '+labels[e[1]]]);
  }
- if(scene.key==='skills')marks=scene.events.map(([f,k,w])=>[f/30,({sword:'검',shield:'실드',escort:'호위무사',turret:'터렛'}[w]||'')+' '+({create:'생성',strike:'타격',dismiss:'소멸',bounce:'튕김',fuelFull:'부스터 충전',ammoFull:'탄 충전'}[k])]);
+ if(scene.key==='skills')marks=scene.events.map(([f,k,w])=>[f/30,({sword:'검',shield:'실드',escort:'호위무사',turret:'터렛'}[w]||'')+' '+({create:'생성',strike:'타격',dismiss:['sword','shield'].includes(w)?'파열':'소멸',bounce:'튕김',fuelFull:'부스터 충전',ammoFull:'탄 충전'}[k])]);
  if(scene===boostSet)marks=instruments.map((n,i)=>[i*3,CHARNAME[i]+' · '+n]);
+ if(scene===weaponSet)marks=scene.events.map(([f,k,h])=>[f/30,CHARNAME[h]+' · '+instruments[h]+' · '+labels[k]]);
  if(scene===finishSet)marks=scene.events.map(([f,k,h])=>[f/30,CHARNAME[h]+' · 근접 파괴']);
  if(scene===rockReview)marks=scene.events.map(([f,k,v])=>[f/30,v?'대형 운석 착탄':'운석 타격']);
- if(scene===hitReview)marks=scene.events.map(([f],i)=>[f/30,['12 자탄','13 모탄','14 대형','여울 19 타격','윤슬 17 뽑기','윤슬 17 넣기','시아 19 타격','태을 세 번째 · 검 소멸','우리 · 검 타격','우리 · 실드 타격','우리 · 호위무사 타격','우리 · 터렛 발사'][i]]);
+ if(scene===hitReview)marks=scene.events.map(([f],i)=>[f/30,['12 자탄','13 모탄','14 대형','여울 19 타격','윤슬 17 생성','윤슬 17 파열','시아 19 타격','태을 세 번째 · 검 파열','우리 · 검 타격','우리 · 실드 타격','우리 · 호위무사 타격','우리 · 터렛 발사'][i]]);
  if(scene===signals)marks=['유노 발사','내 피격','탄 부족','내 명중 · 유노','아군 명중 · 시아','아군 명중 · 태을','아군 명중 · 유노'].map((n,i)=>[i,n]);
  if(scene===compare)marks=[0,1.2,2.4,3.6].map((t,i)=>[t,i%2?'모은 자탄 · 용고':'모탄 · 편종']);
  if(scene.key==='pipes')marks=[[0,'소금 · 부스터'],[1.73,'소금 · 나선탄'],[3.5,'생황 · 나선폭풍']];
@@ -299,6 +302,12 @@ if(location.hash==="#check"){const test=async()=>{
     }
     log(item.id+' OK');
   }
+  const weapons=await renderScene(weaponSet,preset('A'));
+  for(const [f,k,h] of weaponSet.events){
+    const i=Math.round(f*weapons.sampleRate/30);
+    if(!weapons.getChannelData(0).subarray(i,i+weapons.sampleRate*.4).some(v=>Math.abs(v)>.003))throw Error('weapon '+h+' '+k);
+  }
+  log('8 weapon pairs OK');
   for(const item of skills){
     const b=await renderScene(item,preset('A')),pcm=b.getChannelData(0);
     for(const [f,k] of item.events){

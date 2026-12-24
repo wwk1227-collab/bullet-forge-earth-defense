@@ -25,7 +25,7 @@ function renderScene(scene,values){
      return n;
    }
  }
- const GAME={on:true,over:false},PL={x:0,z:0},WPN={on:true},cycleStrike=()=>[1,2,4,7].includes(sel);
+ const GAME={on:true,over:false},PL={x:0,z:0},WPN={on:true},cycleStrike=()=>scene.key==='weaponSet'||[1,2,4,7].includes(sel);
  const MUSIC={sfxIO:()=>({ctx,master:sfxOut})},window={},document={hidden:false};
  let HVX=[],FX=[];
  const setInterval=()=>0,setTimeout=()=>0;
@@ -105,6 +105,14 @@ const defaults={...PHYSFX};
 function isolated(key,hero){
  const events=[],add=(f,k,data=null)=>events.push([f,k,hero,0,0,0,data]);
  if(key==='cleave'){add(8,key);return {events,hero,fps:30,duration:1.6}}
+ if(key==='weaponSet'){
+   const heroes={};
+   for(let h=0;h<8;h++)for(const [delta,k] of [[6,'draw'],[42,'fold']]){
+     const frame=h*78+delta;
+     heroes[frame]=h;events.push([frame,k,h,0,0,0,null]);
+   }
+   return {hero,heroes,events,fps:30,duration:20.8}
+ }
  if(key==='finishSet'){
    const heroes={};
    [1,2,4,7].forEach((h,i)=>{const frame=8+i*45;heroes[frame]=h;events.push([frame,'cleave',h,0,0,0,null])});
