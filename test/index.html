@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="6838bcc21b158d6ebcd5fd4cd8225eb1108751f0">
+<meta name="uju-test-source" content="ae2e8fdb8db4e5e165c6db5e08d21c330056a06e">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -779,11 +779,11 @@ Object.assign(PULSE,{ eq:false,   /* 눈금은 미룸 (사용자: 컨펌 여력 
   eqHi:'#5eead4', eqLo:'#7b78ff',
   eqUN:32, eqUR:2.35, eqUMin:.35, eqUMax:1.3, eqUW:.08, cardHop:.55, hopK:7 });
 /* VUL 윤슬 반짝이 (취약) — ABL-002 2단계 (디렉터 12-24). k: 한 번 묻을 때 1% × √모탄 자탄 수, cap 상한 30%, hold 안 맞힌 뒤 털리기 시작하는 초, decay 초당 털리는 양,
-   tick 계속 닿아 있을 때 다시 묻는 간격(초), lineR 별자리 선 잇는 거리 상한, lineW 선 그림 반폭, lineHit 선 닿는 폭, spark 상한일 때 운석 하나 반짝이 점 수, sparkSize 점 크기 */
-const VUL={ k:.01, cap:.3, hold:2, decay:.1, tick:.3, lineR:22, lineW:.09, lineHit:.6, spark:20, sparkSize:2.6, sparkMax:1200, lineMax:24 };
+   tick 계속 닿아 있을 때 다시 묻는 간격(초), lineR 별자리 선 잇는 거리 상한, lineW 선 그림 반폭, lineHit 선 닿는 폭, anchor 윤슬 가드가 박치기한 운석에 꽂힌 앵커가 별자리에 남는 초, spark 상한일 때 운석 하나 반짝이 점 수, sparkSize 점 크기 */
+const VUL={ k:.01, cap:.3, hold:2, decay:.1, tick:.3, lineR:22, lineW:.09, lineHit:.6, anchor:4, spark:20, sparkSize:2.6, sparkMax:1200, lineMax:24 };
 /* STARMINE 윤슬 파편 지뢰 (12-24 18:36 디렉터): 검이 가득 찬 뒤 넘친 부스터 탄을 per(검 한 대 몫 대비)만큼 모아 검 끝 길목에 gap 간격으로 떨굼, 최대 max개, life 초.
-   운석이 touch 안에 닿으면 터짐: 반경 R 안 운석에 반짝이 + 별 파편 자탄 (모은 탄 × kidK) */
-const STARMINE={ per:.5, gap:3, max:10, life:12, size:3.2, touch:1.5, R:4, kidK:.5 };
+   운석이 touch 안으로 가까이 오면 터짐 (12-24 19:08 디렉터: 근처 오면, 별 모탄 모양, 지뢰끼리 별자리 선): 반경 R 안 운석에 반짝이 + 별 파편 자탄 (모은 탄 × kidK) */
+const STARMINE={ per:.5, gap:3, max:10, life:12, size:1, touch:3, R:4, kidK:.5 };
 </script>
 <script>
 // WPN-006 공통 5선. 길이/굵기/탄성은 테스트 값.
@@ -938,7 +938,11 @@ function sparkleStep(dt){
   if(!VSPARK) vsparkInit(); if(!VLINE) vlineInit();
   starMineStep(dt);
   /* 별자리 선: 윤슬 가드끼리 · 터렛끼리 */
-  const E=[]; if(sel===4){ if(skillOf()==='escort') E.push(...starEdges(ESC.filter(u=>u&&u.o&&!u.dead))); if(turClone()) E.push(...starEdges(CLONES.filter(u=>u&&u.o&&!u.dead))); }
+  const E=[]; if(sel===4){
+    if(skillOf()==='escort'){ const U=ESC.filter(u=>u&&u.o&&!u.dead); if(U.length) for(const m of M) if(!m.dead&&(m.anchorT||0)>SIMT) U.push({o:{position:m.p},anchor:m});   /* 앵커 꽂힌 운석도 별자리 점 */
+      E.push(...starEdges(U)); }
+    if(turClone()) E.push(...starEdges(CLONES.filter(u=>u&&u.o&&!u.dead)));
+    if(SMINES.length>1) E.push(...starEdges(SMINES)); }   /* 파편 지뢰끼리도 이어짐 */
   const lp=VLINE.geometry.attributes.position, ne=Math.min(E.length,VUL.lineMax), w=VUL.lineW;
   for(let i=0;i<ne;i++){ const a=E[i][0].o.position, b=E[i][1].o.position, dx=b.x-a.x, dz=b.z-a.z, L=Math.hypot(dx,dz)||1, nx=-dz/L*w, nz=dx/L*w, y=1.32;
     lp.setXYZ(i*4,a.x+nx,y,a.z+nz); lp.setXYZ(i*4+1,a.x-nx,y,a.z-nz); lp.setXYZ(i*4+2,b.x+nx,y,b.z+nz); lp.setXYZ(i*4+3,b.x-nx,y,b.z-nz);
@@ -955,14 +959,14 @@ const SMINES=[]; let smAcc=0; const SMSTAT={drop:0,pop:0};
 function starMineFeed(over){ if(sel!==4||typeof cycleSword!=='function'||!cycleSword()) return; smAcc=Math.min(smAcc+over,manualUnit()*STARMINE.per*3);
   const tip=typeof SWTR!=='undefined'&&SWTR[0]; if(!tip) return; const need=manualUnit()*STARMINE.per;
   while(smAcc>=need&&SMINES.length<STARMINE.max){ const last=SMINES[SMINES.length-1]; if(last&&Math.hypot(last.x-tip.x,last.z-tip.z)<STARMINE.gap) break;
-    smAcc-=need; const o=mesh(KID[4]||GEO[4],MAT[4],PERF.fxShadow); o.scale.setScalar(STARMINE.size); o.position.set(tip.x,.8,tip.z); scene.add(o);
+    smAcc-=need; const o=mesh(GEO[4],MAT[4],PERF.fxShadow);   /* 자탄을 뭉친 별 모탄 모양 */ o.scale.setScalar(STARMINE.size); o.position.set(tip.x,1.2,tip.z); scene.add(o);
     SMINES.push({o,x:tip.x,z:tip.z,ammo:need,life:STARMINE.life}); SMSTAT.drop++; } }
 function starMinePop(q){ const P=new THREE.Vector3(q.x,1.2,q.z); burst(P,lighten(TYPES[4].c,.5),12,1); SMSTAT.pop++;
   for(const m of M){ if(m.dead||m.bladeOnly) continue; if(Math.hypot(m.p.x-q.x,m.p.z-q.z)<STARMINE.R+m.r) vulAdd(m); }
   const k=Math.max(1,Math.round(q.ammo*STARMINE.kidK)), bb=bundles(k,bsOf(k)), ow=CUR; CUR=player;
   bb.forEach((nn,j)=>{ const a=j/bb.length*Math.PI*2+Math.random()*.5; spawnBullet(4,P,new THREE.Vector3(Math.cos(a),0,Math.sin(a)),kidOpt(4,{kid:true,noJit:true,n:nn,sp:WPNCFG.kidSp,life:WPNCFG.kidLife})); });
   CUR=ow; }
-function starMineStep(dt){ for(let i=SMINES.length-1;i>=0;i--){ const q=SMINES[i]; q.life-=dt; q.o.rotation.y+=dt*3; q.o.position.y=.8+Math.sin(SIMT*4+i)*.12;
+function starMineStep(dt){ for(let i=SMINES.length-1;i>=0;i--){ const q=SMINES[i]; q.life-=dt; q.o.rotation.y+=dt*3; q.o.position.y=1.2+Math.sin(SIMT*4+i)*.12;
     let hit=false; for(const m of M){ if(m.dead||m.bladeOnly) continue; if(Math.hypot(m.p.x-q.x,m.p.z-q.z)<m.r+STARMINE.touch){ hit=true; break; } }
     if(hit) starMinePop(q); if(hit||q.life<=0||!GAME.on){ scene.remove(q.o); SMINES.splice(i,1); } else if(q.life<1) q.o.scale.setScalar(STARMINE.size*Math.max(.05,q.life)); } }
 </script>
@@ -2631,7 +2635,7 @@ function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
     if(e.st===0){ P.set(hx,1.2,hz);
       if(e.cd<=0){ let best=null, bd=C.escSeek; for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; const d=Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)-m.r; if(d<bd&&!ESC.some(o=>o!==e&&o.tg===m)){ bd=d; best=m; } } if(best){ e.tg=best; e.st=1; } } }
     else if(e.st===1){ const m=e.tg; if(!m||m.dead){ e.st=2; e.tg=null; continue; } const dx=m.p.x-P.x, dz=m.p.z-P.z, d=Math.hypot(dx,dz)||1, st=Math.min(d,C.escGo*dt); P.x+=dx/d*st; P.z+=dz/d*st;
-      if(d<m.r*.55+.7){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m); if(!m.dead&&m.kick) m.kick.set(dx/d*C.escPush,0,dz/d*C.escPush);
+      if(d<m.r*.55+.7){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m); if(sel===4&&!m.dead) m.anchorT=SIMT+VUL.anchor;   /* 윤슬 가드: 박치기한 운석에 앵커 → 별자리에 이어짐 */ if(!m.dead&&m.kick) m.kick.set(dx/d*C.escPush,0,dz/d*C.escPush);
         if(e.c>=cost){ const pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,e.c/mx); e.c-=cost; const k=Math.max(1,Math.round((T.escK+Math.floor(T.escKPer*n))*pw)), bb=bundles(k,bsOf(k)), a0=Math.atan2(dz,dx);
           bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*.5; spawnBullet(sel,new THREE.Vector3(P.x,1.2,P.z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:nn,sp:26,life:1.2}); }); }
         CUR=ow; burst(m.p,TYPES[sel].c,6,.6); e.st=2; e.tg=null; if(e.c<cost){ escBreak(e); continue; } } }
