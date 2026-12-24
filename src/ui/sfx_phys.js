@@ -431,7 +431,9 @@ const SFXPHYS=(function(){
     if(finish)level*=(kind===4?1.94:1.38)*cfg.imp/.7;
     else if(key==='hit'||key==='break')level*=ally===null?(voice==='kid'?2.4:1.65):1;
     else if(key==='fire'||key==='spread')level*=.63;
-    if(style==='gugak'&&key==='empty')level*=1.32;
+    if(key==='empty')level*=.52;
+    if(engine)level*=up?.82:.42;
+    if(key==='child')level*=.72;
     const out=(key==='fire'||key==='spread')?shotOutput(ctx):bus;
     if(engine){
       if(up){
@@ -444,6 +446,7 @@ const SFXPHYS=(function(){
       fadeEngine(t);
       const g=ctx.createGain(); g.gain.value=level; src.connect(g); g.connect(bus);
       if(musical&&up){
+        g.gain.setValueAtTime(level,t+boostIntro*.8);g.gain.linearRampToValueAtTime(level*.52,t+boostIntro+.09);
         src.loop=true;src.loopStart=Math.round(boostIntro*rate)/rate;src.loopEnd=src.buffer.duration;
       }
       turbine={src,g,ctx,hero,loop:musical&&up,last:t}; src.onended=()=>{if(turbine?.src===src)turbine=null;};
@@ -541,7 +544,7 @@ const SFXPHYS=(function(){
   function ornament(key,t,level){
     if(!level||theme()!=='gugak'||!gapOk(key,key==='plant'?.14:key==='roll'?.23:.195))return;
     const ctx=ctxRef,src=ctx.createBufferSource(),g=ctx.createGain();
-    src.buffer=tradBuffer(ctx,key);g.gain.value=level;
+    src.buffer=tradBuffer(ctx,key);g.gain.value=level*.42;
     if(key==='roll')src.playbackRate.value=C().splitHz/1150;
     src.connect(g);g.connect(bus);src.start(t);
   }
@@ -616,7 +619,7 @@ const SFXPHYS=(function(){
       }
       if(fill!==orbit.fill){
         orbit.fill=fill;
-        orbit.g.gain.setTargetAtTime(C().magOrbit*(shell?1.25*(.53+.47*fill):.42+.58*fill),t,.067);
+        orbit.g.gain.setTargetAtTime(C().magOrbit*.42*(shell?1.25*(.53+.47*fill):.42+.58*fill),t,.067);
         orbit.src.playbackRate.setTargetAtTime(shell?.958+.056*fill:.78+.4*fill,t,.095);
       }
       return;
@@ -624,7 +627,7 @@ const SFXPHYS=(function(){
     if(key==='magGather'&&!gapOk(key,theme()==='gugak'?.36:.19))return;
     if(!SFXWindow.take(ctx,null,key==='walnut'?'empty':key))return;
     const src=ctx.createBufferSource(),g=ctx.createGain();
-    src.buffer=gestureBuffer(ctx,key);g.gain.value=C()[key];
+    src.buffer=gestureBuffer(ctx,key);g.gain.value=C()[key]*(key==='magLaunch'?.72:.42);
     src.connect(g);g.connect(bus);src.start(t+.004);
   }
   function orbitGuard(){
@@ -669,6 +672,23 @@ const SFXPHYS=(function(){
         bank[name]=mixed;
       }
       src.buffer=bank[name];
+    }else if(melee&&edge&&action==='create'){
+      // Bowed friction rises before the existing yanggeum tail. Skip its percussive attack.
+      if(!bank.sheathSlide){
+        const hz=ctx.sampleRate,slide=ctx.createBuffer(1,Math.round(.86*hz),hz);
+        const out=slide.getChannelData(0),grain=noise(ctx).getChannelData(0),ring=base.getChannelData(0);
+        let slow=0,fast=0;
+        for(let i=0;i<out.length;i++){
+          const s=i/hz,x=Math.min(1,s/.32);
+          slow+=(grain[i]-slow)*(1-Math.exp(-6.28*(650+1450*x)/hz));
+          fast+=(grain[i]-fast)*(1-Math.exp(-6.28*(1400+2450*x)/hz));
+          const rub=Math.sin(Math.PI*Math.min(1,s/.345));
+          const j=i-Math.round(.21*hz),fade=Math.min(1,Math.max(0,j/(.10*hz)));
+          out[i]=(.54*rub*(fast-slow)+.82*fade*(ring[j+Math.round(.047*hz)]||0))*Math.min(1,(out.length-i)/(.12*hz));
+        }
+        bank.sheathSlide=slide;
+      }
+      src.buffer=bank.sheathSlide;
     }else src.buffer=base;
     const rate=edge?pitch:(impact?1:pitch)*(skillRate[skill]||1),offset=hold?boostIntro:0;
     const dur=Math.min(impact?.88:len,(src.buffer.duration-offset)/rate);
@@ -676,7 +696,7 @@ const SFXPHYS=(function(){
     if(action==='dismiss'&&!edge)src.playbackRate.linearRampToValueAtTime(rate*.53,t+dur);
     // Keep skill auditions separate from weapon contact and handling.
     const handling=melee&&edge;
-    const weight=handling?.67:melee&&impact?(hero===1?1.68:hero===2?1.55:1):1;
+    const weight=handling?(action==='create'?.65:.44):!impact?.42:melee?(hero===1?1.68:hero===2?1.55:1):1;
     const level=SFXWindow.gain(pos)*amp*weight*(impact?1.55:1)*(taeulDismiss?1.68:1)*(child||action==='strike'?C().imp/.7:hold?C().boost/.35:C().launch/.35);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+(handling?.032:.004));
     if(edge||impact)g.gain.setValueAtTime(level,t+dur*.48);
@@ -715,8 +735,8 @@ const SFXPHYS=(function(){
       case 'tail':ornament(key,t,C().launch*.85);break;
       case 'hit': if(gapOk(key,.18)) energy(o,t,key,kind,1,null,pos); break;
       case 'cut': case 'cleave': if(gapOk(key,.12)) energy(o,t,key,sel,1,null,pos); break;
-      case 'cardPick': play(523,587,.135,.28);sine(o,bus,t+.047,784,784,.21,.16);break;
-      case 'cardUse': play(330,392,.18,.27);sine(o,bus,t+.042,494,494,.25,.21);sine(o,bus,t+.085,659,660,.37,.18);break;
+      case 'cardPick': play(523,587,.135,.12);sine(o,bus,t+.047,784,784,.21,.067);break;
+      case 'cardUse': play(330,392,.18,.114);sine(o,bus,t+.042,494,494,.25,.088);sine(o,bus,t+.085,659,660,.37,.076);break;
       case 'hurt': if(theme()!=='original'){energy(o,t,key);break;} play(245,65,.34,C().hurt); break;
       case 'break': if(gapOk(key,.23)) energy(o,t,key,kind,1,null,pos); break;
       case 'spread': case 'fire': if(gapOk(key,.24)){if(energy(o,t,key,kind))ornament('tail',t+.041,C().launch*.85);} break;
@@ -825,7 +845,7 @@ const SFXPHYS=(function(){
     const ctx=o.ctx,t=ctx.currentTime;
     if(!flute&&!SFXWindow.take(ctx,near.p))return;
     if(!flute)flute=windSource(ctx,'sogeum',bus,t,1);
-    flute.g.gain.setTargetAtTime(.46*SFXWindow.gain(near.p)*Math.min(1,near.life/.32),t,.05);
+    flute.g.gain.setTargetAtTime(.20*SFXWindow.gain(near.p)*Math.min(1,near.life/.32),t,.05);
     flute.src.playbackRate.setTargetAtTime(.991+.009*near.life/near.max+.003*Math.min(2,near.spin/16),t,.08);
   }
   function spinBuffer(ctx){
@@ -886,10 +906,10 @@ const SFXPHYS=(function(){
     }
     const {src,g,p,color}=spinVoice;
     if(color){
-      color.g.gain.setTargetAtTime(mix.gain*mix.close,t,soft?.118:.055);
+      color.g.gain.setTargetAtTime(.42*mix.gain*mix.close,t,soft?.118:.055);
       color.src.playbackRate.setTargetAtTime(rate,t,.075);
     }
-    g.gain.setTargetAtTime(mix.gain,t,soft?.082:.045);
+    g.gain.setTargetAtTime(.42*mix.gain,t,soft?.082:.045);
     src.playbackRate.setTargetAtTime(rate,t,.075);
     if(p)p.pan.setTargetAtTime(mix.pan,t,.05);
   }
@@ -955,7 +975,7 @@ const SFXPHYS=(function(){
     if(t<turnVoice.next)return;
     turnVoice.next=t+.025;
     turnVoice.src.playbackRate.setTargetAtTime(m.rate,t,.05);
-    turnVoice.g.gain.setTargetAtTime(m.gain,t,.036);
+    turnVoice.g.gain.setTargetAtTime(.42*m.gain,t,.036);
   }
 
   function split(g){ const o=io(); if(!o||!room(1)||!gapOk('split',C().splitGap)||!SFXWindow.take(o.ctx,g.p)) return; const ctx=o.ctx, t0=ctx.currentTime+.004, gg=ctx.createGain(), n=Math.min(C().splitMax,g.n), v=place(o,g.p,gg)*C().split*Math.min(1.4,.7+.1*n); gg.gain.value=v; gg.connect(bus);
