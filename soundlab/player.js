@@ -31,6 +31,18 @@ function renderScene(scene,values){
  const setInterval=()=>0,setTimeout=()=>0;
  // EXACT
  const fx=SFXPHYS;
+ // Only used by #check. Observe admission without changing the game mixer.
+ if(scene.audit){
+   const take=SFXWindow.take;
+   SFXWindow.take=(ctx,pos,key)=>{
+     const ok=take(ctx,pos,key);
+     if(['fire','spread','hurt','empty','start','stop','earth','magLaunch'].includes(key)){
+       scene.audit.total++;
+       if(!ok)scene.audit.missed++;
+     }
+     return ok;
+   };
+ }
  let tick=0,BOOSTVIS=false,exhausted=false,pSpd=9;
 
  if(scene.key==='bed'){
@@ -58,7 +70,7 @@ function renderScene(scene,values){
    else if(key.startsWith('mag'))fx.magnetSound(key,data?.[0]??1);
    else if(key==='motor'){BOOSTVIS=data[0];exhausted=data[1];fx.audition(key)}
    else if(['tick','full','move','light','heavy','kid'].includes(key))fx.audition(key,scene.gauge);
-   else if(actor)fx.allyCue({position:{x,z}},key,kind);
+   else if(actor)fx.allyCue({position:{x,z},soundHero:scene.roster?.[actor]},key,kind);
    else if((key==='cut'||key==='cleave')&&['gugak','saeng'].includes(PHYSFX.theme))fx.variation('strike','sword',{x,z});
    else fx.coreCue(key,kind,{x,z});
  }
@@ -81,6 +93,11 @@ Object.assign(PERF,{sfxPhys:true,coreSix:true,sfxOnly:true,allySound:true,spinSo
 const defaults={...PHYSFX};
 function isolated(key,hero){
  const events=[],add=(f,k,data=null)=>events.push([f,k,hero,0,0,0,data]);
+ if(key==='signals'){
+   const roster=[5,2,6,5];
+   const cues=[['fire',5,0],['hurt',0,0],['empty',0,0],['hit',0,0],['hit',0,1],['hit',0,2],['hit',0,3]];
+   return {hero,roster,fps:30,duration:7,events:cues.map(([k,n,a],i)=>[30*i,k,n,a,a?4:0,0,null])};
+ }
  if(key==='skills'){
    ['sword','shield','escort','turret'].forEach((skill,i)=>{
      ['create','strike','dismiss'].forEach((action,j)=>events.push([60*i+j*18,action,skill,0,0,0,null]));

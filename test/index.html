@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="28a87fe57020655f4e331dbc39949787bea9c401">
+<meta name="uju-test-source" content="bb673d1c436e4b88b6b45d2d2bb38ac2471bf9db">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -4041,20 +4041,25 @@ return {clearTail,song:()=>({cur:CURS,pend:PENDS,n:SONGS[CURS].n,bpm:BPM}),setSo
 <script>
 // One admission per effect, shared by both mixers. Never queue a rejected sound.
 const SFXWindow=(()=>{
-  const starts=[];
+  // Nonessential cues may fill ten slots. Player signals can use all twenty.
+  const starts=[],ordinary=[];
+  const signals=new Set(['fire','spread','hurt','empty','start','stop','earth','magLaunch']);
   let clock;
   function near(p){
     if(!p||typeof PL==='undefined')return true;
     const dx=p.x-PL.x,dz=p.z-PL.z;
     return dx*dx+dz*dz<=PHYSFX.dist*PHYSFX.dist;
   }
-  function reset(){starts.length=0;}
-  function take(ctx,p){
+  function reset(){starts.length=ordinary.length=0;}
+  function take(ctx,p,signal){
     if(!near(p))return false;
     const now=ctx.currentTime;
     if(ctx!==clock||now<starts[starts.length-1]){reset();clock=ctx;}
     while(starts.length&&starts[0]<=now-1)starts.shift();
-    if(starts.length>=20)return false;
+    while(ordinary.length&&ordinary[0]<=now-1)ordinary.shift();
+    const priority=signals.has(signal);
+    if(starts.length>=20||(!priority&&ordinary.length>=10))return false;
+    if(!priority)ordinary.push(now);
     starts.push(now);return true;
   }
   return {take,near,reset};
@@ -4072,7 +4077,7 @@ const SFX=(function(){
   /* 자리: 화면 왼쪽·오른쪽으로 살짝 (한쪽 헤드셋에서도 들리게 ±pan), 내 말에서 멀수록 작고 흐리게 */
   const mineNow=()=>typeof CUR==='undefined'||typeof player==='undefined'||CUR===player;   /* 지금 처리 중인 탄이 내 것인가 (AI 동료면 false) */
   function io(name,pos,mine=true){ if(PERF.coreSix) return null; const C=SFXCFG; if(!C.on||typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null; if(typeof PERF!=='undefined'&&PERF.sfxOnly&&(name==='fire'||name==='take'||name==='lvup')) return null; if(typeof PERF!=='undefined'&&PERF.sfxPhys&&/^(fire|imp|impK|kill|boom|hit)$/.test(name)) return null;   /* 작동음 모드: 발사·타격·격파는 sfx_phys.js 가 냄 */   /* 효과음만: 발사·업그레이드 소리 끔, 타격·격파·폭발·생성 소리만 */
-    const c=C[name]||{}, now=o.ctx.currentTime; const lite=typeof PERF!=='undefined'&&PERF.audioLite&&(!mine||name==='fire'), key=mine?name:name+'_ai';   /* 발사음은 내 것도 가볍게 (디렉터: 마법 같은 애들이라 줄여도 됨) */ if(c.gap&&now-(last[key]||-9)<c.gap*(lite?2:1)) return null; if(!SFXWindow.take(o.ctx,pos))return null; last[key]=now;   /* MUS-004: 음악 가볍게는 AI 동료 소리만 간격 2배·필터 생략, 내 탄 소리는 그대로 */
+    const c=C[name]||{}, now=o.ctx.currentTime; const lite=typeof PERF!=='undefined'&&PERF.audioLite&&(!mine||name==='fire'), key=mine?name:name+'_ai';   /* 발사음은 내 것도 가볍게 (디렉터: 마법 같은 애들이라 줄여도 됨) */ if(c.gap&&now-(last[key]||-9)<c.gap*(lite?2:1)) return null; if(!SFXWindow.take(o.ctx,pos,mine?name:null))return null; last[key]=now;   /* MUS-004: 음악 가볍게는 AI 동료 소리만 간격 2배·필터 생략, 내 탄 소리는 그대로 */
     if(busCtx!==o.ctx){ bus=o.ctx.createGain(); bus.connect(o.master); verb=mkVerb(o.ctx); verb.out.connect(o.master); busCtx=o.ctx; } bus.gain.value=C.vol;
     const g=o.ctx.createGain(); let v=c.g==null?1:c.g, tail=g;
     if(pos&&typeof toScreen==='function'){ const sc=toScreen(pos.x,pos.z,pos.y||0), pn=o.ctx.createStereoPanner(); pn.pan.value=Math.max(-1,Math.min(1,(sc.x/innerWidth*2-1)))*C.pan;
@@ -4761,7 +4766,7 @@ const SFXPHYS=(function(){
   function theme(){return C().theme==='saeng'?'gugak':themes.includes(C().theme)?C().theme:'original'}
   function themeBuffer(ctx,style,voice,kind){
     const rate=ctx.sampleRate, tau=2*Math.PI;
-    const duration=style==='gugak'&&voice==='hit'?.46:style==='gugak'&&voice==='fire'?.49:({fire:.32,giant:.47,child:.18,kid:.12,hit:.21,large:.29,break:.42,special:.83,start:.69,stop:.36,earth:.56,hurt:.32,empty:.24})[voice];
+    const duration=style==='gugak'&&voice==='empty'?.31:style==='gugak'&&voice==='hit'?.46:style==='gugak'&&voice==='fire'?.49:({fire:.32,giant:.47,child:.18,kid:.12,hit:.21,large:.29,break:.42,special:.83,start:.69,stop:.36,earth:.56,hurt:.32,empty:.24})[voice];
     const buf=ctx.createBuffer(1,Math.ceil(rate*duration),rate),samples=buf.getChannelData(0);
     const root=[294,247,330,220,370,174,196,147][kind]||294;
     let seed=9341,air=0,low=0;
@@ -4797,11 +4802,19 @@ const SFXPHYS=(function(){
         if(style==='retro')v=env*(.54*Math.sign(Math.sin(phase))+.3*Math.sin(phase*.5));
       }else if(voice==='empty'){
         const p=style==='retro'?1:0;
-        v=.67*tone(743,.024,.001,.12,0,p)+.42*tone(1190,.012)+.54*tone(518,.031,.001,.11,.082,p);
+        // Revoice the existing two taps as a dry descending warning.
+        if(style==='gugak')v=1.08*tone(518,.044,.001,.18)+.42*drum(259,.025)
+          +1.22*tone(272,.053,.001,.21,.106)+.38*tone(136,.049,.002,.13,.106);
+        else v=.67*tone(743,.024,.001,.12,0,p)+.42*tone(1190,.012)+.54*tone(518,.031,.001,.11,.082,p);
       }else if(voice==='earth'||voice==='hurt'){
         const bass=voice==='earth'?78:131;
         v=drum(bass,.13)+.38*tone(bass*2,.085,.004,.4)+.28*tone(bass*.91,.14,.003,0,.044);
         if(style==='retro')v=tone(bass,.13,.002,2,0,1)+.46*tone(2*bass,.08,.002,1,0,2);
+        if(style==='gugak'&&voice==='hurt'){
+          // Sharper double impact with a falling edge, away from Yuno's drum.
+          v=.72*drum(94,.075)+.54*tone(302,.055,.001,1.36)
+            +.93*tone(87,.112,.002,1.8,.063)+.43*tone(183,.085,.002,1.26,.063);
+        }
         if(style==='rock')v+=.52*string(bass,.13);
         if(style==='classic')v+=.56*tone(bass*1.5,.17,.034);
       }else if(voice==='fire'||big||voice==='child'){
@@ -4934,15 +4947,15 @@ const SFXPHYS=(function(){
       fadeEngine(turbine.ctx.currentTime);prevBoost=false;
     }
   }
-  function energy(o,t,key,kind=0,level=1){
-    if(!SFXWindow.take(o.ctx)){if(key==='stop')fadeEngine(t);return false;}
+  function energy(o,t,key,kind=0,level=1,ally=null){
+    if(!SFXWindow.take(o.ctx,null,ally===null?key:null)){if(key==='stop')fadeEngine(t);return false;}
     const engine=key==='start'||key==='stop', up=key==='start';
     const pitch=[294,247,330,220,370,174,196,147][kind]||294;
     const blade=key==='draw'||key==='fold'||key==='cut'||key==='cleave';
     const style=theme(), themed=!blade&&style!=='original';
     const voice=key==='spread'||key==='fire'?(kind===2?'giant':'fire'):
       key==='hit'&&(kind==='kid'||kind==='large')?kind:key==='break'&&kind==='special'?kind:key;
-    if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=sel;
+    if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=ally??sel;
     const musical=engine&&style==='gugak',hero=musical?sel:0;
     const id=musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
@@ -5036,9 +5049,15 @@ const SFXPHYS=(function(){
       bank[id]=buf;
     }
     const src=ctx.createBufferSource(); src.buffer=bank[id];
+    // Shorter, darker ally contact, including mirror matches.
+    if(ally!==null&&key==='hit'){
+      src.playbackRate.value=.81;
+      level*=.78;
+    }
     // Keep original reference levels. PHYSFX values now drive the core mixer too.
     const cfg=C();
     level*=key==='hurt'||key==='earth'?cfg.hurt/.777:key==='empty'?cfg.walnut/.86:engine?cfg.boost/.35:blade?1:key==='break'?cfg.kill/.6:key==='hit'?cfg.imp/.7:cfg.launch/.35;
+    if(style==='gugak'&&key==='empty')level*=1.32;
     const out=(key==='fire'||key==='spread')?shotOutput(ctx):bus;
     if(engine){
       if(up){
@@ -5055,7 +5074,13 @@ const SFXPHYS=(function(){
       }
       turbine={src,g,ctx,hero,loop:musical&&up,last:t}; src.onended=()=>{if(turbine?.src===src)turbine=null;};
     }else if(level===1) src.connect(out);
-    else { const g=ctx.createGain(); g.gain.value=level; src.connect(g); g.connect(out); }
+    else { const g=ctx.createGain(); g.gain.value=level;
+      if(ally!==null&&key==='hit'){
+        g.gain.setValueAtTime(level,t);
+        g.gain.linearRampToValueAtTime(0,t+.105);
+        src.connect(g);g.connect(out);
+      }else{src.connect(g);g.connect(out);}
+    }
 
     src.start(t);return true;
   }
@@ -5072,7 +5097,9 @@ const SFXPHYS=(function(){
     const p=pos||unit.position, d=Math.hypot(p.x-PL.x,p.z-PL.z);
     if(!(d<C().dist))return;
     const o=io();
-    if(o&&gapOk('ally',.15)) energy(o,o.ctx.currentTime+.004,key,kind,.43*(1-d/C().dist));
+    if(!o||!gapOk('ally',.15))return;
+    const hero=unit.soundHero??(typeof AI!=='undefined'?AI.find(a=>a.o===unit)?.t:undefined);
+    energy(o,o.ctx.currentTime+.004,key,kind,.43*(1-d/C().dist),hero??-1);
   }
   // A single cached source for each gesture, regardless of pellet count.
   const gestureBanks=new WeakMap();
@@ -5221,7 +5248,7 @@ const SFXPHYS=(function(){
       return;
     }
     if(key==='magGather'&&!gapOk(key,theme()==='gugak'?.36:.19))return;
-    if(!SFXWindow.take(ctx))return;
+    if(!SFXWindow.take(ctx,null,key==='walnut'?'empty':key))return;
     const src=ctx.createBufferSource(),g=ctx.createGain();
     src.buffer=gestureBuffer(ctx,key);g.gain.value=C()[key];
     src.connect(g);g.connect(bus);src.start(t+.004);
@@ -5278,7 +5305,7 @@ const SFXPHYS=(function(){
     const t=o.ctx.currentTime+.004;
     if(['plant','roll','flight','tail'].includes(key)&&theme()!=='gugak')return;
     if(['cardPick','cardUse','plant','roll','flight','tail'].includes(key)||theme()==='original'&&(key==='hurt'||key==='empty'&&!C().emptyWood)){
-      if(!SFXWindow.take(o.ctx))return;
+      if(!SFXWindow.take(o.ctx,null,key))return;
     }
     const play=(a,b,len,level,attack=.002)=>sine(o,bus,t,a,b,len,level,attack);
     switch(key){
