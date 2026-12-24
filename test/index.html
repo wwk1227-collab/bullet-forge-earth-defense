@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="ae2e8fdb8db4e5e165c6db5e08d21c330056a06e">
+<meta name="uju-test-source" content="9be68ee12a2a7785e73d69c063b50515aadb2903">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -784,6 +784,9 @@ const VUL={ k:.01, cap:.3, hold:2, decay:.1, tick:.3, lineR:22, lineW:.09, lineH
 /* STARMINE 윤슬 파편 지뢰 (12-24 18:36 디렉터): 검이 가득 찬 뒤 넘친 부스터 탄을 per(검 한 대 몫 대비)만큼 모아 검 끝 길목에 gap 간격으로 떨굼, 최대 max개, life 초.
    운석이 touch 안으로 가까이 오면 터짐 (12-24 19:08 디렉터: 근처 오면, 별 모탄 모양, 지뢰끼리 별자리 선): 반경 R 안 운석에 반짝이 + 별 파편 자탄 (모은 탄 × kidK) */
 const STARMINE={ per:.5, gap:3, max:10, life:12, size:1, touch:3, R:4, kidK:.5 };
+/* TRAIN 유노 가드 = 기차놀이 (ABL-002 3단계, 12-24 디렉터: 옛 분신 기차 되살림). 부스터 놓을 때마다 그때 게이지(min 이상)를 담은 분신 칸이 말이 지나온 길을 줄줄이 따라옴 (CHG.trainFirst·trainGap), 최대 max 칸.
+   내가 쏠 때 칸마다 산탄만 같이 쏨 (한 발 CHG.cloneCost), 게이지가 CHG.cloneLow 이하면 가까운 운석으로 가서 산탄 파열 (cloneBlast). 짧게 끊은 부스터 = 한 발 쏘고 파열 */
+const TRAIN={ max:4, min:.05 };
 </script>
 <script>
 // WPN-006 공통 5선. 길이/굵기/탄성은 테스트 값.
@@ -826,7 +829,8 @@ const skillOf=(t=sel)=>SKSAVE[t]||SKILLS.def[t];
 const moOf=(t=sel)=>STANCE[skillOf(t)];
 /* 터렛: 하늬는 회오리(hanui.js), 나머지는 분신 포탑(traits.js) · 호위무사: 태을은 자성 고리(magnet.js), 나머지는 무사(traits2.js) */
 const turClone=()=>skillOf()==='turret'&&sel!==3;
-const escGuard=()=>skillOf()==='escort'&&sel!==6;
+const escGuard=()=>skillOf()==='escort'&&sel!==6&&sel!==5;   /* 유노 가드는 기차놀이 (trainOn) */
+const trainOn=()=>sel===5&&skillOf()==='escort';
 /* 빠른 성향: 달리는 빠르기만큼 근접 한 대가 셈 (최고속에서 ×(1+hitK)) */
 function stanceMom(){ const mo=moOf(), top=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, v=typeof pSpd==='number'?pSpd:0; return 1+(mo.hitK||0)*Math.min(1,v/top); }
 /* 오버댐: 근접으로 깨고 남은 피해를 자기 자탄으로 바깥쪽에 뿌림 */
@@ -2744,8 +2748,8 @@ function traitStep(dt){
   traitStep2(dt,n); if(CORR.on!==false) corridorStep(dt); hanuiStep(dt,n); if(MAGCFG.on) magStep(dt,n);
   manualWeaponStep(dt,n);
   /* 산탄 분신: 말 뒤로 줄지어 따라다님 (기차처럼, 말이 지나간 길 위에 cloneFol 간격). 부스터 켜면 바로 하나씩 붙고, 최대 개수 = 주입 수, 남는 개수 = 부스터 탄 게이지 */
-  if(turClone()){ const L=CPATH[0]; if(!L||Math.hypot(PL.x-L.x,PL.z-L.z)>.25){ CPATH.unshift({x:PL.x,z:PL.z}); if(CPATH.length>400) CPATH.length=400; } }
-  if(CHG.on&&CHG.turret) cloneTurStep(dt,n); else if(CHG.on) cloneStep2(dt,n);
+  if(turClone()||trainOn()){ const L=CPATH[0]; if(!L||Math.hypot(PL.x-L.x,PL.z-L.z)>.25){ CPATH.unshift({x:PL.x,z:PL.z}); if(CPATH.length>400) CPATH.length=400; } }
+  if(CHG.on&&trainOn()) cloneStep2(dt,n); else if(CHG.on&&CHG.turret) cloneTurStep(dt,n); else if(CHG.on) cloneStep2(dt,n);   /* ABL-002 유노 가드 = 기차놀이 (옛 분신 기차 되살림, 12-24 디렉터) */
   else if(sel===5 && BOOSTVIS){ cloneDist+=dt; const max=Math.min(TRAIT.cloneMax,1+Math.floor(n/TRAIT.clonePerInj));
     if(cloneDist>=TRAIT.cloneEvery && CLONES.length<max){ cloneDist=0; const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.castShadow=PERF.fxShadow; o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o); CLONES.push({o,t:TRAIT.cloneLife,s:TRAIT.cloneShots}); } }
   if(!CHG.on){ const max=Math.min(TRAIT.cloneMax,1+Math.floor(n/TRAIT.clonePerInj)), keep=Math.ceil(max*btFill()-1e-6);
@@ -2802,10 +2806,10 @@ function cloneTurStep(dt,n){ const max=CHG.cloneMax, mx=btMax();   /* MOV-001 (�
     if(m){ const h=Math.atan2(m.p.z-P.z,m.p.x-P.x); c.h+=Math.atan2(Math.sin(h-c.h),Math.cos(h-c.h))*Math.min(1,dt*10);
       if(c.cd<=0){ if(c.c<=CHG.cloneLow*mx){ cloneBlast(c,m); continue; } turShoot(c,m); c.cd=CHG.turCd; } }
     c.o.rotation.y=-c.h+Math.PI/2; if(c.g) miniGSet(c.g,P.x,P.z,1.5,.24,c.c/mx,c.h); } }
-function cloneStep2(dt,n){ const max=Math.min(CHG.cloneMax,1+Math.floor(n/TRAIT.clonePerInj)), mx=btMax();
+function cloneStep2(dt,n){ const max=trainOn()?TRAIN.max:Math.min(CHG.cloneMax,1+Math.floor(n/TRAIT.clonePerInj)), mx=btMax();
   if(sel!==5){ if(CLONES.length){ for(const c of CLONES) rmC(c); CLONES.length=0; } cloneWas=BOOSTVIS; return; }
   const TR=CLONES.filter(c=>!c.dive);   /* 기차에 남은 분신 (자폭하러 간 애는 빠짐) */
-  if(!BOOSTVIS&&cloneWas&&BT.p>=mx*CHG.cloneMin){ const ok=TR.length<max;   /* 최대면 게이지 안 씀 */
+  if(!BOOSTVIS&&cloneWas&&BT.p>=mx*(trainOn()?TRAIN.min:CHG.cloneMin)){ const ok=TR.length<max;   /* 기차: 부스터 놓을 때마다 그때 게이지를 담은 칸 하나 (짧게 끊어도 생김 → 한 발 쏘고 파열) */   /* 최대면 게이지 안 씀 */
     if(ok){ const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.castShadow=PERF.fxShadow; o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o);
       CLONES.push({o,c:BT.p,c0:BT.p,s:1,g:miniG(CHG.cloneGC,CHG.cloneGHi)}); BT.p=0; burst(o.position,'#9fd3ff',8,.6); } }
   cloneWas=BOOSTVIS;
@@ -2823,14 +2827,14 @@ function cloneStep2(dt,n){ const max=Math.min(CHG.cloneMax,1+Math.floor(n/TRAIT.
 // 분신 한 번 쏘고 사라짐. 겨눌 곳: 'mine' 내가 쏜 곳 · 'near' 분신에서 가장 가까운 운석
 function cloneShoot(c,target){ const p=c.o.position; let tg=null;
   if(SGAIM==='near'){ const m=nearest(p,RG_CAP,null); if(m) tg=m.p; } if(!tg) tg=target;
-  if(CHG.on){ if(c.dive) return; const cost=CHG.cloneCost*btMax(); if(!tg) return; if(c.c<=CHG.cloneLow*btMax()){ cloneDive(c); return; }   /* 30% 이하 = 마지막 한 발은 자폭 */
+  if(CHG.on){ if(c.dive) return; const cost=Math.min(c.c,CHG.cloneCost*btMax()); if(!tg||cost<=0) return;   /* 기차: 산탄만 같이 쏨, 남은 게 바닥(cloneLow 이하)이면 쏘고 나서 파열하러 감 */
     c.c-=cost; const pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,(c.c+cost)/btMax()), dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(), N=Math.max(1,Math.floor(btVolume(5)*pw)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
     bb.forEach((nn,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); CUR=ow; if(c.c<=CHG.cloneLow*btMax()) cloneDive(c); return; }
   const pw=btPow(); if(tg && btUse(BTCFG.clone)){ const dir=new THREE.Vector3(tg.x-p.x,0,tg.z-p.z).normalize(),   /* 분신 만들기는 공짜, 분신이 쏘는 탄은 부스터 탄에서 (게이지 따라 탄 수 줄어듦) */ N=Math.max(1,Math.floor(btVolume(5)*pw)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
     bb.forEach((nn,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); CUR=ow;
     c.s--; c.o.scale.setScalar(.55+.45*c.s/TRAIT.cloneShots); if(c.s<=0){ burst(p,'#9fd3ff',6,.5); rmC(c); CLONES.splice(CLONES.indexOf(c),1); } }
   }   /* 분신 하나당 cloneShots 번 쏘면 흩어짐 → 쏠수록 분신이 하나씩 줄어듦 (쏠 때마다 작아짐) */
-function traitOnFire(t,target){ if(sel===5&&!(CHG.on&&CHG.turret)) for(const c of CLONES.slice()) cloneShoot(c,target); }
+function traitOnFire(t,target){ if(sel===5&&(trainOn()||!(CHG.on&&CHG.turret))) for(const c of CLONES.slice()) cloneShoot(c,target); }
 // 부스터 능력이 켜져 있으면 무적 (관통 꼬리 · 산탄 분신). 유성검은 부스터 끝나도 검을 들고 있는 동안 무적
 function traitInvuln(){ return false; }   /* 부스터·검·방망이 무적은 뺌 (뽑은 게 안 사라지니 무적 없이도 됨). 쉬움 모드 무적·맞은 뒤 깜빡임 무적은 그대로 */
 function traitsReset(){ cycleReset(); BT.p=0; if(cycleStrike()){ boost4Release(); BOOST4.type=-1; fuel=1; exhausted=false; boostKey=false; } magReset(); corridorReset(); hanuiClear(); traits2Reset(); for(const c of CLONES.slice()){ rmC(c); } CLONES.length=0; cloneWas=false; curClone=null; }
