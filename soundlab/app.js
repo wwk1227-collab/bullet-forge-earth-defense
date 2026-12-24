@@ -25,7 +25,13 @@ sequence.forEach(([k,v],i)=>{
  sounds.push({...demo,label:cueNames[i]+' · 테마',key:'solo',id:'theme'+i,group:[2,2,2,1,1,1,3,3,4,1][i],duration:1.5,info:'테마별 단독 청취',events:[[0,k,v,0,0,0,null]]})
 });
 add(1,'hit','운석 타격');add(1,'hurt','내 피격');
-add(1,'kid','12 · 자탄 타격',0,off);add(1,'light','13 · 가벼운 모탄 타격',0,off);add(1,'heavy','14 · 무거운 모탄 타격',0,off);
+for(const [k,label] of [['kid','12 · 자탄 타격'],['light','13 · 가벼운 모탄 타격'],['heavy','14 · 무거운 모탄 타격']])
+ add(1,k,label,0,'전투 음색과 동일 · 두 번 재생');
+for(const it of sounds.filter(x=>['theme3','theme5','hit0'].includes(x.id))){
+ const e=it.events[0];it.events=[8,32].map(f=>[f,...e.slice(1)]);it.duration=1.8;it.info='전투 음색과 동일 · 두 번 재생';
+}
+const hitReview={...isolated('hitReview',0),key:'hitReview',id:'hitReview',label:'타격음과 윤슬 17번 비교',group:1,wind:'saeng',info:'국악 · 12 → 13 → 14 → 여울 19 → 윤슬 뽑기와 넣기'};
+sounds.push(hitReview);
 for(const i of [1,2,4,7]){
  const n=CHARNAME[i]+' · ';
  add(1,'blade',n+(i===1?'원형 검':i===7?'망치':'광선검')+' 연속 듣기',i);
@@ -152,7 +158,7 @@ $('memo').oninput=e=>{note().m=e.target.value;save()};
 $('memo').maxLength=3000;
 $('tone').onchange=e=>replaceSet({...data[side],theme:e.target.value});
 $('demo').onclick=()=>{group=2;mode(true);play()};
-const shortcuts={signals,skills:skills[2],boostSet,taeul,compare,conch,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
+const shortcuts={hitReview,signals,skills:skills[2],boostSet,taeul,compare,conch,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
 for(const [id,item] of Object.entries(shortcuts))$(id).onclick=()=>{group=item.group;mode(true,item);play()};
 function panel(){
  const voice=scene.wind||data[side].theme;
@@ -165,7 +171,7 @@ function panel(){
  $('verdict').replaceChildren(...choices.map(v=>{
    const b=document.createElement('button');b.textContent=v;press(b,note().v===v);
    b.onclick=()=>{note().v=note().v===v?'':v;save();panel()};return b}));
- const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],signals:['launch','hurt','walnut','imp'],skills:['launch','imp','boost'],phrase:['boost'],boostSet:['boost'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magCompare:['launch','magLaunch'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
+ const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],hitReview:['imp','launch'],cut:['imp'],draw:['launch'],fold:['launch'],solo:['imp','launch','kill','hurt'],signals:['launch','hurt','walnut','imp'],skills:['launch','imp','boost'],phrase:['boost'],boostSet:['boost'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magCompare:['launch','magLaunch'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
  $('sliders').replaceChildren(...list.map(k=>{
    const [label,max,step=.01,min=0]=fields[k],el=document.createElement('label');
    el.className='slider';el.innerHTML='<span class="row"><span>'+label+' <code>PHYSFX.'+k+'</code></span><output></output></span><input type="range">';
@@ -193,6 +199,7 @@ function pick(item){
  }
  if(scene.key==='skills')marks=scene.events.map(([f,k,w])=>[f/30,({sword:'검',shield:'실드',escort:'호위무사',turret:'터렛'}[w]||'')+' '+({create:'생성',strike:'타격',dismiss:'소멸',bounce:'튕김',fuelFull:'부스터 충전',ammoFull:'탄 충전'}[k])]);
  if(scene===boostSet)marks=instruments.map((n,i)=>[i*3,CHARNAME[i]+' · '+n]);
+ if(scene===hitReview)marks=scene.events.map(([f],i)=>[f/30,['12 자탄','13 모탄','14 대형','여울 19 타격','윤슬 17 뽑기','윤슬 17 넣기'][i]]);
  if(scene===signals)marks=['유노 발사','내 피격','탄 부족','내 명중 · 유노','아군 명중 · 시아','아군 명중 · 태을','아군 명중 · 유노'].map((n,i)=>[i,n]);
  if(scene===compare)marks=[0,1.2,2.4,3.6].map((t,i)=>[t,i%2?'모은 자탄 · 용고':'모탄 · 편종']);
  if(scene.key==='pipes')marks=[[0,'소금 · 부스터'],[1.73,'소금 · 나선탄'],[3.5,'생황 · 나선폭풍']];
@@ -290,6 +297,16 @@ if(location.hash==="#check"){const test=async()=>{
     }
   }
   log('120 skill and charge cues OK');
+  for(const id of ['theme3','kid0','light0','heavy0','cut1','draw4','fold4','hitReview']){
+    const item=sounds.find(x=>x.id===id),buf=await renderScene(item,preset('A')),pcm=buf.getChannelData(0);
+    for(const [frame,k] of item.events){
+      const at=frame/item.fps;
+      const part=(a,b)=>pcm.subarray((at+a)*buf.sampleRate,(at+b)*buf.sampleRate);
+      if(!part(0,.2).some(v=>Math.abs(v)>.002))throw Error('quiet '+id);
+      if(['draw','fold'].includes(k)&&!part(.45,.65).some(v=>Math.abs(v)>.001))throw Error('short '+id);
+    }
+  }
+  log('individual hits and Yoonseul tails OK');
   const checkSignals=await renderScene(signals,preset('A'));
   const alertPCM=checkSignals.getChannelData(0),sr=checkSignals.sampleRate;
   for(let i=0;i<7;i++)if(!alertPCM.subarray(i*sr,(i+1)*sr).some(x=>Math.abs(x)>.001))throw Error('silent signal '+i);

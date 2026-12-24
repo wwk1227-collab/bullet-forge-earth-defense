@@ -31,6 +31,7 @@ function renderScene(scene,values){
  const setInterval=()=>0,setTimeout=()=>0;
  // EXACT
  const fx=SFXPHYS;
+ const skillOf=()=>sel===1?'shield':'sword';
  // Only used by #check. Observe admission without changing the game mixer.
  if(scene.audit){
    const take=SFXWindow.take;
@@ -56,6 +57,7 @@ function renderScene(scene,values){
    while(tick<=when){clock=tick;fx.turnGuard();tick+=.05}
    clock=when;
    if(scene.key==='boostSet')sel=kind;
+   if(scene.key==='hitReview')sel=scene.heroes[frame];
    if(['create','strike','dismiss','fuelFull','ammoFull','bounce'].includes(key))fx.variation(key,kind,{x,z});
    else if(key==='spin'){
      HVX=[];FX=[];
@@ -69,9 +71,9 @@ function renderScene(scene,values){
    else if(key==='split')fx.split({n:kind,p:PL});
    else if(key.startsWith('mag'))fx.magnetSound(key,data?.[0]??1);
    else if(key==='motor'){BOOSTVIS=data[0];exhausted=data[1];fx.audition(key)}
-   else if(['tick','full','move','light','heavy','kid'].includes(key))fx.audition(key,scene.gauge);
+   else if(['tick','full','move'].includes(key))fx.audition(key,scene.gauge);
    else if(actor)fx.allyCue({position:{x,z},soundHero:scene.roster?.[actor]},key,kind);
-   else if((key==='cut'||key==='cleave')&&['gugak','saeng'].includes(PHYSFX.theme))fx.variation('strike','sword',{x,z});
+   else if((key==='cut'||key==='cleave')&&['gugak','saeng'].includes(PHYSFX.theme))fx.variation('strike',skillOf(),{x,z});
    else fx.coreCue(key,kind,{x,z});
  }
  for(const [dest,nodes] of inputs){
@@ -93,6 +95,20 @@ Object.assign(PERF,{sfxPhys:true,coreSix:true,sfxOnly:true,allySound:true,spinSo
 const defaults={...PHYSFX};
 function isolated(key,hero){
  const events=[],add=(f,k,data=null)=>events.push([f,k,hero,0,0,0,data]);
+ if(key==='hitReview'){
+   const heroes={},review=[['hit','kid',0],['hit',0,0],['hit','large',0],['cut',1,1],['draw',4,4],['fold',4,4]];
+   for(const [i,[k,value,h]] of review.entries()){
+     const frame=8+36*i;heroes[frame]=h;events.push([frame,k,value,0,0,0,null]);
+   }
+   return {hero,heroes,events,fps:30,duration:7.5};
+ }
+ if(['kid','light','heavy'].includes(key)){
+   const detail={kid:'kid',light:0,heavy:'large'}[key];
+   return {events:[8,32].map(f=>[f,'hit',detail,0,0,0,null]),hero,fps:30,duration:1.8};
+ }
+ if(key==='cut'||(hero===4&&(key==='draw'||key==='fold'))){
+   add(8,key);add(44,key);return {events,hero,fps:30,duration:2.65};
+ }
  if(key==='signals'){
    const roster=[5,2,6,5];
    const cues=[['fire',5,0],['hurt',0,0],['empty',0,0],['hit',0,0],['hit',0,1],['hit',0,2],['hit',0,3]];
