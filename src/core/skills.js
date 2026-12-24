@@ -215,6 +215,15 @@ function siaSupport(c,cost){ const U=CLONES.filter(u=>u&&u.o&&!u.dead&&u!==curCl
 const TAESTAT={swAbs:0,swShot:0,grind:0,fling:0,turAbs:0}; const TBOMBS=[]; let taeAcc=0, taePrev=false, taeOrb=null, taeArmed=false;
 const kidIdle=b=>b&&!b.dead&&b.kid&&b.owner===player&&!b.mag&&!b.stuck&&((b.hover&&!b.dashed)||b.v.length()<MAGCFG.idleV);
 function pullMet(m,x,z,sp,stop,dt){ const dx=x-m.p.x, dz=z-m.p.z, d=Math.hypot(dx,dz); if(d<=stop+m.r) return d; const st=Math.min(d-stop-m.r,sp/Math.max(.5,m.mass||1)*dt); m.p.x+=dx/d*st; m.p.z+=dz/d*st; return d; }
+/* 23:42 디렉터: 끌려오는 게 잘 안 보임 (이동 중 끊김) → 한 번 잡힌 운석은 hold 초 동안 계속 끌림 + 끌리는 운석마다 자력선 */
+let TLINE=null; const TPAIRS=[];
+function tlineDraw(){ if(!TLINE){ const N=TAE.lineMax, g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*4*3),3)); const idx=[]; for(let i=0;i<N;i++){ const a=i*4; idx.push(a,a+1,a+2,a+1,a+3,a+2); } g.setIndex(idx);
+    TLINE=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:lighten(TYPES[6].c,.4),transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending})); TLINE.frustumCulled=false; TLINE.renderOrder=6; scene.add(TLINE); }
+  const a=TLINE.geometry.attributes.position, n=Math.min(TPAIRS.length,TAE.lineMax), w=TAE.lineW;   /* 자력선: 가는 띠 (선 하나는 폰에서 너무 가늘어서) */
+  for(let i=0;i<n;i++){ const [x0,z0,m]=TPAIRS[i], dx=m.p.x-x0, dz=m.p.z-z0, L=Math.hypot(dx,dz)||1, nx=-dz/L*w, nz=dx/L*w;
+    a.setXYZ(i*4,x0+nx,1.3,z0+nz); a.setXYZ(i*4+1,x0-nx,1.3,z0-nz); a.setXYZ(i*4+2,m.p.x+nx,1.3,m.p.z+nz); a.setXYZ(i*4+3,m.p.x-nx,1.3,m.p.z-nz); }
+  a.needsUpdate=true; TLINE.geometry.setDrawRange(0,n*6); TLINE.visible=n>0; TLINE.material.opacity=.5+.3*Math.sin(SIMT*18); TPAIRS.length=0; }
+function magHold(m,key,x,z,sp,stop,dt){ m[key]=SIMT+TAE.hold; pullMet(m,x,z,sp,stop,dt); TPAIRS.push([x,z,m]); }
 function taeStep(dt){
   const on=sel===6, boost=typeof BOOSTVIS!=='undefined'&&BOOSTVIS;
   /* 자력 칼 */
@@ -225,7 +234,8 @@ function taeStep(dt){
   if(tip&&boost&&!fire&&taeAcc<TAE.swFull){ for(const b of B){ if(!kidIdle(b)&&!b.taePull) continue; if(b.dead) continue; const dx=tip.x-b.p.x, dz=tip.z-b.p.z, d=Math.hypot(dx,dz);
       if(!b.taePull){ if(d>TAE.swR) continue; b.taePull=true; }
       if(d<TAE.grab){ if(taeAcc>=TAE.swFull){ b.taePull=false; b.v.set(0,0,0); b.hover=true; b.dashed=false; continue; } taeAcc+=b.n||1; TAESTAT.swAbs+=b.n||1; taeArmed=false; kill(b); continue; }   /* 가득이면 더 안 모음 */ b.hover=false; b.dashed=true; b.drag=0; b.life=0; b.max=9; b.v.set(dx/d*TAE.pullSp,0,dz/d*TAE.pullSp); }
-    for(const m of M){ if(m.dead||m.bladeOnly) continue; const d=Math.hypot(m.p.x-tip.x,m.p.z-tip.z); if(d<TAE.swR) pullMet(m,tip.x,tip.z,TAE.metSp,TAE.swStop,dt); } }
+    for(const m of M){ if(m.dead||m.bladeOnly) continue; const d=Math.hypot(m.p.x-tip.x,m.p.z-tip.z); if(d<TAE.swR) magHold(m,'tsT',tip.x,tip.z,TAE.metSp,TAE.swStop,dt); } }
+  if(tip) for(const m of M){ if(m.dead||!((m.tsT||0)>SIMT)||(boost&&Math.hypot(m.p.x-tip.x,m.p.z-tip.z)<TAE.swR)) continue; pullMet(m,tip.x,tip.z,TAE.metSp,TAE.swStop,dt); TPAIRS.push([tip.x,tip.z,m]); }   /* 놓거나 멀어져도 hold 동안 계속 끌림 */
   if(tip&&taeAcc>0){ if(!taeOrb){ taeOrb=mesh(GEO[6],MAT[6],PERF.fxShadow); scene.add(taeOrb); } taeOrb.visible=true; taeOrb.position.set(tip.x,1.3,tip.z); taeOrb.rotation.y+=dt*6; taeOrb.scale.setScalar(.4+1.2*Math.min(1,taeAcc/TAE.swFull)); }
   else if(taeOrb) taeOrb.visible=false;
   if(tip&&fire){ taeArmed=false; let ux=Math.cos(pHead), uz=Math.sin(pHead); const m=nearest(new THREE.Vector3(tip.x,0,tip.z),TAE.shotL,null); if(m){ const dx=m.p.x-tip.x, dz=m.p.z-tip.z, d=Math.hypot(dx,dz)||1; ux=dx/d; uz=dz/d; }   /* 다시 누르면 발사: 가까운 운석 쪽 */
@@ -247,4 +257,5 @@ function taeStep(dt){
   if(on&&turClone()) for(const c of CLONES){ if(!c.o||c===curClone) continue; const P=c.o.position;
     for(const b of B){ if(!kidIdle(b)&&b.taeTur!==c) continue; if(b.dead) continue; const dx=P.x-b.p.x, dz=P.z-b.p.z, d=Math.hypot(dx,dz); if(!b.taeTur){ if(d>TAE.turR) continue; b.taeTur=c; }
       if(d<TAE.grab){ c.c=Math.min(btMax()*TAE.turCap,c.c+(b.n||1)*TAE.turGain*btMax()); TAESTAT.turAbs+=b.n||1; kill(b); continue; } b.hover=false; b.dashed=true; b.drag=0; b.life=0; b.max=9; b.v.set(dx/d*TAE.pullSp,0,dz/d*TAE.pullSp); }
-    for(const m of M){ if(m.dead||m.bladeOnly) continue; if(Math.hypot(m.p.x-P.x,m.p.z-P.z)<TAE.turR) pullMet(m,P.x,P.z,TAE.metSp*.6,TAE.turStop,dt); } } }
+    for(const m of M){ if(m.dead||m.bladeOnly) continue; if(Math.hypot(m.p.x-P.x,m.p.z-P.z)<TAE.turR){ pullMet(m,P.x,P.z,TAE.turMetSp,TAE.turStop,dt); TPAIRS.push([P.x,P.z,m]); } } }
+  tlineDraw(); }

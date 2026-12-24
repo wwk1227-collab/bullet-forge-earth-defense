@@ -402,9 +402,9 @@ const TRAIN={ max:8, min:.05 };
    20:59 디렉터: 가드 = 말 뒤 길을 줄줄이 (첫 trailFirst, 간격 trailGap, 뒤로 갈수록 크기 −trailTaper, 최소 trailMin) 마우스 트레일처럼, 운석 보면 꿰뚫고 제자리로.
    터렛 탄 지원: turLink 안 터렛끼리 링크, 쏠 때 링크된 쉬는(겨눌 운석 없는) 터렛이 한 발 값 × turShare 씩 탄을 보내 함께 쏨 */
 const SIA={ band:1, bandW:1.2, bandPer:.3, flow:4, bend:6, bandMax:30, gatherSp:45, gatherT:.5, spearSp:70, spearL:44, spearW:1.2, dmgK:.6, kidK:.5, escThrough:6, turCdK:2, turRgK:1.5, turLifeK:1.6, trailFirst:3.5, trailGap:2.2, trailTaper:.12, trailMin:.45, turLink:24, turShare:1 };
-/* TAE 태을 (ABL-002 5단계, 12-24 디렉터). 자력 칼: 부스터 중 검 끝 swR 안 놀고 있는 내 자탄을 pullSp 로 끌어와 grab 안에서 모음 (운석도 metSp/질량 으로 검 끝 swStop 밖까지),
+/* TAE 태을 (ABL-002 5단계, 12-24 디렉터). 자력 칼: 부스터 중 검 끝 swR 안 놀고 있는 내 자탄을 pullSp 로 끌어와 grab 안에서 모음 (운석도 metSp/질량 으로 검 끝 swStop 밖까지, 한 번 잡히면 hold 초 동안 놓거나 멀어져도 계속 끌림, 끌리는 운석마다 자력선 최대 lineMax),
    최대 swFull 개까지 모으고 부스터를 놓았다 다시 누르면(swMin 개 이상) 가까운(shotL 안) 운석 쪽으로 자탄 덩이 발사(shotSp) (21:52 디렉터: 자동 발사 → 다시 누를 때) → 맞거나 끝에서 폭발 + 모은 자탄 × kidK 를 사방으로.
    자성 띠: 부스터 중 bandR 안 운석을 띠 바깥 + bandStop 에서 멈추게 끌어옴, 띠 + grindW 에 닿은 운석은 tick 마다 grind × (1 + 띠 자탄 비율) 피해.
    큰 운석(반지름 bigR 이상)이 띠 + bigZone 안이면 부스터를 놓았다 한 번 더 누를 때 fling/질량 으로 날림 + flingDmg.
-   자성 포탑: turR 안 놀고 있는 내 자탄을 빨아들여 개당 탄통 × turGain 충전(최대 탄통 × turCap), turR 안 운석을 turStop 밖까지 끌어옴 */
-const TAE={ swR:18, grab:1.2, pullSp:30, metSp:5, swStop:2, swFull:24, swMin:4, shotL:30, shotSp:40, kidK:1, bandR:22, bandStop:1, grindW:1.2, grind:1.5, bigR:2.2, bigZone:3, fling:60, flingDmg:6, turR:14, turGain:.01, turCap:1, turStop:3 };
+   자성 포탑: turR 안 놀고 있는 내 자탄을 빨아들여 개당 탄통 × turGain 충전(최대 탄통 × turCap), turR 안 운석을 turMetSp/질량 으로 turStop 밖까지 끌어옴 (23:42 디렉터: 잘 보이게 세게 + 자력선) */
+const TAE={ swR:18, grab:1.2, pullSp:30, metSp:12, hold:1.2, lineMax:60, lineW:.1, turMetSp:9, swStop:2, swFull:24, swMin:4, shotL:30, shotSp:40, kidK:1, bandR:22, bandStop:1, grindW:1.2, grind:1.5, bigR:2.2, bigZone:3, fling:60, flingDmg:6, turR:14, turGain:.01, turCap:1, turStop:3 };
