@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="8b15cc36464647a30991b79dfea8006d91197421">
+<meta name="uju-test-source" content="09e778c3a9799614164b135a6dbbab09bc7b44e7">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -4766,7 +4766,7 @@ const SFXPHYS=(function(){
   function theme(){return C().theme==='saeng'?'gugak':themes.includes(C().theme)?C().theme:'original'}
   function themeBuffer(ctx,style,voice,kind){
     const rate=ctx.sampleRate, tau=2*Math.PI;
-    const duration=voice==='yangEdge'?1.04:style==='gugak'&&voice==='empty'?.31:style==='gugak'&&voice==='hit'?.46:style==='gugak'&&voice==='fire'?.49:({fire:.32,giant:.47,child:.18,kid:.12,hit:.21,large:.29,break:.42,special:.83,start:.69,stop:.36,earth:.56,hurt:.32,empty:.24})[voice];
+    const duration=voice==='ajaengHit'?.95:voice==='yangEdge'?1.04:style==='gugak'&&voice==='empty'?.31:style==='gugak'&&voice==='hit'?.46:style==='gugak'&&voice==='fire'?.49:({fire:.32,giant:.47,child:.18,kid:.12,hit:.21,large:.29,break:.42,special:.83,start:.69,stop:.36,earth:.56,hurt:.32,empty:.24})[voice];
     const buf=ctx.createBuffer(1,Math.ceil(rate*duration),rate),samples=buf.getChannelData(0);
     const root=[294,247,330,220,370,174,196,147][kind]||294;
     let seed=9341,air=0,low=0;
@@ -4800,6 +4800,9 @@ const SFXPHYS=(function(){
         if(style==='rock')v=env*Math.tanh(1.6*Math.sin(phase*.5)+.65*Math.sin(phase)+.4*Math.sin(phase*1.5));
         if(style==='classic')v=env*(.5*Math.sin(phase)+.33*Math.sin(phase*1.5)+.32*Math.sin(phase*1.008)+.16*Math.sin(phase*3));
         if(style==='retro')v=env*(.54*Math.sign(Math.sin(phase))+.3*Math.sin(phase*.5));
+      }else if(voice==='ajaengHit'){
+        // Keep the low string attack under a brighter, longer upper partial.
+        v=.76*string(660,.3)+.22*tone(1321,.21,.003)+.22*string(165,.054);
       }else if(voice==='yangEdge'){
         // Yoonseul: retain the yanggeum attack, let the upper register ring.
         v=.77*metal(740,.32)+.21*string(742,.27);
@@ -5268,7 +5271,11 @@ const SFXPHYS=(function(){
     const ctx=o.ctx,hero=sel;
     const edge=hero===4&&skill==='sword'&&(action==='create'||action==='dismiss');
     const ring=hero===1&&skill==='shield'&&action==='strike';
+    const sia=hero===2&&skill==='sword'&&action==='strike';
+    const ajaeng=hero===7&&action==='strike';
+    const taeulDismiss=hero===6&&skill==='sword'&&action==='dismiss';
     const shape=edge?(action==='create'?['edge',1,.96,1.16]:['edge',.9,.85,1.04]):
+      ajaeng?['ajaengHit',1,.76,1.15]:sia?['hit',1.06,.35,1.12]:
       ring?['hit',1.08,.26,.94]:{
       create:['fire',.86,.34,.82],strike:['child',1.12,.16,.82],dismiss:['hold',.78,.32,.84],
       bounce:['child',.69,.078,.44],fuelFull:['hold',1.69,.36,.54],ammoFull:['fire',1.82,.32,.49]
@@ -5278,15 +5285,15 @@ const SFXPHYS=(function(){
     if(!powers.has(ctx))powers.set(ctx,{});
     const bank=powers.get(ctx),src=ctx.createBufferSource(),g=ctx.createGain();
     const hold=part==='hold',child=part==='child';
-    const id=edge?'yangEdge':ring?'gugakhit1':hold?'booststart'+hero:child?'gugakchild'+hero:'gugak'+(hero===2?'giant':'fire')+hero;
-    src.buffer=bank[id]??=(edge||ring?instrument(ctx,edge?'yangEdge':'hit',hero):hold?boostPhrase(ctx,hero,true):instrument(ctx,child?'child':hero===2?'giant':'fire',hero));
+    const id=ajaeng?'ajaengHit':edge?'yangEdge':part==='hit'?'gugakhit'+hero:hold?'booststart'+hero:child?'gugakchild'+hero:'gugak'+(hero===2?'giant':'fire')+hero;
+    src.buffer=bank[id]??=(edge||ajaeng||part==='hit'?instrument(ctx,edge?'yangEdge':part,hero):hold?boostPhrase(ctx,hero,true):instrument(ctx,child?'child':hero===2?'giant':'fire',hero));
     const rate=edge?pitch:pitch*(skillRate[skill]||1),offset=hold?boostIntro:0;
     const dur=Math.min(len,(src.buffer.duration-offset)/rate);
     src.playbackRate.setValueAtTime(rate,t);
     if(action==='dismiss'&&!edge)src.playbackRate.linearRampToValueAtTime(rate*.53,t+dur);
-    const level=amp*(child||ring?C().imp/.7:hold?C().boost/.35:C().launch/.35);
+    const level=amp*(taeulDismiss?1.68:1)*(child||action==='strike'?C().imp/.7:hold?C().boost/.35:C().launch/.35);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+.004);
-    if(edge)g.gain.setValueAtTime(level,t+dur*.48);
+    if(edge||ajaeng)g.gain.setValueAtTime(level,t+dur*.48);
     g.gain.linearRampToValueAtTime(0,t+dur);src.connect(g);g.connect(bus);
     src.start(t,offset);src.stop(t+dur);
   }

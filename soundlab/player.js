@@ -96,11 +96,11 @@ const defaults={...PHYSFX};
 function isolated(key,hero){
  const events=[],add=(f,k,data=null)=>events.push([f,k,hero,0,0,0,data]);
  if(key==='hitReview'){
-   const heroes={},review=[['hit','kid',0],['hit',0,0],['hit','large',0],['cut',1,1],['draw',4,4],['fold',4,4]];
+   const heroes={},review=[['hit','kid',0],['hit',0,0],['hit','large',0],['cut',1,1],['draw',4,4],['fold',4,4],['cut',2,2],['dismiss','sword',6],...['sword','shield','escort','turret'].map(skill=>['strike',skill,7])];
    for(const [i,[k,value,h]] of review.entries()){
      const frame=8+36*i;heroes[frame]=h;events.push([frame,k,value,0,0,0,null]);
    }
-   return {hero,heroes,events,fps:30,duration:7.5};
+   return {hero,heroes,events,fps:30,duration:14.5};
  }
  if(['kid','light','heavy'].includes(key)){
    const detail={kid:'kid',light:0,heavy:'large'}[key];

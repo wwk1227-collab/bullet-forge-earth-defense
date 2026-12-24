@@ -30,7 +30,7 @@ for(const [k,label] of [['kid','12 · 자탄 타격'],['light','13 · 가벼운 
 for(const it of sounds.filter(x=>['theme3','theme5','hit0'].includes(x.id))){
  const e=it.events[0];it.events=[8,32].map(f=>[f,...e.slice(1)]);it.duration=1.8;it.info='전투 음색과 동일 · 두 번 재생';
 }
-const hitReview={...isolated('hitReview',0),key:'hitReview',id:'hitReview',label:'타격음과 윤슬 17번 비교',group:1,wind:'saeng',info:'국악 · 12 → 13 → 14 → 여울 19 → 윤슬 뽑기와 넣기'};
+const hitReview={...isolated('hitReview',0),key:'hitReview',id:'hitReview',label:'타격음 · 윤슬 · 시아 · 태을 · 우리',group:1,wind:'saeng',info:'국악 · 12 → 13 → 14 → 여울 19 → 윤슬 17 → 시아 19 → 태을 세 번째 → 우리 타격 4종'};
 sounds.push(hitReview);
 for(const i of [1,2,4,7]){
  const n=CHARNAME[i]+' · ';
@@ -199,7 +199,7 @@ function pick(item){
  }
  if(scene.key==='skills')marks=scene.events.map(([f,k,w])=>[f/30,({sword:'검',shield:'실드',escort:'호위무사',turret:'터렛'}[w]||'')+' '+({create:'생성',strike:'타격',dismiss:'소멸',bounce:'튕김',fuelFull:'부스터 충전',ammoFull:'탄 충전'}[k])]);
  if(scene===boostSet)marks=instruments.map((n,i)=>[i*3,CHARNAME[i]+' · '+n]);
- if(scene===hitReview)marks=scene.events.map(([f],i)=>[f/30,['12 자탄','13 모탄','14 대형','여울 19 타격','윤슬 17 뽑기','윤슬 17 넣기'][i]]);
+ if(scene===hitReview)marks=scene.events.map(([f],i)=>[f/30,['12 자탄','13 모탄','14 대형','여울 19 타격','윤슬 17 뽑기','윤슬 17 넣기','시아 19 타격','태을 세 번째 · 검 소멸','우리 · 검 타격','우리 · 실드 타격','우리 · 호위무사 타격','우리 · 터렛 발사'][i]]);
  if(scene===signals)marks=['유노 발사','내 피격','탄 부족','내 명중 · 유노','아군 명중 · 시아','아군 명중 · 태을','아군 명중 · 유노'].map((n,i)=>[i,n]);
  if(scene===compare)marks=[0,1.2,2.4,3.6].map((t,i)=>[t,i%2?'모은 자탄 · 용고':'모탄 · 편종']);
  if(scene.key==='pipes')marks=[[0,'소금 · 부스터'],[1.73,'소금 · 나선탄'],[3.5,'생황 · 나선폭풍']];
@@ -232,6 +232,9 @@ function draw(){
 $('battle').onclick=()=>mode(false);$('single').onclick=()=>mode(true);
 set('version','GAME  /  '+revision.slice(0,7));mode(false);
 if(shortcuts[location.hash.slice(1)]){group=shortcuts[location.hash.slice(1)].group;mode(true,shortcuts[location.hash.slice(1)])}
+if(['#skills6','#skills7','#cut2'].includes(location.hash)){
+ const item=sounds.find(x=>x.id===location.hash.slice(1));group=item.group;mode(true,item);
+}
 if(location.hash==='#storm'){group=2;mode(true,sounds.find(it=>it.key==='storm'&&it.wind==='saeng'))}
 if(location.hash==='#spiral'){group=2;mode(true,sounds.find(it=>it.key==='spiral'))}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>set('status','온라인 전용'));
@@ -297,13 +300,13 @@ if(location.hash==="#check"){const test=async()=>{
     }
   }
   log('120 skill and charge cues OK');
-  for(const id of ['theme3','kid0','light0','heavy0','cut1','draw4','fold4','hitReview']){
+  for(const id of ['theme3','kid0','light0','heavy0','cut1','cut2','draw4','fold4','hitReview']){
     const item=sounds.find(x=>x.id===id),buf=await renderScene(item,preset('A')),pcm=buf.getChannelData(0);
     for(const [frame,k] of item.events){
       const at=frame/item.fps;
       const part=(a,b)=>pcm.subarray((at+a)*buf.sampleRate,(at+b)*buf.sampleRate);
       if(!part(0,.2).some(v=>Math.abs(v)>.002))throw Error('quiet '+id);
-      if(['draw','fold'].includes(k)&&!part(.45,.65).some(v=>Math.abs(v)>.001))throw Error('short '+id);
+      if(['draw','fold','strike'].includes(k)&&!part(.45,.65).some(v=>Math.abs(v)>.001))throw Error('short '+id);
     }
   }
   log('individual hits and Yoonseul tails OK');

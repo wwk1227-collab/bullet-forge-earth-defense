@@ -2,7 +2,7 @@
 
 - 테스트: https://wwk1227-collab.github.io/bullet-forge-earth-defense/test/
 - 정식: https://wwk1227-collab.github.io/bullet-forge-earth-defense/play.html
-- 현재 시험 기준: audio/lab-shared 8b15cc36464647a30991b79dfea8006d91197421 (bb673d1 포함, 여울 실드 타격과 윤슬 양금 뽑기·넣기)
+- 현재 시험 기준: audio/lab-shared 09e778c3a9799614164b135a6dbbab09bc7b44e7 (8b15cc3 포함, 시아 검 타격·태을 세 번째 볼륨·우리 타격음)
 - 후보 소스는 각 작업 브랜치에서 유지하고, 승인된 시험 스냅샷만 이 경로에 반영. 정식 플레이본 및 게임 소스는 시험본 게시 과정에서 수정하지 않는다.
 - GPT / Claude / Codex 공통: TASKS.md에 시험 담당·기준 커밋·작업 범위 기록 후 갱신. 기존 담당자와 중복 작업 금지. 테스트 자체는 정식 적용 승인이 아님.
 
