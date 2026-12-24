@@ -592,6 +592,8 @@ const IMPFX={ zone:1.6, minScale:.6, heat:.85, heatC:'#ff7a2e', ringC:'#ffb27a',
 /* 몸통 박치기 막기 (디렉터 12-23): 특수 운석(조각 포함)에 부딪히면 운석은 그대로, 말이 sp 속도로 반대로 튕기고 decay 로 줄어듦. 카드(피)는 예전처럼 빠짐. 쉬움은 원래 부딪힘이 없음 */
 const PLBUMP={ on:true, sp:16, decay:5 };
 /* 디렉터 12-24 말별 방패 개성: SHOVE 네모(유노) 방패 밀치기 — 닿은 마름모 면 바깥쪽으로 sp 속도 (÷ 운석 무게, 무게 최소 massMin) */
+/* BALL 여울 공놀이 (ABL-002, 디렉터 12-24): 가드끼리·터렛끼리 공 주고받기. sp 공 속도, r 공 반지름, k 맞으면 피해 = 근접 한 대 몫 × k (최소 1), range 짝 거리 상한 = 자탄 사거리쯤, arc 포물선 높이 */
+const BALL={ sp:26, r:.6, k:.2, range:17, arc:2.4, pad:.8 };   /* pad 맞는 판정 여유 (공 그림보다 조금 넓게) */
 const SHOVE={ on:true, sp:34, massMin:.5, hold:.14, dent:.32 };   /* hold 면이 눌려 운석을 붙잡는 초, dent 휘어 들어가는 깊이 (방패 반경 대비) — 08:24 디렉터 스프링 */
 /* RWAVE 원(여울) 방패 파동 — 펼친 동안 gap 초마다, 방패 반경×reach 까지 life 초 동안 퍼짐, 닿으면 피해 = 방패 한 대 몫 × k (밀지 않음), 원 탄 카드마다 한 줄 더 (stagger 초 간격, 최대 max) */
 const RWAVE={ gap:.8, reach:1.6, life:.45, width:.8, k:.25, stagger:.12, max:5 };
@@ -853,6 +855,32 @@ function ringWaveStep(dt){
     const q=Math.min(1,w.t/RWAVE.life), r=.5+w.R*Math.sqrt(q);
     for(const m of M){ if(m.dead||w.hit.has(m)) continue; const d=Math.hypot(m.p.x-w.x,m.p.z-w.z); if(Math.abs(d-r)<m.r*.55+RWAVE.width){ w.hit.add(m); const ow=CUR; CUR=player; hitMeteor(m,manualUnit()*RWAVE.k); CUR=ow; RWSTAT.hits++; } }
     if(q>=1) RWAVES.splice(i,1); } }
+/* ABL-002 여울 공놀이 (디렉터 12-24): 가드(무사)끼리 · 터렛끼리 공을 주고받으며 사이의 운석을 침. 원 탄 도탄답게, 근처(range 안)에 운석이 있으면 공이 그 운석을 맞히고 튕겨 짝에게 감 (가는 길에 닿는 운석도 맞음). 짝은 자탄 사거리(range) 안에서만. 공은 포물선 */
+const BALLS={esc:null,tur:null}, BALLSTAT={pass:0,hits:0,via:0};
+function ballLeg(b,P,Q){ b.sx=P.x; b.sz=P.z; b.tx=Q.x; b.tz=Q.z; b.len=Math.max(1,Math.hypot(Q.x-P.x,Q.z-P.z)); b.t=0; }
+function ballStep(dt){
+  const groups={esc:sel===1&&skillOf()==='escort'?ESC:null, tur:sel===1&&turClone()?CLONES:null};
+  for(const k of ['esc','tur']){ const U=(groups[k]||[]).filter(u=>u&&u.o&&!u.dead), b=BALLS[k];
+    if(U.length<2){ if(b){ scene.remove(b.o); BALLS[k]=null; } continue; }
+    if(!b){ const o=new THREE.Mesh(new THREE.SphereGeometry(BALL.r,12,8),new THREE.MeshBasicMaterial({color:TYPES[1].c})); o.castShadow=PERF.fxShadow; scene.add(o);
+      const a=U[0]; o.position.copy(a.o.position); BALLS[k]={o,from:a,to:null,via:null,leg:0,t:1,len:1,sx:0,sz:0,tx:0,tz:0,hit:new Set()}; continue; }
+    if(!b.to||!U.includes(b.to)){
+      const at=U.includes(b.from)?b.from:U[0], P=at.o.position; let best=null, bd=1e9;
+      for(const u of U){ if(u===at) continue; const d=Math.hypot(u.o.position.x-P.x,u.o.position.z-P.z); if(d>.5&&d<=BALL.range&&d<bd){ bd=d; best=u; } }
+      if(!best){ b.o.position.set(P.x,1.6,P.z); b.from=at; continue; }
+      /* 들르는 운석: 공 가진 유닛에서 range 안, 받을 짝에서도 range 안인 가장 가까운 운석 */
+      const VR=k==='tur'?Math.max(BALL.range,CHG.turR):BALL.range;   /* 터렛은 자기 사격 거리까지 운석을 들름 */
+      let via=null, vd=VR; const Q=best.o.position;
+      for(const m of M){ if(m.dead||m.bladeOnly) continue; const d1=Math.hypot(m.p.x-P.x,m.p.z-P.z)-m.r; if(d1<vd&&Math.hypot(m.p.x-Q.x,m.p.z-Q.z)-m.r<VR){ vd=d1; via=m; } }
+      b.from=at; b.to=best; b.via=via; b.leg=via?0:1; b.hit.clear(); BALLSTAT.pass++; if(via) BALLSTAT.via++;
+      ballLeg(b,P,via?via.p:Q); }
+    if(b.leg===0){ if(b.via.dead){ b.leg=1; ballLeg(b,b.o.position,b.to.o.position); } else { b.tx=b.via.p.x; b.tz=b.via.p.z; } }   /* 움직이는 운석을 따라감 */
+    else { b.tx=b.to.o.position.x; b.tz=b.to.o.position.z; }
+    b.t+=dt*BALL.sp/b.len; const q=Math.min(1,b.t), x=b.sx+(b.tx-b.sx)*q, z=b.sz+(b.tz-b.sz)*q;
+    b.o.position.set(x,1.2+Math.sin(Math.PI*q)*BALL.arc*Math.min(1,b.len/8),z);
+    for(const m of M){ if(m.dead||b.hit.has(m)) continue; if(Math.hypot(m.p.x-x,m.p.z-z)<m.r+BALL.r+BALL.pad){ b.hit.add(m); const ow=CUR; CUR=player; hitMeteor(m,Math.max(1,manualUnit()*BALL.k)); CUR=ow; burst(new THREE.Vector3(x,1.2,z),TYPES[1].c,5,.5); BALLSTAT.hits++;
+        if(b.leg===0&&m===b.via){ b.leg=1; ballLeg(b,b.o.position,b.to.o.position); } } }
+    if(q>=1){ if(b.leg===0){ b.leg=1; ballLeg(b,b.o.position,b.to.o.position); } else { b.from=b.to; b.to=null; } } } }
 const OVKSTAT={n:0,hits:0};
 /* 자기 탄 성질 (근접 자탄과 같게): 세모 관통 · 원 튕김 · 육각 폭발 */
 const kidOpt=(t,o)=>Object.assign(o,{kp:t===2?WPNKID.pierce:0,kb:t===1?WPNKID.bounce:0,boom:t===7});
@@ -5854,7 +5882,7 @@ function simStep(dt,t,now){ checks=0;
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
-  impactStep(dt); ringWaveStep(dt); shoveStep(dt);
+  impactStep(dt); ringWaveStep(dt); shoveStep(dt); ballStep(dt);
   for(const f of FX){ f.life-=dt; const q=1-f.life/f.max;
     if(f.kind==='boom'){ f.o.scale.setScalar(.5+f.R*Math.sqrt(q)); f.f.scale.setScalar(.5+f.R*Math.sqrt(q)); f.o.material.opacity=.85*(1-q); f.f.material.opacity=.2*(1-q); }
     else { const sc=f.vort?f.R*(1+.04*Math.sin(q*40)):f.R*(1-q*.6); f.o.scale.setScalar(sc); f.f.scale.setScalar(sc); f.o.rotation.y+=dt*6; if(f.vort) vortexStep(f,dt); f.o.material.opacity=.7*(1-q); f.f.material.opacity=.16*(1-q);

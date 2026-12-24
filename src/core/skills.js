@@ -43,6 +43,32 @@ function ringWaveStep(dt){
     const q=Math.min(1,w.t/RWAVE.life), r=.5+w.R*Math.sqrt(q);
     for(const m of M){ if(m.dead||w.hit.has(m)) continue; const d=Math.hypot(m.p.x-w.x,m.p.z-w.z); if(Math.abs(d-r)<m.r*.55+RWAVE.width){ w.hit.add(m); const ow=CUR; CUR=player; hitMeteor(m,manualUnit()*RWAVE.k); CUR=ow; RWSTAT.hits++; } }
     if(q>=1) RWAVES.splice(i,1); } }
+/* ABL-002 여울 공놀이 (디렉터 12-24): 가드(무사)끼리 · 터렛끼리 공을 주고받으며 사이의 운석을 침. 원 탄 도탄답게, 근처(range 안)에 운석이 있으면 공이 그 운석을 맞히고 튕겨 짝에게 감 (가는 길에 닿는 운석도 맞음). 짝은 자탄 사거리(range) 안에서만. 공은 포물선 */
+const BALLS={esc:null,tur:null}, BALLSTAT={pass:0,hits:0,via:0};
+function ballLeg(b,P,Q){ b.sx=P.x; b.sz=P.z; b.tx=Q.x; b.tz=Q.z; b.len=Math.max(1,Math.hypot(Q.x-P.x,Q.z-P.z)); b.t=0; }
+function ballStep(dt){
+  const groups={esc:sel===1&&skillOf()==='escort'?ESC:null, tur:sel===1&&turClone()?CLONES:null};
+  for(const k of ['esc','tur']){ const U=(groups[k]||[]).filter(u=>u&&u.o&&!u.dead), b=BALLS[k];
+    if(U.length<2){ if(b){ scene.remove(b.o); BALLS[k]=null; } continue; }
+    if(!b){ const o=new THREE.Mesh(new THREE.SphereGeometry(BALL.r,12,8),new THREE.MeshBasicMaterial({color:TYPES[1].c})); o.castShadow=PERF.fxShadow; scene.add(o);
+      const a=U[0]; o.position.copy(a.o.position); BALLS[k]={o,from:a,to:null,via:null,leg:0,t:1,len:1,sx:0,sz:0,tx:0,tz:0,hit:new Set()}; continue; }
+    if(!b.to||!U.includes(b.to)){
+      const at=U.includes(b.from)?b.from:U[0], P=at.o.position; let best=null, bd=1e9;
+      for(const u of U){ if(u===at) continue; const d=Math.hypot(u.o.position.x-P.x,u.o.position.z-P.z); if(d>.5&&d<=BALL.range&&d<bd){ bd=d; best=u; } }
+      if(!best){ b.o.position.set(P.x,1.6,P.z); b.from=at; continue; }
+      /* 들르는 운석: 공 가진 유닛에서 range 안, 받을 짝에서도 range 안인 가장 가까운 운석 */
+      const VR=k==='tur'?Math.max(BALL.range,CHG.turR):BALL.range;   /* 터렛은 자기 사격 거리까지 운석을 들름 */
+      let via=null, vd=VR; const Q=best.o.position;
+      for(const m of M){ if(m.dead||m.bladeOnly) continue; const d1=Math.hypot(m.p.x-P.x,m.p.z-P.z)-m.r; if(d1<vd&&Math.hypot(m.p.x-Q.x,m.p.z-Q.z)-m.r<VR){ vd=d1; via=m; } }
+      b.from=at; b.to=best; b.via=via; b.leg=via?0:1; b.hit.clear(); BALLSTAT.pass++; if(via) BALLSTAT.via++;
+      ballLeg(b,P,via?via.p:Q); }
+    if(b.leg===0){ if(b.via.dead){ b.leg=1; ballLeg(b,b.o.position,b.to.o.position); } else { b.tx=b.via.p.x; b.tz=b.via.p.z; } }   /* 움직이는 운석을 따라감 */
+    else { b.tx=b.to.o.position.x; b.tz=b.to.o.position.z; }
+    b.t+=dt*BALL.sp/b.len; const q=Math.min(1,b.t), x=b.sx+(b.tx-b.sx)*q, z=b.sz+(b.tz-b.sz)*q;
+    b.o.position.set(x,1.2+Math.sin(Math.PI*q)*BALL.arc*Math.min(1,b.len/8),z);
+    for(const m of M){ if(m.dead||b.hit.has(m)) continue; if(Math.hypot(m.p.x-x,m.p.z-z)<m.r+BALL.r+BALL.pad){ b.hit.add(m); const ow=CUR; CUR=player; hitMeteor(m,Math.max(1,manualUnit()*BALL.k)); CUR=ow; burst(new THREE.Vector3(x,1.2,z),TYPES[1].c,5,.5); BALLSTAT.hits++;
+        if(b.leg===0&&m===b.via){ b.leg=1; ballLeg(b,b.o.position,b.to.o.position); } } }
+    if(q>=1){ if(b.leg===0){ b.leg=1; ballLeg(b,b.o.position,b.to.o.position); } else { b.from=b.to; b.to=null; } } } }
 const OVKSTAT={n:0,hits:0};
 /* 자기 탄 성질 (근접 자탄과 같게): 세모 관통 · 원 튕김 · 육각 폭발 */
 const kidOpt=(t,o)=>Object.assign(o,{kp:t===2?WPNKID.pierce:0,kb:t===1?WPNKID.bounce:0,boom:t===7});
