@@ -67,7 +67,7 @@ let curClone=null;
 function turShoot(c,m){ const mx=btMax(), cost=CHG.cloneCost*mx, p=c.o.position, pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,c.c/mx);
   let sup=0; if(sel===2&&typeof siaSupport==='function') sup=siaSupport(c,cost);   /* 시아 터렛: 링크된 쉬는 터렛에게 탄 지원 받아 함께 쏨 (12-24 20:59 디렉터) */
   const N=Math.max(1,Math.floor(btVolume(sel)*pw*(1+sup/cost))), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
-  turVolley(from,dir,N,false); CUR=ow; c.c-=cost; burst(from,TYPES[sel].c,4,.4); if(sel===2) bandAdd(p.x,p.z,p.x+dir.x*CHG.turR*SIA.turRgK,p.z+dir.z*CHG.turR*SIA.turRgK); }   /* 시아 터렛: 쏜 줄 = 와류 띠 */
+  turVolley(from,dir,N,false); CUR=ow; c.c-=cost; burst(from,TYPES[sel].c,4,.4); if(sel===2){ const kb=B.slice(-4).reverse().find(b=>b.kid&&!b.dead); if(kb){ const q=bandNew(); q.src=kb; bandPush(q,p.x,p.z); } } }   /* 시아 터렛: 쏜 탄이 실제로 날아간 길(유도로 휘면 휜 대로) = 와류 띠 */
 /* MOV-001: 터렛 한 번 쏘기. 네모(유노)는 예전 산탄 그대로, 다른 말은 자기 자탄 묶음 (blast = 마지막 한 발, 넓게) */
 function turVolley(from,dir,N,blast){
   /* MOV-001 (디렉터 12-23): 주입·섞기로 바뀐 본탄 구성을 그대로 — 종류별 몫(카드 수 비율)만큼 그 종류 자탄, 형질 물려받기(inherit)도 본탄과 같음 */

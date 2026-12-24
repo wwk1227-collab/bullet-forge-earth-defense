@@ -325,7 +325,7 @@ const PUCK={ r:.4, rs:[.55,.78,1], rim:.03,   // rim = 맨 아래 테두리 고�
    spiral: 둘이 짝, 스크류바처럼 위아래로 감아 돌며 살짝 호로 옴, 둘이 가운데서 겹칠 때(약점) weak 배, 아니면 base 배
    spike: 부수면 가시 n개가 사방으로 날아감 (적 탄: 말·지구에 맞으면 피해), 가시는 klife 초 뒤 사라짐 */
 const METX={ unlock:{drill:1,tango:1,spiral:1,spike:1}, chance:0,   /* MON-002: 인원 제한 없앰(1인도 넷 다), 무작위 섞기(chance) 대신 METPLAN 일정표로 나옴 */
-  drill:{size:30,R:55,hp:33,th:1,sp:4.34,mass:6},
+  drill:{size:30,R:55,hp:33,th:1,sp:3.7,mass:6},   /* 12-25 디렉터: 너무 빠름 4.34→3.7 (−15%) */
   tango:{size:30,R:60,hp:30,mass:5,sp:2.4,sep:1.7,spin:2.4,arc:.85,back:.25,   /* (예전 짝 탱고 값, 지금은 안 씀) */
     first:30, every:40, scale:[1,1], R0:[80,115], minR:0, inSp:[1.35,2], orbW:[0,0], spin:[.8,2.6], field:2.4, gapCos:.42 },   /* 보스 탱고: R 60 고정(예전 크기 1.8~3.2배 무작위 → 약 30% 작게), hp 레벨당 30(예전 60×크기배수), 시작 궤도 R0 에서 inSp/초로 나선 접근 */
   spiral:{size:30,R:45,hp:27,th:1,sp:2.48,mass:4.5,sep:1.1,spin:3.2,arc:.35,weak:3,base:.5,weakCos:.35},   /* 둘이 한 쌍: hp 27을 둘이 나눔(13.5씩), R은 한 개 기준 45(둘이 겹치지 않게), sep = 반지름 배수 */
@@ -335,10 +335,10 @@ const METX={ unlock:{drill:1,tango:1,spiral:1,spike:1}, chance:0,   /* MON-002: 
 const METSPLIT={ n:[2,3], from:{tangoB:'tangoM', tangoM:'tangoS', spike:'spikeM', spikeM:'spikeS', drill:'drillM', drillM:'drillS', spiral:'spiralM', spiralM:'spiralS'}, kick:7, edmg:1, fewUpTo:2 };   /* fewUpTo 인원 이하면 갈라지는 개수 n[0]개로 고정 */   /* MON-003 (디렉터 2026-12-21): 4종 모두 3단 (큰 것=운반선 → 중간 → 작은 것) */
 const METMINI={ tangoM:{size:10,R:40,hp:6,sp:3.1,mass:2,armor:true},   /* 탱고 중간: 방탄 (겉 껍질 계열) */
   spikeM:{size:10,R:40,hp:5,sp:3.1,mass:2,armor:true,n:4},   /* 스파이크 중간: 방탄, 깨지면 가시 4 */
-  drillM:{size:10,R:40,hp:8,sp:4.6,mass:3,armor:true},   /* 드릴 중간: 방탄, 밀리지 않고 곧게 */
+  drillM:{size:10,R:40,hp:8,sp:3.9,mass:3,armor:true},   /* 드릴 중간: 방탄, 밀리지 않고 곧게 */
   tangoS:{size:10,R:30,hp:4.5,sp:3.1,mass:1.5,armor:false},   /* 탱고 잔돌: 방탄 없음 */
   spikeS:{size:10,R:30,hp:4.5,sp:3.1,mass:1.5,armor:true,n:3},   /* 스파이크 잔돌: 방탄, 깨지면 가시 3개 */
-  drillS:{size:10,R:30,hp:6,sp:4.6,mass:2,armor:true},   /* 드릴 잔돌: 방탄, 밀리지 않고 곧게 */
+  drillS:{size:10,R:30,hp:6,sp:3.9,mass:2,armor:true},   /* 드릴 잔돌: 방탄, 밀리지 않고 곧게 */
   spiralM:{size:10,R:40,hp:6,sp:3.1,mass:2,armor:true,wraps:2},   /* 스파이럴 2단 조각: 방탄, 작은 조각 2개가 감싸 돎 */
   spiralS:{size:10,R:20,hp:2,sp:4,mass:.6,armor:false} };   /* 스파이럴 3단 잔돌: 방탄 없음 (자탄으로 쓸어 담기) */
 /* 자탄 방탄 (방탄복처럼): 자탄 한 발 = 충격 1, 초당 decay씩 빠짐. 충격이 thr 아래면 자탄 피해 0('팅'), 넘으면 (충격−thr+1)/ramp 만큼(최대 1) 들어감.
@@ -396,12 +396,12 @@ const STARMINE={ per:.5, gap:3, max:10, life:12, size:1, touch:3, R:4, kidK:.5 }
 /* TRAIN 유노 가드 = 기차놀이 (ABL-002 3단계, 12-24 디렉터: 옛 분신 기차 되살림). 부스터 놓을 때마다 그때 게이지(min 이상)를 담은 분신 칸이 말이 지나온 길을 줄줄이 따라옴 (CHG.trainFirst·trainGap), 최대 max 칸.
    내가 쏠 때 칸마다 산탄만 같이 쏨 (한 발 CHG.cloneCost), 게이지가 CHG.cloneLow 이하면 가까운 운석으로 가서 산탄 파열 (cloneBlast). 짧게 끊은 부스터 = 한 발 쏘고 파열 */
 const TRAIN={ max:8, min:.05 };
-/* SIA 시아 (ABL-002 4단계, 12-24 디렉터). band 와류 띠 남는 초, bandW 띠 반폭, bandPer 시아 지뢰 검기 띠는 합친 지뢰 하나 더마다 반폭 × (1 + bandPer), flow 결 흐르는 빠르기, bend 자탄이 띠 방향으로 휘는 빠르기(초당), bandMax 동시 띠 최대.
+/* SIA 시아 (ABL-002 4단계, 12-24 디렉터). band 와류 띠 남는 초, bandW 띠 반폭, bandPer 시아 지뢰 검기 띠는 합친 지뢰 하나 더마다 반폭 × (1 + bandPer), flow 결 흐르는 빠르기, bend 자탄이 띠 방향으로 휘는 빠르기(초당), bandMax 동시 띠 최대, bandStep 띠 점 간격, bandPts 띠 하나 점 최대 (12-25 디렉터: 곧은 줄 대신 실제로 지나간 길 따라, '<' 결 + 양옆 세로선).
    검 (20:49 디렉터 변경): 넘친 부스터탄 → 관통 지뢰 (STARMINE 규칙, 서로 링크). 운석이 근처 오면 링크된 지뢰를 gatherSp 속도로 끌어모아(최대 gatherT 초) 합쳐 관통 검기 발사. spearSp 속도, spearL 길이, spearW 맞는 폭, dmgK 꿰뚫은 운석마다 피해 = 합친 탄 × dmgK, kidK 끝에서 관통 자탄 = 합친 탄 × kidK.
    가드: 꿰뚫고 escThrough 더 지나갔다 되돌아옴. 터렛: 쏘는 간격 × turCdK (느림), 겨누는 거리 × turRgK, 자탄 사거리 × turLifeK (길게).
    20:59 디렉터: 가드 = 말 뒤 길을 줄줄이 (첫 trailFirst, 간격 trailGap, 뒤로 갈수록 크기 −trailTaper, 최소 trailMin) 마우스 트레일처럼, 운석 보면 꿰뚫고 제자리로.
    터렛 탄 지원: turLink 안 터렛끼리 링크, 쏠 때 링크된 쉬는(겨눌 운석 없는) 터렛이 한 발 값 × turShare 씩 탄을 보내 함께 쏨 */
-const SIA={ band:1, bandW:1.2, bandPer:.3, flow:4, bend:6, bandMax:30, gatherSp:45, gatherT:.5, spearSp:70, spearL:44, spearW:1.2, dmgK:.6, kidK:.5, escThrough:6, turCdK:2, turRgK:1.5, turLifeK:1.6, trailFirst:3.5, trailGap:2.2, trailTaper:.12, trailMin:.45, turLink:24, turShare:1 };
+const SIA={ band:1, bandW:1.2, bandPer:.3, bandStep:.8, bandPts:64, flow:4, bend:6, bandMax:30, gatherSp:45, gatherT:.5, spearSp:70, spearL:44, spearW:1.2, dmgK:.6, kidK:.5, escThrough:6, turCdK:2, turRgK:1.5, turLifeK:1.6, trailFirst:3.5, trailGap:2.2, trailTaper:.12, trailMin:.45, turLink:24, turShare:1 };
 /* TAE 태을 (ABL-002 5단계, 12-24 디렉터). 자력 칼: 부스터 중 검 끝 swR 안 놀고 있는 내 자탄을 pullSp 로 끌어와 grab 안에서 모음 (운석도 metSp/질량 으로 검 끝 swStop 밖까지, 한 번 잡히면 hold 초 동안 놓거나 멀어져도 계속 끌림, 끌리는 운석마다 자력선 최대 lineMax),
    최대 swFull 개까지 모으고 부스터를 놓았다 다시 누르면(swMin 개 이상) 가까운(shotL 안) 운석 쪽으로 자탄 덩이 발사(shotSp) (21:52 디렉터: 자동 발사 → 다시 누를 때) → 맞거나 끝에서 폭발 + 모은 자탄 × kidK 를 사방으로.
    자성 띠: 부스터 중 bandR 안 운석을 띠 바깥 + bandStop 에서 멈추게 끌어옴, 띠 + grindW 에 닿은 운석은 tick 마다 grind × (1 + 띠 자탄 비율) 피해.
