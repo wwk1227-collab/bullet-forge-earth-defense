@@ -398,5 +398,7 @@ const STARMINE={ per:.5, gap:3, max:10, life:12, size:1, touch:3, R:4, kidK:.5 }
 const TRAIN={ max:8, min:.05 };
 /* SIA 시아 (ABL-002 4단계, 12-24 디렉터). band 와류 띠 남는 초, bandW 띠 반폭, bandPer 시아 지뢰 검기 띠는 합친 지뢰 하나 더마다 반폭 × (1 + bandPer), flow 결 흐르는 빠르기, bend 자탄이 띠 방향으로 휘는 빠르기(초당), bandMax 동시 띠 최대.
    검 (20:49 디렉터 변경): 넘친 부스터탄 → 관통 지뢰 (STARMINE 규칙, 서로 링크). 운석이 근처 오면 링크된 지뢰를 gatherSp 속도로 끌어모아(최대 gatherT 초) 합쳐 관통 검기 발사. spearSp 속도, spearL 길이, spearW 맞는 폭, dmgK 꿰뚫은 운석마다 피해 = 합친 탄 × dmgK, kidK 끝에서 관통 자탄 = 합친 탄 × kidK.
-   가드: 꿰뚫고 escThrough 더 지나갔다 되돌아옴. 터렛: 쏘는 간격 × turCdK (느림), 겨누는 거리 × turRgK, 자탄 사거리 × turLifeK (길게) */
-const SIA={ band:1, bandW:1.2, bandPer:.3, flow:4, bend:6, bandMax:30, gatherSp:45, gatherT:.5, spearSp:70, spearL:44, spearW:1.2, dmgK:.6, kidK:.5, escThrough:6, turCdK:2, turRgK:1.5, turLifeK:1.6 };
+   가드: 꿰뚫고 escThrough 더 지나갔다 되돌아옴. 터렛: 쏘는 간격 × turCdK (느림), 겨누는 거리 × turRgK, 자탄 사거리 × turLifeK (길게).
+   20:59 디렉터: 가드 = 말 뒤 길을 줄줄이 (첫 trailFirst, 간격 trailGap, 뒤로 갈수록 크기 −trailTaper, 최소 trailMin) 마우스 트레일처럼, 운석 보면 꿰뚫고 제자리로.
+   터렛 탄 지원: turLink 안 터렛끼리 링크, 쏠 때 링크된 쉬는(겨눌 운석 없는) 터렛이 한 발 값 × turShare 씩 탄을 보내 함께 쏨 */
+const SIA={ band:1, bandW:1.2, bandPer:.3, flow:4, bend:6, bandMax:30, gatherSp:45, gatherT:.5, spearSp:70, spearL:44, spearW:1.2, dmgK:.6, kidK:.5, escThrough:6, turCdK:2, turRgK:1.5, turLifeK:1.6, trailFirst:3.5, trailGap:2.2, trailTaper:.12, trailMin:.45, turLink:24, turShare:1 };

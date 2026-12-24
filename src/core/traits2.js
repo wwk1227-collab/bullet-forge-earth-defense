@@ -54,9 +54,12 @@ function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
     if(!ok){ let w=null; for(const e of ESC) if(e.c<=e.c0*C.escLow&&(!w||e.c/e.c0<w.c/w.c0)) w=e; if(w){ escBreak(w); ok=true; } }
     if(ok){ const o=escMesh(); o.position.set(UPP.x,1.2,UPP.z); if(PERF.coreSix)SFXPHYS.variation('create','escort',o.position); ESC.push({o,a:(ESC.length?ESC[ESC.length-1].a:0)+Math.PI*2/C.escMax,c:BT.p,c0:BT.p,st:0,tg:null,cd:.2,g:miniG(CHG.escGC,CHG.escGHi,pieceShape(sel))}); BT.p=0; burst(UPP,TYPES[sel].c,10,.7); } }
   const cost=C.escCost*mx, r=T.escR;
-  for(const e of ESC.slice()){ e.a+=dt*T.escSpin*.5; e.cd-=dt; e.o.scale.setScalar(T2ESC()*(.7+.6*Math.min(1,e.c/mx)));
-    const hx=UPP.x+Math.cos(e.a)*r, hz=UPP.z+Math.sin(e.a)*r, P=e.o.position;
-    if(e.st===0){ P.set(hx,1.2,hz);
+  const trail=sel===2;   /* 12-24 20:59 디렉터: 시아 가드 = 기차놀이처럼 말 뒤 길을 줄줄이 (마우스 트레일처럼 뒤로 갈수록 작게) */
+  ESC.forEach((e,i)=>{ e.slot=i; });
+  for(const e of ESC.slice()){ e.a+=dt*T.escSpin*.5; e.cd-=dt; e.o.scale.setScalar(T2ESC()*(.7+.6*Math.min(1,e.c/mx))*(trail?Math.max(SIA.trailMin,1-e.slot*SIA.trailTaper):1));
+    let hx=UPP.x+Math.cos(e.a)*r, hz=UPP.z+Math.sin(e.a)*r; const P=e.o.position;
+    if(trail&&typeof CPATH!=='undefined'){ const want=SIA.trailFirst+e.slot*SIA.trailGap; let acc=0, q=CPATH[CPATH.length-1]||UPP; for(let k=1;k<CPATH.length;k++){ acc+=Math.hypot(CPATH[k].x-CPATH[k-1].x,CPATH[k].z-CPATH[k-1].z); if(acc>=want){ q=CPATH[k]; break; } } hx=q.x; hz=q.z; }
+    if(e.st===0){ if(trail){ P.x+=(hx-P.x)*Math.min(1,dt*12); P.z+=(hz-P.z)*Math.min(1,dt*12); P.y=1.2; } else P.set(hx,1.2,hz);
       if(e.cd<=0){ let best=null, bd=C.escSeek; for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; const d=Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)-m.r; if(d<bd&&!ESC.some(o=>o!==e&&o.tg===m)){ bd=d; best=m; } } if(best){ e.tg=best; e.st=1; e.sx=P.x; e.sz=P.z; } } }
     else if(e.st===1){ const m=e.tg; if(!m||m.dead){ e.st=2; e.tg=null; continue; } const dx=m.p.x-P.x, dz=m.p.z-P.z, d=Math.hypot(dx,dz)||1, st=Math.min(d,C.escGo*dt); P.x+=dx/d*st; P.z+=dz/d*st;
       if(d<m.r*.55+.7){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m); if(sel===4&&!m.dead) m.anchorT=SIMT+VUL.anchor;   /* 윤슬 가드: 박치기한 운석에 앵커 → 별자리에 이어짐 */ if(!m.dead&&m.kick) m.kick.set(dx/d*C.escPush,0,dz/d*C.escPush);

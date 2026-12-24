@@ -110,9 +110,9 @@ function vlineInit(){ const N=VUL.lineMax, g=new THREE.BufferGeometry(); g.setAt
   VLINE=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:lighten(TYPES[4].c,.35),transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide})); VLINE.frustumCulled=false; VLINE.renderOrder=6; VLINE.castShadow=PERF.fxShadow; scene.add(VLINE); }
 function segD(px,pz,ax,az,bx,bz){ const dx=bx-ax, dz=bz-az, L=dx*dx+dz*dz; let t=L>0?((px-ax)*dx+(pz-az)*dz)/L:0; t=t<0?0:t>1?1:t; return Math.hypot(px-ax-dx*t,pz-az-dz*t); }
 /* 별자리: 가까운 것끼리 잇는 최소 연결 (range 안만) */
-function starEdges(U){ const n=U.length, E=[]; if(n<2) return E; const inT=[true], best=new Array(n).fill(1e9), from=new Array(n).fill(0);
+function starEdges(U,R=VUL.lineR){ const n=U.length, E=[]; if(n<2) return E; const inT=[true], best=new Array(n).fill(1e9), from=new Array(n).fill(0);
   for(let i=1;i<n;i++){ inT[i]=false; best[i]=Math.hypot(U[i].o.position.x-U[0].o.position.x,U[i].o.position.z-U[0].o.position.z); }
-  for(let s=1;s<n;s++){ let j=-1; for(let i=0;i<n;i++) if(!inT[i]&&(j<0||best[i]<best[j])) j=i; if(j<0) break; inT[j]=true; if(best[j]<=VUL.lineR) E.push([U[from[j]],U[j]]);
+  for(let s=1;s<n;s++){ let j=-1; for(let i=0;i<n;i++) if(!inT[i]&&(j<0||best[i]<best[j])) j=i; if(j<0) break; inT[j]=true; if(best[j]<=R) E.push([U[from[j]],U[j]]);
     for(let i=0;i<n;i++) if(!inT[i]){ const d=Math.hypot(U[i].o.position.x-U[j].o.position.x,U[i].o.position.z-U[j].o.position.z); if(d<best[i]){ best[i]=d; from[i]=j; } } }
   return E; }
 function sparkleStep(dt){
@@ -124,7 +124,8 @@ function sparkleStep(dt){
       E.push(...starEdges(U)); }
     if(turClone()) E.push(...starEdges(CLONES.filter(u=>u&&u.o&&!u.dead)));
     if(SMINES.length>1) E.push(...starEdges(SMINES)); }   /* 파편 지뢰끼리도 이어짐 */
-  const nv=E.length; if(sel===2&&SMINES.length>1) E.push(...starEdges(SMINES.filter(q=>!q.g)));   /* 시아 관통 지뢰끼리 링크 (반짝이 없음, 그림만) */
+  const nv=E.length; if(sel===2&&SMINES.length>1) E.push(...starEdges(SMINES.filter(q=>!q.g)));
+  if(sel===2&&turClone()) E.push(...starEdges(CLONES.filter(u=>u&&u.o&&!u.dead&&u!==curClone),SIA.turLink));   /* 시아 터렛 링크 (탄 지원 길) */   /* 시아 관통 지뢰끼리 링크 (반짝이 없음, 그림만) */
   const lp=VLINE.geometry.attributes.position, ne=Math.min(E.length,VUL.lineMax), w=VUL.lineW;
   for(let i=0;i<ne;i++){ const a=E[i][0].o.position, b=E[i][1].o.position, dx=b.x-a.x, dz=b.z-a.z, L=Math.hypot(dx,dz)||1, nx=-dz/L*w, nz=dx/L*w, y=1.32;
     lp.setXYZ(i*4,a.x+nx,y,a.z+nz); lp.setXYZ(i*4+1,a.x-nx,y,a.z-nz); lp.setXYZ(i*4+2,b.x+nx,y,b.z+nz); lp.setXYZ(i*4+3,b.x-nx,y,b.z-nz);
@@ -200,3 +201,10 @@ function siaStep(dt){
       if(k>0&&GAME.on){ const bb=bundles(k,bsOf(k)), from=new THREE.Vector3(q.x,1.2,q.z), ow=CUR; CUR=player; bb.forEach((nn,j)=>{ const a=(j-(bb.length-1)/2)*.12; spawnBullet(2,from,rotY(new THREE.Vector3(q.ux,0,q.uz),a),kidOpt(2,{kid:true,noJit:true,n:nn,sp:WPNCFG.kidSp,life:WPNCFG.kidLife})); }); CUR=ow; }
       scene.remove(q.o); SPEARS.splice(i,1); } }
   bandStep(dt); }
+/* 시아 터렛 탄 지원: 쏘는 터렛과 링크(turLink 안 최소 연결)로 이어진 터렛 중, 지금 겨눌 운석이 없는(쉬는) 터렛이 한 발 값 × turShare 씩 탄을 보내 줌 */
+const SIASUP={n:0,amt:0};
+function siaSupport(c,cost){ const U=CLONES.filter(u=>u&&u.o&&!u.dead&&u!==curClone), E=starEdges(U,SIA.turLink), seen=new Set([c]), st=[c];
+  while(st.length){ const a=st.pop(); for(const [x,y] of E){ const o=x===a?y:y===a?x:null; if(o&&!seen.has(o)){ seen.add(o); st.push(o); } } }
+  let sum=0; for(const d of seen){ if(d===c) continue; if(nearest(d.o.position,CHG.turR*SIA.turRgK,null)) continue; const give=Math.min(cost*SIA.turShare,d.c-CHG.cloneLow*btMax()); if(give<=0) continue;
+    d.c-=give; sum+=give; burst(d.o.position,TYPES[2].c,4,.4); }
+  if(sum>0){ SIASUP.n++; SIASUP.amt+=sum; } return sum; }
