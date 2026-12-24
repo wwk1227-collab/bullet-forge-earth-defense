@@ -162,18 +162,18 @@ function bandTex(){ if(BANDTEX) return BANDTEX; const cv=document.createElement(
   c.strokeStyle='rgba(255,255,255,.95)'; c.lineWidth=5; c.lineCap='round'; for(const x0 of [8,40]){ c.beginPath(); c.moveTo(x0,10); c.quadraticCurveTo(x0+18,32,x0,54); c.stroke(); }   /* 흐르는 결 (휘는 화살 모양) */
   const g=c.createLinearGradient(0,0,0,64); g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(.3,'rgba(0,0,0,0)'); g.addColorStop(.7,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,1)'); c.globalCompositeOperation='destination-out'; c.fillStyle=g; c.fillRect(0,0,64,64);   /* 가장자리 흐리게 */
   BANDTEX=new THREE.CanvasTexture(cv); BANDTEX.wrapS=THREE.RepeatWrapping; return BANDTEX; }
-function bandAdd(ax,az,bx,bz){ const dx=bx-ax, dz=bz-az, L=Math.hypot(dx,dz); if(L<1) return;
-  const g=new THREE.PlaneGeometry(1,1); g.rotateX(-Math.PI/2); const uv=g.attributes.uv; for(let i=0;i<uv.count;i++) uv.setX(i,uv.getX(i)*L/(SIA.bandW*2));   /* 결 간격 = 띠 폭 */
+function bandAdd(ax,az,bx,bz,w=SIA.bandW){ const dx=bx-ax, dz=bz-az, L=Math.hypot(dx,dz); if(L<1) return;
+  const g=new THREE.PlaneGeometry(1,1); g.rotateX(-Math.PI/2); const uv=g.attributes.uv; for(let i=0;i<uv.count;i++) uv.setX(i,uv.getX(i)*L/(w*2));   /* 결 간격 = 띠 폭 */
   const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:bandTex(),color:lighten(TYPES[2].c,.2),transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
-  o.position.set((ax+bx)/2,.6,(az+bz)/2); o.rotation.y=-Math.atan2(dz,dx); o.scale.set(L,1,SIA.bandW*2); o.renderOrder=5; scene.add(o);
-  BANDS.push({ax,az,ux:dx/L,uz:dz/L,L,t:SIA.band,o}); SIASTAT.bands++; while(BANDS.length>SIA.bandMax){ const q=BANDS.shift(); scene.remove(q.o); q.o.material.dispose(); q.o.geometry.dispose(); } }
+  o.position.set((ax+bx)/2,.6,(az+bz)/2); o.rotation.y=-Math.atan2(dz,dx); o.scale.set(L,1,w*2); o.renderOrder=5; scene.add(o);
+  BANDS.push({ax,az,ux:dx/L,uz:dz/L,L,w,t:SIA.band,o}); SIASTAT.bands++; while(BANDS.length>SIA.bandMax){ const q=BANDS.shift(); scene.remove(q.o); q.o.material.dispose(); q.o.geometry.dispose(); } }
 function bandStep(dt){
   for(let i=BANDS.length-1;i>=0;i--){ const q=BANDS[i]; q.t-=dt; if(q.t<=0||!GAME.on){ scene.remove(q.o); q.o.material.dispose(); q.o.geometry.dispose(); BANDS.splice(i,1); continue; }
     q.o.material.opacity=.6*Math.min(1,q.t/SIA.band*2); }
   if(BANDTEX) BANDTEX.offset.x-=dt*SIA.flow;   /* 결이 띠 방향으로 흐름 */
   if(!BANDS.length) return;
   for(const b of B){ if(!b.kid||!b.v) continue; const px=b.p.x, pz=b.p.z;
-    for(const q of BANDS){ const rx=px-q.ax, rz=pz-q.az, s=rx*q.ux+rz*q.uz; if(s<0||s>q.L) continue; const d=Math.abs(rx*q.uz-rz*q.ux); if(d>SIA.bandW) continue;
+    for(const q of BANDS){ const rx=px-q.ax, rz=pz-q.az, s=rx*q.ux+rz*q.uz; if(s<0||s>q.L) continue; const d=Math.abs(rx*q.uz-rz*q.ux); if(d>q.w) continue;
       const sp=Math.hypot(b.v.x,b.v.z)||1, k=Math.min(1,SIA.bend*dt), vx=b.v.x/sp+(q.ux-b.v.x/sp)*k, vz=b.v.z/sp+(q.uz-b.v.z/sp)*k, n=Math.hypot(vx,vz)||1;   /* 띠 방향으로 휨 (빠르기 그대로) */
       b.v.x=vx/n*sp; b.v.z=vz/n*sp; if(!b.bent){ b.bent=1; SIASTAT.bent++; } break; } } }
 /* 시아 관통 지뢰 (12-24 20:49 디렉터: 검기 발사는 생소하고 조작이 어려워 → 별이(윤슬)처럼). 넘친 부스터탄이 검 끝 길목마다 세모 관통 지뢰로 남고 서로 링크.
@@ -192,7 +192,7 @@ function siaMineStep(q,dt){
   if(q.life<=0||!GAME.on){ scene.remove(q.o); SMINES.splice(SMINES.indexOf(q),1); } else if(q.life<1) q.o.scale.setScalar(STARMINE.size*Math.max(.05,q.life)); }
 function siaVolley(x,z,tg,amt,n){ let ux=1, uz=0; const m=tg&&!tg.dead?tg:nearest(new THREE.Vector3(x,0,z),SIA.spearL,null); if(m){ const dx=m.p.x-x, dz=m.p.z-z, d=Math.hypot(dx,dz)||1; ux=dx/d; uz=dz/d; }
   const o=mesh(GEO[2],MAT[2],PERF.fxShadow); o.scale.set(1+Math.sqrt(n)*.8,1,.8); o.position.set(x,1.2,z); o.rotation.y=-Math.atan2(uz,ux)+Math.PI/2; scene.add(o);
-  SPEARS.push({x,z,ux,uz,d:0,amt,hit:new Set(),o}); bandAdd(x,z,x+ux*SIA.spearL,z+uz*SIA.spearL); burst(new THREE.Vector3(x,1.2,z),TYPES[2].c,12,1); SIASTAT.spear++; }
+  SPEARS.push({x,z,ux,uz,d:0,amt,hit:new Set(),o}); bandAdd(x,z,x+ux*SIA.spearL,z+uz*SIA.spearL,SIA.bandW*(1+SIA.bandPer*(n-1))); burst(new THREE.Vector3(x,1.2,z),TYPES[2].c,12,1); SIASTAT.spear++; }   /* 20:52 디렉터: 합친 지뢰 수만큼 와류 띠 넓어짐 */
 function siaStep(dt){
   for(let i=SPEARS.length-1;i>=0;i--){ const q=SPEARS[i], st=SIA.spearSp*dt, x0=q.x, z0=q.z; q.x+=q.ux*st; q.z+=q.uz*st; q.d+=st; q.o.position.set(q.x,1.2,q.z);
     for(const m of M){ if(m.dead||q.hit.has(m)) continue; if(segD(m.p.x,m.p.z,x0,z0,q.x,q.z)<m.r+SIA.spearW){ q.hit.add(m); const ow=CUR; CUR=player; hitMeteor(m,Math.max(1,q.amt*SIA.dmgK)); CUR=ow; burst(m.p,TYPES[2].c,6,.7); SIASTAT.spearHits++; } }
