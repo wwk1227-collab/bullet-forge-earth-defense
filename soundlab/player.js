@@ -82,7 +82,7 @@ function renderScene(scene,values){
    else if(key==='motor'){BOOSTVIS=data[0];exhausted=data[1];fx.audition(key)}
    else if(['tick','full','move'].includes(key))fx.audition(key,scene.gauge);
    else if(actor)fx.allyCue({position:{x,z},soundHero:scene.roster?.[actor]},key,kind);
-   else if(key==='cut'&&['gugak','saeng'].includes(PHYSFX.theme))fx.variation('strike',skillOf(),{x,z});
+   else if(key==='cut'&&['gugak','saeng'].includes(PHYSFX.theme))fx.variation('strike',skillOf(),{x,z},true);
    else fx.coreCue(key,kind,{x,z});
  }
  for(const [dest,nodes] of inputs){
