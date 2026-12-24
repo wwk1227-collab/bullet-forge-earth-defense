@@ -2,7 +2,7 @@
 
 - 테스트: https://wwk1227-collab.github.io/bullet-forge-earth-defense/test/
 - 정식: https://wwk1227-collab.github.io/bullet-forge-earth-defense/play.html
-- 현재 시험 기준: mov/mov-001-stance b28b94bef53d7d27d330f3645459b70dbfbd746d (ABL-002 윤슬 반짝이·별자리 선, 여울 방패 노바·그림자, ABL-002 여울 공놀이, 유노 방패 스프링, 산탄 자탄 밀어내기, 기울기 80°, 바닥 3.5, 특수 운석 1인당 1·2·3, MOV-001·FX-001 등 + GPT audio/lab-shared 32996c8 포함)
+- 현재 시험 기준: mov/mov-001-stance 1fb02d28b86cf5fcf23e0e1e2c0f34e73d90d67a (ABL-002 윤슬 반짝이·별자리 선, 여울 방패 노바·그림자, ABL-002 여울 공놀이, 유노 방패 스프링, 산탄 자탄 밀어내기, 기울기 80°, 바닥 3.5, 특수 운석 1인당 1·2·3, MOV-001·FX-001 등 + GPT audio/lab-shared 32996c8 포함)
 - 후보 소스는 각 작업 브랜치에서 유지하고, 승인된 시험 스냅샷만 이 경로에 반영. 정식 플레이본 및 게임 소스는 시험본 게시 과정에서 수정하지 않는다.
 - GPT / Claude / Codex 공통: TASKS.md에 시험 담당·기준 커밋·작업 범위 기록 후 갱신. 기존 담당자와 중복 작업 금지. 테스트 자체는 정식 적용 승인이 아님.
 
