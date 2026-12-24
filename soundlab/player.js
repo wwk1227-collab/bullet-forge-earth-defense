@@ -61,7 +61,10 @@ function renderScene(scene,values){
    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
    createMusicVoices({ctx,noise,at:()=>({lb:0,ch:{r:48,t:[48,52,55,60,64]}}),env,hz,mark:()=>{},note:()=>{},out:()=>sfxOut}).bed(0,.01,1,.125);
  }
+ let previousFrame=-1;
  for(const [frame,key,kind,actor,x,z,data] of scene.events){
+   if(previousFrame!==frame)fx.flushBirths();
+   previousFrame=frame;
    const when=frame/scene.fps;
    while(tick<=when){clock=tick;fx.turnGuard();tick+=.05}
    clock=when;
@@ -85,6 +88,7 @@ function renderScene(scene,values){
    else if(key==='cut'&&['gugak','saeng'].includes(PHYSFX.theme))fx.variation('strike',skillOf(),{x,z},true);
    else fx.coreCue(key,kind,{x,z});
  }
+ fx.flushBirths();
  for(const [dest,nodes] of inputs){
    let layer=[...nodes];
    while(layer.length>2){
@@ -176,6 +180,7 @@ function isolated(key,hero){
  }else if(key==='spin'){
    for(let i=0;i<60;i++)add(i*1.5,'spin',i===59?[]:[[25-i*.75,0,10,i/20,3,8]]);
  }else if(key==='boost'){add(0,'start');add(36,'stop')}
+ else if(key==='flight')events.push([0,'child',15,0,0,0,null]);
  else if(key==='split')add(0,'roll');
  else if(key==='magCompare'){
    add(0,'fire');add(36,'magLaunch');add(72,'fire');add(108,'magLaunch');
@@ -185,8 +190,8 @@ function isolated(key,hero){
    add(0,'magGather');add(17,'magOrbit',[.18]);add(43,'magOrbit',[.55]);add(76,'magOrbit',[1]);add(110,'magOrbit',[0]);add(110,'magLaunch');
    return {events,hero,fps:30,duration:4.6};
  }else if(key==='bullets'){
-   add(0,'tail');add(29,'roll');add(56,'flight');
-   return {events,hero,fps:30,duration:2.5};
+   add(0,'tail');add(29,'roll');events.push([56,'child',15,0,0,0,null]);
+   return {events,hero,fps:30,duration:2.6};
  }
  else add(0,key==='launch'?(hero===5?'spread':'fire'):key);
  return {events,hero,fps:30,duration:key==='bed'?5:['blade','spin','magOrbit','motor','move','tail'].includes(key)?3.2:['boost','swing','miss','deplete'].includes(key)?2:1.1};

@@ -10,7 +10,7 @@ for(let s of scripts.slice(1)){
    for(const [head,hook] of [
      ['magnetSound(key,fill=1)',"if(key!=='magOrbit'||window.lastFill!==fill){emit(key,sel,player,null,[fill]);window.lastFill=fill;}return;"],
      ['coreCue(key,kind=0,pos)',"emit(key,kind,player,pos);return;"],
-     ['variation(action,skill=\'\',pos)',"emit(action,skill,player,pos);return;"],
+     ['variation(action,skill=\'\',pos,melee=false)',"emit(action,skill,player,pos);return;"],
      ['allyCue(unit,key,kind,pos)',"emit(key,kind,unit,pos);return;"],
      ['bladeEdge(open)',"if(cycleStrike())emit(open?'draw':'fold',sel,player);return;"],
      ['bladeTurn(omega,dt,travelSpeed=0)',"emit('turn',sel,player,null,[omega,travelSpeed]);return;"]
