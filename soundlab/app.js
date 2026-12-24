@@ -76,6 +76,16 @@ const organ=winds('pipes','하늬 · 관악기 합주 · 생황','saeng');
 winds('storm','하늬 · 나선폭풍 · 대금과 생황','saeng');
 winds('spiral','하늬 · 나선탄 발사와 회전 · 소금','gugak').info='국악 고정 시연 · 소금';
 const instruments=['가야금','해금','거문고','소금','양금','장구','편종','아쟁'];
+const birthPairs=instruments.map((name,hero)=>({hero,key:'birthPair',id:'birthPair'+hero,group:2,wind:'saeng',fps:30,duration:2,
+ label:CHARNAME[hero]+' · '+name+' 자탄 생성',info:'3발 → 6발',events:[[0,'child',3,0,0,0,null],[30,'child',6,0,0,0,null]]}));
+const birthSet={hero:0,key:'birthSet',id:'birthSet',group:2,wind:'saeng',fps:30,duration:16,
+ label:'자탄 생성 · 8인 비교',info:'캐릭터마다 3발 → 6발',events:[],heroes:{}};
+for(const pair of birthPairs)for(const [offset,k,n] of pair.events){
+ const f=pair.hero*60+offset;
+ birthSet.heroes[f]=pair.hero;
+ birthSet.events.push([f,k,n,0,0,0,null]);
+}
+sounds.push(birthSet,...birthPairs);
 const skills=instruments.map((name,hero)=>({...isolated('skills',hero),key:'skills',id:'skills'+hero,group:1,wind:'saeng',
  label:CHARNAME[hero]+' · '+name+' · 특수기와 충전',info:'음색 시연 · 검 → 실드 → 호위무사 → 터렛 → 튕김과 충전'}));
 sounds.push(...skills);
@@ -168,7 +178,7 @@ $('memo').oninput=e=>{note().m=e.target.value;save()};
 $('memo').maxLength=3000;
 $('tone').onchange=e=>replaceSet({...data[side],theme:e.target.value});
 $('demo').onclick=()=>{group=2;mode(true);play()};
-const shortcuts={births,weaponSet,finishSet,rockReview,hitReview,signals,skills:skills[2],boostSet,taeul,compare,conch,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
+const shortcuts={birthSet,births,weaponSet,finishSet,rockReview,hitReview,signals,skills:skills[2],boostSet,taeul,compare,conch,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
 for(const [id,item] of Object.entries(shortcuts))$(id).onclick=()=>{group=item.group;mode(true,item);play()};
 function panel(){
  const voice=scene.wind||data[side].theme;
@@ -181,7 +191,7 @@ function panel(){
  $('verdict').replaceChildren(...choices.map(v=>{
    const b=document.createElement('button');b.textContent=v;press(b,note().v===v);
    b.onclick=()=>{note().v=note().v===v?'':v;save();panel()};return b}));
- const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],births:['launch'],weaponSet:['launch'],finishSet:['imp'],cleave:['imp'],rockReview:['imp'],hitReview:['imp','launch'],cut:['imp'],draw:['launch'],fold:['launch'],solo:['imp','launch','kill','hurt'],signals:['launch','hurt','walnut','imp'],skills:['launch','imp','boost'],phrase:['boost'],boostSet:['boost'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magCompare:['launch','magLaunch'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
+ const list=scene.key==='taeul'?['vol','magGather','magOrbit','magLaunch']:scene.key==='bullets'?['vol','launch','split','splitHz']:['pipes','flute','spiral'].includes(scene.key)?['vol','boost','launch']:scene===demo?['vol','launch','imp','kill','boost','hurt']:scene.key==='split'?['vol','split','splitHz']:!scene.key?keys:['vol',...({launch:['launch'],flight:['launch'],tail:['launch'],hit:['imp'],break:['kill'],birthSet:['launch'],birthPair:['launch'],births:['launch'],weaponSet:['launch'],finishSet:['imp'],cleave:['imp'],rockReview:['imp'],hitReview:['imp','launch'],cut:['imp'],draw:['launch'],fold:['launch'],solo:['imp','launch','kill','hurt'],signals:['launch','hurt','walnut','imp'],skills:['launch','imp','boost'],phrase:['boost'],boostSet:['boost'],boost:['boost'],start:['boost'],stop:['boost'],motor:['boost'],deplete:['boost'],hurt:['hurt'],empty:['emptyWood','walnut'],magGather:['magGather'],magCompare:['launch','magLaunch'],magLaunch:['magLaunch'],magOrbit:['magOrbit'],kid:['imp'],light:['imp'],heavy:['imp']}[scene.key]||[])];
  $('sliders').replaceChildren(...list.map(k=>{
    const [label,max,step=.01,min=0]=fields[k],el=document.createElement('label');
    el.className='slider';el.innerHTML='<span class="row"><span>'+label+' <code>PHYSFX.'+k+'</code></span><output></output></span><input type="range">';
@@ -209,6 +219,10 @@ function pick(item){
  }
  if(scene.key==='skills')marks=scene.events.map(([f,k,w])=>[f/30,({sword:'검',shield:'실드',escort:'호위무사',turret:'터렛'}[w]||'')+' '+({create:'생성',strike:'타격',dismiss:'파열',bounce:'튕김',fuelFull:'부스터 충전',ammoFull:'탄 충전'}[k])]);
  if(scene===boostSet)marks=instruments.map((n,i)=>[i*3,CHARNAME[i]+' · '+n]);
+ if(scene===birthSet||scene.key==='birthPair')marks=scene.events.map(([f,k,n])=>{
+   const h=scene.heroes?.[f]??scene.hero;
+   return [f/30,CHARNAME[h]+' · '+instruments[h]+' · '+n+'발'];
+ });
  if(scene===births)marks=[1,2,3,4,5].map(n=>[n-1,n*3+'발 · '+(n===1?'3발음':'6발음')]);
  if(scene===weaponSet)marks=scene.events.map(([f,k,h])=>[f/30,CHARNAME[h]+' · '+instruments[h]+' · '+labels[k]]);
  if(scene===finishSet)marks=scene.events.map(([f,k,h])=>[f/30,CHARNAME[h]+' · 근접 파괴']);
@@ -255,7 +269,7 @@ function chooseLimit(v){
 $('uncapped').onclick=()=>chooseLimit(false);$('capped').onclick=()=>chooseLimit(true);limitButtons();
 set('version','GAME  /  '+revision.slice(0,7));mode(false,tracks.find(t=>'#'+t.id===location.hash));
 if(shortcuts[location.hash.slice(1)]){group=shortcuts[location.hash.slice(1)].group;mode(true,shortcuts[location.hash.slice(1)])}
-if(['#skills6','#skills7','#cut2','#blade1','#draw1'].includes(location.hash)){
+if(/^#birthPair[0-7]$/.test(location.hash)||['#skills6','#skills7','#cut2','#blade1','#draw1'].includes(location.hash)){
  const item=sounds.find(x=>x.id===location.hash.slice(1));group=item.group;mode(true,item);
 }
 if(location.hash==='#storm'){group=2;mode(true,sounds.find(it=>it.key==='storm'&&it.wind==='saeng'))}
@@ -324,6 +338,13 @@ if(location.hash==="#check"){const test=async()=>{
     if(!slice.some(v=>Math.abs(v)>.004)||j===1&&!slice.some((v,i)=>Math.abs(v-wave[i])>.005)||j>1&&slice.some((v,i)=>Math.abs(v-wave[rate+i])>.0001))throw Error('child variant '+j);
   }
   log('3 and 6 child clips OK, 9-15 capped at 6');
+  const pairs=await renderScene(birthSet,preset('A')),seen=[];
+  for(let i=0;i<16;i++){
+    const clip=pairs.getChannelData(0).subarray(i*rate,i*rate+Math.floor(rate*.52));
+    if(!clip.some(x=>Math.abs(x)>.003)||seen.some(prev=>!clip.some((v,j)=>Math.abs(v-prev[j])>.005)))throw Error('child timbre '+i);
+    seen.push(clip);
+  }
+  log('16 distinct child clips OK');
   const weapons=await renderScene(weaponSet,preset('A'));
   for(const [f,k,h] of weaponSet.events){
     const i=Math.round(f*weapons.sampleRate/30);
