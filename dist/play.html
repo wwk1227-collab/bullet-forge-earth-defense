@@ -865,7 +865,7 @@ function novaMesh(){ if(!NOVAGEO){ NOVAGEO=[]; const n=WPNVIS.lines[1]||5; for(l
   grp.position.y=1.32; scene.add(grp); return grp; }
 function ringWaveStep(dt){
   const on=sel===1&&cycleRing()&&WPN.c>0&&Object.values(weaponStrokes).some(s=>s.group.visible);
-  for(const k in weaponStrokes) if(+k.split(':')[0]===1){ const hide=sel===1&&cycleRing(); weaponStrokes[k].group.children.forEach(m=>m.visible=!hide); }
+  if(sel===1&&cycleRing()) for(const k in weaponStrokes) if(k==='1:1') weaponStrokes[k].group.children.forEach(m=>m.visible=false);   /* 여울 방패 선만 숨김. 12-24 버그 수정: 예전엔 다른 말 방패의 다 쓴 선까지 다시 켜서 멈춘 선이 잔상으로 남았음 (유노 네모) */
   if(on){ rwaveT-=dt; if(rwaveT<=0){ rwaveT=RWAVE.gap; const n=Math.min(RWAVE.max,1+GAME.gains.filter(g=>g.id===1).length), R=WPNCYCLE.ringR*RWAVE.reach;
       for(let i=0;i<n;i++) RWAVES.push({x:PL.x,z:PL.z,t:0,off:i*RWAVE.inner,R,hit:new Set(),o:null}); }   /* 12-24 디렉터: 원 카드마다 첫 고리 안쪽으로 한 줄씩 붙여 같이 퍼짐 (시간차 X) */ } else rwaveT=0;
   for(let i=RWAVES.length-1;i>=0;i--){ const w=RWAVES[i]; w.t+=dt; if(w.t<0) continue;
