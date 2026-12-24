@@ -592,3 +592,5 @@
 - SFX · audio/lab-shared 6ecc2b2b549cc44592aafa0fc64a16c6877c096f (09e778c 기반). 일반·대형 운석 타격 저역 보강, #rockReview 4.4초. 지구 피격·내 피격·검·실드 접촉 음색 유지. 정식 미반영.
 
 - SFX · audio/lab-shared 917f22107a821debe575865816b87dda382c95ba (f096339 기반). 반경 22, 최근 1초 10개, 근접 타격 우선. #finishSet 근접 파괴, #signals 거리 0 명중 비교, #bullets 분열 완화, #skills 타격 잔향 보강. 정식 미반영.
+
+- SFX · audio/lab-shared cb7274b194fae32dd006b2fe0b68483fe3697d0c (917f221 기반). 특수기 타격 버퍼 중복 할당 수정. 정식 미반영.
