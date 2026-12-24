@@ -462,7 +462,7 @@ const SFXPHYS=(function(){
   function bladeEdge(open){
     stopTurn();
     if(!PERF.coreSix||!PERF.bladeSound||!GAME.on||GAME.over||!cycleStrike())return;
-    if(theme()==='gugak')return variation(open?'create':'dismiss',typeof skillOf==='function'?skillOf():'sword');
+    if(theme()==='gugak')return variation(open?'create':'dismiss',typeof skillOf==='function'?skillOf():'sword',null,true);
     const o=io();
     if(o)energy(o,o.ctx.currentTime+(open?.003:.075),open?'draw':'fold',sel);
   }
@@ -633,7 +633,7 @@ const SFXPHYS=(function(){
 
   // Reuse the attack, child chime and steady part of the hero's booster.
   const skillRate={sword:1.16,shield:.78,escort:1.34,turret:.94};
-  function variation(action,skill='',pos){
+  function variation(action,skill='',pos,melee=false){
     if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden||theme()!=='gugak'||!SFXWindow.near(pos))return;
     const o=io();if(!o)return;
     const ctx=o.ctx,hero=sel;
@@ -674,8 +674,11 @@ const SFXPHYS=(function(){
     const dur=Math.min(impact?.88:len,(src.buffer.duration-offset)/rate);
     src.playbackRate.setValueAtTime(rate,t);
     if(action==='dismiss'&&!edge)src.playbackRate.linearRampToValueAtTime(rate*.53,t+dur);
-    const level=SFXWindow.gain(pos)*amp*(impact?1.55:1)*(taeulDismiss?1.68:1)*(child||action==='strike'?C().imp/.7:hold?C().boost/.35:C().launch/.35);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+.004);
+    // Keep skill auditions separate from weapon contact and handling.
+    const handling=melee&&edge;
+    const weight=handling?.67:melee&&impact?(hero===1?1.68:hero===2?1.55:1):1;
+    const level=SFXWindow.gain(pos)*amp*weight*(impact?1.55:1)*(taeulDismiss?1.68:1)*(child||action==='strike'?C().imp/.7:hold?C().boost/.35:C().launch/.35);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+(handling?.032:.004));
     if(edge||impact)g.gain.setValueAtTime(level,t+dur*.48);
     g.gain.linearRampToValueAtTime(0,t+dur);src.connect(g);g.connect(bus);
     src.start(t,offset);src.stop(t+dur);
@@ -981,7 +984,7 @@ const SFXPHYS=(function(){
     wrap('spawnBullet',(b)=>{ if(PERF.coreSix){ if(b?.kid&&b.owner===player)coreCue('child',0,b.p);return; } if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
     wrapB('onHit',(a)=>{ if(PERF.coreSix){ return; } const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
-    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'&&key!=='break'?variation('strike',skillOf(),m.p):coreCue(key==='break'?'cleave':'cut',sel,m.p)); else {
+    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'&&key!=='break'?variation('strike',skillOf(),m.p,true):coreCue(key==='break'?'cleave':'cut',sel,m.p)); else {
       const detail=key==='break'?(m.mx||m.r>=3?'special':0):
         (typeof HITB!=='undefined'&&HITB?.kid?'kid':m.r>=3?'large':0);
       if(unit===player)coreCue(key,detail,m.p);else allyCue(unit,key,detail,m.p);
