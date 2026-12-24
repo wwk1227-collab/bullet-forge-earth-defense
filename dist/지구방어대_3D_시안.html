@@ -845,7 +845,9 @@ function ringWaveStep(dt){
   if(on){ rwaveT-=dt; if(rwaveT<=0){ rwaveT=RWAVE.gap; const n=Math.min(RWAVE.max,1+GAME.gains.filter(g=>g.id===1).length), R=WPNCYCLE.ringR*RWAVE.reach;
       for(let i=0;i<n;i++) RWAVES.push({x:PL.x,z:PL.z,t:-i*RWAVE.stagger,R,hit:new Set(),fx:false}); } } else rwaveT=0;
   for(let i=RWAVES.length-1;i>=0;i--){ const w=RWAVES[i]; w.t+=dt; if(w.t<0) continue;
-    if(!w.fx){ w.fx=true; RWSTAT.fronts++; ringFx(new THREE.Vector3(w.x,1.2,w.z),TYPES[1].c,w.R,RWAVE.life,'boom'); }
+    w.x=PL.x; w.z=PL.z;   /* 12-24 디렉터: 바닥에 두지 않고 말(방패 중심)을 따라감 */
+    if(!w.fx){ w.fx=true; RWSTAT.fronts++; ringFx(new THREE.Vector3(w.x,1.2,w.z),TYPES[1].c,w.R,RWAVE.life,'boom'); w.fe=FX[FX.length-1]; }
+    if(w.fe&&!w.fe.dead){ w.fe.o.position.x=w.fe.f.position.x=w.x; w.fe.o.position.z=w.fe.f.position.z=w.z; w.fe.p.set(w.x,w.fe.p.y,w.z); }
     const q=Math.min(1,w.t/RWAVE.life), r=.5+w.R*Math.sqrt(q);
     for(const m of M){ if(m.dead||w.hit.has(m)) continue; const d=Math.hypot(m.p.x-w.x,m.p.z-w.z); if(Math.abs(d-r)<m.r*.55+RWAVE.width){ w.hit.add(m); const ow=CUR; CUR=player; hitMeteor(m,manualUnit()*RWAVE.k); CUR=ow; RWSTAT.hits++; } }
     if(q>=1) RWAVES.splice(i,1); } }
