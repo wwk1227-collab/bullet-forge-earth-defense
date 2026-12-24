@@ -652,13 +652,28 @@ const SFXPHYS=(function(){
     const hold=part==='hold',child=part==='child';
     const id=ajaeng?'ajaengHit':edge?'yangEdge':part==='hit'?'bladeContact'+hero:hold?'booststart'+hero:child?'gugakchild'+hero:'gugak'+(hero===2?'giant':'fire')+hero;
     src.buffer=bank[id]??=(edge||ajaeng||part==='hit'?instrument(ctx,edge?'yangEdge':part==='hit'?'bladeContact':part,hero):hold?boostPhrase(ctx,hero,true):instrument(ctx,child?'child':hero===2?'giant':'fire',hero));
-    const rate=edge?pitch:pitch*(skillRate[skill]||1),offset=hold?boostIntro:0;
-    const dur=Math.min(len,(src.buffer.duration-offset)/rate);
+    const impact=action==='strike';
+    if(impact){
+      const name='skillImpact'+hero;
+      if(!bank[name]){
+        const low=(bank['gugaklarge'+hero]??=instrument(ctx,'large',hero)).getChannelData(0);
+        const top=src.buffer.getChannelData(0),hz=ctx.sampleRate;
+        const mixed=ctx.createBuffer(1,Math.round(hz*.88),hz),out=mixed.getChannelData(0);
+        for(let i=0;i<out.length;i++){
+          const j=i*.65,n=Math.floor(j),body=(low[n]||0)*(1-j+n)+(low[n+1]||0)*(j-n);
+          out[i]=Math.tanh(1.32*body+.91*(top[i]||0))*Math.min(1,(out.length-i)/(.065*hz));
+        }
+        bank[name]=mixed;
+      }
+      src.buffer=bank[name];
+    }
+    const rate=edge?pitch:(impact?1:pitch)*(skillRate[skill]||1),offset=hold?boostIntro:0;
+    const dur=Math.min(impact?.88:len,(src.buffer.duration-offset)/rate);
     src.playbackRate.setValueAtTime(rate,t);
     if(action==='dismiss'&&!edge)src.playbackRate.linearRampToValueAtTime(rate*.53,t+dur);
-    const level=SFXWindow.gain(pos)*amp*(action==='strike'?1.15:1)*(taeulDismiss?1.68:1)*(child||action==='strike'?C().imp/.7:hold?C().boost/.35:C().launch/.35);
+    const level=SFXWindow.gain(pos)*amp*(impact?1.55:1)*(taeulDismiss?1.68:1)*(child||action==='strike'?C().imp/.7:hold?C().boost/.35:C().launch/.35);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+.004);
-    if(edge||ajaeng)g.gain.setValueAtTime(level,t+dur*.48);
+    if(edge||impact)g.gain.setValueAtTime(level,t+dur*.48);
     g.gain.linearRampToValueAtTime(0,t+dur);src.connect(g);g.connect(bus);
     src.start(t,offset);src.stop(t+dur);
   }
