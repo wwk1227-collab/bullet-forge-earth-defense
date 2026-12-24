@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="efc9b5549668d4d0815dd942a16b0a9a4e39c347">
+<meta name="uju-test-source" content="281f382f535367e6212d3ec8886bbfacc9080d92">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -598,7 +598,7 @@ const PLBUMP={ on:true, sp:16, decay:5 };
 const BALL={ sp:26, r:.6, k:.2, range:17, arc:2.4, pad:.8 };   /* pad 맞는 판정 여유 (공 그림보다 조금 넓게) */
 const SHOVE={ on:true, sp:34, massMin:.5, hold:.14, dent:.32 };   /* hold 면이 눌려 운석을 붙잡는 초, dent 휘어 들어가는 깊이 (방패 반경 대비) — 08:24 디렉터 스프링 */
 /* RWAVE 원(여울) 방패 파동 — 펼친 동안 gap 초마다, 방패 반경×reach 까지 life 초 동안 퍼짐, 닿으면 피해 = 방패 한 대 몫 × k (밀지 않음), 원 탄 카드마다 한 줄 더 (stagger 초 간격, 최대 max) */
-const RWAVE={ gap:.8, reach:1.6, life:.45, width:.8, k:.25, stagger:.12, max:5 };
+const RWAVE={ gap:.8, reach:.95, life:.45, width:.8, k:.25, stagger:.12, max:5 };
 const OVK={ on:true, k:.5, max:12, fan:.22, layers:true };
 const WPNMANUAL={reserveDrain:CTRL.boostDrain,turnMin:.5,ringMoveMin:.5,hitGap:.18,hitPad:.35,sweepStep:1.5,sweepMax:8};
 const WPNKID={pierce:1,bounce:1,fan:1.1};
