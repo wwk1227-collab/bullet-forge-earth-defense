@@ -45,11 +45,11 @@ function ringWaveStep(dt){
   const on=sel===1&&cycleRing()&&WPN.c>0&&Object.values(weaponStrokes).some(s=>s.group.visible);
   for(const k in weaponStrokes) if(+k.split(':')[0]===1){ const hide=sel===1&&cycleRing(); weaponStrokes[k].group.children.forEach(m=>m.visible=!hide); }
   if(on){ rwaveT-=dt; if(rwaveT<=0){ rwaveT=RWAVE.gap; const n=Math.min(RWAVE.max,1+GAME.gains.filter(g=>g.id===1).length), R=WPNCYCLE.ringR*RWAVE.reach;
-      for(let i=0;i<n;i++) RWAVES.push({x:PL.x,z:PL.z,t:-i*RWAVE.stagger,R,hit:new Set(),o:null}); } } else rwaveT=0;
+      for(let i=0;i<n;i++) RWAVES.push({x:PL.x,z:PL.z,t:0,off:i*RWAVE.inner,R,hit:new Set(),o:null}); }   /* 12-24 디렉터: 원 카드마다 첫 고리 안쪽으로 한 줄씩 붙여 같이 퍼짐 (시간차 X) */ } else rwaveT=0;
   for(let i=RWAVES.length-1;i>=0;i--){ const w=RWAVES[i]; w.t+=dt; if(w.t<0) continue;
     w.x=PL.x; w.z=PL.z;   /* 말(방패 중심)을 따라감 */
     if(!w.o){ w.o=novaMesh(); RWSTAT.fronts++; }
-    const q=Math.min(1,w.t/RWAVE.life), r=.5+w.R*Math.sqrt(q);
+    const q=Math.min(1,w.t/RWAVE.life), r=Math.max(.3,.5+w.R*Math.sqrt(q)-(w.off||0)*Math.sqrt(q));
     w.o.position.x=w.x; w.o.position.z=w.z; w.o.scale.setScalar(r); const op=q<.6?1:1-(q-.6)/.4; w.o.children.forEach(m=>{ if(m.castShadow) m.visible=op>.35; else m.material.opacity=op; });
     for(const m of M){ if(m.dead||w.hit.has(m)) continue; const d=Math.hypot(m.p.x-w.x,m.p.z-w.z); if(Math.abs(d-r)<m.r*.55+RWAVE.width){ w.hit.add(m); const ow=CUR; CUR=player; hitMeteor(m,manualUnit()*RWAVE.k); CUR=ow; RWSTAT.hits++; } }
     if(q>=1){ scene.remove(w.o); w.o.children.forEach(m=>m.material.dispose()); RWAVES.splice(i,1); } } }

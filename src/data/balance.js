@@ -206,8 +206,8 @@ const PLBUMP={ on:true, sp:16, decay:5 };
 /* BALL 여울 공놀이 (ABL-002, 디렉터 12-24): 가드끼리·터렛끼리 공 주고받기. sp 공 속도, r 공 반지름, k 맞으면 피해 = 근접 한 대 몫 × k (최소 1), range 짝 거리 상한 = 자탄 사거리쯤, arc 포물선 높이 */
 const BALL={ sp:26, r:.6, k:.2, range:17, arc:2.4, pad:.8 };   /* pad 맞는 판정 여유 (공 그림보다 조금 넓게) */
 const SHOVE={ on:true, sp:34, massMin:.5, hold:.14, dent:.32 };   /* hold 면이 눌려 운석을 붙잡는 초, dent 휘어 들어가는 깊이 (방패 반경 대비) — 08:24 디렉터 스프링 */
-/* RWAVE 원(여울) 방패 파동 — 펼친 동안 gap 초마다, 방패 반경×reach 까지 life 초 동안 퍼짐, 닿으면 피해 = 방패 한 대 몫 × k (밀지 않음), 원 탄 카드마다 한 줄 더 (stagger 초 간격, 최대 max) */
-const RWAVE={ gap:.8, reach:1, life:.45, width:.8, k:.25, stagger:.12, max:5 };
+/* RWAVE 원(여울) 방패 파동 — 펼친 동안 gap 초마다, 방패 반경×reach 까지 life 초 동안 퍼짐, 닿으면 피해 = 방패 한 대 몫 × k (밀지 않음), 원 탄 카드마다 첫 고리 안쪽으로 한 줄 더 (inner 간격, 최대 max) */
+const RWAVE={ gap:.8, reach:1, life:.45, width:.8, k:.25, inner:1, max:5 };
 const OVK={ on:true, k:.5, max:12, fan:.22, layers:true };
 const WPNMANUAL={reserveDrain:CTRL.boostDrain,turnMin:.5,ringMoveMin:.5,hitGap:.18,hitPad:.35,sweepStep:1.5,sweepMax:8};
 const WPNKID={pierce:1,bounce:1,fan:1.1};
