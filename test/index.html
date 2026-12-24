@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="168f03124edcafaddc14f24ed0c0414eabf3973f">
+<meta name="uju-test-source" content="7ef3701a5b4342c2b432b4b8dde5fbceb99ec553">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -789,8 +789,10 @@ const STARMINE={ per:.5, gap:3, max:10, life:12, size:1, touch:3, R:4, kidK:.5 }
 const TRAIN={ max:8, min:.05 };
 /* SIA 시아 (ABL-002 4단계, 12-24 디렉터). band 와류 띠 남는 초, bandW 띠 반폭, bandPer 시아 지뢰 검기 띠는 합친 지뢰 하나 더마다 반폭 × (1 + bandPer), flow 결 흐르는 빠르기, bend 자탄이 띠 방향으로 휘는 빠르기(초당), bandMax 동시 띠 최대.
    검 (20:49 디렉터 변경): 넘친 부스터탄 → 관통 지뢰 (STARMINE 규칙, 서로 링크). 운석이 근처 오면 링크된 지뢰를 gatherSp 속도로 끌어모아(최대 gatherT 초) 합쳐 관통 검기 발사. spearSp 속도, spearL 길이, spearW 맞는 폭, dmgK 꿰뚫은 운석마다 피해 = 합친 탄 × dmgK, kidK 끝에서 관통 자탄 = 합친 탄 × kidK.
-   가드: 꿰뚫고 escThrough 더 지나갔다 되돌아옴. 터렛: 쏘는 간격 × turCdK (느림), 겨누는 거리 × turRgK, 자탄 사거리 × turLifeK (길게) */
-const SIA={ band:1, bandW:1.2, bandPer:.3, flow:4, bend:6, bandMax:30, gatherSp:45, gatherT:.5, spearSp:70, spearL:44, spearW:1.2, dmgK:.6, kidK:.5, escThrough:6, turCdK:2, turRgK:1.5, turLifeK:1.6 };
+   가드: 꿰뚫고 escThrough 더 지나갔다 되돌아옴. 터렛: 쏘는 간격 × turCdK (느림), 겨누는 거리 × turRgK, 자탄 사거리 × turLifeK (길게).
+   20:59 디렉터: 가드 = 말 뒤 길을 줄줄이 (첫 trailFirst, 간격 trailGap, 뒤로 갈수록 크기 −trailTaper, 최소 trailMin) 마우스 트레일처럼, 운석 보면 꿰뚫고 제자리로.
+   터렛 탄 지원: turLink 안 터렛끼리 링크, 쏠 때 링크된 쉬는(겨눌 운석 없는) 터렛이 한 발 값 × turShare 씩 탄을 보내 함께 쏨 */
+const SIA={ band:1, bandW:1.2, bandPer:.3, flow:4, bend:6, bandMax:30, gatherSp:45, gatherT:.5, spearSp:70, spearL:44, spearW:1.2, dmgK:.6, kidK:.5, escThrough:6, turCdK:2, turRgK:1.5, turLifeK:1.6, trailFirst:3.5, trailGap:2.2, trailTaper:.12, trailMin:.45, turLink:24, turShare:1 };
 </script>
 <script>
 // WPN-006 공통 5선. 길이/굵기/탄성은 테스트 값.
@@ -937,9 +939,9 @@ function vlineInit(){ const N=VUL.lineMax, g=new THREE.BufferGeometry(); g.setAt
   VLINE=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:lighten(TYPES[4].c,.35),transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide})); VLINE.frustumCulled=false; VLINE.renderOrder=6; VLINE.castShadow=PERF.fxShadow; scene.add(VLINE); }
 function segD(px,pz,ax,az,bx,bz){ const dx=bx-ax, dz=bz-az, L=dx*dx+dz*dz; let t=L>0?((px-ax)*dx+(pz-az)*dz)/L:0; t=t<0?0:t>1?1:t; return Math.hypot(px-ax-dx*t,pz-az-dz*t); }
 /* 별자리: 가까운 것끼리 잇는 최소 연결 (range 안만) */
-function starEdges(U){ const n=U.length, E=[]; if(n<2) return E; const inT=[true], best=new Array(n).fill(1e9), from=new Array(n).fill(0);
+function starEdges(U,R=VUL.lineR){ const n=U.length, E=[]; if(n<2) return E; const inT=[true], best=new Array(n).fill(1e9), from=new Array(n).fill(0);
   for(let i=1;i<n;i++){ inT[i]=false; best[i]=Math.hypot(U[i].o.position.x-U[0].o.position.x,U[i].o.position.z-U[0].o.position.z); }
-  for(let s=1;s<n;s++){ let j=-1; for(let i=0;i<n;i++) if(!inT[i]&&(j<0||best[i]<best[j])) j=i; if(j<0) break; inT[j]=true; if(best[j]<=VUL.lineR) E.push([U[from[j]],U[j]]);
+  for(let s=1;s<n;s++){ let j=-1; for(let i=0;i<n;i++) if(!inT[i]&&(j<0||best[i]<best[j])) j=i; if(j<0) break; inT[j]=true; if(best[j]<=R) E.push([U[from[j]],U[j]]);
     for(let i=0;i<n;i++) if(!inT[i]){ const d=Math.hypot(U[i].o.position.x-U[j].o.position.x,U[i].o.position.z-U[j].o.position.z); if(d<best[i]){ best[i]=d; from[i]=j; } } }
   return E; }
 function sparkleStep(dt){
@@ -951,7 +953,8 @@ function sparkleStep(dt){
       E.push(...starEdges(U)); }
     if(turClone()) E.push(...starEdges(CLONES.filter(u=>u&&u.o&&!u.dead)));
     if(SMINES.length>1) E.push(...starEdges(SMINES)); }   /* 파편 지뢰끼리도 이어짐 */
-  const nv=E.length; if(sel===2&&SMINES.length>1) E.push(...starEdges(SMINES.filter(q=>!q.g)));   /* 시아 관통 지뢰끼리 링크 (반짝이 없음, 그림만) */
+  const nv=E.length; if(sel===2&&SMINES.length>1) E.push(...starEdges(SMINES.filter(q=>!q.g)));
+  if(sel===2&&turClone()) E.push(...starEdges(CLONES.filter(u=>u&&u.o&&!u.dead&&u!==curClone),SIA.turLink));   /* 시아 터렛 링크 (탄 지원 길) */   /* 시아 관통 지뢰끼리 링크 (반짝이 없음, 그림만) */
   const lp=VLINE.geometry.attributes.position, ne=Math.min(E.length,VUL.lineMax), w=VUL.lineW;
   for(let i=0;i<ne;i++){ const a=E[i][0].o.position, b=E[i][1].o.position, dx=b.x-a.x, dz=b.z-a.z, L=Math.hypot(dx,dz)||1, nx=-dz/L*w, nz=dx/L*w, y=1.32;
     lp.setXYZ(i*4,a.x+nx,y,a.z+nz); lp.setXYZ(i*4+1,a.x-nx,y,a.z-nz); lp.setXYZ(i*4+2,b.x+nx,y,b.z+nz); lp.setXYZ(i*4+3,b.x-nx,y,b.z-nz);
@@ -1027,6 +1030,13 @@ function siaStep(dt){
       if(k>0&&GAME.on){ const bb=bundles(k,bsOf(k)), from=new THREE.Vector3(q.x,1.2,q.z), ow=CUR; CUR=player; bb.forEach((nn,j)=>{ const a=(j-(bb.length-1)/2)*.12; spawnBullet(2,from,rotY(new THREE.Vector3(q.ux,0,q.uz),a),kidOpt(2,{kid:true,noJit:true,n:nn,sp:WPNCFG.kidSp,life:WPNCFG.kidLife})); }); CUR=ow; }
       scene.remove(q.o); SPEARS.splice(i,1); } }
   bandStep(dt); }
+/* 시아 터렛 탄 지원: 쏘는 터렛과 링크(turLink 안 최소 연결)로 이어진 터렛 중, 지금 겨눌 운석이 없는(쉬는) 터렛이 한 발 값 × turShare 씩 탄을 보내 줌 */
+const SIASUP={n:0,amt:0};
+function siaSupport(c,cost){ const U=CLONES.filter(u=>u&&u.o&&!u.dead&&u!==curClone), E=starEdges(U,SIA.turLink), seen=new Set([c]), st=[c];
+  while(st.length){ const a=st.pop(); for(const [x,y] of E){ const o=x===a?y:y===a?x:null; if(o&&!seen.has(o)){ seen.add(o); st.push(o); } } }
+  let sum=0; for(const d of seen){ if(d===c) continue; if(nearest(d.o.position,CHG.turR*SIA.turRgK,null)) continue; const give=Math.min(cost*SIA.turShare,d.c-CHG.cloneLow*btMax()); if(give<=0) continue;
+    d.c-=give; sum+=give; burst(d.o.position,TYPES[2].c,4,.4); }
+  if(sum>0){ SIASUP.n++; SIASUP.amt+=sum; } return sum; }
 </script>
 <script>
 // 3D 장면: 렌더러, 조명, 바닥, 지구, 말, 탄 모양, 입자
@@ -2688,9 +2698,12 @@ function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
     if(!ok){ let w=null; for(const e of ESC) if(e.c<=e.c0*C.escLow&&(!w||e.c/e.c0<w.c/w.c0)) w=e; if(w){ escBreak(w); ok=true; } }
     if(ok){ const o=escMesh(); o.position.set(UPP.x,1.2,UPP.z); if(PERF.coreSix)SFXPHYS.variation('create','escort',o.position); ESC.push({o,a:(ESC.length?ESC[ESC.length-1].a:0)+Math.PI*2/C.escMax,c:BT.p,c0:BT.p,st:0,tg:null,cd:.2,g:miniG(CHG.escGC,CHG.escGHi,pieceShape(sel))}); BT.p=0; burst(UPP,TYPES[sel].c,10,.7); } }
   const cost=C.escCost*mx, r=T.escR;
-  for(const e of ESC.slice()){ e.a+=dt*T.escSpin*.5; e.cd-=dt; e.o.scale.setScalar(T2ESC()*(.7+.6*Math.min(1,e.c/mx)));
-    const hx=UPP.x+Math.cos(e.a)*r, hz=UPP.z+Math.sin(e.a)*r, P=e.o.position;
-    if(e.st===0){ P.set(hx,1.2,hz);
+  const trail=sel===2;   /* 12-24 20:59 디렉터: 시아 가드 = 기차놀이처럼 말 뒤 길을 줄줄이 (마우스 트레일처럼 뒤로 갈수록 작게) */
+  ESC.forEach((e,i)=>{ e.slot=i; });
+  for(const e of ESC.slice()){ e.a+=dt*T.escSpin*.5; e.cd-=dt; e.o.scale.setScalar(T2ESC()*(.7+.6*Math.min(1,e.c/mx))*(trail?Math.max(SIA.trailMin,1-e.slot*SIA.trailTaper):1));
+    let hx=UPP.x+Math.cos(e.a)*r, hz=UPP.z+Math.sin(e.a)*r; const P=e.o.position;
+    if(trail&&typeof CPATH!=='undefined'){ const want=SIA.trailFirst+e.slot*SIA.trailGap; let acc=0, q=CPATH[CPATH.length-1]||UPP; for(let k=1;k<CPATH.length;k++){ acc+=Math.hypot(CPATH[k].x-CPATH[k-1].x,CPATH[k].z-CPATH[k-1].z); if(acc>=want){ q=CPATH[k]; break; } } hx=q.x; hz=q.z; }
+    if(e.st===0){ if(trail){ P.x+=(hx-P.x)*Math.min(1,dt*12); P.z+=(hz-P.z)*Math.min(1,dt*12); P.y=1.2; } else P.set(hx,1.2,hz);
       if(e.cd<=0){ let best=null, bd=C.escSeek; for(const m of M){ if(m.dead||(m.escT||0)>SIMT) continue; const d=Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)-m.r; if(d<bd&&!ESC.some(o=>o!==e&&o.tg===m)){ bd=d; best=m; } } if(best){ e.tg=best; e.st=1; e.sx=P.x; e.sz=P.z; } } }
     else if(e.st===1){ const m=e.tg; if(!m||m.dead){ e.st=2; e.tg=null; continue; } const dx=m.p.x-P.x, dz=m.p.z-P.z, d=Math.hypot(dx,dz)||1, st=Math.min(d,C.escGo*dt); P.x+=dx/d*st; P.z+=dz/d*st;
       if(d<m.r*.55+.7){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m); if(sel===4&&!m.dead) m.anchorT=SIMT+VUL.anchor;   /* 윤슬 가드: 박치기한 운석에 앵커 → 별자리에 이어짐 */ if(!m.dead&&m.kick) m.kick.set(dx/d*C.escPush,0,dz/d*C.escPush);
@@ -2803,7 +2816,7 @@ function traitStep(dt){
   traitStep2(dt,n); if(CORR.on!==false) corridorStep(dt); hanuiStep(dt,n); if(MAGCFG.on) magStep(dt,n);
   manualWeaponStep(dt,n);
   /* 산탄 분신: 말 뒤로 줄지어 따라다님 (기차처럼, 말이 지나간 길 위에 cloneFol 간격). 부스터 켜면 바로 하나씩 붙고, 최대 개수 = 주입 수, 남는 개수 = 부스터 탄 게이지 */
-  if(turClone()||trainOn()){ const L=CPATH[0]; if(!L||Math.hypot(PL.x-L.x,PL.z-L.z)>.25){ CPATH.unshift({x:PL.x,z:PL.z}); if(CPATH.length>400) CPATH.length=400; } }
+  if(turClone()||trainOn()||(sel===2&&skillOf()==='escort')){ const L=CPATH[0]; if(!L||Math.hypot(PL.x-L.x,PL.z-L.z)>.25){ CPATH.unshift({x:PL.x,z:PL.z}); if(CPATH.length>400) CPATH.length=400; } }
   if(CHG.on&&trainOn()) cloneStep2(dt,n); else if(CHG.on&&CHG.turret) cloneTurStep(dt,n); else if(CHG.on) cloneStep2(dt,n);   /* ABL-002 유노 가드 = 기차놀이 (옛 분신 기차 되살림, 12-24 디렉터) */
   else if(sel===5 && BOOSTVIS){ cloneDist+=dt; const max=Math.min(TRAIT.cloneMax,1+Math.floor(n/TRAIT.clonePerInj));
     if(cloneDist>=TRAIT.cloneEvery && CLONES.length<max){ cloneDist=0; const b=player.userData.body, o=new THREE.Mesh(b?b.geometry:player.geometry,ghostMat); o.castShadow=PERF.fxShadow; o.position.copy(player.position); o.rotation.copy(player.rotation); scene.add(o); CLONES.push({o,t:TRAIT.cloneLife,s:TRAIT.cloneShots}); } }
@@ -2834,7 +2847,9 @@ function cloneDive(c){ const m=nearest(c.o.position,CHG.diveR,null); if(m){ c.di
    부스터 끝나면 본체 게이지는 사라지고(분신으로 감) 분신은 그 자리에서 근처(turR) 운석을 알아서 쏨 (한 발 cloneCost, turCd 마다).
    30% 이하면 마지막 한 발 = 넓은 산탄 퐉 하고 사라짐. 최대 개수면 가장 오래된 분신이 마지막 한 발 쏘고 자리 내줌 */
 let curClone=null;
-function turShoot(c,m){ const mx=btMax(), cost=CHG.cloneCost*mx, p=c.o.position, pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,c.c/mx), N=Math.max(1,Math.floor(btVolume(sel)*pw)), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
+function turShoot(c,m){ const mx=btMax(), cost=CHG.cloneCost*mx, p=c.o.position, pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,c.c/mx);
+  let sup=0; if(sel===2&&typeof siaSupport==='function') sup=siaSupport(c,cost);   /* 시아 터렛: 링크된 쉬는 터렛에게 탄 지원 받아 함께 쏨 (12-24 20:59 디렉터) */
+  const N=Math.max(1,Math.floor(btVolume(sel)*pw*(1+sup/cost))), dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(), from=new THREE.Vector3(p.x,1.2,p.z), ow=CUR; CUR=player;
   turVolley(from,dir,N,false); CUR=ow; c.c-=cost; burst(from,TYPES[sel].c,4,.4); if(sel===2) bandAdd(p.x,p.z,p.x+dir.x*CHG.turR*SIA.turRgK,p.z+dir.z*CHG.turR*SIA.turRgK); }   /* 시아 터렛: 쏜 줄 = 와류 띠 */
 /* MOV-001: 터렛 한 번 쏘기. 네모(유노)는 예전 산탄 그대로, 다른 말은 자기 자탄 묶음 (blast = 마지막 한 발, 넓게) */
 function turVolley(from,dir,N,blast){
