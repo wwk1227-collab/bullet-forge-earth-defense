@@ -602,3 +602,5 @@
 - SFX · audio/lab-shared 045d92823185006e138b165a32ff29614345d012 (243eab7 기반). 호위무사 타격 0.36초, 여울 원형 검 생성 마찰음. #hitReview #blade1 #draw1. 정식 미반영.
 
 - SFX · audio/lab-shared a6defc25467cbe67ecbafd65433b94c11c70c82f (045d928 기반). 국악 무기 생성과 파열 · #weaponSet 8인 비교. 마지막 타격에서 cycleBreak, 기존 자탄 발사 유지. 정식 미반영.
+
+- SFX · audio/lab-shared 32996c83fc6e6ad76d5c64e46358a8e04c8c5121 (a6defc2 기반). 터렛 마지막 발사와 호위무사 파열 시 캐릭터별 검 파열음 공유. 일반 발사와 타격 유지. #skills. 정식 미반영.

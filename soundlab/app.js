@@ -204,7 +204,7 @@ function pick(item){
    bars[Math.min(77,Math.floor(t*78/scene.duration))]+=labels[e[1]]?1:.1;
    if(scene===demo)marks.push([t,e[1]==='stop'?'부스터 종료':cueNames[e[0]/30]]);else if(labels[e[1]])marks.push([t,CHARNAME[scene.roster?.[e[3]]??scene.hero]+' · '+labels[e[1]]]);
  }
- if(scene.key==='skills')marks=scene.events.map(([f,k,w])=>[f/30,({sword:'검',shield:'실드',escort:'호위무사',turret:'터렛'}[w]||'')+' '+({create:'생성',strike:'타격',dismiss:['sword','shield'].includes(w)?'파열':'소멸',bounce:'튕김',fuelFull:'부스터 충전',ammoFull:'탄 충전'}[k])]);
+ if(scene.key==='skills')marks=scene.events.map(([f,k,w])=>[f/30,({sword:'검',shield:'실드',escort:'호위무사',turret:'터렛'}[w]||'')+' '+({create:'생성',strike:'타격',dismiss:'파열',bounce:'튕김',fuelFull:'부스터 충전',ammoFull:'탄 충전'}[k])]);
  if(scene===boostSet)marks=instruments.map((n,i)=>[i*3,CHARNAME[i]+' · '+n]);
  if(scene===weaponSet)marks=scene.events.map(([f,k,h])=>[f/30,CHARNAME[h]+' · '+instruments[h]+' · '+labels[k]]);
  if(scene===finishSet)marks=scene.events.map(([f,k,h])=>[f/30,CHARNAME[h]+' · 근접 파괴']);
@@ -316,6 +316,16 @@ if(location.hash==="#check"){const test=async()=>{
     }
   }
   log('120 skill and charge cues OK');
+  for(const item of skills){
+    let ref;
+    for(const skill of ['sword','escort','turret']){
+      const b=await renderScene({...item,duration:1,events:[[0,'dismiss',skill,0,0,0,null]]},preset('A'));
+      const pcm=b.getChannelData(0);
+      if(!pcm.some(x=>Math.abs(x)>.003)||ref&&pcm.some((x,i)=>Math.abs(x-ref[i])>.00001))throw Error('shatter '+item.id+' '+skill);
+      ref=pcm;
+    }
+  }
+  log('8 escort and turret shatters match sword OK');
   for(const id of ['theme3','kid0','light0','heavy0','cut1','cut2','draw1','draw4','fold4','rockReview','hitReview','cleave1','cleave2','cleave4','cleave7','finishSet']){
     const item=sounds.find(x=>x.id===id),buf=await renderScene(item,preset('A')),pcm=buf.getChannelData(0);
     for(const [frame,k,skill] of item.events){
