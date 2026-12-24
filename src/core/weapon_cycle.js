@@ -26,6 +26,7 @@ function cycleDeposit(charge){
   if(!WPN.on){
     resetWeaponPath(); Object.assign(WPN,{on:true,c:0,c0:0,spawnMax:btMax(),pop:SIMT}); if(PERF.coreSix) SFXPHYS.bladeEdge(true); WC.used=0; WC.cd=0;
   }
+  const over=Math.max(0,WPN.c+charge-btMax()); if(over>0&&typeof starMineFeed==='function') starMineFeed(over);   /* 윤슬: 넘친 탄 → 파편 지뢰 */
   WPN.c=Math.min(btMax(),WPN.c+charge); WPN.c0=Math.max(WPN.c0,WPN.c); WPN.spawnMax=btMax();
 }
 function cycleTarget(x,z,r){
@@ -241,8 +242,7 @@ function manualWeaponStep(dt,n){
   drawWeaponStrokes(cycleRing()?1:(sel===2||sel===4||sel===7)?sel:2,safe,manualRemaining(),span,dt,sel);   /* MOV-001: 모양은 특수기, 색은 말 (자기 검 없는 말은 세모 검 모양) */
   if(cycleSword()){
     const tip=safe[safe.length-1];SWTR.unshift({x:tip[0],z:tip[1],t:SIMT});
-    const life=sel===4?VUL.trail:TRAIT.swTrail;   /* 윤슬 검: 트레일이 오래 남아 반짝이를 묻힘 (ABL-002) */
-    while(SWTR.length&&(SIMT-SWTR[SWTR.length-1].t>life||SWTR.length>(sel===4?160:60))) SWTR.pop();
+    while(SWTR.length&&(SIMT-SWTR[SWTR.length-1].t>TRAIT.swTrail||SWTR.length>60)) SWTR.pop();
   }
 }
 
