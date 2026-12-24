@@ -1,5 +1,7 @@
 // One admission per effect, shared by both mixers. Never queue a rejected sound.
 const SFXWindow=(()=>{
+  // Temporary listening trial. ?limit=10 restores the prior rolling budget.
+  const limited=PHYSFX.limitTrial??(typeof location!=='undefined'&&new URLSearchParams(location.search).get('limit')==='10');
   const starts=[];
   let clock;
   const radius=()=>Math.min(22,PHYSFX.dist);
@@ -16,6 +18,7 @@ const SFXWindow=(()=>{
   function take(ctx,p,signal){
     const d=range(p);
     if(!(d<1))return false;
+    if(!limited)return true;
     const now=ctx.currentTime;
     if(ctx!==clock||now<starts.at(-1)?.time){reset();clock=ctx;}
     while(starts.length&&starts[0].time<=now-1)starts.shift();
