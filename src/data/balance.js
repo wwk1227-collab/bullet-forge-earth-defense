@@ -388,8 +388,8 @@ Object.assign(PULSE,{ eq:false,   /* 눈금은 미룸 (사용자: 컨펌 여력 
   eqHi:'#5eead4', eqLo:'#7b78ff',
   eqUN:32, eqUR:2.35, eqUMin:.35, eqUMax:1.3, eqUW:.08, cardHop:.55, hopK:7 });
 /* VUL 윤슬 반짝이 (취약) — ABL-002 2단계 (디렉터 12-24). k: 한 번 묻을 때 1% × √모탄 자탄 수, cap 상한 30%, hold 안 맞힌 뒤 털리기 시작하는 초, decay 초당 털리는 양,
-   tick 계속 닿아 있을 때 다시 묻는 간격(초), lineR 별자리 선 잇는 거리 상한, lineW 선 그림 반폭, lineHit 선 닿는 폭, spark 상한일 때 운석 하나 반짝이 점 수, sparkSize 점 크기 */
-const VUL={ k:.01, cap:.3, hold:2, decay:.1, tick:.3, lineR:22, lineW:.09, lineHit:.6, spark:20, sparkSize:2.6, sparkMax:1200, lineMax:24 };
+   tick 계속 닿아 있을 때 다시 묻는 간격(초), lineR 별자리 선 잇는 거리 상한, lineW 선 그림 반폭, lineHit 선 닿는 폭, anchor 윤슬 가드가 박치기한 운석에 꽂힌 앵커가 별자리에 남는 초, spark 상한일 때 운석 하나 반짝이 점 수, sparkSize 점 크기 */
+const VUL={ k:.01, cap:.3, hold:2, decay:.1, tick:.3, lineR:22, lineW:.09, lineHit:.6, anchor:4, spark:20, sparkSize:2.6, sparkMax:1200, lineMax:24 };
 /* STARMINE 윤슬 파편 지뢰 (12-24 18:36 디렉터): 검이 가득 찬 뒤 넘친 부스터 탄을 per(검 한 대 몫 대비)만큼 모아 검 끝 길목에 gap 간격으로 떨굼, 최대 max개, life 초.
-   운석이 touch 안에 닿으면 터짐: 반경 R 안 운석에 반짝이 + 별 파편 자탄 (모은 탄 × kidK) */
-const STARMINE={ per:.5, gap:3, max:10, life:12, size:3.2, touch:1.5, R:4, kidK:.5 };
+   운석이 touch 안으로 가까이 오면 터짐 (12-24 19:08 디렉터: 근처 오면, 별 모탄 모양, 지뢰끼리 별자리 선): 반경 R 안 운석에 반짝이 + 별 파편 자탄 (모은 탄 × kidK) */
+const STARMINE={ per:.5, gap:3, max:10, life:12, size:1, touch:3, R:4, kidK:.5 };

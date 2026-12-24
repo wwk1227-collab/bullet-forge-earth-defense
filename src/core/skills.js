@@ -118,7 +118,11 @@ function sparkleStep(dt){
   if(!VSPARK) vsparkInit(); if(!VLINE) vlineInit();
   starMineStep(dt);
   /* 별자리 선: 윤슬 가드끼리 · 터렛끼리 */
-  const E=[]; if(sel===4){ if(skillOf()==='escort') E.push(...starEdges(ESC.filter(u=>u&&u.o&&!u.dead))); if(turClone()) E.push(...starEdges(CLONES.filter(u=>u&&u.o&&!u.dead))); }
+  const E=[]; if(sel===4){
+    if(skillOf()==='escort'){ const U=ESC.filter(u=>u&&u.o&&!u.dead); if(U.length) for(const m of M) if(!m.dead&&(m.anchorT||0)>SIMT) U.push({o:{position:m.p},anchor:m});   /* 앵커 꽂힌 운석도 별자리 점 */
+      E.push(...starEdges(U)); }
+    if(turClone()) E.push(...starEdges(CLONES.filter(u=>u&&u.o&&!u.dead)));
+    if(SMINES.length>1) E.push(...starEdges(SMINES)); }   /* 파편 지뢰끼리도 이어짐 */
   const lp=VLINE.geometry.attributes.position, ne=Math.min(E.length,VUL.lineMax), w=VUL.lineW;
   for(let i=0;i<ne;i++){ const a=E[i][0].o.position, b=E[i][1].o.position, dx=b.x-a.x, dz=b.z-a.z, L=Math.hypot(dx,dz)||1, nx=-dz/L*w, nz=dx/L*w, y=1.32;
     lp.setXYZ(i*4,a.x+nx,y,a.z+nz); lp.setXYZ(i*4+1,a.x-nx,y,a.z-nz); lp.setXYZ(i*4+2,b.x+nx,y,b.z+nz); lp.setXYZ(i*4+3,b.x-nx,y,b.z-nz);
@@ -135,13 +139,13 @@ const SMINES=[]; let smAcc=0; const SMSTAT={drop:0,pop:0};
 function starMineFeed(over){ if(sel!==4||typeof cycleSword!=='function'||!cycleSword()) return; smAcc=Math.min(smAcc+over,manualUnit()*STARMINE.per*3);
   const tip=typeof SWTR!=='undefined'&&SWTR[0]; if(!tip) return; const need=manualUnit()*STARMINE.per;
   while(smAcc>=need&&SMINES.length<STARMINE.max){ const last=SMINES[SMINES.length-1]; if(last&&Math.hypot(last.x-tip.x,last.z-tip.z)<STARMINE.gap) break;
-    smAcc-=need; const o=mesh(KID[4]||GEO[4],MAT[4],PERF.fxShadow); o.scale.setScalar(STARMINE.size); o.position.set(tip.x,.8,tip.z); scene.add(o);
+    smAcc-=need; const o=mesh(GEO[4],MAT[4],PERF.fxShadow);   /* 자탄을 뭉친 별 모탄 모양 */ o.scale.setScalar(STARMINE.size); o.position.set(tip.x,1.2,tip.z); scene.add(o);
     SMINES.push({o,x:tip.x,z:tip.z,ammo:need,life:STARMINE.life}); SMSTAT.drop++; } }
 function starMinePop(q){ const P=new THREE.Vector3(q.x,1.2,q.z); burst(P,lighten(TYPES[4].c,.5),12,1); SMSTAT.pop++;
   for(const m of M){ if(m.dead||m.bladeOnly) continue; if(Math.hypot(m.p.x-q.x,m.p.z-q.z)<STARMINE.R+m.r) vulAdd(m); }
   const k=Math.max(1,Math.round(q.ammo*STARMINE.kidK)), bb=bundles(k,bsOf(k)), ow=CUR; CUR=player;
   bb.forEach((nn,j)=>{ const a=j/bb.length*Math.PI*2+Math.random()*.5; spawnBullet(4,P,new THREE.Vector3(Math.cos(a),0,Math.sin(a)),kidOpt(4,{kid:true,noJit:true,n:nn,sp:WPNCFG.kidSp,life:WPNCFG.kidLife})); });
   CUR=ow; }
-function starMineStep(dt){ for(let i=SMINES.length-1;i>=0;i--){ const q=SMINES[i]; q.life-=dt; q.o.rotation.y+=dt*3; q.o.position.y=.8+Math.sin(SIMT*4+i)*.12;
+function starMineStep(dt){ for(let i=SMINES.length-1;i>=0;i--){ const q=SMINES[i]; q.life-=dt; q.o.rotation.y+=dt*3; q.o.position.y=1.2+Math.sin(SIMT*4+i)*.12;
     let hit=false; for(const m of M){ if(m.dead||m.bladeOnly) continue; if(Math.hypot(m.p.x-q.x,m.p.z-q.z)<m.r+STARMINE.touch){ hit=true; break; } }
     if(hit) starMinePop(q); if(hit||q.life<=0||!GAME.on){ scene.remove(q.o); SMINES.splice(i,1); } else if(q.life<1) q.o.scale.setScalar(STARMINE.size*Math.max(.05,q.life)); } }
