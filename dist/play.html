@@ -4814,7 +4814,8 @@ function hexPlace(){ if(hexEl.hidden) return; const cr=cardsEl.getBoundingClient
   let vr=HEX.r1; hexEl.querySelectorAll('.slot[data-s]:not(.locked)').forEach(el=>{ const sd=+el.dataset.s; if(sd>=0) vr=Math.max(vr,[HEX.r1,HEX.r2,HEX.r3,HEX.r3][sd%4]); });
   /* 12-25 23:23 디렉터: 카드가 세로 한 줄 → 업글판은 카드 옆 넓은 자리에 크게 (카드가 왼쪽이면 오른쪽, 오른쪽이면 왼쪽) */
   const room=lh?innerWidth-cr.right-20:cr.left-20, avail=Math.min(room,innerHeight*.56)/2, k=Math.max(HEX.px*.8,Math.min(HEX.pxMax,avail/(vr+.6))), half=(vr+.6)*k;
-  let cx=lh?cr.right+14+half:cr.left-14-half; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(half+8,Math.min(innerHeight-half-8,cr.top+cr.height/2-half*.35)), size=k;   /* 화면 밖으로 안 나가게 */
+  let cx=lh?cr.right+14+half:cr.left-14-half; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const dc=[...cardsEl.querySelectorAll('.dcard')], mc=dc.length?dc[(dc.length-1)>>1].getBoundingClientRect():cr, my=mc.top+mc.height/2;   /* 12-25 23:53 디렉터: 판 가운데 가로줄 = 카드 중 가운데 카드 높이 (말이랑 안 겹치게 내림) */
+  const cy=Math.max(half+8,Math.min(innerHeight-half-8,my)), size=k;   /* 화면 밖으로 안 나가게 */
   hexEl.querySelectorAll('.slot').forEach(el=>{ const sd=+el.dataset.s; let x=0,z=0,ca=0; if(sd>=0){ const q=hexPosU(sd); x=q[0]; z=q[1]; ca=hexAt(sd); }
     el.style.left=(cx+x*k)+'px'; el.style.top=(cy+z*k)+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${ca}rad)`; });
   /* ▲ 는 보이는 칸 바로 위 */
