@@ -409,5 +409,5 @@ const SIA={ band:1.6, spread:1.2, metPush:40, lineW:.07, bandW:1.2, bandPer:.3, 
    자성 포탑: turR 안 놀고 있는 내 자탄을 빨아들여 개당 탄통 × turGain 충전(최대 탄통 × turCap), turR 안 운석을 turMetSp/질량 으로 turStop 밖까지 끌어옴 (23:42 디렉터: 잘 보이게 세게 + 자력선) */
 const TAE={ swR:18, grab:1.2, pullSp:30, metSp:12, hold:1.2, lineMax:60, lineW:.1, turMetSp:9, swStop:2, swFull:24, swMin:4, shotL:30, shotSp:40, kidK:1, bandR:22, bandStop:1, grindW:1.2, grind:1.5, bigR:2.2, bigZone:3, fling:60, flingDmg:6, turR:14, turGain:.01, turCap:1, turStop:3 };
 /* HN 하늬 (ABL-002 6단계, 12-25 09:17 디렉터). 넘친 부스터탄(가드 게이지·검이 다 찬 뒤) → 강화 (최대 탄통 × cap). 가드가 때리거나 검이 때리면(같은 운석 swCd 초에 한 번) 그 자리에 분홍 흡인원 = 하늬 모탄 회오리 (크기 g0),
-   강화를 탄통 × use 만큼 쓰면 크기 g0 × (1 + gK). 나눠 때리는 몫: 가드 = 가드 자탄 × kidK, 검 = swKids. 강화된 가드·검 끝은 분홍 수리검을 두름 (끌어당기지 않음) */
-const HN={ cap:1, use:.25, g0:1.5, gK:3, kidK:1, swKids:3, swCd:.5 };
+   강화량만큼 검 바깥·가드 테두리에 분홍 줄이 최대 lines 줄 생김 (12-25 09:23 디렉터: 수리검 표시 대신), 줄이 많을수록 흡인원 크기 g0 × (1 + gK × 줄/lines), 때릴 때마다 강화를 탄통 × use 씀. 나눠 때리는 몫: 가드 = 가드 자탄 × kidK, 검 = swKids. 끌어당기지는 않음 */
+const HN={ cap:1, use:.25, lines:3, g0:1.5, gK:3, kidK:1, swKids:3, swCd:.5 };

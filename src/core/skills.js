@@ -279,15 +279,17 @@ function taeStep(dt){
 /* ABL-002 6단계 하늬 (수리검 · 나선 / 뭉치기) — 디렉터 12-25 09:17
    넘친 부스터탄(가드 게이지·검이 다 찬 뒤)은 '강화'로 쌓임. 강화된 가드·검은 분홍 회오리를 두름 (끌어당기지 않음).
    가드가 돌진해 때리거나 검이 때리면 그 자리에 작은 분홍 흡인원(하늬 모탄 회오리와 같은 것: 느리게·살살 끌어옴·나눠 때림)이 깔리고, 강화를 쓰면 더 크게 깔림 */
-const HNSTAT={field:0,big:0,emp:0}; let HNIN=0;   /* 회오리가 때리는 건 검 타격으로 안 셈 */ let hnEmp=0; const HNRING=new Map();
+const HNSTAT={field:0,big:0,emp:0}; let HNIN=0;   /* 회오리가 때리는 건 검 타격으로 안 셈 */ let hnEmp=0;
 function hnFeed(over){ if(sel!==3) return; const sk=skillOf(); if(sk!=='escort'&&!(sk==='sword')) return; hnEmp=Math.min(btMax()*HN.cap,hnEmp+over); HNSTAT.emp+=over; }
-function hnField(p,k){ const use=Math.min(hnEmp,btMax()*HN.use), r=use/(btMax()*HN.use); hnEmp-=use; const g=HN.g0*(1+r*HN.gK);   /* 강화 쓴 만큼 크게 */
-  const ow=CUR; CUR=player; vortex(new THREE.Vector3(p.x,0,p.z),g,clf(3,Math.max(1,k)),Math.max(1,Math.round(k)),bsOf(Math.max(1,Math.round(k))),player); CUR=ow; HNSTAT.field++; if(r>.5) HNSTAT.big++; }
+function hnLines(){ return Math.min(HN.lines,Math.ceil(hnEmp/(btMax()*HN.cap)*HN.lines-1e-6)); }   /* 강화량 → 분홍 줄 수 */
+function hnField(p,k){ const n=hnLines(), use=Math.min(hnEmp,btMax()*HN.use); hnEmp-=use; const g=HN.g0*(1+HN.gK*n/HN.lines);   /* 줄 많을수록 큰 흡인원 */
+  const ow=CUR; CUR=player; vortex(new THREE.Vector3(p.x,0,p.z),g,clf(3,Math.max(1,k)),Math.max(1,Math.round(k)),bsOf(Math.max(1,Math.round(k))),player); CUR=ow; HNSTAT.field++; if(n>=HN.lines) HNSTAT.big++; }
 function hnGuardHit(m,k){ if(sel!==3||!m||m.dead&&!m.p) return; hnField(m.p,k*HN.kidK); }
 function hnSwordHit(m){ if(sel!==3||(m.hnT||0)>SIMT) return; m.hnT=SIMT+HN.swCd; hnField(m.p,HN.swKids); }
-function hnStep(dt){ const on=sel===3&&hnEmp>0, sk=on?skillOf():'';
-  const units=[]; if(on&&sk==='escort') for(const e of ESC) if(e&&e.o) units.push(e.o); if(on&&sk==='sword'&&typeof SWTR!=='undefined'&&SWTR[0]) units.push({position:new THREE.Vector3(SWTR[0].x,1.2,SWTR[0].z),tip:true});
-  const keep=new Set(); const s=.5+1.1*Math.min(1,hnEmp/(btMax()*HN.cap));
-  for(const u of units){ const key=u.tip?'tip':u; keep.add(key); let r=HNRING.get(key); if(!r){ r=shuriken(); scene.add(r); HNRING.set(key,r); } r.position.set(u.position.x,1.25,u.position.z); r.rotation.y+=dt*14; r.scale.setScalar(s); }   /* 강화 = 분홍 회오리 두름 */
-  for(const [k,r] of HNRING) if(!keep.has(k)){ scene.remove(r); HNRING.delete(k); }
+let HNRG=null; const HNOWN=new Set();
+function hnStep(dt){ const n=sel===3&&skillOf()==='escort'?hnLines():0;   /* 가드: 강화량만큼 테두리에 분홍 줄 (검은 weapon_visual 에서) */
+  if(!HNRG&&n){ HNRG=[]; for(let k=0;k<HN.lines;k++){ const g=new THREE.RingGeometry(.95+k*.28,1.03+k*.28,40); g.rotateX(-Math.PI/2); HNRG.push(g); } }
+  for(const e of HNOWN) if(!ESC.includes(e)||!n){ for(const o of e.hnr) scene.remove(o); e.hnr=[]; HNOWN.delete(e); }   /* 사라진 가드·강화 끝 → 줄 치움 */
+  if(n) for(const e of ESC){ if(!e||!e.o) continue; if(!e.hnr){ e.hnr=[]; } HNOWN.add(e); while(e.hnr.length<n){ const o=new THREE.Mesh(HNRG[e.hnr.length],new THREE.MeshBasicMaterial({color:'#F3A6CB',transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false})); o.castShadow=PERF.fxShadow; scene.add(o); e.hnr.push(o); }
+    while(e.hnr.length>n){ scene.remove(e.hnr.pop()); } const sc=e.o.scale.x*1.1; for(const o of e.hnr){ o.position.set(e.o.position.x,1.2,e.o.position.z); o.scale.setScalar(sc); } }
   if(sel!==3) hnEmp=0; }

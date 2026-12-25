@@ -55,7 +55,7 @@ function drawWeaponStrokes(type,points,count,span,dt,ct=type){
   count=Math.max(0,Math.min(C.lines[type],count));
   const active=strokeActive(type,count);
   for(let l=0;l<5;l++)group.children[l].visible=active.has(l);
-  if(!count)return;
+  if(!count){ for(let l=5;l<group.children.length;l++) group.children[l].visible=false; return; }
   camera.updateMatrixWorld();
   const p0=points[0];let reach=0;
   for(const p of points)reach=Math.max(reach,Math.hypot(p[0]-p0[0],p[1]-p0[1]));
@@ -78,5 +78,12 @@ function drawWeaponStrokes(type,points,count,span,dt,ct=type){
       pa.setXYZ(j*2+1,cx+nx*(offset+w),1.32,cz+nz*(offset+w));
     }
   }
+  /* 하늬 강화: 바깥에 분홍 줄이 더 생김 (강화량만큼 최대 HN.lines) — 12-25 디렉터 */
+  const ex=(ct===3&&!ring&&typeof hnLines==='function')?hnLines():0;
+  while(group.children.length<5+HN.lines){ const g=group.children[0].geometry.clone(); g.deleteAttribute('color'); const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#F3A6CB',transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false})); o.renderOrder=group.children[0].renderOrder; o.castShadow=PERF.fxShadow; group.add(o); }
+  for(let k=0;k<HN.lines;k++){ const o=group.children[5+k]; o.visible=k<ex&&count>0; if(!o.visible) continue; const pa=o.geometry.attributes.position, side=k%2?-1:1, lane=3+Math.floor(k/2);
+    for(let j=0;j<=N;j++){ const [x,z]=path[j],[nx,nz]=weaponNormal(path,j,ring), spacing=span/4*strokeSpread(type,j/N), w=Math.min((C.width[type]+C.extraPx*strokePixelWorld(x,z,nx,nz))/6,spacing*C.maxGapRatio/5)*C.ratio[0]/2, off=side*lane*spacing, cx=x+nx*s.bend[j], cz=z+nz*s.bend[j];
+      pa.setXYZ(j*2,cx+nx*(off-w),1.32,cz+nz*(off-w)); pa.setXYZ(j*2+1,cx+nx*(off+w),1.32,cz+nz*(off+w)); }
+    pa.needsUpdate=true; }
   for(const o of group.children)if(o.visible)o.geometry.attributes.position.needsUpdate=true;
 }
