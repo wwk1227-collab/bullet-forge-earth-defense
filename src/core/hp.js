@@ -1,5 +1,5 @@
 /* HP-001 말 체력 + 운석이 말 공격 (디렉터 2026-12-25 17:07~17:18)
-   말 체력 4칸 (말 밑 줄에 네 눈금). 운석에 부딪히면 말만 튕겨 나가고 한 칸 깎임 (운석은 그대로, 몸통으로 지우기 없음). 카드는 안 빠짐.
+   말 체력 4칸 (목표원과 말을 잇는 줄이 네 토막 눈금, 깎이면 한 칸씩 꺼짐 · 다른 말 피는 안 보임). 운석에 부딪히면 말만 튕겨 나가고 한 칸 깎임 (운석은 그대로, 몸통으로 지우기 없음). 카드는 안 빠짐.
    깎인 피는 지구 근처(HPCFG.regenR)에 있으면 천천히 참. 다 깎이면 5초 뒤 지구 옆에서 부활, 또는 카드 한 장 내고 바로 부활. 게임 오버는 지구만.
    MATK (시험 스위치 '운석이 말 공격'): 특수 운석만 근처 말에게 돌진, 코어에서 운석탄 두 가지 —
    ① 빨갛게 변한 뒤 빠른 탄 한 발 ② 돌 몇 개를 토함 → 목표 찾는 동안 무적 → 운석탄이 되어 보통 속도로 날아옴. 깨질 때 뱉는 운석탄도 지구 대신 말을 노림.
@@ -52,8 +52,7 @@ function hpStep(dt){
   const regen=(o,P,get,set)=>{ if(Math.hypot(P.x,P.z)>HPCFG.regenR||get().hp>=HPCFG.max){ get().hpT=0; return; } const s=get(); s.hpT=(s.hpT||0)+dt; if(s.hpT>=HPCFG.regenT){ s.hpT=0; s.hp++; HPSTAT.regen++; burst(new THREE.Vector3(P.x,1.2,P.z),'#8dffb8',6,.5); } };
   if(!GAME.dead) regen(player,PL,()=>GAME);
   for(const a of AI) if(a.game&&!a.dead) regen(a.o,a.o.position,()=>a);
-  hpBarSet(player,PL,GAME.hp??HPCFG.max,!GAME.dead&&DIFF!=='easy');
-  for(const a of AI) hpBarSet(a.o,a.o.position,a.hp??HPCFG.max,a.game&&!a.dead&&DIFF!=='easy');
+  /* 18:31 디렉터: 체력은 목표원 줄 네 눈금으로 (loop.js drawHud), 말 밑 줄과 다른 말 피는 안 보임 */
   /* 운석이 말 공격 */
   const K=MATK.k[DIFF]??1;
   for(const m of M){ if(m.dead) continue;

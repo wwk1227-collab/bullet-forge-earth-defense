@@ -391,7 +391,7 @@ const TYPES = [
   {n:'오각 유도', c:'#B9A4F7', sp:16, rg:46, cd:0.15},   /* 12-25 디렉터: 발사 간격을 박자(한 박 .6초) 칸에 반올림, 바뀐 만큼 자탄 수 보정 (CD0) */
   {n:'원 도탄',   c:'#8FD3F5', sp:15, rg:42, cd:0.2},
   {n:'세모 관통', c:'#E6EAF5', sp:18, rg:38, cd:0.4},   /* 17:33~17:36 디렉터: 시아 묵직하게 (대포), 순위 윤슬 .3 < 시아 .4 < 유노 .45 < 하늬·태을·우리 .6 (한 박) */
-  {n:'수리검 나선',c:'#F3A6CB', sp:11, rg:30, cd:0.6},
+  {n:'수리검 나선',c:'#F3A6CB', sp:11, rg:30, cd:0.45},   /* 18:32 디렉터: 하늬 회오리 범위는 부피 따라라 간격 늘려도 안 커짐 → .6→.45 */
   {n:'별 파편',   c:'#F7D774', sp:12, rg:28, cd:0.3},
   {n:'네모 산탄', c:'#F7A56A', sp:14, rg:20, cd:0.45},
   {n:'팔각 집속', c:'#7FDCCB', sp:11, rg:26, cd:0.6},
@@ -1658,7 +1658,7 @@ function dashBlock(m,b){ if(!dashOn(m)) return false; let nx=b.p.x-m.p.x, nz=b.p
 </script>
 <script>
 /* HP-001 말 체력 + 운석이 말 공격 (디렉터 2026-12-25 17:07~17:18)
-   말 체력 4칸 (말 밑 줄에 네 눈금). 운석에 부딪히면 말만 튕겨 나가고 한 칸 깎임 (운석은 그대로, 몸통으로 지우기 없음). 카드는 안 빠짐.
+   말 체력 4칸 (목표원과 말을 잇는 줄이 네 토막 눈금, 깎이면 한 칸씩 꺼짐 · 다른 말 피는 안 보임). 운석에 부딪히면 말만 튕겨 나가고 한 칸 깎임 (운석은 그대로, 몸통으로 지우기 없음). 카드는 안 빠짐.
    깎인 피는 지구 근처(HPCFG.regenR)에 있으면 천천히 참. 다 깎이면 5초 뒤 지구 옆에서 부활, 또는 카드 한 장 내고 바로 부활. 게임 오버는 지구만.
    MATK (시험 스위치 '운석이 말 공격'): 특수 운석만 근처 말에게 돌진, 코어에서 운석탄 두 가지 —
    ① 빨갛게 변한 뒤 빠른 탄 한 발 ② 돌 몇 개를 토함 → 목표 찾는 동안 무적 → 운석탄이 되어 보통 속도로 날아옴. 깨질 때 뱉는 운석탄도 지구 대신 말을 노림.
@@ -1711,8 +1711,7 @@ function hpStep(dt){
   const regen=(o,P,get,set)=>{ if(Math.hypot(P.x,P.z)>HPCFG.regenR||get().hp>=HPCFG.max){ get().hpT=0; return; } const s=get(); s.hpT=(s.hpT||0)+dt; if(s.hpT>=HPCFG.regenT){ s.hpT=0; s.hp++; HPSTAT.regen++; burst(new THREE.Vector3(P.x,1.2,P.z),'#8dffb8',6,.5); } };
   if(!GAME.dead) regen(player,PL,()=>GAME);
   for(const a of AI) if(a.game&&!a.dead) regen(a.o,a.o.position,()=>a);
-  hpBarSet(player,PL,GAME.hp??HPCFG.max,!GAME.dead&&DIFF!=='easy');
-  for(const a of AI) hpBarSet(a.o,a.o.position,a.hp??HPCFG.max,a.game&&!a.dead&&DIFF!=='easy');
+  /* 18:31 디렉터: 체력은 목표원 줄 네 눈금으로 (loop.js drawHud), 말 밑 줄과 다른 말 피는 안 보임 */
   /* 운석이 말 공격 */
   const K=MATK.k[DIFF]??1;
   for(const m of M){ if(m.dead) continue;
@@ -6409,7 +6408,14 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   /* HUD 가 맨 위 (말·지구 자리를 지우지 않음) */
   // 줄: 한 가닥, 말 색. 부스터 버프 중일 때만 밝게
   { const lit=BUFF>.05; hg.globalAlpha=fade*(lit?.6+.4*BUFF:.45); hg.strokeStyle=TYPES[sel].c; hg.lineWidth=(lit?3:2.5)*(sel===2&&TRAIT.triWhip?.45:1);   /* 세모: 검이 줄을 따라가니 줄은 가늘게 */   /* 줄 = 말 색. 평소 은은하게, 부스터 버프 중이면 불 들어옴 */ hg.lineCap='round';
-    hg.globalCompositeOperation='source-over'; const ex=cw.x-ps.x, ey=cw.y-ps.y, el=Math.hypot(ex,ey)||1, sr=Math.abs(toScreen(player.position.x+1.2,player.position.z,player.position.y).x-ps.x)||10; hg.beginPath(); hg.moveTo(ps.x+ex/el*sr,ps.y+ey/el*sr);   /* HUD 지운 뒤에 그려서 안 끊김. 말 몸통 가장자리에서 시작 */ hg.quadraticCurveTo(cw.x,cw.y,as.x,as.y); hg.stroke(); }
+    hg.globalCompositeOperation='source-over'; const ex=cw.x-ps.x, ey=cw.y-ps.y, el=Math.hypot(ex,ey)||1, sr=Math.abs(toScreen(player.position.x+1.2,player.position.z,player.position.y).x-ps.x)||10; const x0=ps.x+ex/el*sr, y0=ps.y+ey/el*sr;   /* 말 몸통 가장자리에서 시작 */
+    /* HP-001 (디렉터 12-25 18:31): 줄 = 체력 4칸 눈금. 곡선을 네 토막으로 나눠 남은 피만큼 켜고 깎인 칸은 꺼짐 */
+    const N=40, P=[]; for(let i=0;i<=N;i++){ const u=i/N, a=(1-u)*(1-u), b=2*(1-u)*u, cc=u*u; P.push([a*x0+b*cw.x+cc*as.x,a*y0+b*cw.y+cc*as.y]); }
+    const L=[0]; for(let i=1;i<=N;i++) L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])); const tot=L[N]||1, segs=HPCFG.max, gap=Math.min(6,tot*.04), hp=GAME.dead?0:(GAME.hp??segs), base=hg.globalAlpha;
+    const at=s=>{ let i=1; while(i<N&&L[i]<s) i++; const f=(s-L[i-1])/((L[i]-L[i-1])||1); return [P[i-1][0]+(P[i][0]-P[i-1][0])*f,P[i-1][1]+(P[i][1]-P[i-1][1])*f]; };
+    for(let k=0;k<segs;k++){ const s0=tot*k/segs+(k?gap/2:0), s1=tot*(k+1)/segs-(k<segs-1?gap/2:0); if(s1<=s0) continue; const on=k<hp;
+      hg.globalAlpha=on?base*(hp<=1?1.6:1):base*.25; hg.strokeStyle=on?(hp<=1?'#ff7a7a':TYPES[sel].c):'#8090a8'; hg.beginPath(); let q=at(s0); hg.moveTo(q[0],q[1]);
+      for(let i=1;i<N;i++) if(L[i]>s0&&L[i]<s1) hg.lineTo(P[i][0],P[i][1]); q=at(s1); hg.lineTo(q[0],q[1]); hg.stroke(); } }
   hg.restore();
 }
 function post(t0,dt,kids){

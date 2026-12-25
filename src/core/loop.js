@@ -209,7 +209,14 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   /* HUD 가 맨 위 (말·지구 자리를 지우지 않음) */
   // 줄: 한 가닥, 말 색. 부스터 버프 중일 때만 밝게
   { const lit=BUFF>.05; hg.globalAlpha=fade*(lit?.6+.4*BUFF:.45); hg.strokeStyle=TYPES[sel].c; hg.lineWidth=(lit?3:2.5)*(sel===2&&TRAIT.triWhip?.45:1);   /* 세모: 검이 줄을 따라가니 줄은 가늘게 */   /* 줄 = 말 색. 평소 은은하게, 부스터 버프 중이면 불 들어옴 */ hg.lineCap='round';
-    hg.globalCompositeOperation='source-over'; const ex=cw.x-ps.x, ey=cw.y-ps.y, el=Math.hypot(ex,ey)||1, sr=Math.abs(toScreen(player.position.x+1.2,player.position.z,player.position.y).x-ps.x)||10; hg.beginPath(); hg.moveTo(ps.x+ex/el*sr,ps.y+ey/el*sr);   /* HUD 지운 뒤에 그려서 안 끊김. 말 몸통 가장자리에서 시작 */ hg.quadraticCurveTo(cw.x,cw.y,as.x,as.y); hg.stroke(); }
+    hg.globalCompositeOperation='source-over'; const ex=cw.x-ps.x, ey=cw.y-ps.y, el=Math.hypot(ex,ey)||1, sr=Math.abs(toScreen(player.position.x+1.2,player.position.z,player.position.y).x-ps.x)||10; const x0=ps.x+ex/el*sr, y0=ps.y+ey/el*sr;   /* 말 몸통 가장자리에서 시작 */
+    /* HP-001 (디렉터 12-25 18:31): 줄 = 체력 4칸 눈금. 곡선을 네 토막으로 나눠 남은 피만큼 켜고 깎인 칸은 꺼짐 */
+    const N=40, P=[]; for(let i=0;i<=N;i++){ const u=i/N, a=(1-u)*(1-u), b=2*(1-u)*u, cc=u*u; P.push([a*x0+b*cw.x+cc*as.x,a*y0+b*cw.y+cc*as.y]); }
+    const L=[0]; for(let i=1;i<=N;i++) L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])); const tot=L[N]||1, segs=HPCFG.max, gap=Math.min(6,tot*.04), hp=GAME.dead?0:(GAME.hp??segs), base=hg.globalAlpha;
+    const at=s=>{ let i=1; while(i<N&&L[i]<s) i++; const f=(s-L[i-1])/((L[i]-L[i-1])||1); return [P[i-1][0]+(P[i][0]-P[i-1][0])*f,P[i-1][1]+(P[i][1]-P[i-1][1])*f]; };
+    for(let k=0;k<segs;k++){ const s0=tot*k/segs+(k?gap/2:0), s1=tot*(k+1)/segs-(k<segs-1?gap/2:0); if(s1<=s0) continue; const on=k<hp;
+      hg.globalAlpha=on?base*(hp<=1?1.6:1):base*.25; hg.strokeStyle=on?(hp<=1?'#ff7a7a':TYPES[sel].c):'#8090a8'; hg.beginPath(); let q=at(s0); hg.moveTo(q[0],q[1]);
+      for(let i=1;i<N;i++) if(L[i]>s0&&L[i]<s1) hg.lineTo(P[i][0],P[i][1]); q=at(s1); hg.lineTo(q[0],q[1]); hg.stroke(); } }
   hg.restore();
 }
 function post(t0,dt,kids){
