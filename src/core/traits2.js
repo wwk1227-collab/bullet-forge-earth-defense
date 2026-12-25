@@ -50,7 +50,8 @@ function traitStep2(dt,n){
 function escBreak(e){ if(typeof uriGuardDie==='function') uriGuardDie(e); chgScatter(sel,[[e.o.position.x,e.o.position.z]],e.c); rmC(e); const i=ESC.indexOf(e); if(i>=0) ESC.splice(i,1); }
 function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
   if(!escGuard()){ if(ESC.length){ ESC.forEach(e=>rmC(e)); ESC.length=0; } return; }   /* MOV-001: 호위무사를 고른 말 (팔각은 자성 고리라 제외) */
-  if(ending&&BT.p>=mx*WPNCFG.full&&M.some(m=>!m.dead&&Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)<WPNCFG.near+m.r)){ let ok=ESC.length<C.escMax;
+  if(ending&&BT.p>=mx*WPNCFG.full&&M.some(m=>!m.dead&&Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)<WPNCFG.near+m.r)){ let ok=ESC.length<(sel===5?YUNOG.max:C.escMax);
+    if(!ok&&sel===5){ const e=ESC.reduce((w,x)=>(x.pow||0)<(w.pow||0)?x:w,ESC[0]); if(e&&(e.pow||0)<YUNOG.powMax){ e.pow=(e.pow||0)+1; BT.p=0; burst(e.o.position,TYPES[5].c,12,.8); YUNOSTAT.pow++; } }   /* 유노: 4명 다 차면 차례로 강화 (강화가 적은 무사부터) */
     if(!ok){ let w=null; for(const e of ESC) if(e.c<=e.c0*C.escLow&&(!w||e.c/e.c0<w.c/w.c0)) w=e; if(w){ escBreak(w); ok=true; } }
     if(ok){ const o=escMesh(); o.position.set(UPP.x,1.2,UPP.z); if(PERF.coreSix)SFXPHYS.variation('create','escort',o.position); ESC.push({o,a:(ESC.length?ESC[ESC.length-1].a:0)+Math.PI*2/C.escMax,c:BT.p,c0:BT.p,st:0,tg:null,cd:.2,g:miniG(CHG.escGC,CHG.escGHi,pieceShape(sel))}); BT.p=0; burst(UPP,TYPES[sel].c,10,.7); } }
   const cost=C.escCost*mx, r=T.escR;
@@ -66,7 +67,7 @@ function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
       if(d<m.r*.55+.7){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m); if(sel===4&&!m.dead) m.anchorT=SIMT+VUL.anchor;   /* 윤슬 가드: 박치기한 운석에 앵커 → 별자리에 이어짐 */ if(!m.dead&&m.kick) m.kick.set(dx/d*C.escPush,0,dz/d*C.escPush);
         if(e.c>=cost){ const pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,e.c/mx); e.c-=cost; const k=Math.max(1,Math.round((T.escK+Math.floor(T.escKPer*n))*pw)), bb=bundles(k,bsOf(k)), a0=Math.atan2(dz,dx);
           bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*.5; spawnBullet(sel,new THREE.Vector3(P.x,1.2,P.z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:nn,sp:26,life:1.2}); }); }
-        CUR=ow; burst(m.p,TYPES[sel].c,6,.6); if(sel===3) hnGuardHit(m,T.escK); if(sel===7) uriGuardHit(m);   /* 우리 가드: 폭탄 심고 → 두 대째 꽝 */   /* 하늬 가드: 때린 자리에 분홍 흡인원 (강화면 크게) */ e.tg=null; if(sel===2){ e.st=3; e.tx=dx/d; e.tz=dz/d; e.thr=SIA.escThrough+m.r; e.sx=e.sx??P.x; } else e.st=2; if(e.c<cost){ escBreak(e); continue; } } }
+        CUR=ow; burst(m.p,TYPES[sel].c,6,.6); if(sel===5&&e.pow>0) yunoGuardShot(e,dx/d,dz/d); if(sel===3) hnGuardHit(m,T.escK); if(sel===7) uriGuardHit(m);   /* 우리 가드: 폭탄 심고 → 두 대째 꽝 */   /* 하늬 가드: 때린 자리에 분홍 흡인원 (강화면 크게) */ e.tg=null; if(sel===2){ e.st=3; e.tx=dx/d; e.tz=dz/d; e.thr=SIA.escThrough+m.r; e.sx=e.sx??P.x; } else e.st=2; if(e.c<cost){ escBreak(e); continue; } } }
     else if(e.st===3){ const st=Math.min(e.thr,C.escGo*dt); P.x+=e.tx*st; P.z+=e.tz*st; e.thr-=st; if(e.btr) bandPush(e.btr,P.x,P.z); if(e.thr<=0){ if(e.btr) e.btr.done=true; e.btr=null; e.sx=undefined; e.st=2; } }
    /* 시아 가드: 꿰뚫고 지나갔다가 되돌아옴, 지나간 길 = 와류 띠 */
     else { const dx=hx-P.x, dz=hz-P.z, d=Math.hypot(dx,dz)||1, st=Math.min(d,C.escBack*dt); P.x+=dx/d*st; P.z+=dz/d*st; if(d<=st+.6){ e.st=0; e.cd=C.escCd; } } }

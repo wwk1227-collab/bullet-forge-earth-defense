@@ -6,8 +6,8 @@ const skillOf=(t=sel)=>SKSAVE[t]||SKILLS.def[t];
 const moOf=(t=sel)=>STANCE[skillOf(t)];
 /* 터렛: 하늬는 회오리(hanui.js), 나머지는 분신 포탑(traits.js) · 호위무사: 태을은 자성 고리(magnet.js), 나머지는 무사(traits2.js) */
 const turClone=()=>skillOf()==='turret'&&sel!==3;
-const escGuard=()=>skillOf()==='escort'&&sel!==6&&sel!==5;   /* 유노 가드는 기차놀이 (trainOn) */
-const trainOn=()=>sel===5&&skillOf()==='escort';
+const escGuard=()=>skillOf()==='escort'&&sel!==6;
+const trainOn=()=>false;   /* 12-25 22:25 디렉터: 유노 기차놀이 뺌 → 둘레 가드 4 + 강화 (아이는 실드가 더 좋대) */
 /* 빠른 성향: 달리는 빠르기만큼 근접 한 대가 셈 (최고속에서 ×(1+hitK)) */
 function stanceMom(){ const mo=moOf(), top=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, v=typeof pSpd==='number'?pSpd:0; return 1+(mo.hitK||0)*Math.min(1,v/top); }
 /* 오버댐: 근접으로 깨고 남은 피해를 자기 자탄으로 바깥쪽에 뿌림 */
@@ -328,3 +328,13 @@ function ccHit(m){ if(CUR!==player||!m||m.dead) return; const b=HITB;
   if(b&&!b.kid){ ccApply(m,1,b.v?b.v.x:m.p.x-PL.x,b.v?b.v.z:m.p.z-PL.z); return; }   /* 모탄 착탄 = 맛보기 */
   if(b&&b.kid&&b.turCC){ ccApply(m,b.turCC,b.v.x,b.v.z); CCSTAT.turCC++; return; }   /* 터렛 자탄 = 본편 */
   if(!b&&!KIDHIT&&!HNIN&&(sel===0||sel===1)) ccApply(m,2,m.p.x-PL.x,m.p.z-PL.z); }   /* 은아·여울 특수기 (검·실드·가드·공) = 본편 */
+/* 유노 가드 (12-25 22:25 디렉터): 둘레 가드 최대 4명. 4명 다 찬 뒤 또 게이지를 채우면 강화가 적은 무사부터 차례로 강화 (최대 powMax).
+   강화된 무사가 박치기하면 그 방향으로 산탄을 쏨 (강화 하나 씀). 강화 수만큼 무사 테두리에 주황 고리 */
+const YUNOSTAT={pow:0,shot:0}; let YRG=null; const YOWN=new Set();
+function yunoGuardShot(e,ux,uz){ e.pow--; const P=e.o.position.clone(), N=Math.max(1,Math.floor(btVolume(5)*YUNOG.volK)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), dir=new THREE.Vector3(ux,0,uz), ow=CUR; CUR=player;
+  bb.forEach((nn,i)=>spawnBullet(5,P,rotY(dir,an[i]),sgOpt(nn))); CUR=ow; burst(P,TYPES[5].c,10,.8); YUNOSTAT.shot++; }
+function yunoStep(dt){ const on=sel===5&&skillOf()==='escort';
+  for(const e of YOWN) if(!on||!ESC.includes(e)){ for(const o of e.yr||[]) scene.remove(o); e.yr=[]; YOWN.delete(e); }
+  if(!on) return; if(!YRG){ YRG=[]; for(let k=0;k<YUNOG.powMax;k++){ const g=new THREE.RingGeometry(.95+k*.28,1.03+k*.28,4); g.rotateX(-Math.PI/2); YRG.push(g); } }
+  for(const e of ESC){ if(!e||!e.o) continue; e.yr=e.yr||[]; const n=e.pow||0; while(e.yr.length<n){ const o=new THREE.Mesh(YRG[e.yr.length],new THREE.MeshBasicMaterial({color:lighten(TYPES[5].c,.25),transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false})); o.castShadow=PERF.fxShadow; scene.add(o); e.yr.push(o); }
+    while(e.yr.length>n) scene.remove(e.yr.pop()); if(n) YOWN.add(e); const sc=e.o.scale.x*1.15; for(const o of e.yr){ o.position.set(e.o.position.x,1.2,e.o.position.z); o.scale.setScalar(sc); o.rotation.y=Math.PI/4; } } }

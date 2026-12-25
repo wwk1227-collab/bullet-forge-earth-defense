@@ -431,3 +431,5 @@ const HPCFG={ on:true, max:4, inv:1.2, bounce:16, regenR:25, regenT:4, respawn:5
 const MATK={ on:true, aggroR:22, chargeSp:4, telT:.5, fastEvery:4, fastSp:24, spitEvery:6, spitN:3, spitSp:4, seekT:.7, seekR:45, rvbSp:9, k:{easy:0,normal:1,hard:1.5} };
 /* AIDODGE AI 친구 피하기: 운석탄 rvbR · 특수 운석 metR(+반지름) 안이면 옆/바깥으로 k 만큼 비켜 감, 세기 제곱이 boostAt 넘으면 부스터 */
 const AIDODGE={ rvbR:9, metR:7, k:10, boostAt:30 };
+/* YUNOG 유노 가드 (12-25 22:25 디렉터): 둘레 가드 최대 max, 다 찬 뒤 게이지를 또 채우면 강화가 적은 무사부터 강화 (최대 powMax), 강화 무사가 박치기하면 산탄 (유노 탄 양 × volK) */
+const YUNOG={ max:4, powMax:3, volK:1 };

@@ -820,6 +820,8 @@ const HPCFG={ on:true, max:4, inv:1.2, bounce:16, regenR:25, regenT:4, respawn:5
 const MATK={ on:true, aggroR:22, chargeSp:4, telT:.5, fastEvery:4, fastSp:24, spitEvery:6, spitN:3, spitSp:4, seekT:.7, seekR:45, rvbSp:9, k:{easy:0,normal:1,hard:1.5} };
 /* AIDODGE AI 친구 피하기: 운석탄 rvbR · 특수 운석 metR(+반지름) 안이면 옆/바깥으로 k 만큼 비켜 감, 세기 제곱이 boostAt 넘으면 부스터 */
 const AIDODGE={ rvbR:9, metR:7, k:10, boostAt:30 };
+/* YUNOG 유노 가드 (12-25 22:25 디렉터): 둘레 가드 최대 max, 다 찬 뒤 게이지를 또 채우면 강화가 적은 무사부터 강화 (최대 powMax), 강화 무사가 박치기하면 산탄 (유노 탄 양 × volK) */
+const YUNOG={ max:4, powMax:3, volK:1 };
 </script>
 <script>
 // WPN-006 공통 5선. 길이/굵기/탄성은 테스트 값.
@@ -862,8 +864,8 @@ const skillOf=(t=sel)=>SKSAVE[t]||SKILLS.def[t];
 const moOf=(t=sel)=>STANCE[skillOf(t)];
 /* 터렛: 하늬는 회오리(hanui.js), 나머지는 분신 포탑(traits.js) · 호위무사: 태을은 자성 고리(magnet.js), 나머지는 무사(traits2.js) */
 const turClone=()=>skillOf()==='turret'&&sel!==3;
-const escGuard=()=>skillOf()==='escort'&&sel!==6&&sel!==5;   /* 유노 가드는 기차놀이 (trainOn) */
-const trainOn=()=>sel===5&&skillOf()==='escort';
+const escGuard=()=>skillOf()==='escort'&&sel!==6;
+const trainOn=()=>false;   /* 12-25 22:25 디렉터: 유노 기차놀이 뺌 → 둘레 가드 4 + 강화 (아이는 실드가 더 좋대) */
 /* 빠른 성향: 달리는 빠르기만큼 근접 한 대가 셈 (최고속에서 ×(1+hitK)) */
 function stanceMom(){ const mo=moOf(), top=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, v=typeof pSpd==='number'?pSpd:0; return 1+(mo.hitK||0)*Math.min(1,v/top); }
 /* 오버댐: 근접으로 깨고 남은 피해를 자기 자탄으로 바깥쪽에 뿌림 */
@@ -1184,6 +1186,16 @@ function ccHit(m){ if(CUR!==player||!m||m.dead) return; const b=HITB;
   if(b&&!b.kid){ ccApply(m,1,b.v?b.v.x:m.p.x-PL.x,b.v?b.v.z:m.p.z-PL.z); return; }   /* 모탄 착탄 = 맛보기 */
   if(b&&b.kid&&b.turCC){ ccApply(m,b.turCC,b.v.x,b.v.z); CCSTAT.turCC++; return; }   /* 터렛 자탄 = 본편 */
   if(!b&&!KIDHIT&&!HNIN&&(sel===0||sel===1)) ccApply(m,2,m.p.x-PL.x,m.p.z-PL.z); }   /* 은아·여울 특수기 (검·실드·가드·공) = 본편 */
+/* 유노 가드 (12-25 22:25 디렉터): 둘레 가드 최대 4명. 4명 다 찬 뒤 또 게이지를 채우면 강화가 적은 무사부터 차례로 강화 (최대 powMax).
+   강화된 무사가 박치기하면 그 방향으로 산탄을 쏨 (강화 하나 씀). 강화 수만큼 무사 테두리에 주황 고리 */
+const YUNOSTAT={pow:0,shot:0}; let YRG=null; const YOWN=new Set();
+function yunoGuardShot(e,ux,uz){ e.pow--; const P=e.o.position.clone(), N=Math.max(1,Math.floor(btVolume(5)*YUNOG.volK)), bb=sgBundles(N), an=shotgunAngles(bb.length,N), dir=new THREE.Vector3(ux,0,uz), ow=CUR; CUR=player;
+  bb.forEach((nn,i)=>spawnBullet(5,P,rotY(dir,an[i]),sgOpt(nn))); CUR=ow; burst(P,TYPES[5].c,10,.8); YUNOSTAT.shot++; }
+function yunoStep(dt){ const on=sel===5&&skillOf()==='escort';
+  for(const e of YOWN) if(!on||!ESC.includes(e)){ for(const o of e.yr||[]) scene.remove(o); e.yr=[]; YOWN.delete(e); }
+  if(!on) return; if(!YRG){ YRG=[]; for(let k=0;k<YUNOG.powMax;k++){ const g=new THREE.RingGeometry(.95+k*.28,1.03+k*.28,4); g.rotateX(-Math.PI/2); YRG.push(g); } }
+  for(const e of ESC){ if(!e||!e.o) continue; e.yr=e.yr||[]; const n=e.pow||0; while(e.yr.length<n){ const o=new THREE.Mesh(YRG[e.yr.length],new THREE.MeshBasicMaterial({color:lighten(TYPES[5].c,.25),transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false})); o.castShadow=PERF.fxShadow; scene.add(o); e.yr.push(o); }
+    while(e.yr.length>n) scene.remove(e.yr.pop()); if(n) YOWN.add(e); const sc=e.o.scale.x*1.15; for(const o of e.yr){ o.position.set(e.o.position.x,1.2,e.o.position.z); o.scale.setScalar(sc); o.rotation.y=Math.PI/4; } } }
 </script>
 <script>
 // 3D 장면: 렌더러, 조명, 바닥, 지구, 말, 탄 모양, 입자
@@ -2927,7 +2939,8 @@ function traitStep2(dt,n){
 function escBreak(e){ if(typeof uriGuardDie==='function') uriGuardDie(e); chgScatter(sel,[[e.o.position.x,e.o.position.z]],e.c); rmC(e); const i=ESC.indexOf(e); if(i>=0) ESC.splice(i,1); }
 function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
   if(!escGuard()){ if(ESC.length){ ESC.forEach(e=>rmC(e)); ESC.length=0; } return; }   /* MOV-001: 호위무사를 고른 말 (팔각은 자성 고리라 제외) */
-  if(ending&&BT.p>=mx*WPNCFG.full&&M.some(m=>!m.dead&&Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)<WPNCFG.near+m.r)){ let ok=ESC.length<C.escMax;
+  if(ending&&BT.p>=mx*WPNCFG.full&&M.some(m=>!m.dead&&Math.hypot(m.p.x-UPP.x,m.p.z-UPP.z)<WPNCFG.near+m.r)){ let ok=ESC.length<(sel===5?YUNOG.max:C.escMax);
+    if(!ok&&sel===5){ const e=ESC.reduce((w,x)=>(x.pow||0)<(w.pow||0)?x:w,ESC[0]); if(e&&(e.pow||0)<YUNOG.powMax){ e.pow=(e.pow||0)+1; BT.p=0; burst(e.o.position,TYPES[5].c,12,.8); YUNOSTAT.pow++; } }   /* 유노: 4명 다 차면 차례로 강화 (강화가 적은 무사부터) */
     if(!ok){ let w=null; for(const e of ESC) if(e.c<=e.c0*C.escLow&&(!w||e.c/e.c0<w.c/w.c0)) w=e; if(w){ escBreak(w); ok=true; } }
     if(ok){ const o=escMesh(); o.position.set(UPP.x,1.2,UPP.z); if(PERF.coreSix)SFXPHYS.variation('create','escort',o.position); ESC.push({o,a:(ESC.length?ESC[ESC.length-1].a:0)+Math.PI*2/C.escMax,c:BT.p,c0:BT.p,st:0,tg:null,cd:.2,g:miniG(CHG.escGC,CHG.escGHi,pieceShape(sel))}); BT.p=0; burst(UPP,TYPES[sel].c,10,.7); } }
   const cost=C.escCost*mx, r=T.escR;
@@ -2943,7 +2956,7 @@ function escStep2(dt,n,ending){ const T=TRAIT2, C=CHG, mx=btMax();
       if(d<m.r*.55+.7){ m.escT=SIMT+.3; const ow=CUR; CUR=player; hitMeteor(m); if(sel===4&&!m.dead) m.anchorT=SIMT+VUL.anchor;   /* 윤슬 가드: 박치기한 운석에 앵커 → 별자리에 이어짐 */ if(!m.dead&&m.kick) m.kick.set(dx/d*C.escPush,0,dz/d*C.escPush);
         if(e.c>=cost){ const pw=BTCFG.low+(1-BTCFG.low)*Math.min(1,e.c/mx); e.c-=cost; const k=Math.max(1,Math.round((T.escK+Math.floor(T.escKPer*n))*pw)), bb=bundles(k,bsOf(k)), a0=Math.atan2(dz,dx);
           bb.forEach((nn,j)=>{ const a=a0+(j-(bb.length-1)/2)*.5; spawnBullet(sel,new THREE.Vector3(P.x,1.2,P.z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,noJit:true,n:nn,sp:26,life:1.2}); }); }
-        CUR=ow; burst(m.p,TYPES[sel].c,6,.6); if(sel===3) hnGuardHit(m,T.escK); if(sel===7) uriGuardHit(m);   /* 우리 가드: 폭탄 심고 → 두 대째 꽝 */   /* 하늬 가드: 때린 자리에 분홍 흡인원 (강화면 크게) */ e.tg=null; if(sel===2){ e.st=3; e.tx=dx/d; e.tz=dz/d; e.thr=SIA.escThrough+m.r; e.sx=e.sx??P.x; } else e.st=2; if(e.c<cost){ escBreak(e); continue; } } }
+        CUR=ow; burst(m.p,TYPES[sel].c,6,.6); if(sel===5&&e.pow>0) yunoGuardShot(e,dx/d,dz/d); if(sel===3) hnGuardHit(m,T.escK); if(sel===7) uriGuardHit(m);   /* 우리 가드: 폭탄 심고 → 두 대째 꽝 */   /* 하늬 가드: 때린 자리에 분홍 흡인원 (강화면 크게) */ e.tg=null; if(sel===2){ e.st=3; e.tx=dx/d; e.tz=dz/d; e.thr=SIA.escThrough+m.r; e.sx=e.sx??P.x; } else e.st=2; if(e.c<cost){ escBreak(e); continue; } } }
     else if(e.st===3){ const st=Math.min(e.thr,C.escGo*dt); P.x+=e.tx*st; P.z+=e.tz*st; e.thr-=st; if(e.btr) bandPush(e.btr,P.x,P.z); if(e.thr<=0){ if(e.btr) e.btr.done=true; e.btr=null; e.sx=undefined; e.st=2; } }
    /* 시아 가드: 꿰뚫고 지나갔다가 되돌아옴, 지나간 길 = 와류 띠 */
     else { const dx=hx-P.x, dz=hz-P.z, d=Math.hypot(dx,dz)||1, st=Math.min(d,C.escBack*dt); P.x+=dx/d*st; P.z+=dz/d*st; if(d<=st+.6){ e.st=0; e.cd=C.escCd; } } }
@@ -6288,7 +6301,7 @@ function simStep(dt,t,now){ checks=0;
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
-  impactStep(dt); ringWaveStep(dt); shoveStep(dt); ballStep(dt); sparkleStep(dt); siaStep(dt); taeStep(dt); hnStep(dt); uriStep(dt); if(typeof hpStep==='function') hpStep(dt);
+  impactStep(dt); ringWaveStep(dt); shoveStep(dt); ballStep(dt); sparkleStep(dt); siaStep(dt); taeStep(dt); hnStep(dt); uriStep(dt); yunoStep(dt); if(typeof hpStep==='function') hpStep(dt);
   for(const f of FX){ f.life-=dt; const q=1-f.life/f.max;
     if(f.kind==='boom'){ f.o.scale.setScalar(.5+f.R*Math.sqrt(q)); f.f.scale.setScalar(.5+f.R*Math.sqrt(q)); f.o.material.opacity=.85*(1-q); f.f.material.opacity=.2*(1-q); }
     else { const sc=f.vort?f.R*(1+.04*Math.sin(q*40)):f.R*(1-q*.6); f.o.scale.setScalar(sc); f.f.scale.setScalar(sc); f.o.rotation.y+=dt*6; if(f.vort) vortexStep(f,dt); f.o.material.opacity=.7*(1-q); f.f.material.opacity=.16*(1-q);
