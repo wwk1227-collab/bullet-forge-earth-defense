@@ -26,7 +26,7 @@ function cycleDeposit(charge){
   if(!WPN.on){
     resetWeaponPath(); Object.assign(WPN,{on:true,c:0,c0:0,spawnMax:btMax(),pop:SIMT}); if(PERF.coreSix) SFXPHYS.bladeEdge(true); WC.used=0; WC.cd=0;
   }
-  const over=Math.max(0,WPN.c+charge-btMax()); if(over>0&&typeof starMineFeed==='function'){ starMineFeed(over); hnFeed(over); }   /* 넘친 부스터탄: 윤슬 파편 지뢰 · 시아 관통 지뢰 */
+  const over=Math.max(0,WPN.c+charge-btMax()); if(over>0&&typeof starMineFeed==='function'){ starMineFeed(over); hnFeed(over); uriFeed(over); }   /* 넘친 부스터탄: 윤슬 파편 지뢰 · 시아 관통 지뢰 */
   WPN.c=Math.min(btMax(),WPN.c+charge); WPN.c0=Math.max(WPN.c0,WPN.c); WPN.spawnMax=btMax();
 }
 function cycleTarget(x,z,r){
@@ -134,7 +134,7 @@ function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   const spend=Math.min(WPN.c,manualUnit());
   const ow=CUR; CUR=player;
   if(cycleHammer()) manualHammerImpact(m,hit,base,omega,spend);
-  else if(cycleRing()){ hitMeteor(m,spend*WPNCYCLE.ringDmg*stanceMom()); if(sel===5) shieldShove(m); }   /* MOV-001: 방패도 한 대 위력 (오버댐 탄). 네모는 닿은 면 바깥으로 밀침 */
+  else if(cycleRing()){ hitMeteor(m,spend*WPNCYCLE.ringDmg*stanceMom()); if(sel===5) shieldShove(m); if(sel===7) uriShieldHit(m); }   /* MOV-001: 방패도 한 대 위력 (오버댐 탄). 네모는 닿은 면 바깥으로 밀침 */
   else hitMeteor(m,spend*stanceMom());   /* 빠른 성향: 달리는 만큼 한 대가 셈 */
   CUR=ow;
   WC.contacts.add(m); WPN.c=Math.max(0,WPN.c-spend); if(WPN.c<1e-9) WPN.c=0; WC.used++; WC.cd=C.hitGap;
@@ -150,6 +150,7 @@ function manualHammerImpact(m,hit,ang,omega,spend=0){
   const dmg=Math.max(1,spend*WPNCYCLE.hamDmg*stanceMom());   /* MOV-001: 날리는 검도 한 대 위력 (검 한 대 × hamDmg, 홈런 연쇄가 따로 있어 낮춤) → 오버댐 자탄 */
   const T=TRAIT2,n=mainInj(),dir=Math.sign(omega)||1,ax=Math.cos(ang),az=Math.sin(ang),tx=-az*dir,tz=ax*dir;
   const head=hit.along>=hit.reach*T.hamSweet&&Math.abs(omega)*hit.along>=T.hamSwing;
+  if(sel===7&&(m.uvT||0)<SIMT&&uriLines()>0){ m.uvT=SIMT+.4; uriBoom(m.p); }   /* 우리 검: 테두리 줄 있으면 꽝 */
   if(head){
     const ox=tx*.75+ax*.45,oz=tz*.75+az*.45,ol=Math.hypot(ox,oz)||1;
     const sp=T.hrSp*(1+T.hrSpPer*n)*btPow();

@@ -293,3 +293,22 @@ function hnStep(dt){ const n=sel===3&&skillOf()==='escort'?hnLines():0;   /* 가
   if(n) for(const e of ESC){ if(!e||!e.o) continue; if(!e.hnr){ e.hnr=[]; } HNOWN.add(e); while(e.hnr.length<n){ const o=new THREE.Mesh(HNRG[e.hnr.length],new THREE.MeshBasicMaterial({color:'#F3A6CB',transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false})); o.castShadow=PERF.fxShadow; scene.add(o); e.hnr.push(o); }
     while(e.hnr.length>n){ scene.remove(e.hnr.pop()); } const sc=e.o.scale.x*1.1; for(const o of e.hnr){ o.position.set(e.o.position.x,1.2,e.o.position.z); o.scale.setScalar(sc); } }
   if(sel!==3) hnEmp=0; }
+/* ABL-002 7단계 우리 (육각 · 폭발 / 날리기) — 디렉터 12-25 10:00
+   실드: 꼭짓점 6개 어디에 닿아도 날림 (전엔 정면만). 넘친 부스터탄 → 실드·검 테두리에 우리 색 줄이 더 생김(최대 URI.lines), 그 줄이 있을 때 부딪히면 꽝 (줄 하나 몫씩 씀).
+   가드: 한 대째 운석에 폭탄 심고, 두 대째 터뜨림. 가드가 부서질 때도 그 자리에서 터짐. */
+const URISTAT={vLaunch:0,boom:0,plant:0,det:0,die:0}; let uriEmp=0; const UBOMBS=[];
+function uriFeed(over){ if(sel!==7) return; uriEmp=Math.min(btMax()*URI.cap,uriEmp+over); }
+function uriLines(){ return Math.min(URI.lines,Math.ceil(uriEmp/(btMax()*URI.cap)*URI.lines-1e-6)); }
+function uriBoom(p){ if(uriLines()<=0) return false; uriEmp=Math.max(0,uriEmp-btMax()*URI.cap/URI.lines); const ow=CUR; CUR=player; explode(new THREE.Vector3(p.x,1.2,p.z),URI.lineG,1); CUR=ow; URISTAT.boom++; return true; }   /* 줄 하나 = 꽝 한 번 */
+function uriShieldHit(m){ if(sel!==7||m.dead) return; let rel=Math.atan2(m.p.z-PL.z,m.p.x-PL.x)-pHead; rel=((rel%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
+  const k=Math.round(rel/(Math.PI/3)), off=Math.abs(rel-k*Math.PI/3);
+  if((m.uvT||0)<SIMT&&uriLines()>0){ m.uvT=SIMT+.4; uriBoom(m.p); }
+  if(off<URI.vTol){ const a=pHead+k*Math.PI/3, T=TRAIT2, sp=T.hrSp*(1+T.hrSpPer*mainInj())*URI.vSp/Math.max(.6,bladeMass(m)); m.kick.set(Math.cos(a)*sp,0,Math.sin(a)*sp); m.kickBy=player; m.batT=SIMT+T.batFly; m.batN=T.batChain; burst(m.p,TYPES[7].c,10,.9); URISTAT.vLaunch++; } }   /* 꼭짓점 → 그 꼭짓점 방향으로 홈런 */
+function uriGuardHit(m){ if(sel!==7||!m) return; if(m.dead) return;
+  if(!m.ubomb){ const o=mesh(GEO[7],new THREE.MeshBasicMaterial({color:'#ff5a3c'}),false); o.scale.setScalar(.45); scene.add(o); m.ubomb=o; UBOMBS.push(m); URISTAT.plant++; }   /* 한 대째: 폭탄 심음 */
+  else { uriDetonate(m); URISTAT.det++; } }   /* 두 대째: 터뜨림 */
+function uriDetonate(m){ const P=new THREE.Vector3(m.p.x,1.2,m.p.z); if(m.ubomb){ scene.remove(m.ubomb); m.ubomb=null; } const i=UBOMBS.indexOf(m); if(i>=0) UBOMBS.splice(i,1); const ow=CUR; CUR=player; explode(P,URI.bombG,1); CUR=ow; }
+function uriGuardDie(e){ if(sel!==7||!e||!e.o) return; const ow=CUR; CUR=player; explode(new THREE.Vector3(e.o.position.x,1.2,e.o.position.z),URI.dieG,1); CUR=ow; URISTAT.die++; }
+function uriStep(dt){ for(let i=UBOMBS.length-1;i>=0;i--){ const m=UBOMBS[i]; if(!m.ubomb){ UBOMBS.splice(i,1); continue; } if(m.dead||!GAME.on){ if(m.dead&&GAME.on){ uriDetonate(m); URISTAT.pop=(URISTAT.pop||0)+1; } else { scene.remove(m.ubomb); m.ubomb=null; UBOMBS.splice(i,1); } continue; }   /* 폭탄 심긴 운석이 깨지면 그 자리에서 터짐 */
+    m.ubomb.position.set(m.p.x,(m.o?m.o.position.y:1.2)+m.r*.9,m.p.z); m.ubomb.rotation.y+=dt*4; m.ubomb.visible=Math.sin(SIMT*14)>-.3; }
+  if(sel!==7) uriEmp=0; }

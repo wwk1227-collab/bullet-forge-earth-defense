@@ -79,9 +79,9 @@ function drawWeaponStrokes(type,points,count,span,dt,ct=type){
     }
   }
   /* 하늬 강화: 바깥에 분홍 줄이 더 생김 (강화량만큼 최대 HN.lines) — 12-25 디렉터 */
-  const ex=(ct===3&&!ring&&typeof hnLines==='function')?hnLines():0;
-  while(group.children.length<5+HN.lines){ const g=group.children[0].geometry.clone(); g.deleteAttribute('color'); const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#F3A6CB',transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false})); o.renderOrder=group.children[0].renderOrder; o.castShadow=PERF.fxShadow; group.add(o); }
-  for(let k=0;k<HN.lines;k++){ const o=group.children[5+k]; o.visible=k<ex&&count>0; if(!o.visible) continue; const pa=o.geometry.attributes.position, side=k%2?-1:1, lane=3+Math.floor(k/2);
+  const ex=(ct===3&&!ring&&typeof hnLines==='function')?hnLines():(ct===7&&typeof uriLines==='function')?uriLines():0;   /* 우리: 실드·검 테두리 줄 (넘친 탄) */
+  while(group.children.length<5+HN.lines){ const g=group.children[0].geometry.clone(); g.deleteAttribute('color'); const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:ct===7?lighten(TYPES[7].c,.35):'#F3A6CB',transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false})); o.renderOrder=group.children[0].renderOrder; o.castShadow=PERF.fxShadow; group.add(o); }
+  for(let k=0;k<HN.lines;k++){ const o=group.children[5+k]; o.visible=k<ex&&count>0; if(!o.visible) continue; const pa=o.geometry.attributes.position, side=ring?1:(k%2?-1:1), lane=ring?3+k:3+Math.floor(k/2);   /* 실드(고리)는 바깥으로만 */
     for(let j=0;j<=N;j++){ const [x,z]=path[j],[nx,nz]=weaponNormal(path,j,ring), spacing=span/4*strokeSpread(type,j/N), w=Math.min((C.width[type]+C.extraPx*strokePixelWorld(x,z,nx,nz))/6,spacing*C.maxGapRatio/5)*C.ratio[0]/2, off=side*lane*spacing, cx=x+nx*s.bend[j], cz=z+nz*s.bend[j];
       pa.setXYZ(j*2,cx+nx*(off-w),1.32,cz+nz*(off-w)); pa.setXYZ(j*2+1,cx+nx*(off+w),1.32,cz+nz*(off+w)); }
     pa.needsUpdate=true; }
