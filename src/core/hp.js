@@ -1,6 +1,6 @@
 /* HP-001 말 체력 + 운석이 말 공격 (디렉터 2026-12-25 17:07~17:18)
    말 체력 4칸 (목표원과 말을 잇는 줄이 네 토막 눈금, 깎이면 한 칸씩 꺼짐 · 다른 말 피는 안 보임). 운석에 부딪히면 말만 튕겨 나가고 한 칸 깎임 (운석은 그대로, 몸통으로 지우기 없음). 카드는 안 빠짐.
-   깎인 피는 지구 근처(HPCFG.regenR)에 있으면 천천히 참. 다 깎이면 5초 뒤 지구 옆에서 부활, 또는 카드 한 장 내고 바로 부활. 게임 오버는 지구만.
+   깎인 피는 지구 근처(HPCFG.regenR)에 있으면 천천히 참. 다 깎이면 카드 한 장 자동으로 빠지고 5초 카운트다운 뒤 지구 옆에서 부활 (22:48 디렉터). 게임 오버는 지구만.
    MATK (시험 스위치 '운석이 말 공격'): 특수 운석만 근처 말에게 돌진, 코어에서 운석탄 두 가지 —
    ① 빨갛게 변한 뒤 빠른 탄 한 발 ② 돌 몇 개를 토함 → 목표 찾는 동안 무적 → 운석탄이 되어 보통 속도로 날아옴. 깨질 때 뱉는 운석탄도 지구 대신 말을 노림.
    스위치를 끄면 예전처럼 운석탄은 지구로. 난이도별 공격 빈도 MATK.k (이지는 돌진만) */
@@ -18,7 +18,7 @@ function horseHit(h,m){ if(!h||!m) return;
     GAME.hp=Math.max(0,(GAME.hp??HPCFG.max)-1); GAME.inv=HPCFG.inv; GAME.hpT=0; HPSTAT.hit++; if(GAME.hp<=0) horseDie(h); }
   else { const a=h.a; a.vx=(a.vx||0)+dx/d*HPCFG.bounce; a.vz=(a.vz||0)+dz/d*HPCFG.bounce; a.hp=Math.max(0,(a.hp??HPCFG.max)-1); a.inv=HPCFG.inv; a.hpT=0; HPSTAT.hit++; if(a.hp<=0) horseDie(h); } }
 function horseDie(h){ HPSTAT.die++; burst(new THREE.Vector3(h.p.x,1.2,h.p.z),'#ff6688',24,1.4);
-  if(h.me){ GAME.dead=true; GAME.deadT=SIMT+HPCFG.respawn; player.visible=false; } else { h.a.dead=true; h.a.deadT=SIMT+HPCFG.respawn; h.a.o.visible=false; } }
+  if(h.me){ GAME.dead=true; GAME.deadT=SIMT+HPCFG.respawn; player.visible=false; if(HPCFG.deathCard&&GAME.gains.length){ GAME.gains.pop(); GAME.lv--; applyGains(); hudGrid(); HPSTAT.cardLost=(HPSTAT.cardLost||0)+1; } }   /* 22:48 디렉터: 쓰러지면 카드 한 장 자동으로 빠짐 */ else { h.a.dead=true; h.a.deadT=SIMT+HPCFG.respawn; h.a.o.visible=false; } }
 function horseRevive(me,a,card){ const P=me?PL:a.o.position, ang=Math.atan2(P.z,P.x), r=CTRL.minR+HPCFG.spawnR;
   P.x=Math.cos(ang)*r; P.z=Math.sin(ang)*r; HPSTAT.revive++; if(card) HPSTAT.reviveCard++;
   if(me){ GAME.dead=false; GAME.hp=HPCFG.max; GAME.inv=HPCFG.reviveInv; GAME.hpT=0; player.visible=true; PLKICK.set(0,0,0); }
@@ -36,8 +36,8 @@ function hpBarSet(o,P,hp,show){ const g=hpBar(o); g.visible=show; if(!show) retu
 /* 카드 내고 부활 버튼 */
 let HPBTN=null;
 function hpBtn(){ if(HPBTN) return HPBTN; const b=document.createElement('button'); b.id='hpRevive';
-  b.style.cssText='position:fixed;z-index:25;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 120px);transform:translateX(-50%);padding:12px 18px;border-radius:14px;border:1px solid rgba(255,255,255,.45);background:rgba(20,30,70,.85);color:#fff;font:600 15px system-ui;display:none';
-  b.addEventListener('click',e=>{ e.stopPropagation(); reviveByCard(); }); document.body.appendChild(b); HPBTN=b; return b; }
+  b.style.cssText='position:fixed;z-index:25;left:50%;top:38%;transform:translate(-50%,-50%);pointer-events:none;color:rgba(243,230,212,.95);font:200 88px Jost,sans-serif;text-shadow:0 0 18px rgba(255,110,140,.6);display:none';   /* 22:48 디렉터: 안내문 대신 카운트다운 숫자만 */
+  document.body.appendChild(b); HPBTN=b; return b; }
 /* 특수 운석이 쏘는 운석탄 하나 */
 function matkBullet(x,z,vx,vz,seek){ if(typeof rvbMat==='undefined') return null; const s=spawnMeteor('comet',{quiet:true}); s.mx='rvb'; s.bladeOnly=true; s.p.set(x,1.2,z);
   s.r=RVB.r; s.size=2; s.hp=1; s.hpMax=1; s.lv=1; s.sp=0; s.edmg=RVB.edmg; s.armor=false; s.v.set(vx,0,vz); s.aimed=true; if(seek){ s.seekUntil=SIMT+MATK.seekT; s.invT=s.seekUntil; }
@@ -47,7 +47,7 @@ function hpStep(dt){
   /* 부활 */
   if(GAME.dead){ player.visible=false; if(SIMT>=GAME.deadT) horseRevive(true,null,false); }
   for(const a of AI) if(a.game&&a.dead){ a.o.visible=false; if(SIMT>=a.deadT) horseRevive(false,a,false); }
-  const b=hpBtn(); if(GAME.dead){ b.style.display='block'; const n=Math.ceil(GAME.deadT-SIMT); b.textContent=GAME.gains.length?`카드 1장 내고 바로 부활 (${n}초 뒤 자동)`:`부활까지 ${n}초`; b.disabled=!GAME.gains.length; } else b.style.display='none';
+  /* 카운트다운은 지구 가운데에 그림 (loop.js drawHud) */
   /* 지구 근처에서 천천히 회복 */
   const regen=(o,P,get,set)=>{ if(Math.hypot(P.x,P.z)>HPCFG.regenR||get().hp>=HPCFG.max){ get().hpT=0; return; } const s=get(); s.hpT=(s.hpT||0)+dt; if(s.hpT>=HPCFG.regenT){ s.hpT=0; s.hp++; HPSTAT.regen++; burst(new THREE.Vector3(P.x,1.2,P.z),'#8dffb8',6,.5); } };
   if(!GAME.dead) regen(player,PL,()=>GAME);

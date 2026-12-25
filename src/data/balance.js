@@ -423,8 +423,8 @@ const URI={ vTol:.22, vSp:.8, cap:1, lines:3, lineG:5, bombG:9, dieG:5, prefer:8
    터렛: turOwn 이면 평소 자기 모탄만 (CC 본편), 마지막 한 발만 주입·섞기 전부. 유노 마지막 한 발 밀어내기 = yunoLast 단계 */
 const CC={ spK:2, res:{easy:1,normal:1,hard:.8,hell:.6}, slowK:.01, slowCap:.5, slowHold:2, slowDecay:.15, stopK:.1, stopImm:1, pushK:1.2, launchK:1.5, pullK:.8, pullR:5, siaMom:.6, turOwn:true, yunoLast:4 };
 /* HP-001 말 체력 (디렉터 12-25 17:07~17:18). max 칸, 맞으면 inv 초 무적 + bounce 속도로 튕김, 지구 중심 regenR 안이면 regenT 초마다 한 칸 회복,
-   다 깎이면 respawn 초 뒤 지구 옆(minR + spawnR)에서 부활 (reviveInv 초 무적), 또는 카드 한 장 내고 바로. barZ 체력 줄 위치(말 아래쪽). 이지는 예전처럼 안 맞음 */
-const HPCFG={ on:true, max:4, inv:1.2, bounce:16, regenR:25, regenT:4, respawn:5, spawnR:4, reviveInv:2, barZ:2.1 };
+   다 깎이면 카드 한 장 자동으로 빠지고(deathCard) respawn 초 카운트다운 뒤 지구 옆(minR + spawnR)에서 부활 (reviveInv 초 무적). barZ 체력 줄 위치(말 아래쪽). 이지는 예전처럼 안 맞음 */
+const HPCFG={ on:true, deathCard:true, max:4, inv:1.2, bounce:16, regenR:25, regenT:4, respawn:5, spawnR:4, reviveInv:2, barZ:2.1 };
 /* MATK 운석이 말 공격 (시험 스위치, 테스트 패널 '운석이 말 공격'). 특수 운석만: 말이 aggroR 안이면 chargeSp 로 돌진.
    ① fastEvery 초마다 telT 초 빨갛게 → fastSp 빠른 탄 ② spitEvery 초마다 돌 spitN 개 (spitSp 로 퍼짐) → seekT 초 무적으로 목표 찾고 → rvbSp 로 날아옴 (seekR 안 말).
    k 난이도별 공격 빈도 배수 (이지 0 = 돌진만). 끄면 운석탄은 예전처럼 지구로 */
