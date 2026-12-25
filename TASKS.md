@@ -697,3 +697,4 @@
 
 - UI-001 업글(주입)판 개선 — 담당 Claude(구현), 기준 0380f42 → f881871, 상태: 시험판 반영·디렉터 확인 대기. 변경: index.html, src/core/loop.js, src/ui/dragcards.js, hud.js, input.js, src/data/balance.js(SLOWMO·HAND·HEX.pxMax), balance 엑셀. 판 뜨면 시간 ×.25(1인 기준, 실측 2초당 .25초), 카드 세로 한 줄, 판 카드 옆 크게, 탄 색 아이콘, 박힌 칸 탄 색, 자전 핸들 폭±26°·반지름100·잡는 범위 축소, 패드 +95px. 검사: test_weapon_cycle/attachment_schedule/attachment_audio 통과, 로드 오류 없음, 엑셀 오류 0, 스크린샷 확인. 실기기 터치 미확인.
 - UI-001 보완 (2bb1c83): 업글판 가운데 가로줄을 왼쪽 카드 중 가운데 카드 높이에 맞춰 내림 (말과 겹침 줄임, 12-25 23:53 디렉터). 변경 src/ui/dragcards.js. 검사: test_weapon_cycle 통과, 로드 오류 없음, 스크린샷 확인. 실기기 미확인.
+- PLAN-001 모델링 메모 (12-25 23:58 디렉터): ▼(뒤로) 누를 때 말 자세 = 평소 위(화면 위쪽)를 보던 말이 콕핏이 정면(화면 보는 사람 쪽)을 향하게 숙여 돎. 사람은 정면 보고 쏨.
