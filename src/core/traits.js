@@ -29,7 +29,7 @@ function chgScatter(t,pts,c){ const k=Math.max(1,Math.round(btVolume(t)*WPNCFG.k
 const btPow=()=>BTCFG.low+(1-BTCFG.low)*btFill();
 function traitStep(dt){
   if(WC.type>=0&&WC.type!==sel) cycleReset();
-  const n=mainInj(); { const mx=btMax(); if(!cycleStrike()&&BOOSTVIS && !(sel===6&&skillOf()==='escort'&&MAGCFG.on)) BT.p=Math.min(mx,BT.p+mx/BTCFG.fillT*dt);   /* 팔각(자성체)은 부스터로 안 차고 자탄을 모아야 참 */ if(BT.p>mx) BT.p=mx; if(cycleStrike()&&WPN.on&&WPN.c>mx) WPN.c=mx; }
+  const n=mainInj(); { const mx=btMax(); if(!cycleStrike()&&BOOSTVIS && !(sel===6&&skillOf()==='escort'&&MAGCFG.on)){ const add=mx/BTCFG.fillT*dt; if(BT.p+add>mx&&typeof hnFeed==='function') hnFeed(BT.p+add-mx); BT.p=Math.min(mx,BT.p+add); }   /* 하늬: 가드 게이지 넘친 탄 → 강화 */   /* 팔각(자성체)은 부스터로 안 차고 자탄을 모아야 참 */ if(BT.p>mx) BT.p=mx; if(cycleStrike()&&WPN.on&&WPN.c>mx) WPN.c=mx; }
   traitStep2(dt,n); if(CORR.on!==false) corridorStep(dt); hanuiStep(dt,n); if(MAGCFG.on) magStep(dt,n);
   manualWeaponStep(dt,n);
   /* 산탄 분신: 말 뒤로 줄지어 따라다님 (기차처럼, 말이 지나간 길 위에 cloneFol 간격). 부스터 켜면 바로 하나씩 붙고, 최대 개수 = 주입 수, 남는 개수 = 부스터 탄 게이지 */

@@ -31,7 +31,7 @@ function vortexStep(f,dt){ const V=f.vort, q=1-f.life/f.max; if(f.sh) f.sh.rotat
   const tick=Math.min(VORT_TICKS,Math.floor(q*VORT_TICKS+1e-6));
   while(V.done<tick){ V.done++; const last=V.done>=VORT_TICKS; let budget=last?V.left:Math.ceil(V.left/(VORT_TICKS-V.done+1));
     const ins=M.filter(m=>!m.dead&&Math.hypot(m.p.x-f.p.x,m.p.z-f.p.z)<f.R+m.r).sort((a,b)=>Math.hypot(a.p.x-f.p.x,a.p.z-f.p.z)-Math.hypot(b.p.x-f.p.x,b.p.z-f.p.z));
-    const ow=CUR; CUR=V.owner; let i=0; while(budget>0&&ins.some(m=>!m.dead)){ const m=ins[i++%ins.length]; if(m.dead) continue; hitMeteor(m); budget--; V.left--; }
+    const ow=CUR; CUR=V.owner; if(typeof HNIN!=='undefined') HNIN++; let i=0; while(budget>0&&ins.some(m=>!m.dead)){ const m=ins[i++%ins.length]; if(m.dead) continue; hitMeteor(m); budget--; V.left--; } if(typeof HNIN!=='undefined') HNIN--;
     if(ins.length) burst(f.p,'#F3A6CB',6,.6);
     if(last&&V.left>0){ const bb=bundles(V.left,V.bs), c=bb.length; bb.forEach((n,j)=>spawnBullet(3,f.p,rotY(X1,360*j/c+70),{kid:true,n,sp:10,life:1,curl:2.6})); V.left=0; }
     CUR=ow; } }
