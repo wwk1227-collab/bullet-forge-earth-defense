@@ -69,7 +69,7 @@ function simStep(dt,t,now){ checks=0;
   for(const m of M){ if(m.dead) continue;
     if(m.mx&&metXMove(m,dt)){ /* 특이 운석은 자기 길로 */ } else {
     if(m.stun>0){ m.stun-=dt; m.v.set(0,0,0); } else if(m.sp){ const d=Math.hypot(m.p.x,m.p.z)||1, nx=-m.p.x/d, nz=-m.p.z/d, side=m.direct?0:Math.sin(SIMT*SPAWN.wobbleSpd+m.phase)*SPAWN.wobble; m.v.set((nx-side*nz)*m.sp,0,(nz+side*nx)*m.sp); }   // 원작: 지구 쪽으로 오며 좌우로 살짝(±20%) 흔들림
-    m.p.addScaledVector(m.v,dt*((m.slowT||0)>SIMT?VORT_SLOW:1)).addScaledVector(m.kick,dt); m.kick.multiplyScalar(Math.exp(-3*dt)); }
+    m.p.addScaledVector(m.v,dt*((m.slowT||0)>SIMT?VORT_SLOW:1)*(1-(typeof slowOf==='function'?slowOf(m):0))).addScaledVector(m.kick,dt); m.kick.multiplyScalar(Math.exp(-3*dt)); }
     /* 파편화된 운석: FRAG_STEP 움직일 때마다 한 조각씩 떨어져 나감 (−10) */
     if(m.frag>0){ m.fragD=(m.fragD||0)+m.v.length()*dt;
       if(m.fragD>=FRAG_STEP){ m.fragD-=FRAG_STEP; m.frag--; const ow=CUR; CUR=m.fragOw||player; burst(m.p,'#d9b07a',5,.7); hitMeteor(m); CUR=ow; if(m.dead) continue; } }

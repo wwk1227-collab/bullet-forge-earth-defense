@@ -38,7 +38,8 @@ function spawnBullet(t,p,dir,o={}){
   if(!o.kid&&owner===player&&CTRL.inheritK&&typeof pSpd!=='undefined'&&pSpd>0){ const mo=moOf(), top=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, dn=b.v.clone().normalize(), fw=Math.max(0,Math.cos(pHead)*dn.x+Math.sin(pHead)*dn.z);
     const mul=1+CTRL.inheritK*(mo.s/10)*Math.min(2,pSpd/top)*fw; if(mul>1.001){ b.max/=mul; b.s*=mul; b.v.multiplyScalar(mul); } }
   if(o.mix && !o.kid) makeMix(b,Math.max(0,VN-1),o.mix);   // 복합탄: 자탄 몫을 종류별로 나눔
-  if(!o.kid&&owner===player) player.userData.kn=kn;   /* 윤슬 반짝이 세기 = √(지금 모탄 자탄 수) */
+  if(o.turCC) b.turCC=o.turCC;   /* 터렛 자탄: 맞히면 CC 본편 */
+  if(!o.kid&&owner===player){ player.userData.kn=kn; if(sel===2&&typeof bandNew==='function'){ soon(()=>{ if(b.dead) return; const q=bandNew(SIA.bandW*.6); q.src=b; q.life=CC.siaMom; },0); } }   /* 시아 모탄: 지나간 길에 짧은 와류 (.6초) */   /* 윤슬 반짝이 세기 = √(지금 모탄 자탄 수) */
   B.push(b); return b;
 }
 // 모탄은 자탄을 하나 내보낼 때마다 구슬 하나만큼 작아짐. 다 내보내면 자탄 크기(구슬 1개)가 됨

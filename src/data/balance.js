@@ -415,3 +415,8 @@ const HN={ cap:1, use:.25, lines:3, g0:1.5, gK:10, kidK:1, swKids:3, swCd:.5 };
    넘친 부스터탄 → 강화 (최대 탄통 × cap), 강화량만큼 실드·검 테두리 줄 최대 lines, 줄이 있을 때 부딪히면 꽝 (폭발 크기 lineG, 줄 하나 몫씩 씀, 같은 운석 .4초에 한 번).
    가드: 한 대째 폭탄 심고 두 대째 터뜨림 (bombG), 폭탄 심긴 운석이 깨져도 터짐, 가드가 부서질 때도 꽝 (dieG), 가드는 폭탄 심긴 운석을 prefer 만큼 더 가깝게 쳐서 먼저 노림 */
 const URI={ vTol:.22, vSp:.8, cap:1, lines:3, lineG:5, bombG:9, dieG:5, prefer:8 };
+/* CC 8단계 공통 (디렉터 12-24 확정, 12-25 11:12): 모탄 효과(맛보기) 세기 = √모탄 자탄 수 × 아래 계수, 특수기·터렛 = × spK (12-25: 일단 2배). res 난이도별 CC 배수 (후보: 하드 .8 · 헬 .6).
+   은아 슬로우 slowK × √n 씩 쌓임 (최대 slowCap), slowHold 초 뒤 초당 slowDecay 풀림. 여울 정지 stopK × √n ÷ 2 초, 멈춤 중·풀린 뒤 stopImm 초 면역.
+   유노 밀치기 pushK, 우리 날리기 launchK (× √n ÷ 무게), 태을 당김 pullK (맞은 운석 쪽으로 pullR 안 주변). 시아 모탄 와류 siaMom 초.
+   터렛: turOwn 이면 평소 자기 모탄만 (CC 본편), 마지막 한 발만 주입·섞기 전부. 유노 마지막 한 발 밀어내기 = yunoLast 단계 */
+const CC={ spK:2, res:{easy:1,normal:1,hard:.8,hell:.6}, slowK:.01, slowCap:.5, slowHold:2, slowDecay:.15, stopK:.1, stopImm:1, pushK:1.2, launchK:1.5, pullK:.8, pullR:5, siaMom:.6, turOwn:true, yunoLast:4 };

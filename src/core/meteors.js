@@ -52,6 +52,7 @@ function hitMeteor(m,damage=1){
   let mul=typeof metXDmg==='function'?metXDmg(m):1;
   const vul=typeof vulOf==='function'?vulOf(m):0;   /* 윤슬 반짝이: 누가 때려도 더 아픔, 특수 운석은 껍질도 약해짐 */
   if(sel===4&&CUR===player&&!((HITB&&HITB.kid)||KIDHIT)&&typeof vulAdd==='function') vulAdd(m);
+  if(typeof ccHit==='function') ccHit(m);   /* 8단계: 모탄 효과·특수기·터렛 CC */
   if(sel===3&&CUR===player&&!HITB&&!KIDHIT&&typeof hnSwordHit==='function'&&typeof cycleSword==='function'&&cycleSword()&&!(typeof HNIN!=='undefined'&&HNIN)) LATER.push({at:0,fn:()=>hnSwordHit(m)});   /* 하늬 검: 때린 자리에 분홍 흡인원 (강화면 크게) */   /* 윤슬 모탄·검·가드·터렛 (자탄 제외) */
   if(m.armor&&typeof KARMOR!=='undefined'&&KARMOR.on){ const A=KARMOR, kid=!!((HITB&&HITB.kid)||KIDHIT), front=typeof metXFront==='function'&&metXFront(m);   /* 자탄 방탄 (MON-002) */
     m.sh=Math.max(0,(m.sh||0)-A.decay*(SIMT-(m.shT??SIMT))); m.shT=SIMT;

@@ -173,16 +173,16 @@ function bandDraw(q){ const P=q.pts, n=P.length, pos=q.o.geometry.attributes.pos
   for(let i=0;i<n;i++){ const age=SIMT-P[i].t, w=q.w*(1+age*SIA.spread), a=P[Math.max(0,i-1)], b=P[Math.min(n-1,i+1)], dx=b.x-a.x, dz=b.z-a.z, L=Math.hypot(dx,dz)||1, nx=-dz/L, nz=dx/L, x=P[i].x, z=P[i].z;
     pos.setXYZ(i*4,x+nx*(w+lw),.7,z+nz*(w+lw)); pos.setXYZ(i*4+1,x+nx*(w-lw),.7,z+nz*(w-lw));   /* 왼 날개 끝 줄 */
     pos.setXYZ(i*4+2,x-nx*(w-lw),.7,z-nz*(w-lw)); pos.setXYZ(i*4+3,x-nx*(w+lw),.7,z-nz*(w+lw));   /* 오른 날개 끝 줄 */
-    const f=Math.max(0,1-age/SIA.band)*Math.min(1,age/.05); for(let k=0;k<4;k++) col.setXYZ(i*4+k,f,f,f); }   /* 벌어질수록 사라짐 */
+    const f=Math.max(0,1-age/(q.life||SIA.band))*Math.min(1,age/.05); for(let k=0;k<4;k++) col.setXYZ(i*4+k,f,f,f); }   /* 벌어질수록 사라짐 */
   pos.needsUpdate=col.needsUpdate=true; q.o.geometry.setDrawRange(0,Math.max(0,n-1)*12); }
 function bandStep(dt){
   for(let i=BANDS.length-1;i>=0;i--){ const q=BANDS[i];
     if(q.src){ if(q.src.dead){ q.src=null; q.done=true; } else bandPush(q,q.src.p.x,q.src.p.z); }   /* 탄 따라 그림 */
-    while(q.pts.length&&SIMT-q.pts[0].t>SIA.band) q.pts.shift();
-    if((!q.pts.length&&(q.done||SIMT-q.t0>SIA.band*4))||!GAME.on){ scene.remove(q.o); q.o.geometry.dispose(); q.o.material.dispose(); BANDS.splice(i,1); continue; }
+    while(q.pts.length&&SIMT-q.pts[0].t>(q.life||SIA.band)) q.pts.shift();
+    if((!q.pts.length&&(q.done||SIMT-q.t0>(q.life||SIA.band)*4))||!GAME.on){ scene.remove(q.o); q.o.geometry.dispose(); q.o.material.dispose(); BANDS.splice(i,1); continue; }
     bandDraw(q); }
   if(!BANDS.length) return;
-  for(const q of BANDS){ let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9; for(const p of q.pts){ if(p.x<x0)x0=p.x; if(p.x>x1)x1=p.x; if(p.z<z0)z0=p.z; if(p.z>z1)z1=p.z; } const W=q.w*(1+SIA.band*SIA.spread); q.bb=[x0-W,z0-W,x1+W,z1+W]; }
+  for(const q of BANDS){ let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9; for(const p of q.pts){ if(p.x<x0)x0=p.x; if(p.x>x1)x1=p.x; if(p.z<z0)z0=p.z; if(p.z>z1)z1=p.z; } const W=q.w*(1+(q.life||SIA.band)*SIA.spread); q.bb=[x0-W,z0-W,x1+W,z1+W]; }
   /* 12-25 00:45 디렉터: 비행운을 따라 운석의 진행 방향이 바뀜 (닿은 마디 방향으로 밀림, 무거울수록 덜) */
   for(const m of M){ if(m.dead||m.bladeOnly||!m.kick||String(m.mx||'').startsWith('drill')) continue;
     for(const q of BANDS){ const bb=q.bb; if(q.pts.length<2||m.p.x<bb[0]-m.r||m.p.x>bb[2]+m.r||m.p.z<bb[1]-m.r||m.p.z>bb[3]+m.r) continue; let hit=null;
@@ -312,3 +312,19 @@ function uriGuardDie(e){ if(sel!==7||!e||!e.o) return; const ow=CUR; CUR=player;
 function uriStep(dt){ for(let i=UBOMBS.length-1;i>=0;i--){ const m=UBOMBS[i]; if(!m.ubomb){ UBOMBS.splice(i,1); continue; } if(m.dead||!GAME.on){ if(m.dead&&GAME.on){ uriDetonate(m); URISTAT.pop=(URISTAT.pop||0)+1; } else { scene.remove(m.ubomb); m.ubomb=null; UBOMBS.splice(i,1); } continue; }   /* 폭탄 심긴 운석이 깨지면 그 자리에서 터짐 */
     m.ubomb.position.set(m.p.x,(m.o?m.o.position.y:1.2)+m.r*.9,m.p.z); m.ubomb.rotation.y+=dt*4; m.ubomb.visible=Math.sin(SIMT*14)>-.3; }
   if(sel!==7) uriEmp=0; }
+/* ABL-002 8단계 공통 (디렉터 12-24 확정, 12-25 11:12 진행): 모탄 효과 = 모든 말 짧고 약하게 (lvl 1), 특수기·터렛 = 세게 (lvl 2 = 모탄 × CC.spK).
+   세기·시간 기준 = √(지금 모탄 자탄 수). 난이도별 CC 깎기 CC.res[DIFF]. 운석 저항: 무게(밀기·날리기·당기기), 운석탄(bladeOnly)은 CC 면역 */
+const CCSTAT={slow:0,stop:0,push:0,launch:0,pull:0,turCC:0};
+const ccK=()=>Math.sqrt(Math.max(1,player.userData.kn||1))*(CC.res[DIFF]??1);
+function slowOf(m){ if(!m.sl) return 0; const v=m.sl-CC.slowDecay*Math.max(0,SIMT-m.slT-CC.slowHold); return v>0?v:0; }
+function ccApply(m,lvl,dx,dz){ if(!m||m.dead||m.bladeOnly) return; const k=ccK()*(lvl>1?CC.spK:1), ms=Math.max(.5,typeof bladeMass==='function'?bladeMass(m):1), dl=Math.hypot(dx||0,dz||0)||1;
+  if(sel===0){ m.sl=Math.min(CC.slowCap,slowOf(m)+CC.slowK*k); m.slT=SIMT; CCSTAT.slow++; }   /* 은아 슬로우: 쌓임, 2초 뒤 풀림, 최대 50% */
+  else if(sel===1){ if(SIMT<(m.stopImm||0)) return; const d=CC.stopK*k/2; m.stun=Math.max(m.stun||0,d); m.stopImm=SIMT+d+CC.stopImm; CCSTAT.stop++; }   /* 여울 정지: 움찔, 멈춤 중·풀린 뒤 1초 면역 */
+  else if(sel===4){ if(lvl>1) vulAdd(m,vulAmt()*CC.spK); }   /* 윤슬 터렛: 반짝이 세게 (모탄·특수기는 vulAdd 따로) */
+  else if(sel===5&&m.kick){ const f=CC.pushK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.push++; }   /* 유노 밀치기 */
+  else if(sel===7&&m.kick){ const f=CC.launchK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.launch++; }   /* 우리 날리기 (약하게) */
+  else if(sel===6){ for(const o of M){ if(o.dead||o===m||o.bladeOnly||!o.kick) continue; const ex=m.p.x-o.p.x, ez=m.p.z-o.p.z, d=Math.hypot(ex,ez); if(d<CC.pullR&&d>.5){ const f=CC.pullK*k/Math.max(.5,bladeMass(o)); o.kick.x+=ex/d*f; o.kick.z+=ez/d*f; } } CCSTAT.pull++; } }   /* 태을: 맞은 운석 쪽으로 주변을 잠깐 당김 (내 몸 쪽 아님) */
+function ccHit(m){ if(CUR!==player||!m||m.dead) return; const b=HITB;
+  if(b&&!b.kid){ ccApply(m,1,b.v?b.v.x:m.p.x-PL.x,b.v?b.v.z:m.p.z-PL.z); return; }   /* 모탄 착탄 = 맛보기 */
+  if(b&&b.kid&&b.turCC){ ccApply(m,b.turCC,b.v.x,b.v.z); CCSTAT.turCC++; return; }   /* 터렛 자탄 = 본편 */
+  if(!b&&!KIDHIT&&!HNIN&&(sel===0||sel===1)) ccApply(m,2,m.p.x-PL.x,m.p.z-PL.z); }   /* 은아·여울 특수기 (검·실드·가드·공) = 본편 */

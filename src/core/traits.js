@@ -71,13 +71,14 @@ function turShoot(c,m){ const mx=btMax(), cost=CHG.cloneCost*mx, p=c.o.position,
 /* MOV-001: 터렛 한 번 쏘기. 네모(유노)는 예전 산탄 그대로, 다른 말은 자기 자탄 묶음 (blast = 마지막 한 발, 넓게) */
 function turVolley(from,dir,N,blast){
   /* MOV-001 (디렉터 12-23): 주입·섞기로 바뀐 본탄 구성을 그대로 — 종류별 몫(카드 수 비율)만큼 그 종류 자탄, 형질 물려받기(inherit)도 본탄과 같음 */
-  const mi=mixInfo(); if(mi){ const sum=mi.cnt.reduce((a,c)=>a+c,0), fake={mix:{cnt:mi.cnt}}, shots=[]; let left=N;
+  const mi=blast||!CC.turOwn?mixInfo():null; if(mi){   /* 8단계 터렛 공통: 평소엔 자기 모탄만 (CC 세게), 마지막 한 발만 주입·섞기 전부 */ const sum=mi.cnt.reduce((a,c)=>a+c,0), fake={mix:{cnt:mi.cnt}}, shots=[]; let left=N;
     mi.ord.forEach((t,j)=>{ const nt=j===mi.ord.length-1?left:Math.round(N*mi.cnt[t]/sum); left-=nt; if(nt>0) bundles(nt,bsOf(nt)).forEach(nn=>shots.push([t,nn])); });
     const w=blast?.4:.16; shots.forEach(([t,nn],i)=>{ const a=(i-(shots.length-1)/2)*w*(sel===5?1.4:1), o=kidOpt(t,{kid:true,noJit:true,n:nn,sp:26,life:(blast?1:1.2)*(sel===2?SIA.turLifeK:1)});
       if(t===0) o.home=true; else if(t===3) o.curl=2.6; else if(t===5) Object.assign(o,{sp:SG_SP,life:SG_LIFE,drag:SG_DRAG}); else if(t===6) Object.assign(o,{mine:true,drag:3.2});
       inherit(o,t,fake); spawnBullet(t,from,rotY(dir,a),o); }); return; }
-  if(sel===5){ const bb=sgBundles(N), an=shotgunAngles(bb.length,blast?N*CHG.blastW:N); bb.forEach((nn,i)=>blast?spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)):soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(nn)),SG_JIT)); return; }
-  const bb=bundles(N,bsOf(N)), w=blast?.4:.16, t=sel; bb.forEach((nn,i)=>{ const a=(i-(bb.length-1)/2)*w; spawnBullet(t,from,rotY(dir,a),kidOpt(t,{kid:true,noJit:true,n:nn,sp:26,life:(blast?1:1.2)*(sel===2?SIA.turLifeK:1)})); }); }
+  const cc=blast?(sel===5?CC.yunoLast:0):2;   /* 유노: 평소 밀어내기, 마지막 강화 밀어내기 */
+  if(sel===5){ const bb=sgBundles(N), an=shotgunAngles(bb.length,blast?N*CHG.blastW:N); bb.forEach((nn,i)=>{ const o=Object.assign(sgOpt(nn),{turCC:cc}); blast?spawnBullet(5,from,rotY(dir,an[i]),o):soon(()=>spawnBullet(5,from,rotY(dir,an[i]),o),SG_JIT); }); return; }
+  const bb=bundles(N,bsOf(N)), w=blast?.4:.16, t=sel; bb.forEach((nn,i)=>{ const a=(i-(bb.length-1)/2)*w; spawnBullet(t,from,rotY(dir,a),kidOpt(t,{kid:true,noJit:true,n:nn,sp:26,life:(blast?1:1.2)*(sel===2?SIA.turLifeK:1),turCC:cc})); }); }
 function cloneTurStep(dt,n){ const max=CHG.cloneMax, mx=btMax();   /* MOV-001 (디렉터 12-23): 개수 제한 없이 부스터 게이지 되는 대로 (자주 세우면 한 터렛이 적게 참 → 적게 쏨). cloneMax 는 발열 안전선 */
   if(!turClone()){ if(CLONES.length){ for(const c of CLONES) rmC(c); CLONES.length=0; } curClone=null; cloneWas=BOOSTVIS; return; }
   if(BOOSTVIS&&!cloneWas){   /* MOV-001: 앞 터렛은 새 터렛이 다 찼을 때(부스터 놓을 때)만 밀려남. 짧게 톡 쓴 부스터로는 안 깨짐 */
