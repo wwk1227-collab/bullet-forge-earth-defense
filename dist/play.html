@@ -394,15 +394,16 @@ h1{font-size:16px;margin:0;font-weight:700}
 // ── 시트 「탄스펙」 ──
 // 탄 = 지름 10 구슬(자탄)이 N개 뭉친 덩어리. 부피 N으로 성능, 지름 10×∛N으로 크기와 판정
 const TYPES = [
-  {n:'오각 유도', c:'#B9A4F7', sp:16, rg:46, cd:0.16},
+  {n:'오각 유도', c:'#B9A4F7', sp:16, rg:46, cd:0.15},   /* 12-25 디렉터: 발사 간격을 박자(한 박 .6초) 칸에 반올림, 바뀐 만큼 자탄 수 보정 (CD0) */
   {n:'원 도탄',   c:'#8FD3F5', sp:15, rg:42, cd:0.2},
-  {n:'세모 관통', c:'#E6EAF5', sp:18, rg:38, cd:0.26},
-  {n:'수리검 나선',c:'#F3A6CB', sp:11, rg:30, cd:0.34},
-  {n:'별 파편',   c:'#F7D774', sp:12, rg:28, cd:0.38},
-  {n:'네모 산탄', c:'#F7A56A', sp:14, rg:20, cd:0.42},
-  {n:'팔각 집속', c:'#7FDCCB', sp:11, rg:26, cd:0.5},
+  {n:'세모 관통', c:'#E6EAF5', sp:18, rg:38, cd:0.3},
+  {n:'수리검 나선',c:'#F3A6CB', sp:11, rg:30, cd:0.3},
+  {n:'별 파편',   c:'#F7D774', sp:12, rg:28, cd:0.4},
+  {n:'네모 산탄', c:'#F7A56A', sp:14, rg:20, cd:0.45},
+  {n:'팔각 집속', c:'#7FDCCB', sp:11, rg:26, cd:0.45},
   {n:'육각 폭발', c:'#F28B82', sp:10, rg:24, cd:0.6}
 ];
+const CD0=[.16,.2,.26,.34,.38,.42,.5,.6];   /* 바꾸기 전 발사 간격: 모탄 자탄 수 × (새 간격 ÷ 예전 간격) 으로 초당 자탄 수 그대로 */
 // 시작 크기(구슬): 자동 밸런스(크기 먼저) 결과
 const BASE_V=[10,12,3,15,12,18,12,3];   /* 원(탱탱볼)은 별처럼 자탄 많이 시작: 빗나가도 튕겨서 한 대 더 맞힐 수 있으니 */
 // 효율: 높을수록 한 발에 구슬이 덜 듦 (자동 밸런스 결과, 펌프 3 · 펌프 바닥 5 기준)
@@ -809,6 +810,15 @@ const URI={ vTol:.22, vSp:.8, cap:1, lines:3, lineG:5, bombG:9, dieG:5, prefer:8
    유노 밀치기 pushK, 우리 날리기 launchK (× √n ÷ 무게), 태을 당김 pullK (맞은 운석 쪽으로 pullR 안 주변). 시아 모탄 와류 siaMom 초.
    터렛: turOwn 이면 평소 자기 모탄만 (CC 본편), 마지막 한 발만 주입·섞기 전부. 유노 마지막 한 발 밀어내기 = yunoLast 단계 */
 const CC={ spK:2, res:{easy:1,normal:1,hard:.8,hell:.6}, slowK:.01, slowCap:.5, slowHold:2, slowDecay:.15, stopK:.1, stopImm:1, pushK:1.2, launchK:1.5, pullK:.8, pullR:5, siaMom:.6, turOwn:true, yunoLast:4 };
+/* HP-001 말 체력 (디렉터 12-25 17:07~17:18). max 칸, 맞으면 inv 초 무적 + bounce 속도로 튕김, 지구 중심 regenR 안이면 regenT 초마다 한 칸 회복,
+   다 깎이면 respawn 초 뒤 지구 옆(minR + spawnR)에서 부활 (reviveInv 초 무적), 또는 카드 한 장 내고 바로. barZ 체력 줄 위치(말 아래쪽). 이지는 예전처럼 안 맞음 */
+const HPCFG={ on:true, max:4, inv:1.2, bounce:16, regenR:25, regenT:4, respawn:5, spawnR:4, reviveInv:2, barZ:2.1 };
+/* MATK 운석이 말 공격 (시험 스위치, 테스트 패널 '운석이 말 공격'). 특수 운석만: 말이 aggroR 안이면 chargeSp 로 돌진.
+   ① fastEvery 초마다 telT 초 빨갛게 → fastSp 빠른 탄 ② spitEvery 초마다 돌 spitN 개 (spitSp 로 퍼짐) → seekT 초 무적으로 목표 찾고 → rvbSp 로 날아옴 (seekR 안 말).
+   k 난이도별 공격 빈도 배수 (이지 0 = 돌진만). 끄면 운석탄은 예전처럼 지구로 */
+const MATK={ on:true, aggroR:22, chargeSp:4, telT:.5, fastEvery:4, fastSp:24, spitEvery:6, spitN:3, spitSp:4, seekT:.7, seekR:45, rvbSp:9, k:{easy:0,normal:1,hard:1.5} };
+/* AIDODGE AI 친구 피하기: 운석탄 rvbR · 특수 운석 metR(+반지름) 안이면 옆/바깥으로 k 만큼 비켜 감, 세기 제곱이 boostAt 넘으면 부스터 */
+const AIDODGE={ rvbR:9, metR:7, k:10, boostAt:30 };
 </script>
 <script>
 // WPN-006 공통 5선. 길이/굵기/탄성은 테스트 값.
@@ -1400,7 +1410,7 @@ function spawnMeteor(kind,opt={}){
 }
 function removeMeteor(m){ m.dead=true; if(m.fireO&&typeof fireOff==='function') fireOff(m); scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
 function hitMeteor(m,damage=1){
-  if(m.dead) return; if(m.bladeOnly&&!(typeof BLADEHIT!=='undefined'&&BLADEHIT)) return;   /* 운석탄: 근접 특수기로만 */
+  if(m.dead) return; if((m.invT||0)>SIMT) return;   /* HP-001: 목표 찾는 운석탄은 무적 */ if(m.bladeOnly&&!(typeof BLADEHIT!=='undefined'&&BLADEHIT)) return;   /* 운석탄: 근접 특수기로만 */
   if(m.dashT&&SIMT<m.dashT) return;   /* 가속 돌진 중 무적 (MON-003) */
   if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++;
   let mul=typeof metXDmg==='function'?metXDmg(m):1;
@@ -1651,6 +1661,89 @@ function dashStep(m,dt){ if(!dashOn(m)){ dashEnd(m); return false; }
   const d=Math.hypot(m.p.x,m.p.z)||1, ux=-m.p.x/d, uz=-m.p.z/d, v=m.sp*DASH.mul; m.kick.multiplyScalar(Math.max(0,1-dt*6)); m.v.set(ux*v,0,uz*v); m.p.addScaledVector(m.v,dt); m.p.addScaledVector(m.kick,dt); return true; }
 /* 돌진 중엔 탄이 튕김 (피해 없음) */
 function dashBlock(m,b){ if(!dashOn(m)) return false; let nx=b.p.x-m.p.x, nz=b.p.z-m.p.z; const d=Math.hypot(nx,nz)||1; nx/=d; nz/=d; const dot=b.v.x*nx+b.v.z*nz; if(dot<0){ b.v.x-=2*dot*nx; b.v.z-=2*dot*nz; } b.hit.add(m); return true; }
+</script>
+<script>
+/* HP-001 말 체력 + 운석이 말 공격 (디렉터 2026-12-25 17:07~17:18)
+   말 체력 4칸 (말 밑 줄에 네 눈금). 운석에 부딪히면 말만 튕겨 나가고 한 칸 깎임 (운석은 그대로, 몸통으로 지우기 없음). 카드는 안 빠짐.
+   깎인 피는 지구 근처(HPCFG.regenR)에 있으면 천천히 참. 다 깎이면 5초 뒤 지구 옆에서 부활, 또는 카드 한 장 내고 바로 부활. 게임 오버는 지구만.
+   MATK (시험 스위치 '운석이 말 공격'): 특수 운석만 근처 말에게 돌진, 코어에서 운석탄 두 가지 —
+   ① 빨갛게 변한 뒤 빠른 탄 한 발 ② 돌 몇 개를 토함 → 목표 찾는 동안 무적 → 운석탄이 되어 보통 속도로 날아옴. 깨질 때 뱉는 운석탄도 지구 대신 말을 노림.
+   스위치를 끄면 예전처럼 운석탄은 지구로. 난이도별 공격 빈도 MATK.k (이지는 돌진만) */
+const HPSTAT={hit:0,die:0,revive:0,reviveCard:0,fast:0,spit:0,regen:0};
+const isSpecialMet=m=>!!(m&&m.mx&&m.mx!=='rvb'&&m.mx!=='shard'&&typeof METX!=='undefined'&&METX[m.mx==='tangoB'?'tango':m.mx]);
+function horses(){ const H=[]; if(GAME.on&&!GAME.dead) H.push({o:player,p:PL,me:true}); for(const a of AI) if(a.game&&!a.dead) H.push({o:a.o,p:a.o.position,a}); return H; }
+function nearestHorse(x,z,R){ let b=null, bd=R; for(const h of horses()){ const d=Math.hypot(h.p.x-x,h.p.z-z); if(d<bd){ bd=d; b=h; } } return b; }
+function hpReset(){ GAME.hp=HPCFG.max; GAME.dead=false; GAME.hpT=0; for(const a of AI){ a.hp=HPCFG.max; a.dead=false; a.hpT=0; } }
+/* 맞음: 말만 튕겨 나가고 한 칸 (운석탄은 사라짐) */
+function horseHit(h,m){ if(!h||!m) return;
+  const dx=h.p.x-m.p.x, dz=h.p.z-m.p.z, d=Math.hypot(dx,dz)||1;
+  if(m.mx==='rvb'){ burst(m.p,'#ffb199',8,.8); removeMeteor(m); } else { m.flash=1; }
+  burst(new THREE.Vector3(h.p.x-dx/d*1.2,1.2,h.p.z-dz/d*1.2),'#ff6688',12,.9);
+  if(h.me){ PLKICK.set(dx/d*HPCFG.bounce,0,dz/d*HPCFG.bounce); if(GAME.practice){ GAME.inv=1; return; }
+    GAME.hp=Math.max(0,(GAME.hp??HPCFG.max)-1); GAME.inv=HPCFG.inv; GAME.hpT=0; HPSTAT.hit++; if(GAME.hp<=0) horseDie(h); }
+  else { const a=h.a; a.vx=(a.vx||0)+dx/d*HPCFG.bounce; a.vz=(a.vz||0)+dz/d*HPCFG.bounce; a.hp=Math.max(0,(a.hp??HPCFG.max)-1); a.inv=HPCFG.inv; a.hpT=0; HPSTAT.hit++; if(a.hp<=0) horseDie(h); } }
+function horseDie(h){ HPSTAT.die++; burst(new THREE.Vector3(h.p.x,1.2,h.p.z),'#ff6688',24,1.4);
+  if(h.me){ GAME.dead=true; GAME.deadT=SIMT+HPCFG.respawn; player.visible=false; } else { h.a.dead=true; h.a.deadT=SIMT+HPCFG.respawn; h.a.o.visible=false; } }
+function horseRevive(me,a,card){ const P=me?PL:a.o.position, ang=Math.atan2(P.z,P.x), r=CTRL.minR+HPCFG.spawnR;
+  P.x=Math.cos(ang)*r; P.z=Math.sin(ang)*r; HPSTAT.revive++; if(card) HPSTAT.reviveCard++;
+  if(me){ GAME.dead=false; GAME.hp=HPCFG.max; GAME.inv=HPCFG.reviveInv; GAME.hpT=0; player.visible=true; PLKICK.set(0,0,0); }
+  else { a.dead=false; a.hp=HPCFG.max; a.inv=HPCFG.reviveInv; a.hpT=0; a.o.visible=true; a.vx=0; a.vz=0; }
+  burst(new THREE.Vector3(P.x,1.2,P.z),'#9fffc8',18,1.1); }
+function reviveByCard(){ if(!GAME.dead||!GAME.gains.length) return; GAME.gains.pop(); GAME.lv--; applyGains(); hudGrid(); horseRevive(true,null,true); }
+/* 체력 줄: 말 밑에 가는 줄 + 네 눈금 */
+const HPBARS=new Map();
+function hpBar(o){ let g=HPBARS.get(o); if(g) return g; g=new THREE.Group(); const base=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.1),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.35,depthTest:false}));
+  base.rotation.x=-Math.PI/2; g.add(base); g.ticks=[];
+  for(let i=0;i<HPCFG.max;i++){ const t=new THREE.Mesh(new THREE.PlaneGeometry(.68,.34),new THREE.MeshBasicMaterial({color:'#8dffb8',transparent:true,depthTest:false})); t.rotation.x=-Math.PI/2; t.position.x=(i-(HPCFG.max-1)/2)*.84; g.add(t); g.ticks.push(t); }
+  g.children.forEach(c=>c.renderOrder=20); scene.add(g); HPBARS.set(o,g); return g; }
+function hpBarSet(o,P,hp,show){ const g=hpBar(o); g.visible=show; if(!show) return; g.position.set(P.x,1.45,P.z+HPCFG.barZ);
+  g.ticks.forEach((t,i)=>{ const on=i<hp; t.material.color.set(on?(hp<=1?'#ff7a7a':'#8dffb8'):'#2a3350'); t.material.opacity=on?.95:.6; }); }
+/* 카드 내고 부활 버튼 */
+let HPBTN=null;
+function hpBtn(){ if(HPBTN) return HPBTN; const b=document.createElement('button'); b.id='hpRevive';
+  b.style.cssText='position:fixed;z-index:25;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 120px);transform:translateX(-50%);padding:12px 18px;border-radius:14px;border:1px solid rgba(255,255,255,.45);background:rgba(20,30,70,.85);color:#fff;font:600 15px system-ui;display:none';
+  b.addEventListener('click',e=>{ e.stopPropagation(); reviveByCard(); }); document.body.appendChild(b); HPBTN=b; return b; }
+/* 특수 운석이 쏘는 운석탄 하나 */
+function matkBullet(x,z,vx,vz,seek){ if(typeof rvbMat==='undefined') return null; const s=spawnMeteor('comet',{quiet:true}); s.mx='rvb'; s.bladeOnly=true; s.p.set(x,1.2,z);
+  s.r=RVB.r; s.size=2; s.hp=1; s.hpMax=1; s.lv=1; s.sp=0; s.edmg=RVB.edmg; s.armor=false; s.v.set(vx,0,vz); s.aimed=true; if(seek){ s.seekUntil=SIMT+MATK.seekT; s.invT=s.seekUntil; }
+  s.trail.forEach(t=>{scene.remove(t);t.material.dispose();}); s.trail.length=0; s.o.material.dispose(); s.o.material=rvbMat.clone(); s.o.scale.setScalar(RVB.r); fireOn(s,Infinity,'red'); return s; }
+function hpStep(dt){
+  if(!GAME.on||GAME.over) { if(HPBTN) HPBTN.style.display='none'; for(const g of HPBARS.values()) g.visible=false; return; }
+  /* 부활 */
+  if(GAME.dead){ player.visible=false; if(SIMT>=GAME.deadT) horseRevive(true,null,false); }
+  for(const a of AI) if(a.game&&a.dead){ a.o.visible=false; if(SIMT>=a.deadT) horseRevive(false,a,false); }
+  const b=hpBtn(); if(GAME.dead){ b.style.display='block'; const n=Math.ceil(GAME.deadT-SIMT); b.textContent=GAME.gains.length?`카드 1장 내고 바로 부활 (${n}초 뒤 자동)`:`부활까지 ${n}초`; b.disabled=!GAME.gains.length; } else b.style.display='none';
+  /* 지구 근처에서 천천히 회복 */
+  const regen=(o,P,get,set)=>{ if(Math.hypot(P.x,P.z)>HPCFG.regenR||get().hp>=HPCFG.max){ get().hpT=0; return; } const s=get(); s.hpT=(s.hpT||0)+dt; if(s.hpT>=HPCFG.regenT){ s.hpT=0; s.hp++; HPSTAT.regen++; burst(new THREE.Vector3(P.x,1.2,P.z),'#8dffb8',6,.5); } };
+  if(!GAME.dead) regen(player,PL,()=>GAME);
+  for(const a of AI) if(a.game&&!a.dead) regen(a.o,a.o.position,()=>a);
+  hpBarSet(player,PL,GAME.hp??HPCFG.max,!GAME.dead&&DIFF!=='easy');
+  for(const a of AI) hpBarSet(a.o,a.o.position,a.hp??HPCFG.max,a.game&&!a.dead&&DIFF!=='easy');
+  /* 운석이 말 공격 */
+  const K=MATK.k[DIFF]??1;
+  for(const m of M){ if(m.dead) continue;
+    if(m.mx==='rvb'){
+      if(m.seekUntil){ if(SIMT<m.seekUntil){ m.v.multiplyScalar(Math.exp(-3*dt)); continue; }   /* 목표 찾는 동안 무적 · 제자리 */
+        m.seekUntil=0; const h=nearestHorse(m.p.x,m.p.z,MATK.seekR); if(h){ const dx=h.p.x-m.p.x, dz=h.p.z-m.p.z, d=Math.hypot(dx,dz)||1; m.v.set(dx/d*MATK.rvbSp,0,dz/d*MATK.rvbSp); } else { const d=Math.hypot(m.p.x,m.p.z)||1; m.v.set(-m.p.x/d*RVB.sp,0,-m.p.z/d*RVB.sp); } continue; }
+      if(!m.aimed){ m.aimed=true; if(MATK.on){ const h=nearestHorse(m.p.x,m.p.z,MATK.seekR); if(h){ const dx=h.p.x-m.p.x, dz=h.p.z-m.p.z, d=Math.hypot(dx,dz)||1; m.v.set(dx/d*MATK.rvbSp,0,dz/d*MATK.rvbSp); } } }   /* 깨질 때 뱉는 운석탄도 말을 노림 */
+      continue; }
+    if(!MATK.on||!isSpecialMet(m)) continue;
+    const h=nearestHorse(m.p.x,m.p.z,MATK.aggroR+m.r); if(!h){ m.telUntil=0; continue; }
+    /* 돌진 */
+    if(!(m.stun>0)){ const dx=h.p.x-m.p.x, dz=h.p.z-m.p.z, d=Math.hypot(dx,dz)||1, st=Math.min(Math.max(0,d-m.r*.5),MATK.chargeSp*dt); m.p.x+=dx/d*st; m.p.z+=dz/d*st; }
+    if(K<=0) continue;
+    /* ① 빨갛게 → 빠른 탄 */
+    if(m.fT===undefined){ m.fT=SIMT+MATK.fastEvery*Math.random()/K; m.sT=SIMT+MATK.spitEvery*(.5+Math.random())/K; }
+    if(!m.telUntil&&SIMT>=m.fT){ m.telUntil=SIMT+MATK.telT; fireOn(m,MATK.telT,'red'); m.fT=SIMT+MATK.fastEvery/K; }
+    if(m.telUntil&&SIMT>=m.telUntil){ m.telUntil=0; const dx=h.p.x-m.p.x, dz=h.p.z-m.p.z, d=Math.hypot(dx,dz)||1; matkBullet(m.p.x,m.p.z,dx/d*MATK.fastSp,dz/d*MATK.fastSp,false); HPSTAT.fast++; }
+    /* ② 돌 토하기 → 무적으로 목표 찾고 → 운석탄 */
+    if(SIMT>=m.sT){ m.sT=SIMT+MATK.spitEvery/K; for(let i=0;i<MATK.spitN;i++){ const a=Math.random()*Math.PI*2; matkBullet(m.p.x+Math.cos(a)*m.r*.5,m.p.z+Math.sin(a)*m.r*.5,Math.cos(a)*MATK.spitSp,Math.sin(a)*MATK.spitSp,true); } HPSTAT.spit++; burst(m.p,'#ff7a5a',10,.8); } } }
+/* AI 피하기: 날아오는 운석탄·돌진하는 특수 운석을 옆으로 비켜 감 (갈 곳에 더함) */
+function aiDodge(a,p){ let x=0, z=0; for(const m of M){ if(m.dead) continue; const rvb=m.mx==='rvb'; if(!rvb&&!(MATK.on&&isSpecialMet(m))) continue;
+    const dx=p.x-m.p.x, dz=p.z-m.p.z, d=Math.hypot(dx,dz)||1, R=rvb?AIDODGE.rvbR:AIDODGE.metR+m.r; if(d>R) continue; const w=(R-d)/R;
+    if(rvb&&m.v){ const vl=Math.hypot(m.v.x,m.v.z)||1, ux=m.v.x/vl, uz=m.v.z/vl; if(dx*ux+dz*uz<0) continue; const side=(dx*uz-dz*ux)>=0?1:-1; x+=uz*side*w; z+=-ux*side*w; }   /* 탄 길에서 옆으로 */
+    else { x+=dx/d*w; z+=dz/d*w; } }
+  return [x*AIDODGE.k,z*AIDODGE.k]; }
 </script>
 <script>
 // 특수 운석 새 모양 (MON-004, 디렉터 그림 2026-12-22): 각진 면(로우폴리) · 크레이터 · 겉은 차갑고 속은 따뜻한 두 색
@@ -2137,8 +2230,9 @@ function spawnBullet(t,p,dir,o={}){
   if(o.kid && INST){ pos=new THREE.Vector3(p.x,1.2,p.z); }
   else { obj=o.kid?mesh(KID[t],MAT[t]):t===3?shuriken():mesh(GEO[t],MAT[t]); obj.position.set(p.x,1.2,p.z); scene.add(obj); pos=obj.position; }
   // 주입: 부피와 모든 스탯 +25%씩. 사거리(지수 0.7)·탄속(지수 0.5)은 덜 늘어남. 보이는 크기는 그대로, 판정은 ∛부피
-  const v0=o.kid?1:(o.vol||volOf(t)), g=o.kid?1:v0/BASE_V[t], VN=o.kid?1:Math.max(1,Math.floor(v0)), kn=o.kid?0:([3,5,7].includes(t)?VN:VN-1), range=Math.min(o.kid?1e9:RG_CAP,T.rg*Math.pow(g,RG_EXP)), s=o.sp||(o.kid?T.sp:parentSpeed(t,g));
+  const v0=o.kid?1:(o.vol||volOf(t)), g=o.kid?1:v0/BASE_V[t], VN=o.kid?1:Math.max(1,Math.floor(v0)), kn0=o.kid?0:([3,5,7].includes(t)?VN:VN-1), range=Math.min(o.kid?1e9:RG_CAP,T.rg*Math.pow(g,RG_EXP)), s=o.sp||(o.kid?T.sp:parentSpeed(t,g));
   /* 최대 사거리: 화면 밖으로 안 나가게. 모탄 탄속은 클수록 빠름 (parent.js) */
+  let kn=kn0; if(!o.kid&&kn>0&&typeof CD0!=='undefined') kn=Math.max(1,Math.round(kn*TYPES[t].cd/CD0[t]));   /* 12-25: 발사 간격 바뀐 만큼 자탄 수 보정 */
   const b={t,o:obj,p:pos,v:dir.clone().setY(0).normalize().multiplyScalar(s),s,g,hitR:.45*Math.cbrt(g),vol:v0,kn,owner,turn:3.4,seek:24,mf:o.mf||1,seg:0,rot:Math.random()*6,life:0,max:o.life||Math.min(range,o.to||1e9)/s,
     kid:!!o.kid,mine:!!o.mine,home:!!o.home,mseek:!!o.mseek,boom:!!o.boom,suck:!!o.suck,kp:o.kp||0,kb:o.kb||0,curl:o.curl||0,drag:o.drag||0,hover:false,stuck:null,emitT:.15,emitted:0,budget:kn,
     n:o.n||1,n0:o.n||1,ks:Math.cbrt(o.n||1),bs:o.kid?1:bsOf(kn),pierce:t===2&&!o.kid?VN:0,bounce:t===1&&!o.kid?VN-1:0,vs:1,hs:o.att&&typeof MAINVOL!=='undefined'&&MAINVOL>0?Math.cbrt(v0/MAINVOL):1,hit:new Set(),drop:0,groups:t===6&&!o.kid&&kn>0?Math.ceil(1/CDROP):0};
@@ -2521,7 +2615,7 @@ const gripR=()=>gripPx()*pxWorld();
 function lead(m){ const sp=TYPES[sel].sp*(sel===2?clf(2,MAINVOL):1), vx=m.v.x+m.kick.x, vz=m.v.z+m.kick.z; let t=Math.hypot(m.p.x-PL.x,m.p.z-PL.z)/sp, x=m.p.x, z=m.p.z;
   for(let i=0;i<CTRL.leadIter;i++){ x=m.p.x+vx*t; z=m.p.z+vz*t; t=Math.hypot(x-PL.x,z-PL.z)/sp; } return {x,z}; }
 // 한 프레임 이동: 멀면 최대 속도, 가까울수록 느려지고 원 안이면 정지. 방향은 선회력만큼만 꺾여서 급커브 때 줄이 휨
-function movePlayer(dt){
+function movePlayer(dt){ if(GAME.dead) return;   /* HP-001: 쓰러진 동안 못 움직임 */
   if(TGT && !touching && relT && performance.now()-relT>LINGER*1000){ TGT=null; tScr=null; relT=0; }
   { const show=!!TGT||lvPid!==null; if(show!==document.body.classList.contains('tgt')) document.body.classList.toggle('tgt',show); }   /* 레버는 목표원이 있을 때만 보임 (목표원 없이 레버만 만지면 안 움직여서 헷갈렸음) */   // 손 뗀 뒤 잠시 남았다가 사라짐
   /* 휠 빨강·파랑: 목표원 말고 몸 정면 기준으로 앞·뒤. 사격은 목표원 (aim 모드) */
@@ -3592,7 +3686,7 @@ function aiXp(o,x){ const a=AI.find(q=>q.o===o&&q.game); if(!a) return; a.xp+=x;
 function aiLead(a,m){ const p=a.o.position, sp=TYPES[a.t].sp, vx=m.v.x+m.kick.x, vz=m.v.z+m.kick.z; let x=m.p.x, z=m.p.z;
   for(let i=0;i<3;i++){ const t=Math.hypot(x-p.x,z-p.z)/sp; x=m.p.x+vx*t; z=m.p.z+vz*t; } return new THREE.Vector3(x,0,z); }
 function aiStep(dt){
-  for(const a of AI){ if(!a.game) continue; const o=a.o, p=o.position; a.inv=Math.max(0,a.inv-dt); o.visible=a.inv<=0||Math.sin(SIMT*30)>0;
+  for(const a of AI){ if(!a.game) continue; if(a.dead) continue;   /* HP-001: 쓰러진 친구는 부활 기다림 (hp.js) */ const o=a.o, p=o.position; a.inv=Math.max(0,a.inv-dt); o.visible=a.inv<=0||Math.sin(SIMT*30)>0;
     if(a.vx===undefined) Object.assign(a,{vx:0,vz:0,side:Math.random()<.5?1:-1,sideT:0,fuel:1,boost:false,buf:0});
     /* 내 구역 안 운석 중 지구에 가장 가까운 것 */
     let best=null, bd=1e9; for(const m of M){ if(m.dead||m.bladeOnly) continue; const ma=Math.atan2(m.p.z,m.p.x); let da=Math.abs(Math.atan2(Math.sin(ma-a.home),Math.cos(ma-a.home)));
@@ -3603,6 +3697,7 @@ function aiStep(dt){
     a.sideT-=dt; if(a.sideT<=0){ a.side=-a.side; a.sideT=AICFG.strafe[0]+Math.random()*(AICFG.strafe[1]-AICFG.strafe[0]); }
     if(best){ const kd=rg*AICFG.keep, r=Math.hypot(best.p.x,best.p.z)||1, ux=best.p.x/r, uz=best.p.z/r, k=Math.min(AICFG.homeR+12,Math.max(CTRL.minR+3,r-kd));   /* 너무 멀리 마중 나가지 않음 */
       a.sideS=(a.sideS||0)+(a.side-(a.sideS||0))*Math.min(1,dt*1.2); gx=ux*k-uz*a.sideS*kd*.3; gz=uz*k+ux*a.sideS*kd*.3; }   /* 옆걸음은 부드럽게 */
+    if(typeof aiDodge==='function'){ const [ex,ez]=aiDodge(a,p); gx=p.x+(gx-p.x)+ex; gz=p.z+(gz-p.z)+ez; if(ex*ex+ez*ez>AIDODGE.boostAt) a.boost=a.fuel>.1; }   /* HP-001: 피하기 */
     const dx=gx-p.x, dz=gz-p.z, d=Math.hypot(dx,dz);
     /* 부스터: 갈 곳이 멀거나, 싸우는 중 탄이 바닥나면 (버프로 탄이 빨리 참) */
     /* 켜기: 멀거나 탄이 바닥 (연료 반 넘게 있을 때만) · 끄기: 가까워지고 탄이 반 넘게 찼거나 연료 바닥 */
@@ -3642,6 +3737,7 @@ function aiStep(dt){
     if(shot) o.rotation.y=Math.atan2(-(shot.x-p.x),-(shot.z-p.z)); else if(best) o.rotation.y=Math.atan2(-(best.p.x-p.x),-(best.p.z-p.z));
     /* 운석에 맞음 → 레벨 1 깎임 */
     if(a.inv<=0) for(const m of M){ if(m.dead) continue; if(Math.hypot(m.p.x-p.x,m.p.z-p.z)<m.r*.55+GAMECFG.hitR){
+      if(HPCFG.on&&typeof horseHit==='function'){ if(DIFF!=='easy') horseHit({o,p,a},m); break; }   /* HP-001: 체력 */
       burst(m.p,'#ff6688',10,.8); removeMeteor(m);
       if(a.gains.length) a.gains.pop();
       a.lv=a.gains.length; aiGrow(a); a.inv=GAMECFG.invuln; break;
@@ -3742,7 +3838,7 @@ function gameStart(){ GAME.t0=SIMT;
   for(const b of B) kill(b);
   B.length=0; LATER.length=0; PULLS.length=0;
   Object.assign(GAME,{practice:false, on:true, over:false, lv:0, xp:0, gains:[], picks:0, inv:GAMECFG.startInvuln, offer:null});
-  SIMT=0; GAME.t0=0; GAME.seq=(GAME.seq||0)+1; if(typeof metXReset==='function') metXReset(); score=0; shield=100;   /* 판 시각 0부터 (예전엔 t0에 이전 판 시각이 남아 다시 시작하면 특수 운석이 300초 뒤로 밀림, MON-002 검증 버그 1) */ if(typeof EHITS!=='undefined') EHITS.length=0; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
+  SIMT=0; GAME.t0=0; GAME.seq=(GAME.seq||0)+1; if(typeof hpReset==='function') hpReset(); if(typeof metXReset==='function') metXReset(); score=0; shield=100;   /* 판 시각 0부터 (예전엔 t0에 이전 판 시각이 남아 다시 시작하면 특수 운석이 300초 뒤로 밀림, MON-002 검증 버그 1) */ if(typeof EHITS!=='undefined') EHITS.length=0; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
   player.userData.tank=null; player.userData.cd=0;
   AI.forEach(a=>a.o.visible=false); aiStart(GAME.players);
   applyGains(); cardsHide(); resultHide(); traitsReset(); sweepSetup();
@@ -3771,6 +3867,7 @@ function gameTake(id,mode,slot){
 }
 // 맞음: 마지막 카드가 빠짐. 카드가 없으면 끝
 function gameHit(m){
+  if(HPCFG.on&&typeof horseHit==='function'){ horseHit({o:player,p:PL,me:true},m); return; }   /* HP-001: 카드 대신 체력 4칸 (말만 튕김, 운석 그대로) */
   /* 디렉터 12-23 (윤호 실기: 특수 운석을 몸으로 들이받아 없앰): 특수 운석·그 조각은 안 없어지고 말이 반대로 튕겨 나감 (카드는 똑같이 빠짐) */
   if(m.mx&&PLBUMP.on){ const dx=PL.x-m.p.x, dz=PL.z-m.p.z, d=Math.hypot(dx,dz)||1; PLKICK.set(dx/d*PLBUMP.sp,0,dz/d*PLBUMP.sp); burst(new THREE.Vector3(PL.x-dx/d*1.2,1.2,PL.z-dz/d*1.2),'#ff6688',12,.9); m.flash=1; }
   else { burst(m.p,'#ff6688',12,.9); removeMeteor(m); }
@@ -3787,7 +3884,7 @@ function gameStep(dt){
   if(!GAME.on||GAME.over) return;
   GAME.inv=Math.max(0,GAME.inv-dt);
   playerBlink(GAME.inv<=0||Math.sin(SIMT*30)>0);
-  if(GAME.inv<=0 && !BOTTEST.active && !traitInvuln() && DIFF!=='easy'){
+  if(GAME.inv<=0 && !GAME.dead && !BOTTEST.active && !traitInvuln() && DIFF!=='easy'){
     for(const m of M){
       if(m.dead) continue;
       if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+GAMECFG.hitR){ gameHit(m); break; }
@@ -6066,7 +6163,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
 (function(){
   const on=/TEST/.test(document.title)||(()=>{ try{ return localStorage.getItem('heatlab')==='1'; }catch(_){ return false; } })();
   if(!on) return;
-  let S={coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,fxShadow:PERF.fxShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true};
+  let S={coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,fxShadow:PERF.fxShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true,metAtk:true};
   try{ Object.assign(S,JSON.parse(localStorage.getItem('heatlab_cfg')||'{}')); }catch(_){}
   PERF.bladeSound=!!S.bladeSound; PERF.spinSound=!!S.spinSound; PERF.allySound=!!S.allySound; PERF.coreSix=!!S.coreSix; if(S.coreSix) PERF.sfxOnly=PERF.sfxPhys=true; PERF.audioRate=S.lite3?24000:0; PERF.audioLite=!!S.lite3;   /* 음악 엔진이 처음 켜질 때 읽음 (이미 켜졌으면 새로고침 후 적용) */
   const save=()=>{ try{ localStorage.setItem('heatlab_cfg',JSON.stringify(S)); }catch(_){} };
@@ -6080,6 +6177,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
     PERF.bladeSound=!!S.bladeSound; PERF.spinSound=!!S.spinSound; PERF.allySound=!!S.allySound; PERF.coreSix=!!S.coreSix;
     PERF.sfxOnly=PERF.coreSix||!!S.sfxOnly; PERF.sfxPhys=PERF.coreSix||!!S.sfxPhys; if(typeof PHYSFX!=='undefined') PHYSFX.moveTone=!!S.moveTone; if(typeof PHYSFX!=='undefined') PHYSFX.gaugeOn=!!S.gaugeOn;
     if(typeof MUSIC!=='undefined'&&MUSIC.toggle&&!!MUSIC.on!==S.music) MUSIC.toggle();
+    if(typeof MATK!=='undefined') MATK.on=!!S.metAtk;   /* HP-001 시험: 운석이 말 공격 */
   }
   const st=document.createElement('style'); st.textContent=`#hlB{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 4px);width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,30,70,.7);color:#fff;font-size:17px}
 #hlP{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 44px);max-height:75vh;overflow:auto;width:228px;padding:10px 12px;border-radius:14px;background:rgba(12,20,52,.92);color:#e8eeff;font:13px/1.35 system-ui,sans-serif;display:none}
@@ -6088,7 +6186,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
   document.head.appendChild(st);
   const b=document.createElement('button'); b.id='hlB'; b.textContent='🔥'; b.title='발열 실험';
   const p=document.createElement('div'); p.id='hlP';
-  const rows=[['coreSix','핵심음 모드'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
+  const rows=[['metAtk','운석이 말 공격'],['coreSix','핵심음 모드'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
   p.innerHTML='<div id="hlM">측정 중…</div>'+rows.map(([k,n])=>`<div class="r"><span>${n}</span><button data-k="${k}"></button></div>`).join('')+'<div id="hlN" style="color:#ffd08a;margin-top:4px"></div><div style="opacity:.7;margin-top:6px">하나씩 바꾸고 3~4분 해보며 비교</div>';
   document.body.append(b,p);
   const lab=()=>p.querySelectorAll('button').forEach(x=>{ const k=x.dataset.k, v=S[k];
@@ -6146,7 +6244,7 @@ function simStep(dt,t,now){ checks=0;
   gameStep(dt);
   // 본체: 발사 간격 + 장탄 + 장전 (마지막 사격 후 장전 대기 뒤 한 발씩)
   if(RLM==='tank') for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) tankFill(u,dt,t);
-  const gun=(u,target)=>{ const d=u.userData;
+  const gun=(u,target)=>{ if(u===player&&GAME.dead) return; const d=u.userData;   /* HP-001: 쓰러진 동안 안 쏨 */
     if(RLM==='tank'){ const k=tankOf(u), c=cost(MAINVOL,sel); d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && k.p>=c){ const tg=target(); if(tg){ fire(sel,tg,u); k.p-=c; if(PERF.coreSix&&u===player) SFXPHYS.ammoCheck(); k.last=t; d.cd=TYPES[sel].cd/FIRE/MAINFR*(d.slow||1)/(u===player?bufK('fire')*moOf().fr:1);   /* MOV-001: 느린 성향 연사 + */ return true; } } return false; }
     if(!d.mag) d.mag={ammo:mainAmmo(),last:-9,rt:0}; reload(d.mag,mainAmmo(),START[sel].rl,dt,t);
     d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && d.mag.ammo>0){ const tg=target(); if(tg){ fire(sel,tg,u); d.mag.ammo--; d.mag.last=t; d.cd=TYPES[sel].cd/FIRE; return true; } } return false; };
@@ -6190,7 +6288,7 @@ function simStep(dt,t,now){ checks=0;
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
-  impactStep(dt); ringWaveStep(dt); shoveStep(dt); ballStep(dt); sparkleStep(dt); siaStep(dt); taeStep(dt); hnStep(dt); uriStep(dt);
+  impactStep(dt); ringWaveStep(dt); shoveStep(dt); ballStep(dt); sparkleStep(dt); siaStep(dt); taeStep(dt); hnStep(dt); uriStep(dt); if(typeof hpStep==='function') hpStep(dt);
   for(const f of FX){ f.life-=dt; const q=1-f.life/f.max;
     if(f.kind==='boom'){ f.o.scale.setScalar(.5+f.R*Math.sqrt(q)); f.f.scale.setScalar(.5+f.R*Math.sqrt(q)); f.o.material.opacity=.85*(1-q); f.f.material.opacity=.2*(1-q); }
     else { const sc=f.vort?f.R*(1+.04*Math.sin(q*40)):f.R*(1-q*.6); f.o.scale.setScalar(sc); f.f.scale.setScalar(sc); f.o.rotation.y+=dt*6; if(f.vort) vortexStep(f,dt); f.o.material.opacity=.7*(1-q); f.f.material.opacity=.16*(1-q);

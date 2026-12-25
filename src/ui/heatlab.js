@@ -5,7 +5,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
 (function(){
   const on=/TEST/.test(document.title)||(()=>{ try{ return localStorage.getItem('heatlab')==='1'; }catch(_){ return false; } })();
   if(!on) return;
-  let S={coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,fxShadow:PERF.fxShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true};
+  let S={coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,fxShadow:PERF.fxShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true,metAtk:true};
   try{ Object.assign(S,JSON.parse(localStorage.getItem('heatlab_cfg')||'{}')); }catch(_){}
   PERF.bladeSound=!!S.bladeSound; PERF.spinSound=!!S.spinSound; PERF.allySound=!!S.allySound; PERF.coreSix=!!S.coreSix; if(S.coreSix) PERF.sfxOnly=PERF.sfxPhys=true; PERF.audioRate=S.lite3?24000:0; PERF.audioLite=!!S.lite3;   /* 음악 엔진이 처음 켜질 때 읽음 (이미 켜졌으면 새로고침 후 적용) */
   const save=()=>{ try{ localStorage.setItem('heatlab_cfg',JSON.stringify(S)); }catch(_){} };
@@ -19,6 +19,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
     PERF.bladeSound=!!S.bladeSound; PERF.spinSound=!!S.spinSound; PERF.allySound=!!S.allySound; PERF.coreSix=!!S.coreSix;
     PERF.sfxOnly=PERF.coreSix||!!S.sfxOnly; PERF.sfxPhys=PERF.coreSix||!!S.sfxPhys; if(typeof PHYSFX!=='undefined') PHYSFX.moveTone=!!S.moveTone; if(typeof PHYSFX!=='undefined') PHYSFX.gaugeOn=!!S.gaugeOn;
     if(typeof MUSIC!=='undefined'&&MUSIC.toggle&&!!MUSIC.on!==S.music) MUSIC.toggle();
+    if(typeof MATK!=='undefined') MATK.on=!!S.metAtk;   /* HP-001 시험: 운석이 말 공격 */
   }
   const st=document.createElement('style'); st.textContent=`#hlB{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 4px);width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,30,70,.7);color:#fff;font-size:17px}
 #hlP{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 44px);max-height:75vh;overflow:auto;width:228px;padding:10px 12px;border-radius:14px;background:rgba(12,20,52,.92);color:#e8eeff;font:13px/1.35 system-ui,sans-serif;display:none}
@@ -27,7 +28,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
   document.head.appendChild(st);
   const b=document.createElement('button'); b.id='hlB'; b.textContent='🔥'; b.title='발열 실험';
   const p=document.createElement('div'); p.id='hlP';
-  const rows=[['coreSix','핵심음 모드'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
+  const rows=[['metAtk','운석이 말 공격'],['coreSix','핵심음 모드'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
   p.innerHTML='<div id="hlM">측정 중…</div>'+rows.map(([k,n])=>`<div class="r"><span>${n}</span><button data-k="${k}"></button></div>`).join('')+'<div id="hlN" style="color:#ffd08a;margin-top:4px"></div><div style="opacity:.7;margin-top:6px">하나씩 바꾸고 3~4분 해보며 비교</div>';
   document.body.append(b,p);
   const lab=()=>p.querySelectorAll('button').forEach(x=>{ const k=x.dataset.k, v=S[k];

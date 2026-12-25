@@ -143,7 +143,7 @@ const gripR=()=>gripPx()*pxWorld();
 function lead(m){ const sp=TYPES[sel].sp*(sel===2?clf(2,MAINVOL):1), vx=m.v.x+m.kick.x, vz=m.v.z+m.kick.z; let t=Math.hypot(m.p.x-PL.x,m.p.z-PL.z)/sp, x=m.p.x, z=m.p.z;
   for(let i=0;i<CTRL.leadIter;i++){ x=m.p.x+vx*t; z=m.p.z+vz*t; t=Math.hypot(x-PL.x,z-PL.z)/sp; } return {x,z}; }
 // 한 프레임 이동: 멀면 최대 속도, 가까울수록 느려지고 원 안이면 정지. 방향은 선회력만큼만 꺾여서 급커브 때 줄이 휨
-function movePlayer(dt){
+function movePlayer(dt){ if(GAME.dead) return;   /* HP-001: 쓰러진 동안 못 움직임 */
   if(TGT && !touching && relT && performance.now()-relT>LINGER*1000){ TGT=null; tScr=null; relT=0; }
   { const show=!!TGT||lvPid!==null; if(show!==document.body.classList.contains('tgt')) document.body.classList.toggle('tgt',show); }   /* 레버는 목표원이 있을 때만 보임 (목표원 없이 레버만 만지면 안 움직여서 헷갈렸음) */   // 손 뗀 뒤 잠시 남았다가 사라짐
   /* 휠 빨강·파랑: 목표원 말고 몸 정면 기준으로 앞·뒤. 사격은 목표원 (aim 모드) */

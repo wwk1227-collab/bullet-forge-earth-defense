@@ -26,7 +26,7 @@ function gameStart(){ GAME.t0=SIMT;
   for(const b of B) kill(b);
   B.length=0; LATER.length=0; PULLS.length=0;
   Object.assign(GAME,{practice:false, on:true, over:false, lv:0, xp:0, gains:[], picks:0, inv:GAMECFG.startInvuln, offer:null});
-  SIMT=0; GAME.t0=0; GAME.seq=(GAME.seq||0)+1; if(typeof metXReset==='function') metXReset(); score=0; shield=100;   /* 판 시각 0부터 (예전엔 t0에 이전 판 시각이 남아 다시 시작하면 특수 운석이 300초 뒤로 밀림, MON-002 검증 버그 1) */ if(typeof EHITS!=='undefined') EHITS.length=0; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
+  SIMT=0; GAME.t0=0; GAME.seq=(GAME.seq||0)+1; if(typeof hpReset==='function') hpReset(); if(typeof metXReset==='function') metXReset(); score=0; shield=100;   /* 판 시각 0부터 (예전엔 t0에 이전 판 시각이 남아 다시 시작하면 특수 운석이 300초 뒤로 밀림, MON-002 검증 버그 1) */ if(typeof EHITS!=='undefined') EHITS.length=0; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
   player.userData.tank=null; player.userData.cd=0;
   AI.forEach(a=>a.o.visible=false); aiStart(GAME.players);
   applyGains(); cardsHide(); resultHide(); traitsReset(); sweepSetup();
@@ -55,6 +55,7 @@ function gameTake(id,mode,slot){
 }
 // 맞음: 마지막 카드가 빠짐. 카드가 없으면 끝
 function gameHit(m){
+  if(HPCFG.on&&typeof horseHit==='function'){ horseHit({o:player,p:PL,me:true},m); return; }   /* HP-001: 카드 대신 체력 4칸 (말만 튕김, 운석 그대로) */
   /* 디렉터 12-23 (윤호 실기: 특수 운석을 몸으로 들이받아 없앰): 특수 운석·그 조각은 안 없어지고 말이 반대로 튕겨 나감 (카드는 똑같이 빠짐) */
   if(m.mx&&PLBUMP.on){ const dx=PL.x-m.p.x, dz=PL.z-m.p.z, d=Math.hypot(dx,dz)||1; PLKICK.set(dx/d*PLBUMP.sp,0,dz/d*PLBUMP.sp); burst(new THREE.Vector3(PL.x-dx/d*1.2,1.2,PL.z-dz/d*1.2),'#ff6688',12,.9); m.flash=1; }
   else { burst(m.p,'#ff6688',12,.9); removeMeteor(m); }
@@ -71,7 +72,7 @@ function gameStep(dt){
   if(!GAME.on||GAME.over) return;
   GAME.inv=Math.max(0,GAME.inv-dt);
   playerBlink(GAME.inv<=0||Math.sin(SIMT*30)>0);
-  if(GAME.inv<=0 && !BOTTEST.active && !traitInvuln() && DIFF!=='easy'){
+  if(GAME.inv<=0 && !GAME.dead && !BOTTEST.active && !traitInvuln() && DIFF!=='easy'){
     for(const m of M){
       if(m.dead) continue;
       if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+GAMECFG.hitR){ gameHit(m); break; }

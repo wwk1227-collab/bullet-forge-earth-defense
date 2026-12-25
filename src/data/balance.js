@@ -5,15 +5,16 @@
 // ── 시트 「탄스펙」 ──
 // 탄 = 지름 10 구슬(자탄)이 N개 뭉친 덩어리. 부피 N으로 성능, 지름 10×∛N으로 크기와 판정
 const TYPES = [
-  {n:'오각 유도', c:'#B9A4F7', sp:16, rg:46, cd:0.16},
+  {n:'오각 유도', c:'#B9A4F7', sp:16, rg:46, cd:0.15},   /* 12-25 디렉터: 발사 간격을 박자(한 박 .6초) 칸에 반올림, 바뀐 만큼 자탄 수 보정 (CD0) */
   {n:'원 도탄',   c:'#8FD3F5', sp:15, rg:42, cd:0.2},
-  {n:'세모 관통', c:'#E6EAF5', sp:18, rg:38, cd:0.26},
-  {n:'수리검 나선',c:'#F3A6CB', sp:11, rg:30, cd:0.34},
-  {n:'별 파편',   c:'#F7D774', sp:12, rg:28, cd:0.38},
-  {n:'네모 산탄', c:'#F7A56A', sp:14, rg:20, cd:0.42},
-  {n:'팔각 집속', c:'#7FDCCB', sp:11, rg:26, cd:0.5},
+  {n:'세모 관통', c:'#E6EAF5', sp:18, rg:38, cd:0.3},
+  {n:'수리검 나선',c:'#F3A6CB', sp:11, rg:30, cd:0.3},
+  {n:'별 파편',   c:'#F7D774', sp:12, rg:28, cd:0.4},
+  {n:'네모 산탄', c:'#F7A56A', sp:14, rg:20, cd:0.45},
+  {n:'팔각 집속', c:'#7FDCCB', sp:11, rg:26, cd:0.45},
   {n:'육각 폭발', c:'#F28B82', sp:10, rg:24, cd:0.6}
 ];
+const CD0=[.16,.2,.26,.34,.38,.42,.5,.6];   /* 바꾸기 전 발사 간격: 모탄 자탄 수 × (새 간격 ÷ 예전 간격) 으로 초당 자탄 수 그대로 */
 // 시작 크기(구슬): 자동 밸런스(크기 먼저) 결과
 const BASE_V=[10,12,3,15,12,18,12,3];   /* 원(탱탱볼)은 별처럼 자탄 많이 시작: 빗나가도 튕겨서 한 대 더 맞힐 수 있으니 */
 // 효율: 높을수록 한 발에 구슬이 덜 듦 (자동 밸런스 결과, 펌프 3 · 펌프 바닥 5 기준)
@@ -420,3 +421,12 @@ const URI={ vTol:.22, vSp:.8, cap:1, lines:3, lineG:5, bombG:9, dieG:5, prefer:8
    유노 밀치기 pushK, 우리 날리기 launchK (× √n ÷ 무게), 태을 당김 pullK (맞은 운석 쪽으로 pullR 안 주변). 시아 모탄 와류 siaMom 초.
    터렛: turOwn 이면 평소 자기 모탄만 (CC 본편), 마지막 한 발만 주입·섞기 전부. 유노 마지막 한 발 밀어내기 = yunoLast 단계 */
 const CC={ spK:2, res:{easy:1,normal:1,hard:.8,hell:.6}, slowK:.01, slowCap:.5, slowHold:2, slowDecay:.15, stopK:.1, stopImm:1, pushK:1.2, launchK:1.5, pullK:.8, pullR:5, siaMom:.6, turOwn:true, yunoLast:4 };
+/* HP-001 말 체력 (디렉터 12-25 17:07~17:18). max 칸, 맞으면 inv 초 무적 + bounce 속도로 튕김, 지구 중심 regenR 안이면 regenT 초마다 한 칸 회복,
+   다 깎이면 respawn 초 뒤 지구 옆(minR + spawnR)에서 부활 (reviveInv 초 무적), 또는 카드 한 장 내고 바로. barZ 체력 줄 위치(말 아래쪽). 이지는 예전처럼 안 맞음 */
+const HPCFG={ on:true, max:4, inv:1.2, bounce:16, regenR:25, regenT:4, respawn:5, spawnR:4, reviveInv:2, barZ:2.1 };
+/* MATK 운석이 말 공격 (시험 스위치, 테스트 패널 '운석이 말 공격'). 특수 운석만: 말이 aggroR 안이면 chargeSp 로 돌진.
+   ① fastEvery 초마다 telT 초 빨갛게 → fastSp 빠른 탄 ② spitEvery 초마다 돌 spitN 개 (spitSp 로 퍼짐) → seekT 초 무적으로 목표 찾고 → rvbSp 로 날아옴 (seekR 안 말).
+   k 난이도별 공격 빈도 배수 (이지 0 = 돌진만). 끄면 운석탄은 예전처럼 지구로 */
+const MATK={ on:true, aggroR:22, chargeSp:4, telT:.5, fastEvery:4, fastSp:24, spitEvery:6, spitN:3, spitSp:4, seekT:.7, seekR:45, rvbSp:9, k:{easy:0,normal:1,hard:1.5} };
+/* AIDODGE AI 친구 피하기: 운석탄 rvbR · 특수 운석 metR(+반지름) 안이면 옆/바깥으로 k 만큼 비켜 감, 세기 제곱이 boostAt 넘으면 부스터 */
+const AIDODGE={ rvbR:9, metR:7, k:10, boostAt:30 };

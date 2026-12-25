@@ -38,7 +38,7 @@ function simStep(dt,t,now){ checks=0;
   gameStep(dt);
   // 본체: 발사 간격 + 장탄 + 장전 (마지막 사격 후 장전 대기 뒤 한 발씩)
   if(RLM==='tank') for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) tankFill(u,dt,t);
-  const gun=(u,target)=>{ const d=u.userData;
+  const gun=(u,target)=>{ if(u===player&&GAME.dead) return; const d=u.userData;   /* HP-001: 쓰러진 동안 안 쏨 */
     if(RLM==='tank'){ const k=tankOf(u), c=cost(MAINVOL,sel); d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && k.p>=c){ const tg=target(); if(tg){ fire(sel,tg,u); k.p-=c; if(PERF.coreSix&&u===player) SFXPHYS.ammoCheck(); k.last=t; d.cd=TYPES[sel].cd/FIRE/MAINFR*(d.slow||1)/(u===player?bufK('fire')*moOf().fr:1);   /* MOV-001: 느린 성향 연사 + */ return true; } } return false; }
     if(!d.mag) d.mag={ammo:mainAmmo(),last:-9,rt:0}; reload(d.mag,mainAmmo(),START[sel].rl,dt,t);
     d.cd=(d.cd||0)-dt; if(FIRE>0 && d.cd<=0 && d.mag.ammo>0){ const tg=target(); if(tg){ fire(sel,tg,u); d.mag.ammo--; d.mag.last=t; d.cd=TYPES[sel].cd/FIRE; return true; } } return false; };
@@ -82,7 +82,7 @@ function simStep(dt,t,now){ checks=0;
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
-  impactStep(dt); ringWaveStep(dt); shoveStep(dt); ballStep(dt); sparkleStep(dt); siaStep(dt); taeStep(dt); hnStep(dt); uriStep(dt);
+  impactStep(dt); ringWaveStep(dt); shoveStep(dt); ballStep(dt); sparkleStep(dt); siaStep(dt); taeStep(dt); hnStep(dt); uriStep(dt); if(typeof hpStep==='function') hpStep(dt);
   for(const f of FX){ f.life-=dt; const q=1-f.life/f.max;
     if(f.kind==='boom'){ f.o.scale.setScalar(.5+f.R*Math.sqrt(q)); f.f.scale.setScalar(.5+f.R*Math.sqrt(q)); f.o.material.opacity=.85*(1-q); f.f.material.opacity=.2*(1-q); }
     else { const sc=f.vort?f.R*(1+.04*Math.sin(q*40)):f.R*(1-q*.6); f.o.scale.setScalar(sc); f.f.scale.setScalar(sc); f.o.rotation.y+=dt*6; if(f.vort) vortexStep(f,dt); f.o.material.opacity=.7*(1-q); f.f.material.opacity=.16*(1-q);

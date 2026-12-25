@@ -108,7 +108,7 @@ function aiXp(o,x){ const a=AI.find(q=>q.o===o&&q.game); if(!a) return; a.xp+=x;
 function aiLead(a,m){ const p=a.o.position, sp=TYPES[a.t].sp, vx=m.v.x+m.kick.x, vz=m.v.z+m.kick.z; let x=m.p.x, z=m.p.z;
   for(let i=0;i<3;i++){ const t=Math.hypot(x-p.x,z-p.z)/sp; x=m.p.x+vx*t; z=m.p.z+vz*t; } return new THREE.Vector3(x,0,z); }
 function aiStep(dt){
-  for(const a of AI){ if(!a.game) continue; const o=a.o, p=o.position; a.inv=Math.max(0,a.inv-dt); o.visible=a.inv<=0||Math.sin(SIMT*30)>0;
+  for(const a of AI){ if(!a.game) continue; if(a.dead) continue;   /* HP-001: 쓰러진 친구는 부활 기다림 (hp.js) */ const o=a.o, p=o.position; a.inv=Math.max(0,a.inv-dt); o.visible=a.inv<=0||Math.sin(SIMT*30)>0;
     if(a.vx===undefined) Object.assign(a,{vx:0,vz:0,side:Math.random()<.5?1:-1,sideT:0,fuel:1,boost:false,buf:0});
     /* 내 구역 안 운석 중 지구에 가장 가까운 것 */
     let best=null, bd=1e9; for(const m of M){ if(m.dead||m.bladeOnly) continue; const ma=Math.atan2(m.p.z,m.p.x); let da=Math.abs(Math.atan2(Math.sin(ma-a.home),Math.cos(ma-a.home)));
@@ -119,6 +119,7 @@ function aiStep(dt){
     a.sideT-=dt; if(a.sideT<=0){ a.side=-a.side; a.sideT=AICFG.strafe[0]+Math.random()*(AICFG.strafe[1]-AICFG.strafe[0]); }
     if(best){ const kd=rg*AICFG.keep, r=Math.hypot(best.p.x,best.p.z)||1, ux=best.p.x/r, uz=best.p.z/r, k=Math.min(AICFG.homeR+12,Math.max(CTRL.minR+3,r-kd));   /* 너무 멀리 마중 나가지 않음 */
       a.sideS=(a.sideS||0)+(a.side-(a.sideS||0))*Math.min(1,dt*1.2); gx=ux*k-uz*a.sideS*kd*.3; gz=uz*k+ux*a.sideS*kd*.3; }   /* 옆걸음은 부드럽게 */
+    if(typeof aiDodge==='function'){ const [ex,ez]=aiDodge(a,p); gx=p.x+(gx-p.x)+ex; gz=p.z+(gz-p.z)+ez; if(ex*ex+ez*ez>AIDODGE.boostAt) a.boost=a.fuel>.1; }   /* HP-001: 피하기 */
     const dx=gx-p.x, dz=gz-p.z, d=Math.hypot(dx,dz);
     /* 부스터: 갈 곳이 멀거나, 싸우는 중 탄이 바닥나면 (버프로 탄이 빨리 참) */
     /* 켜기: 멀거나 탄이 바닥 (연료 반 넘게 있을 때만) · 끄기: 가까워지고 탄이 반 넘게 찼거나 연료 바닥 */
@@ -158,6 +159,7 @@ function aiStep(dt){
     if(shot) o.rotation.y=Math.atan2(-(shot.x-p.x),-(shot.z-p.z)); else if(best) o.rotation.y=Math.atan2(-(best.p.x-p.x),-(best.p.z-p.z));
     /* 운석에 맞음 → 레벨 1 깎임 */
     if(a.inv<=0) for(const m of M){ if(m.dead) continue; if(Math.hypot(m.p.x-p.x,m.p.z-p.z)<m.r*.55+GAMECFG.hitR){
+      if(HPCFG.on&&typeof horseHit==='function'){ if(DIFF!=='easy') horseHit({o,p,a},m); break; }   /* HP-001: 체력 */
       burst(m.p,'#ff6688',10,.8); removeMeteor(m);
       if(a.gains.length) a.gains.pop();
       a.lv=a.gains.length; aiGrow(a); a.inv=GAMECFG.invuln; break;

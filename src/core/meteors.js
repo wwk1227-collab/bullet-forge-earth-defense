@@ -46,7 +46,7 @@ function spawnMeteor(kind,opt={}){
 }
 function removeMeteor(m){ m.dead=true; if(m.fireO&&typeof fireOff==='function') fireOff(m); scene.remove(m.o); m.o.material.dispose(); m.trail.forEach(t=>{ scene.remove(t); t.material.dispose(); }); }
 function hitMeteor(m,damage=1){
-  if(m.dead) return; if(m.bladeOnly&&!(typeof BLADEHIT!=='undefined'&&BLADEHIT)) return;   /* 운석탄: 근접 특수기로만 */
+  if(m.dead) return; if((m.invT||0)>SIMT) return;   /* HP-001: 목표 찾는 운석탄은 무적 */ if(m.bladeOnly&&!(typeof BLADEHIT!=='undefined'&&BLADEHIT)) return;   /* 운석탄: 근접 특수기로만 */
   if(m.dashT&&SIMT<m.dashT) return;   /* 가속 돌진 중 무적 (MON-003) */
   if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++;
   let mul=typeof metXDmg==='function'?metXDmg(m):1;
