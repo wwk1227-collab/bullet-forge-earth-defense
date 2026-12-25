@@ -173,7 +173,7 @@ const GAMECFG={ round:300, maxLv:[25,25,25,25,25,25,25,25], xpBase:6, xpGrow:3,
 // h = 칸 간격(월드). 한 방향에 붙은 총은 모두 그 방향으로 나란히 쏨
 // 칸 배치는 칸 크기 1 기준: r1·r2·r3 고리 반지름, sp 바깥 2칸 벌어짐. w = 말에 붙을 때 칸 하나 크기(월드), px = 업글창에서 칸 크기(CSS px, 카드와 비슷하게)
 // att = 말에 붙는 첫 칸 거리(월드), dia = 한 방향 4개 마름모 (a 앞뒤 간격 반, b 양옆 간격)
-const HEX={ pxMax:56, att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.44, r3:3.52, sp:.54, px:38 };   /* px = 화면에 그리는 칸 크기 최소 (CSS px) */
+const HEX={ pxMax:74, att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.44, r3:3.52, sp:.54, px:38 };   /* px = 화면에 그리는 칸 크기 최소 (CSS px) */
 
 // ── 본체 특성 (core/traits.js) ── 본 탄을 주입한 횟수 n 만큼 세짐 (다른 탄 섞어도 됨)
 // 1렙(n=0)부터 쓸만하게. 부스터 능력이 켜져 있는 동안 말은 무적 (관통 · 산탄)
@@ -433,3 +433,6 @@ const MATK={ on:true, aggroR:22, chargeSp:4, telT:.5, fastEvery:4, fastSp:24, sp
 const AIDODGE={ rvbR:9, metR:7, k:10, boostAt:30 };
 /* YUNOG 유노 가드 (12-25 22:25 디렉터): 둘레 가드 최대 max, 다 찬 뒤 게이지를 또 채우면 강화가 적은 무사부터 강화 (최대 powMax), 강화 무사가 박치기하면 산탄 (유노 탄 양 × volK) */
 const YUNOG={ max:4, powMax:3, volK:1 };
+/* 12-25 23:23 디렉터 UI: SLOWMO 업글판이 떠 있는 동안 게임 시간 × k. HAND 자전 핸들 — 테 반지름 r (패드 그림 단위, 예전 84), 위아래 각 ±ang° (예전 42), 잡는 범위: 가운데서 R×hitX 바깥 · 위아래 R×hitY 안 (예전 .5·1.05) */
+const SLOWMO={ on:true, k:.25 };
+const HAND={ r:100, ang:26, hitX:.95, hitY:.55 };

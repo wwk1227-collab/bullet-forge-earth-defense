@@ -16,7 +16,8 @@ function tick(){
     do { SIMT+=1/30; simStep(1/30,SIMT,t0); }
     while(BOTTEST.active && !GAME.over && performance.now()-t0<35);
   }
-  else { SIMT+=rdt; simStep(rdt,SIMT,t0); }
+  else { const sk=(typeof SLOWMO!=='undefined'&&SLOWMO.on&&GAME.on&&GAME.offer&&typeof hexEl!=='undefined'&&!hexEl.hidden)?SLOWMO.k:1, sdt=rdt*sk;   /* 12-25 23:23 디렉터: 업글판이 떠 있는 동안 시간 느리게 */
+    SIMT+=sdt; simStep(sdt,SIMT,t0); }
   post(t0,rdt,LASTKIDS);
   if(BOTTEST.active && GAME.over) gameStart();
 }

@@ -11,6 +11,7 @@ function bigShape(t){ return `<svg viewBox="0 0 100 100"><defs><linearGradient i
   <g fill="url(#g${t})">${shapePath(t,30)}</g><g fill="none" stroke="#fff" stroke-width="1.6" opacity=".9">${shapePath(t,38)}</g><circle cx="50" cy="88" r="5" fill="#fff"/></svg>`; }
 // 같은 그라데이션을 모든 작은 도형이 같이 씀 (살구 → 청록)
 el('div','gradDefs','<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="ugrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3CFA5"/><stop offset="1" stop-color="#2E6F73"/></linearGradient></defs></svg>');
+function tintShape(t,sz){ const c=TYPES[t].c; return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100"><defs><linearGradient id="cs${t}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><g fill="url(#cs${t})" stroke="rgba(255,255,255,.9)" stroke-width="3" stroke-linejoin="round">${shapePath(t,40)}</g></svg>`; }   /* 12-25 23:23 디렉터: 업글 카드·칸 아이콘은 탄 색으로 꽉 채움 (예전엔 도탄만 색이 보였음) */
 function gradShape(t,sz){ return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" fill="url(#ugrad)" stroke="rgba(255,255,255,.55)" stroke-width="2">${shapePath(t,40)}</svg>`; }
 function inkShape(t,sz){ return `<svg width="${sz}" height="${sz}" viewBox="0 0 100 100" fill="none" stroke="#3a2f28" stroke-width="7" stroke-linejoin="round">${shapePath(t,36)}</svg>`; }
 

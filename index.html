@@ -104,21 +104,21 @@ body.game #cards .card1::before{content:'';position:absolute;inset:-8px -14px;bo
 body.game #cards .dcard.picked{box-shadow:0 0 0 2px #fff inset;background:rgba(243,230,212,.15)}
 body.game #cards .cbar{height:2px;margin-bottom:6px;background:rgba(243,230,212,.2)}body.game #cards .cbar i{background:rgba(243,230,212,.85)}
 body.game #cards .cmore{font:300 10px var(--en);color:rgba(243,230,212,.75);margin-top:4px;padding:0;text-align:center}
-body.game #pad{left:calc(max(16px,env(safe-area-inset-left)) + 75px);bottom:calc(22px + env(safe-area-inset-bottom));background:rgba(8,14,30,.45);border:0}
-body.game.lh #pad{left:calc(100% - max(16px,env(safe-area-inset-right)) - 75px)}
+body.game #pad{left:calc(max(16px,env(safe-area-inset-left)) + 95px);bottom:calc(22px + env(safe-area-inset-bottom));background:rgba(8,14,30,.45);border:0}
+body.game.lh #pad{left:calc(100% - max(16px,env(safe-area-inset-right)) - 95px)}   /* 12-25: 핸들이 화면 밖으로 안 잘리게 가운데 쪽으로 */
 /* 벌집 부착 칸 (카드 잡을 때 말 둘레) */
 #hex{position:fixed;inset:0;z-index:5;pointer-events:none}#hex[hidden]{display:none}
 #hex .slot{position:absolute;pointer-events:auto;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;transition:transform .08s}#hex .slot svg{width:100%;height:100%;overflow:visible}
-#hex .slot polygon{fill:rgba(10,20,30,.3);stroke:rgba(243,230,212,.3);stroke-width:4;stroke-linejoin:round}
-#hex .slot.ok polygon{fill:rgba(243,230,212,.1);stroke:rgba(243,230,212,.85);stroke-width:4}   /* 두께 = 카드 테두리와 비슷 (1.5px) */
-#hex .slot.hover.ok polygon{fill:rgba(243,230,212,.3)}
-#hex .slot.full polygon{fill:rgba(243,230,212,.06);stroke:rgba(243,230,212,.55)}
-#hex .slot.no polygon{stroke:rgba(243,230,212,.45)}
-#hex .slot.locked{pointer-events:none}#hex .slot.locked polygon{fill:rgba(5,10,18,.3);stroke:rgba(30,40,50,.75);stroke-width:5}
-#hex .slot.main polygon{fill:rgba(10,20,30,.35);stroke:rgba(243,230,212,.6);stroke-width:4}#hex .slot.main{pointer-events:auto}
+#hex .slot>svg polygon{fill:rgba(24,40,70,.55);stroke:rgba(243,230,212,.45);stroke-width:4;stroke-linejoin:round}   /* 12-25: 판 밝게. >svg = 칸 테두리만 (예전엔 아이콘 다각형까지 칠해서 원(도탄)만 색이 보였음) */
+#hex .slot.ok>svg polygon{fill:rgba(243,230,212,.1);stroke:rgba(243,230,212,.85);stroke-width:4}   /* 두께 = 카드 테두리와 비슷 (1.5px) */
+#hex .slot.hover.ok>svg polygon{fill:rgba(243,230,212,.3)}
+#hex .slot.full>svg polygon{fill:color-mix(in srgb,var(--fc,#f3e6d4) 30%,transparent);stroke:var(--fc,rgba(243,230,212,.55));stroke-width:5}   /* 박힌 칸 = 그 탄 색 (뭘 어디 박았는지 바로 보임) */
+#hex .slot.no>svg polygon{stroke:rgba(243,230,212,.45)}
+#hex .slot.locked{pointer-events:none}#hex .slot.locked>svg polygon{fill:rgba(5,10,18,.3);stroke:rgba(30,40,50,.75);stroke-width:5}
+#hex .slot.main>svg polygon{fill:rgba(10,20,30,.35);stroke:rgba(243,230,212,.6);stroke-width:4}#hex .slot.main{pointer-events:auto}
 #hex .slot .chev{position:absolute;inset:30%;width:40%;height:40%;fill:none;stroke-width:10;stroke-linecap:round;stroke-linejoin:round}
 #hex .slot .chev.ok{stroke:#f3e6d4}#hex .slot .chev.no{stroke:rgba(243,230,212,.4)}
-#hex .slot .ico{position:absolute;inset:0;display:grid;place-items:center;opacity:.85}#hex .slot .ico svg{width:46%;height:46%}#hex .slot .ico.main svg{width:58%;height:58%}   /* 아이콘은 칸 안에 쏙 */
+#hex .slot .ico{position:absolute;inset:0;display:grid;place-items:center;opacity:1}#hex .slot .ico svg{width:64%;height:64%}#hex .slot .ico.main svg{width:66%;height:66%}   /* 아이콘은 칸 안에 쏙 */
 #hex .slot.locked{display:none}   /* 아직 안 열린 칸은 안 보임 */
 #hex .hfront{position:absolute;width:34px;text-align:center;pointer-events:none;color:#5eead4;font:600 9px var(--en),sans-serif;letter-spacing:.1em}
 #hex .hfront svg{width:34px;height:26px;fill:none;stroke:#5eead4;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto}
@@ -174,8 +174,8 @@ body.game:not(.lh) #cards{flex-direction:row-reverse}
 /* 업글 카드: 화면 아래 (양손 엄지 닿는 곳). 레버 반대편 아래, 가로 줄. 막대 = 고르는 시간 */
 body.game #cards{top:auto!important;bottom:calc(206px + env(safe-area-inset-bottom));right:auto;left:calc(max(16px,env(safe-area-inset-left)) + 9px);flex-direction:column!important;align-items:stretch}   /* 업글 카드: 왼쪽 레버(휠) 바로 위 (오른손 엄지에 안 가리게) */
 body.game.lh #cards{left:auto;right:calc(max(16px,env(safe-area-inset-right)) + 9px)}
-body.game #cards .crow{grid-template-columns:repeat(3,40px);gap:6px}
-body.game #cards .card1{width:40px;height:40px}
+body.game #cards .crow{grid-template-columns:48px;gap:10px}   /* 12-25 23:23 디렉터: 카드 세로 한 줄 (고른 카드가 잘 보이고 누르기 쉽게) */
+body.game #cards .card1{width:48px;height:48px}
 body.game #cards .cbar{width:auto;height:3px;margin:0 0 8px;display:block}
 body.game #cards .cbar i{height:100%!important;display:block;transition:width .1s linear}
 .ghost{font-family:var(--en)}

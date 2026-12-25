@@ -13,7 +13,7 @@ function cardsOffer(force){
   const a=others.splice(Math.random()*others.length|0,1)[0], b=others.splice(Math.random()*others.length|0,1)[0];
   GAME.offer=force||[sel,a,b]; GAME.cardT=GAMECFG.pickTime; pickT=null; popHide();
   cardsEl.innerHTML='<div class="cbar"><i></i></div><div class="crow">'+GAME.offer.map((t,i)=>
-    `<div class="card1 dcard" data-t="${t}" style="--c:${TYPES[t].c}" aria-label="${TYPES[t].n}">${gradShape(t,36)}</div>`).join('')+'</div>'+
+    `<div class="card1 dcard" data-t="${t}" style="--c:${TYPES[t].c}" aria-label="${TYPES[t].n}">${tintShape(t,36)}</div>`).join('')+'</div>'+
     ''+(GAME.picks>1?`<div class="cmore">남은 카드 ${GAME.picks}</div>`:'');
   cardsEl.hidden=false;
 }
@@ -32,15 +32,16 @@ hexEl.addEventListener('pointerup',e=>{ const sl=e.target.closest('.slot[data-s]
 const HEXSVG='<svg viewBox="-50 -50 100 100"><polygon points="-27,-40 27,-40 46,-2 23,38 -23,38 -46,-2"/></svg>';
 /* 시인성: 정면(목표원 쪽)에 ▲ 화살표, 열린 칸엔 그 방향으로 쏘는 꺾쇠(›), 붙은 칸엔 붙은 탄 모양 */
 const chev=(k,cls)=>`<svg class="chev ${cls}" viewBox="-50 -50 100 100" style="transform:rotate(0deg)"><path d="M-16,8 L0,-12 L16,8"/></svg>`;
-function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="-1">${HEXSVG}<i class="ico main">${gradShape(sel,26)}</i></div><div class="hfront"><svg viewBox="-50 -50 100 100"><path d="M-30,18 L0,-22 L30,18"/></svg></div>`;
+function hexBuild(t){ const sm=slotMap(); let h=`<div class="slot main" data-s="-1">${HEXSVG}<i class="ico main">${tintShape(sel,26)}</i></div><div class="hfront"><svg viewBox="-50 -50 100 100"><path d="M-30,18 L0,-22 L30,18"/></svg></div>`;
   for(let s=0;s<32;s++){ const k=Math.floor(s/4), full=sm[s]!==undefined, open=hexOpen(s,sm), a=dropAct(t,s), st=a?'ok':full?'full':open?'no':'locked';
-    h+=`<div class="slot ${st}" data-s="${s}">${HEXSVG}${full?`<i class="ico">${gradShape(sm[s],14)}</i>`:''}${(st==='ok'||st==='no')&&!full?chev(k,st):''}</div>`; }
+    h+=`<div class="slot ${st}" data-s="${s}"${full?` style="--fc:${TYPES[sm[s]].c}"`:''}>${HEXSVG}${full?`<i class="ico">${tintShape(sm[s],14)}</i>`:''}${(st==='ok'||st==='no')&&!full?chev(k,st):''}</div>`; }
   hexEl.innerHTML=h; hexEl.hidden=false; hexPlace(); }   /* 카드 옆에 고정 */
 /* 업글창 자리: 카드 줄 옆 빈 공간에 고정, 말 정면이 위 (돌지 않음). 카드는 조이스틱 반대쪽: 카드가 오른쪽이면 업글창은 카드 왼쪽, 카드가 왼쪽이면 카드 오른쪽 */
 function hexPlace(){ if(hexEl.hidden) return; const cr=cardsEl.getBoundingClientRect(), lh=!document.body.classList.contains('lh');   /* 배치판 = 카드(레버 위) 바로 위 */
   let vr=HEX.r1; hexEl.querySelectorAll('.slot[data-s]:not(.locked)').forEach(el=>{ const sd=+el.dataset.s; if(sd>=0) vr=Math.max(vr,[HEX.r1,HEX.r2,HEX.r3,HEX.r3][sd%4]); });
-  const avail=Math.min(innerWidth*.62,(cr.top-30))/2, k=Math.max(HEX.px*.8,Math.min(HEX.pxMax,avail/(vr+.6))), half=(vr+.6)*k;   /* 카드가 화면 아래 → 업글창은 카드 바로 위 */   /* 칸 크기: 열린 칸만 화면에 꽉 차게 (처음엔 큼직, 칸이 늘면 맞춰 작아짐) */
-  let cx=cr.left+cr.width/2; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(half+8,cr.top-26-half), size=k;   /* 화면 밖으로 안 나가게 */
+  /* 12-25 23:23 디렉터: 카드가 세로 한 줄 → 업글판은 카드 옆 넓은 자리에 크게 (카드가 왼쪽이면 오른쪽, 오른쪽이면 왼쪽) */
+  const room=lh?innerWidth-cr.right-20:cr.left-20, avail=Math.min(room,innerHeight*.56)/2, k=Math.max(HEX.px*.8,Math.min(HEX.pxMax,avail/(vr+.6))), half=(vr+.6)*k;
+  let cx=lh?cr.right+14+half:cr.left-14-half; cx=Math.max(half+4,Math.min(innerWidth-half-4,cx)); const cy=Math.max(half+8,Math.min(innerHeight-half-8,cr.top+cr.height/2-half*.35)), size=k;   /* 화면 밖으로 안 나가게 */
   hexEl.querySelectorAll('.slot').forEach(el=>{ const sd=+el.dataset.s; let x=0,z=0,ca=0; if(sd>=0){ const q=hexPosU(sd); x=q[0]; z=q[1]; ca=hexAt(sd); }
     el.style.left=(cx+x*k)+'px'; el.style.top=(cy+z*k)+'px'; el.style.width=el.style.height=size+'px'; el.style.transform=`translate(-50%,-50%) rotate(${ca}rad)`; });
   /* ▲ 는 보이는 칸 바로 위 */
