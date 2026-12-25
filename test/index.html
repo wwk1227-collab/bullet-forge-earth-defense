@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="24c9bc118ccc7d9d09cf598320a44e622f5ef8b4">
+<meta name="uju-test-source" content="abb3d3c627a6c6cd58e6a33fb21c636c03bd14a1">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -398,14 +398,14 @@ h1{font-size:16px;margin:0;font-weight:700}
 const TYPES = [
   {n:'오각 유도', c:'#B9A4F7', sp:16, rg:46, cd:0.15},   /* 12-25 디렉터: 발사 간격을 박자(한 박 .6초) 칸에 반올림, 바뀐 만큼 자탄 수 보정 (CD0) */
   {n:'원 도탄',   c:'#8FD3F5', sp:15, rg:42, cd:0.2},
-  {n:'세모 관통', c:'#E6EAF5', sp:18, rg:38, cd:0.3},
-  {n:'수리검 나선',c:'#F3A6CB', sp:11, rg:30, cd:0.3},
-  {n:'별 파편',   c:'#F7D774', sp:12, rg:28, cd:0.4},
+  {n:'세모 관통', c:'#E6EAF5', sp:18, rg:38, cd:0.4},   /* 17:33~17:36 디렉터: 시아 묵직하게 (대포), 순위 윤슬 .3 < 시아 .4 < 유노 .45 < 하늬·태을·우리 .6 (한 박) */
+  {n:'수리검 나선',c:'#F3A6CB', sp:11, rg:30, cd:0.6},
+  {n:'별 파편',   c:'#F7D774', sp:12, rg:28, cd:0.3},
   {n:'네모 산탄', c:'#F7A56A', sp:14, rg:20, cd:0.45},
-  {n:'팔각 집속', c:'#7FDCCB', sp:11, rg:26, cd:0.45},
+  {n:'팔각 집속', c:'#7FDCCB', sp:11, rg:26, cd:0.6},
   {n:'육각 폭발', c:'#F28B82', sp:10, rg:24, cd:0.6}
 ];
-const CD0=[.16,.2,.26,.34,.38,.42,.5,.6];   /* 바꾸기 전 발사 간격: 모탄 자탄 수 × (새 간격 ÷ 예전 간격) 으로 초당 자탄 수 그대로 */
+const CD0=[.16,.2,.26,.34,.38,.42,.5,.6];   /* 바꾸기 전 발사 간격: 모탄 자탄 수 × (새 간격 ÷ 예전 간격), 한 발 탄 값도 같은 비율 (growth.js cost) → 초당 자탄 수·초당 탄 소모 그대로 */
 // 시작 크기(구슬): 자동 밸런스(크기 먼저) 결과
 const BASE_V=[10,12,3,15,12,18,12,3];   /* 원(탱탱볼)은 별처럼 자탄 많이 시작: 빗나가도 튕겨서 한 대 더 맞힐 수 있으니 */
 // 효율: 높을수록 한 발에 구슬이 덜 듦 (자동 밸런스 결과, 펌프 3 · 펌프 바닥 5 기준)
@@ -2138,7 +2138,7 @@ function shed(b,k){ k=Math.min(k,b.budget); b.budget-=k; for(let i=0;i<k;i++) sh
 const unitGuns=u=>u===player||!GAME.on||!AI.some(a=>a.o===u&&a.game)?INJ+ATT:(u.userData.gains||[]).length;
 const pump=(u=player)=>MODEL==='v2'?TK_R*(PUMP0+GAIN*unitGuns(u)):TK_R;
 // 구슬 공유 탱크: 말 한 대당 하나. 최대치 = 각 총의 (장탄 × 한 발 비용) 합
-const cost=(v,t)=>Math.pow(Math.max(1,v),TK_E)/(EFF[t]||1);
+const cost=(v,t)=>Math.pow(Math.max(1,v),TK_E)/(EFF[t]||1)*(typeof CD0!=='undefined'?TYPES[t].cd/CD0[t]:1);   /* 12-25: 발사 간격 바뀐 만큼 한 발 탄 값도 (초당 소모 그대로) */
 function tankMax(u){ if(MODEL==='v2'){ const live=u!==player&&GAME.on&&AI.some(a=>a.o===u&&a.game);
     const t=live?u.userData.t:sel, v=live?u.userData.vol:MAINVOL;
     let big=cost(v,t); for(const x of (u.userData.att||[])) big=Math.max(big,cost(x.vol,x.t));
