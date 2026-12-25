@@ -397,7 +397,8 @@ const TYPES = [
   {n:'팔각 집속', c:'#7FDCCB', sp:11, rg:26, cd:0.6},
   {n:'육각 폭발', c:'#F28B82', sp:10, rg:24, cd:0.6}
 ];
-const CD0=[.16,.2,.26,.34,.38,.42,.5,.6];   /* 바꾸기 전 발사 간격: 모탄 자탄 수 × (새 간격 ÷ 예전 간격), 한 발 탄 값도 같은 비율 (growth.js cost) → 초당 자탄 수·초당 탄 소모 그대로 */
+const CD0=[.16,.2,.26,.34,.38,.42,.5,.6];
+const RATEK=t=>TYPES[t].cd/CD0[t], RATER=t=>Math.sqrt(RATEK(t));   /* 18:40 디렉터: 공속 늦춘 비율 k → 한 발 자탄·탄 값 × k, 사거리·터지는 범위(하늬 회오리·우리 폭발) × √k (탄속은 그대로) */   /* 바꾸기 전 발사 간격: 모탄 자탄 수 × (새 간격 ÷ 예전 간격), 한 발 탄 값도 같은 비율 (growth.js cost) → 초당 자탄 수·초당 탄 소모 그대로 */
 // 시작 크기(구슬): 자동 밸런스(크기 먼저) 결과
 const BASE_V=[10,12,3,15,12,18,12,3];   /* 원(탱탱볼)은 별처럼 자탄 많이 시작: 빗나가도 튕겨서 한 대 더 맞힐 수 있으니 */
 // 효율: 높을수록 한 발에 구슬이 덜 듦 (자동 밸런스 결과, 펌프 3 · 펌프 바닥 5 기준)
@@ -2223,7 +2224,7 @@ function spawnBullet(t,p,dir,o={}){
   if(o.kid && INST){ pos=new THREE.Vector3(p.x,1.2,p.z); }
   else { obj=o.kid?mesh(KID[t],MAT[t]):t===3?shuriken():mesh(GEO[t],MAT[t]); obj.position.set(p.x,1.2,p.z); scene.add(obj); pos=obj.position; }
   // 주입: 부피와 모든 스탯 +25%씩. 사거리(지수 0.7)·탄속(지수 0.5)은 덜 늘어남. 보이는 크기는 그대로, 판정은 ∛부피
-  const v0=o.kid?1:(o.vol||volOf(t)), g=o.kid?1:v0/BASE_V[t], VN=o.kid?1:Math.max(1,Math.floor(v0)), kn0=o.kid?0:([3,5,7].includes(t)?VN:VN-1), range=Math.min(o.kid?1e9:RG_CAP,T.rg*Math.pow(g,RG_EXP)), s=o.sp||(o.kid?T.sp:parentSpeed(t,g));
+  const v0=o.kid?1:(o.vol||volOf(t)), g=o.kid?1:v0/BASE_V[t], VN=o.kid?1:Math.max(1,Math.floor(v0)), kn0=o.kid?0:([3,5,7].includes(t)?VN:VN-1), range=Math.min(o.kid?1e9:RG_CAP,T.rg*Math.pow(g,RG_EXP)*(o.kid?1:RATER(t))), s=o.sp||(o.kid?T.sp:parentSpeed(t,g));
   /* 최대 사거리: 화면 밖으로 안 나가게. 모탄 탄속은 클수록 빠름 (parent.js) */
   let kn=kn0; if(!o.kid&&kn>0&&typeof CD0!=='undefined') kn=Math.max(1,Math.round(kn*TYPES[t].cd/CD0[t]));   /* 12-25: 발사 간격 바뀐 만큼 자탄 수 보정 */
   const b={t,o:obj,p:pos,v:dir.clone().setY(0).normalize().multiplyScalar(s),s,g,hitR:.45*Math.cbrt(g),vol:v0,kn,owner,turn:3.4,seek:24,mf:o.mf||1,seg:0,rot:Math.random()*6,life:0,max:o.life||Math.min(range,o.to||1e9)/s,
@@ -2277,7 +2278,7 @@ function ending(b){
   if(STAGE.on && !b.kid && [1,4,6].includes(b.t) && STAGE.types.includes(b.t) && b.budget>0){ const k=b.budget; b.budget=0; spit(b,k,false); burst(b.p,TYPES[b.t].c,14,1.1); }   /* 콰아앙: 안 맞고 사거리 끝에 와도 남은 자탄 한 번에 */
   /* 집속이 안 맞고 사거리 끝에 오면 남은 자탄을 그 자리에 흩뿌림 (예전엔 그냥 사라졌음) */
   if(!b.kid && b.t===6 && !b.mix && b.budget>0 && CLUSTER.endSpit){ const k=b.budget; b.budget=0; spit(b,k,false); }
-  if(!b.kid){ if(b.t===3){ vortex(b.p,b.g,clf(3,b.vol),Math.max(0,b.budget),b.bs,b.owner,b.s); b.budget=0; } if(b.t===7){ explode(b.p,b.g,clf(7,b.vol)); arriveKids(b); } }
+  if(!b.kid){ if(b.t===3){ vortex(b.p,b.g*RATEK(3),clf(3,b.vol),Math.max(0,b.budget),b.bs,b.owner,b.s); b.budget=0; } if(b.t===7){ explode(b.p,b.g*RATEK(7),clf(7,b.vol)); arriveKids(b); } }
   kill(b);
 }
 // 집속 뿌리는 방향·속도 (CLSHAPE): side 옆 들쭉날쭉 · line 정확히 90° · sweep 앞쪽 V
@@ -2350,8 +2351,8 @@ function mixHit(b,m){ const B=b.mix.bud;
   const any=b.mix.bud.some(v=>v>0); if(any) mixSpitAll(b,false); kill(b); return true;   // 다 실패: 효과 없이 토해내고 끝
 }
 function mixEnd(b){ const B=b.mix.bud, P0=b.p.clone(), ow=b.owner;
-  if(B[7]>0){ const k=B[7]; explode(P0,Math.max(1,k/BASE_V[7]),clf(7,k)); bundles(k,b.bs).forEach((n,i,arr)=>soon(()=>mixKid(7,P0,rotY(X1,360*i/arr.length),n,b))); B[7]=0; }   // 폭발 몫: 터지며 밀어냄
-  if(B[3]>0){ const k=B[3], bs=b.bs; LATER.push({at:.3,fn:()=>{ CUR=ow; vortex(P0,Math.max(1,k/BASE_V[3]),clf(3,k),k,bs,ow); }}); B[3]=0; }   /* 나선 몫: 잠시 뒤 소용돌이 (돌며 끌어오고 나눠 때림) */
+  if(B[7]>0){ const k=B[7]; explode(P0,Math.max(1,k/BASE_V[7])*RATEK(7),clf(7,k)); bundles(k,b.bs).forEach((n,i,arr)=>soon(()=>mixKid(7,P0,rotY(X1,360*i/arr.length),n,b))); B[7]=0; }   // 폭발 몫: 터지며 밀어냄
+  if(B[3]>0){ const k=B[3], bs=b.bs; LATER.push({at:.3,fn:()=>{ CUR=ow; vortex(P0,Math.max(1,k/BASE_V[3])*RATEK(3),clf(3,k),k,bs,ow); }}); B[3]=0; }   /* 나선 몫: 잠시 뒤 소용돌이 (돌며 끌어오고 나눠 때림) */
   mixSpitAll(b,false); }
 function mixFly(b,dt){ const B=b.mix.bud, X=b.mix;
   X.dist+=b.s*dt; if(!X.R0) X.R0=b.max*b.s;
@@ -2599,7 +2600,7 @@ let lightShot=false;
 const KEYMAP={ArrowUp:'u',KeyW:'u',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowDown:'d',KeyS:'d'};
 addEventListener('keydown',e=>{ if(e.repeat) return; const k=KEYMAP[e.code]||KEYMAP[e.key]; if(k==='u') boostKey=true; if(k==='l') strafe=-1; if(k==='r') strafe=1; if(k==='d') backKey=true; });
 addEventListener('keyup',e=>{ const k=KEYMAP[e.code]||KEYMAP[e.key]; if(k==='u'){boostKey=false; if(cycleStrike()) boost4Release();} if(k==='l'&&strafe<0) strafe=0; if(k==='r'&&strafe>0) strafe=0; if(k==='d') backKey=false; });
-const rangeOfMain=()=>Math.min(RG_CAP*moOf().rg,TYPES[sel].rg*Math.pow(MAINVOL/BASE_V[sel],RG_EXP)*moOf().rg);   /* MOV-001: 느린 성향 사거리 + */
+const rangeOfMain=()=>Math.min(RG_CAP*moOf().rg,TYPES[sel].rg*Math.pow(MAINVOL/BASE_V[sel],RG_EXP)*RATER(sel)*moOf().rg);   /* 공속 비율 √ */   /* MOV-001: 느린 성향 사거리 + */
 function aimPoint(){ if(!TGT) return null; const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz), mx=rangeOfMain(); return d<=mx?{x:TGT.x,z:TGT.z}:{x:PL.x+dx*mx/d,z:PL.z+dz*mx/d}; }
 const scrS=()=>Math.min(innerWidth,innerHeight)/370*.84;   // 원작 화면 배율
 const aimR=()=>AIM_O[sel]*scrS()*pxWorld();               // 조준원 반경(월드)
@@ -3537,7 +3538,7 @@ function botChoose(t,gains,mode,offer,maxAtt){
 // 돌려줌: {x,z 겨눌 자리, miss 가장 가까울 때 거리, ok 맞을 만큼 가까운지}. 숫자는 balance.js 의 AIM
 function aimPath(from,t,vol,m){
   const g=Math.max(1,vol/BASE_V[t]), s=parentSpeed(t,g);
-  const range=Math.min(RG_CAP,TYPES[t].rg*Math.pow(g,RG_EXP)), T=range/s;
+  const range=Math.min(RG_CAP,TYPES[t].rg*Math.pow(g,RG_EXP)*RATER(t)), T=range/s;
   const hr=(.45*Math.cbrt(g)+m.r*.55)*AIM.slack, vx=m.v.x+m.kick.x, vz=m.v.z+m.kick.z, dt=AIM.dt;
   let ang=Math.atan2(m.p.z-from.z,m.p.x-from.x), out=null;
   for(let it=0;it<AIM.iter;it++){
@@ -3684,7 +3685,7 @@ function aiStep(dt){
     /* 내 구역 안 운석 중 지구에 가장 가까운 것 */
     let best=null, bd=1e9; for(const m of M){ if(m.dead||m.bladeOnly) continue; const ma=Math.atan2(m.p.z,m.p.x); let da=Math.abs(Math.atan2(Math.sin(ma-a.home),Math.cos(ma-a.home)));
       if(!a.solo && da>AICFG.sector) continue; const r=Math.hypot(m.p.x,m.p.z); if(r<bd){ bd=r; best=m; } }
-    const rg=TYPES[a.t].rg*Math.pow(Math.max(1,o.userData.vol/BASE_V[a.t]),RG_EXP);
+    const rg=TYPES[a.t].rg*Math.pow(Math.max(1,o.userData.vol/BASE_V[a.t]),RG_EXP)*RATER(a.t);
     /* 갈 곳: 운석이 있으면 지구 쪽으로 사거리 × keep 떨어진 자리 + 옆으로 왔다갔다, 없으면 구역 가운데 */
     let gx=Math.cos(a.home)*AICFG.homeR, gz=Math.sin(a.home)*AICFG.homeR;
     a.sideT-=dt; if(a.sideT<=0){ a.side=-a.side; a.sideT=AICFG.strafe[0]+Math.random()*(AICFG.strafe[1]-AICFG.strafe[0]); }

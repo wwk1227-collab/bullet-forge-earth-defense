@@ -39,8 +39,8 @@ function mixHit(b,m){ const B=b.mix.bud;
   const any=b.mix.bud.some(v=>v>0); if(any) mixSpitAll(b,false); kill(b); return true;   // 다 실패: 효과 없이 토해내고 끝
 }
 function mixEnd(b){ const B=b.mix.bud, P0=b.p.clone(), ow=b.owner;
-  if(B[7]>0){ const k=B[7]; explode(P0,Math.max(1,k/BASE_V[7]),clf(7,k)); bundles(k,b.bs).forEach((n,i,arr)=>soon(()=>mixKid(7,P0,rotY(X1,360*i/arr.length),n,b))); B[7]=0; }   // 폭발 몫: 터지며 밀어냄
-  if(B[3]>0){ const k=B[3], bs=b.bs; LATER.push({at:.3,fn:()=>{ CUR=ow; vortex(P0,Math.max(1,k/BASE_V[3]),clf(3,k),k,bs,ow); }}); B[3]=0; }   /* 나선 몫: 잠시 뒤 소용돌이 (돌며 끌어오고 나눠 때림) */
+  if(B[7]>0){ const k=B[7]; explode(P0,Math.max(1,k/BASE_V[7])*RATEK(7),clf(7,k)); bundles(k,b.bs).forEach((n,i,arr)=>soon(()=>mixKid(7,P0,rotY(X1,360*i/arr.length),n,b))); B[7]=0; }   // 폭발 몫: 터지며 밀어냄
+  if(B[3]>0){ const k=B[3], bs=b.bs; LATER.push({at:.3,fn:()=>{ CUR=ow; vortex(P0,Math.max(1,k/BASE_V[3])*RATEK(3),clf(3,k),k,bs,ow); }}); B[3]=0; }   /* 나선 몫: 잠시 뒤 소용돌이 (돌며 끌어오고 나눠 때림) */
   mixSpitAll(b,false); }
 function mixFly(b,dt){ const B=b.mix.bud, X=b.mix;
   X.dist+=b.s*dt; if(!X.R0) X.R0=b.max*b.s;
