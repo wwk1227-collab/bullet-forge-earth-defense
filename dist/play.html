@@ -2051,7 +2051,7 @@ function ribbon(pts,w0,c,k,off=0,y=.5){ const n=pts.length; if(n<2) return;
     trQ++; } }
 function trailsStep(dt){
   if(ART!=='dream'){ trMesh.visible=false; return; } trMesh.visible=true; trQ=0;
-  for(const b of B){ if(b.dead||b.kid) continue;
+  for(const b of B){ if(b.dead||b.kid||(b.hasBand&&GAME.on)) continue;   /* 12-26 22:12 디렉터: 시아 날개 두 줄이 있는 탄은 가운데 줄 뺌 (타이틀 화면 탄은 날개 줄이 없어 가운데 줄 그대로) */
     (b.tr||(b.tr=[])).unshift({x:b.p.x,z:b.p.z}); if(b.tr.length>TR_N) b.tr.pop();
     ribbon(b.tr,.06,TYPES[b.t].c,1.1); }
   if(BOOSTVIS||(typeof SIDEB!=='undefined'&&SIDEB)) boostPts.unshift({x:player.position.x,z:player.position.z});   /* 말이 실제로 그려진 자리 (반동 포함) */ else if(boostPts.length) boostPts.pop();
@@ -2325,7 +2325,7 @@ function spawnBullet(t,p,dir,o={}){
     const mul=1+CTRL.inheritK*(mo.s/10)*Math.min(2,pSpd/top)*fw; if(mul>1.001){ b.max/=mul; b.s*=mul; b.v.multiplyScalar(mul); } }
   if(o.mix && !o.kid) makeMix(b,Math.max(0,VN-1),o.mix);   // 복합탄: 자탄 몫을 종류별로 나눔
   if(o.turCC) b.turCC=o.turCC;   /* 터렛 자탄: 맞히면 CC 본편 */
-  if(!o.kid&&owner===player){ player.userData.kn=kn; if(sel===2&&typeof bandNew==='function'){ soon(()=>{ if(b.dead) return; const q=bandNew(SIA.bandW*.6); q.src=b; q.life=CC.siaMom; },0); } }   /* 시아 모탄: 지나간 길에 짧은 와류 (.6초) */   /* 윤슬 반짝이 세기 = √(지금 모탄 자탄 수) */
+  if(!o.kid&&owner===player){ player.userData.kn=kn; if(sel===2&&typeof bandNew==='function'){ soon(()=>{ if(b.dead) return; const q=bandNew(SIA.bandW*.6); q.src=b; q.life=CC.siaMom; b.hasBand=true; },0); } }   /* 시아 모탄: 지나간 길에 짧은 와류 (.6초) */   /* 윤슬 반짝이 세기 = √(지금 모탄 자탄 수) */
   B.push(b); return b;
 }
 // 모탄은 자탄을 하나 내보낼 때마다 구슬 하나만큼 작아짐. 다 내보내면 자탄 크기(구슬 1개)가 됨

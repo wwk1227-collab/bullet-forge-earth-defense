@@ -22,7 +22,7 @@ function ribbon(pts,w0,c,k,off=0,y=.5){ const n=pts.length; if(n<2) return;
     trQ++; } }
 function trailsStep(dt){
   if(ART!=='dream'){ trMesh.visible=false; return; } trMesh.visible=true; trQ=0;
-  for(const b of B){ if(b.dead||b.kid) continue;
+  for(const b of B){ if(b.dead||b.kid||(b.hasBand&&GAME.on)) continue;   /* 12-26 22:12 디렉터: 시아 날개 두 줄이 있는 탄은 가운데 줄 뺌 (타이틀 화면 탄은 날개 줄이 없어 가운데 줄 그대로) */
     (b.tr||(b.tr=[])).unshift({x:b.p.x,z:b.p.z}); if(b.tr.length>TR_N) b.tr.pop();
     ribbon(b.tr,.06,TYPES[b.t].c,1.1); }
   if(BOOSTVIS||(typeof SIDEB!=='undefined'&&SIDEB)) boostPts.unshift({x:player.position.x,z:player.position.z});   /* 말이 실제로 그려진 자리 (반동 포함) */ else if(boostPts.length) boostPts.pop();
