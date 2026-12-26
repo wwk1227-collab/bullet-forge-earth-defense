@@ -16,7 +16,7 @@ const ghud=document.createElement('div'); ghud.id='ghud'; $('.stats').appendChil
 // 게임 중 버튼: ↻ 다시 시작 · ■ 끝내기 (⚙ 아래). 형질 물려받기 확률/전부 바꾸기 (⚙ 펼친 줄에)
 { const mk=(id,t,lab,fn)=>{ const b=document.createElement('button'); b.id=id; b.className='gbtn'; b.textContent=t; b.setAttribute('aria-label',lab); document.body.appendChild(b); b.addEventListener('click',fn); };
   mk('bRestart','↻','다시 시작',()=>gameStart());
-  mk('bEnd','■','게임 끝내기',()=>{ BOTTEST.active=false; if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); });
+  mk('bEnd','■','게임 끝내기',()=>{ BOTTEST.active=false; if(GAME.cleared){ gameQuit(); return; } if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); });
   const ib=document.createElement('button'); ib.id='bInh'; $('.tg').appendChild(ib);
   const show=()=>{ ib.textContent=INHERIT==='all'?'형질: 전부 발동':INHERIT==='off'?'형질: 끔':'형질: 확률 발동'; ib.setAttribute('aria-pressed',INHERIT==='all'); };
   ib.addEventListener('click',()=>{ INHERIT=INHERIT==='all'?'share':'all'; const sl=$('#sInh'); if(sl) sl.value=INHERIT; show(); });
@@ -46,10 +46,11 @@ function savePreset(){ const L=loadPresets(), team=(typeof AI!=='undefined'?AI.s
   L.unshift(Object.assign(buildOf(sel,GAME.gains),{id:'p'+Date.now(),gains:GAME.gains.map(g=>Object.assign({},g)),lv:GAME.lv,score,t:Date.now(),team})); savePresets(L); }
 function resultShow(win,why){
   const t=Math.min(GAMECFG.round,SIMT), mm=Math.floor(t/60), ss=String(Math.floor(t%60)).padStart(2,'0');
-  resEl.innerHTML=`<div class="rcard"><h2>${win?'클리어!':'끝'}</h2><p>${why}</p>
+  const ex=sweepResultHtml()+botResultHtml();   /* 12-27 02:26 디렉터: 한글 결과 화면 뺌 → 클리어 화면처럼 영어로 간단히 (AI 시험·혼자 막기 시험 결과는 예전대로) */
+  resEl.innerHTML=ex?`<div class="rcard"><h2>${win?'클리어!':'끝'}</h2><p>${why}</p>
     <p>버틴 시간 <b>${mm}:${ss}</b> · 격추 <b>${score}</b> · 최종 레벨 <b>${GAME.lv}</b> / ${gameMaxLv()}</p>
-    ${sweepResultHtml()}${botResultHtml()}
-    <div><button id="rQuit">나가기</button></div></div>`;   /* 12-27 00:08 디렉터: 배경음 지정·프리셋 저장 뺌 (믹싱 창엔 그대로) */
+    ${ex}`:`<div class="rcard"><h2>${win?'Clear':'Game Over'}</h2><p>Meteors destroyed <b>${score}</b></p><p>Time <b>${mm}:${ss}</b></p>
+    <div><button id="rQuit">${ex?'나가기':'exit'}</button></div></div>`;   /* 12-27 00:08 디렉터: 배경음 지정·프리셋 저장 뺌 (믹싱 창엔 그대로) */
   resEl.hidden=false;
   /* 배경음 지정: 이 판 빌드 음악을 이 말의 메뉴 음악으로 · 프리셋 저장: 이 판 빌드(카드 순서·자리)를 저장 (나중에 빌드 프리셋 고르기에서 씀) */
   const done=(b,t)=>{ b.textContent=t; b.disabled=true; };

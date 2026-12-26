@@ -64,7 +64,7 @@ function hudDraw(){ if(hudEl.hidden) return;
   const max=gameMaxLv(), need=xpNeed(GAME.lv+GAME.picks), pct=GAME.lv+GAME.picks>=max?100:Math.min(100,GAME.xp/need*100);
   hudEl.querySelector('.xp i').style.width=pct+'%'; $('#hLv').textContent=GAME.lv; }
 // 설정 줄(◺로 펼침)에 '끝내기' · 예전 '혼자 시작'은 고르기 화면으로
-{ const q=document.createElement('button'); q.id='bQuit'; q.className='gonly'; q.textContent='■ 끝내기'; $('.tg').prepend(q); q.onclick=()=>{ if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); }; }
+{ const q=document.createElement('button'); q.id='bQuit'; q.className='gonly'; q.textContent='■ 끝내기'; $('.tg').prepend(q); q.onclick=()=>{ if(GAME.cleared){ gameQuit(); return; } if(GAME.on&&!GAME.over) gameEnd(false,'그만뒀어요'); }; }   /* 클리어 뒤엔 바로 나가기 */
 { const g=$('#bGame'); if(g){ const n=g.cloneNode(true); n.textContent='▶ 고르기 화면'; g.replaceWith(n); n.onclick=()=>{ if(GAME.on) gameQuit(); else menuShow('sel'); }; } }
 menuShow('title');
 

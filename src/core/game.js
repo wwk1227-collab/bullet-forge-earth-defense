@@ -85,7 +85,8 @@ function gameStep(dt){
 }
 function gameEnd(win,why){
   if(GAME.over) return;
-  if(GAME.cleared){ win=true; const t=Math.floor(SIMT); why=`5분 버티고 ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}까지`; } clearHide();
+  if(GAME.cleared&&!BOTTEST.active&&!SWEEP.active) return;   /* 12-27 02:25 디렉터: 클리어 뒤엔 지구가 부서져도 결과창(한글) 안 띄움 — Clear 화면 그대로 계속 움직이다 exit로 나감 */
+  clearHide();
   GAME.over=true; botRecord(); sweepRecord(); playerBlink(true); cardsHide();
   if(BOTTEST.active){
     BOTTEST.done++;
