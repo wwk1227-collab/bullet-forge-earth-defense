@@ -93,6 +93,7 @@ function manualContact(m,points,r){
 // 분리 후 재접촉 전까지 재차감 금지. 빠른 회전에서는 프레임 사이의 실제 궤적도 검사.
 function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   if(!cycleStrike()||!WPN.on) return false;
+  if(sel===0&&cycleRing()) return false;   /* 12-26: 오각(아라) 방패는 치지 않고 장판으로 느리게 (araStep) */
   const C=WPNMANUAL, prev=WC.prev, old=WC.angle, prevRaw=WC.prevRaw, oldOrigin=WC.origin;
   WC.prev=points; WC.prevRaw=raw; WC.origin=origin; WC.angle=base; WC.cd=Math.max(0,WC.cd-dt);
   if(!prev||prev.length!==points.length||old===null||dt<=0||SIMT-WPN.pop<WPNCYCLE.grow) return false;

@@ -805,7 +805,7 @@ const HN={ cap:1, use:.25, lines:3, g0:1.5, gK:10, kidK:1, swKids:3, swCd:.5 };
 /* URI 우리 (ABL-002 7단계, 12-25 10:00 디렉터). 실드 꼭짓점(정면 ± vTol 라디안 안 6곳)에 닿으면 그 꼭짓점 쪽으로 홈런 (검 홈런 속도 × vSp ÷ 질량).
    넘친 부스터탄 → 강화 (최대 탄통 × cap), 강화량만큼 실드·검 테두리 줄 최대 lines, 줄이 있을 때 부딪히면 꽝 (폭발 크기 lineG, 줄 하나 몫씩 씀, 같은 운석 .4초에 한 번).
    가드: 한 대째 폭탄 심고 두 대째 터뜨림 (bombG), 폭탄 심긴 운석이 깨져도 터짐, 가드가 부서질 때도 꽝 (dieG), 가드는 폭탄 심긴 운석을 prefer 만큼 더 가깝게 쳐서 먼저 노림 */
-const URI={ vTol:.22, vSp:.8, cap:1, lines:3, lineG:5, bombG:9, dieG:5, prefer:8 };
+const URI={ vTol:.36, vSp:.8, cap:1, lines:3, lineG:5, bombG:9, dieG:5, prefer:8 };
 /* CC 8단계 공통 (디렉터 12-24 확정, 12-25 11:12): 모탄 효과(맛보기) 세기 = √모탄 자탄 수 × 아래 계수, 특수기·터렛 = × spK (12-25: 일단 2배). res 난이도별 CC 배수 (후보: 하드 .8 · 헬 .6).
    은아 슬로우 slowK × √n 씩 쌓임 (최대 slowCap), slowHold 초 뒤 초당 slowDecay 풀림. 여울 정지 stopK × √n ÷ 2 초, 멈춤 중·풀린 뒤 stopImm 초 면역.
    유노 밀치기 pushK, 우리 날리기 launchK (× √n ÷ 무게), 태을 당김 pullK (맞은 운석 쪽으로 pullR 안 주변). 시아 모탄 와류 siaMom 초.
@@ -825,6 +825,8 @@ const YUNOG={ max:4, powMax:3, volK:1 };
 /* 12-25 23:23 디렉터 UI: SLOWMO 업글판이 떠 있는 동안 게임 시간 × k. HAND 자전 핸들 — 테 반지름 r (패드 그림 단위, 예전 84), 위아래 각 ±ang° (예전 42), 잡는 범위: 가운데서 R×hitX 바깥 · 위아래 R×hitY 안 (예전 .5·1.05) */
 const SLOWMO={ on:true, k:.25 };
 const HAND={ r:100, ang:26, hitX:.95, hitY:.55 };
+/* 12-26 11:27 디렉터: ARA 오각 방패 물속 장판 — 반경 = 방패 반경 × R, 장판 안 운석 슬로우가 초당 rate씩 cap까지 쌓임, 늘린 슬로우 1당 탄 = 한 대 몫 × cost, 운석마다 쓴 탄이 한 대 몫 × per 모이면 유도 자탄 (모은 탄 몫 × kidK), fan 퍼짐, sp 속도, life 초 */
+const ARA={ R:1, rate:1.2, cap:.6, cost:1, per:.5, kidK:1, fan:.25, sp:14, life:1.6, alpha:.14 };
 </script>
 <script>
 // WPN-006 공통 5선. 길이/굵기/탄성은 테스트 값.
@@ -903,6 +905,28 @@ function novaMesh(){ if(!NOVAGEO){ NOVAGEO=[]; const n=WPNVIS.lines[1]||5; for(l
   NOVAGEO.forEach((g,k)=>{ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:root.clone().lerp(tip,1-k/(n-1||1)),transparent:true,depthWrite:false,side:THREE.DoubleSide})); m.renderOrder=6; grp.add(m); });
   if(PERF.fxShadow){ if(!NOVAGEO.sh){ NOVAGEO.sh=new THREE.RingGeometry(1-n*.014-.01,1,96); NOVAGEO.sh.rotateX(-Math.PI/2); } const sh=new THREE.Mesh(NOVAGEO.sh,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide})); sh.castShadow=true; grp.add(sh); }   /* 12-24 디렉터: 노바 그림자 — 가는 선은 그림자 맵에 안 잡혀서, 고리 띠 전체 폭의 보이지 않는 그림자용 띠 */
   grp.position.y=1.32; scene.add(grp); return grp; }
+/* 12-26 11:27 디렉터: 오각(은아→아라) 방패 = 물속 장판. 말을 따라 움직이는 원 안에 들어온 운석이 느려지고(물속처럼),
+   느리게 만든 만큼 방패 줄(탄)이 줄어들며, 그만큼 모이면 그 운석에게 유도탄이 나감. 부딪혀 치는 방패가 아님. */
+let ARAFLD=null; const ARASTAT={slow:0,shots:0,kids:0};
+function araStep(dt){
+  const on=sel===0&&cycleRing()&&WPN.on&&WPN.c>0;
+  if(!on){ if(ARAFLD) ARAFLD.visible=false; return; }
+  const R=WPNCYCLE.ringR*ARA.R;
+  if(!ARAFLD){ ARAFLD=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({color:TYPES[0].c,transparent:true,opacity:ARA.alpha,depthWrite:false})); ARAFLD.rotation.x=-Math.PI/2; ARAFLD.renderOrder=4; scene.add(ARAFLD); }
+  ARAFLD.visible=true; ARAFLD.position.set(PL.x,1.25,PL.z); ARAFLD.scale.setScalar(R); ARAFLD.material.opacity=ARA.alpha*(.6+.4*Math.min(1,WPN.c/btMax()*2));
+  const res=CC.res[DIFF]??1, unit=manualUnit();
+  for(const m of M){ if(WPN.c<=0) break; if(m.dead||m.bladeOnly) continue;
+    if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)>R+m.r*.5) continue;
+    const cur=slowOf(m), add=Math.min(Math.max(0,ARA.cap-cur),ARA.rate*res*dt);
+    m.sl=cur+add; m.slT=SIMT;   /* 장판 안에 있는 동안은 계속 느림 (나가면 2초 뒤 풀림) */
+    if(add<=0) continue;
+    const spend=Math.min(WPN.c,add*unit*ARA.cost); WPN.c-=spend; if(WPN.c<1e-9) WPN.c=0; ARASTAT.slow+=add;
+    m.araQ=(m.araQ||0)+spend;
+    if(m.araQ>=unit*ARA.per){ const k=Math.max(1,Math.round(btVolume()*WPNCFG.kidK*m.araQ/btMax()*ARA.kidK)); m.araQ=0;
+      const bb=bundles(k,bsOf(k)), ow=CUR, a0=Math.atan2(m.p.z-PL.z,m.p.x-PL.x); CUR=player;
+      bb.forEach((nn,i)=>{ const a=a0+(bb.length>1?ARA.fan*(-1+2*i/(bb.length-1)):0);
+        spawnBullet(0,new THREE.Vector3(PL.x,1.2,PL.z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,n:nn,home:true,sp:ARA.sp,life:ARA.life}); ARASTAT.kids+=nn; });
+      CUR=ow; ARASTAT.shots++; } } }
 function ringWaveStep(dt){
   const on=sel===1&&cycleRing()&&WPN.c>0&&Object.values(weaponStrokes).some(s=>s.group.visible);
   if(sel===1&&cycleRing()) for(const k in weaponStrokes) if(k==='1:1') weaponStrokes[k].group.children.forEach(m=>m.visible=false);   /* 여울 방패 선만 숨김. 12-24 버그 수정: 예전엔 다른 말 방패의 다 쓴 선까지 다시 켜서 멈춘 선이 잔상으로 남았음 (유노 네모) */
@@ -3257,6 +3281,7 @@ function manualContact(m,points,r){
 // 분리 후 재접촉 전까지 재차감 금지. 빠른 회전에서는 프레임 사이의 실제 궤적도 검사.
 function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   if(!cycleStrike()||!WPN.on) return false;
+  if(sel===0&&cycleRing()) return false;   /* 12-26: 오각(아라) 방패는 치지 않고 장판으로 느리게 (araStep) */
   const C=WPNMANUAL, prev=WC.prev, old=WC.angle, prevRaw=WC.prevRaw, oldOrigin=WC.origin;
   WC.prev=points; WC.prevRaw=raw; WC.origin=origin; WC.angle=base; WC.cd=Math.max(0,WC.cd-dt);
   if(!prev||prev.length!==points.length||old===null||dt<=0||SIMT-WPN.pop<WPNCYCLE.grow) return false;
@@ -6308,7 +6333,7 @@ function simStep(dt,t,now){ checks=0;
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
-  impactStep(dt); ringWaveStep(dt); shoveStep(dt); ballStep(dt); sparkleStep(dt); siaStep(dt); taeStep(dt); hnStep(dt); uriStep(dt); yunoStep(dt); if(typeof hpStep==='function') hpStep(dt);
+  impactStep(dt); ringWaveStep(dt); araStep(dt); shoveStep(dt); ballStep(dt); sparkleStep(dt); siaStep(dt); taeStep(dt); hnStep(dt); uriStep(dt); yunoStep(dt); if(typeof hpStep==='function') hpStep(dt);
   for(const f of FX){ f.life-=dt; const q=1-f.life/f.max;
     if(f.kind==='boom'){ f.o.scale.setScalar(.5+f.R*Math.sqrt(q)); f.f.scale.setScalar(.5+f.R*Math.sqrt(q)); f.o.material.opacity=.85*(1-q); f.f.material.opacity=.2*(1-q); }
     else { const sc=f.vort?f.R*(1+.04*Math.sin(q*40)):f.R*(1-q*.6); f.o.scale.setScalar(sc); f.f.scale.setScalar(sc); f.o.rotation.y+=dt*6; if(f.vort) vortexStep(f,dt); f.o.material.opacity=.7*(1-q); f.f.material.opacity=.16*(1-q);

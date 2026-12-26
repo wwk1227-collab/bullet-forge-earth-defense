@@ -416,7 +416,7 @@ const HN={ cap:1, use:.25, lines:3, g0:1.5, gK:10, kidK:1, swKids:3, swCd:.5 };
 /* URI 우리 (ABL-002 7단계, 12-25 10:00 디렉터). 실드 꼭짓점(정면 ± vTol 라디안 안 6곳)에 닿으면 그 꼭짓점 쪽으로 홈런 (검 홈런 속도 × vSp ÷ 질량).
    넘친 부스터탄 → 강화 (최대 탄통 × cap), 강화량만큼 실드·검 테두리 줄 최대 lines, 줄이 있을 때 부딪히면 꽝 (폭발 크기 lineG, 줄 하나 몫씩 씀, 같은 운석 .4초에 한 번).
    가드: 한 대째 폭탄 심고 두 대째 터뜨림 (bombG), 폭탄 심긴 운석이 깨져도 터짐, 가드가 부서질 때도 꽝 (dieG), 가드는 폭탄 심긴 운석을 prefer 만큼 더 가깝게 쳐서 먼저 노림 */
-const URI={ vTol:.22, vSp:.8, cap:1, lines:3, lineG:5, bombG:9, dieG:5, prefer:8 };
+const URI={ vTol:.36, vSp:.8, cap:1, lines:3, lineG:5, bombG:9, dieG:5, prefer:8 };
 /* CC 8단계 공통 (디렉터 12-24 확정, 12-25 11:12): 모탄 효과(맛보기) 세기 = √모탄 자탄 수 × 아래 계수, 특수기·터렛 = × spK (12-25: 일단 2배). res 난이도별 CC 배수 (후보: 하드 .8 · 헬 .6).
    은아 슬로우 slowK × √n 씩 쌓임 (최대 slowCap), slowHold 초 뒤 초당 slowDecay 풀림. 여울 정지 stopK × √n ÷ 2 초, 멈춤 중·풀린 뒤 stopImm 초 면역.
    유노 밀치기 pushK, 우리 날리기 launchK (× √n ÷ 무게), 태을 당김 pullK (맞은 운석 쪽으로 pullR 안 주변). 시아 모탄 와류 siaMom 초.
@@ -436,3 +436,5 @@ const YUNOG={ max:4, powMax:3, volK:1 };
 /* 12-25 23:23 디렉터 UI: SLOWMO 업글판이 떠 있는 동안 게임 시간 × k. HAND 자전 핸들 — 테 반지름 r (패드 그림 단위, 예전 84), 위아래 각 ±ang° (예전 42), 잡는 범위: 가운데서 R×hitX 바깥 · 위아래 R×hitY 안 (예전 .5·1.05) */
 const SLOWMO={ on:true, k:.25 };
 const HAND={ r:100, ang:26, hitX:.95, hitY:.55 };
+/* 12-26 11:27 디렉터: ARA 오각 방패 물속 장판 — 반경 = 방패 반경 × R, 장판 안 운석 슬로우가 초당 rate씩 cap까지 쌓임, 늘린 슬로우 1당 탄 = 한 대 몫 × cost, 운석마다 쓴 탄이 한 대 몫 × per 모이면 유도 자탄 (모은 탄 몫 × kidK), fan 퍼짐, sp 속도, life 초 */
+const ARA={ R:1, rate:1.2, cap:.6, cost:1, per:.5, kidK:1, fan:.25, sp:14, life:1.6, alpha:.14 };

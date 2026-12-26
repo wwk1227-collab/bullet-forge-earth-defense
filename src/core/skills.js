@@ -42,6 +42,28 @@ function novaMesh(){ if(!NOVAGEO){ NOVAGEO=[]; const n=WPNVIS.lines[1]||5; for(l
   NOVAGEO.forEach((g,k)=>{ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:root.clone().lerp(tip,1-k/(n-1||1)),transparent:true,depthWrite:false,side:THREE.DoubleSide})); m.renderOrder=6; grp.add(m); });
   if(PERF.fxShadow){ if(!NOVAGEO.sh){ NOVAGEO.sh=new THREE.RingGeometry(1-n*.014-.01,1,96); NOVAGEO.sh.rotateX(-Math.PI/2); } const sh=new THREE.Mesh(NOVAGEO.sh,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide})); sh.castShadow=true; grp.add(sh); }   /* 12-24 디렉터: 노바 그림자 — 가는 선은 그림자 맵에 안 잡혀서, 고리 띠 전체 폭의 보이지 않는 그림자용 띠 */
   grp.position.y=1.32; scene.add(grp); return grp; }
+/* 12-26 11:27 디렉터: 오각(은아→아라) 방패 = 물속 장판. 말을 따라 움직이는 원 안에 들어온 운석이 느려지고(물속처럼),
+   느리게 만든 만큼 방패 줄(탄)이 줄어들며, 그만큼 모이면 그 운석에게 유도탄이 나감. 부딪혀 치는 방패가 아님. */
+let ARAFLD=null; const ARASTAT={slow:0,shots:0,kids:0};
+function araStep(dt){
+  const on=sel===0&&cycleRing()&&WPN.on&&WPN.c>0;
+  if(!on){ if(ARAFLD) ARAFLD.visible=false; return; }
+  const R=WPNCYCLE.ringR*ARA.R;
+  if(!ARAFLD){ ARAFLD=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({color:TYPES[0].c,transparent:true,opacity:ARA.alpha,depthWrite:false})); ARAFLD.rotation.x=-Math.PI/2; ARAFLD.renderOrder=4; scene.add(ARAFLD); }
+  ARAFLD.visible=true; ARAFLD.position.set(PL.x,1.25,PL.z); ARAFLD.scale.setScalar(R); ARAFLD.material.opacity=ARA.alpha*(.6+.4*Math.min(1,WPN.c/btMax()*2));
+  const res=CC.res[DIFF]??1, unit=manualUnit();
+  for(const m of M){ if(WPN.c<=0) break; if(m.dead||m.bladeOnly) continue;
+    if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)>R+m.r*.5) continue;
+    const cur=slowOf(m), add=Math.min(Math.max(0,ARA.cap-cur),ARA.rate*res*dt);
+    m.sl=cur+add; m.slT=SIMT;   /* 장판 안에 있는 동안은 계속 느림 (나가면 2초 뒤 풀림) */
+    if(add<=0) continue;
+    const spend=Math.min(WPN.c,add*unit*ARA.cost); WPN.c-=spend; if(WPN.c<1e-9) WPN.c=0; ARASTAT.slow+=add;
+    m.araQ=(m.araQ||0)+spend;
+    if(m.araQ>=unit*ARA.per){ const k=Math.max(1,Math.round(btVolume()*WPNCFG.kidK*m.araQ/btMax()*ARA.kidK)); m.araQ=0;
+      const bb=bundles(k,bsOf(k)), ow=CUR, a0=Math.atan2(m.p.z-PL.z,m.p.x-PL.x); CUR=player;
+      bb.forEach((nn,i)=>{ const a=a0+(bb.length>1?ARA.fan*(-1+2*i/(bb.length-1)):0);
+        spawnBullet(0,new THREE.Vector3(PL.x,1.2,PL.z),new THREE.Vector3(Math.cos(a),0,Math.sin(a)),{kid:true,n:nn,home:true,sp:ARA.sp,life:ARA.life}); ARASTAT.kids+=nn; });
+      CUR=ow; ARASTAT.shots++; } } }
 function ringWaveStep(dt){
   const on=sel===1&&cycleRing()&&WPN.c>0&&Object.values(weaponStrokes).some(s=>s.group.visible);
   if(sel===1&&cycleRing()) for(const k in weaponStrokes) if(k==='1:1') weaponStrokes[k].group.children.forEach(m=>m.visible=false);   /* 여울 방패 선만 숨김. 12-24 버그 수정: 예전엔 다른 말 방패의 다 쓴 선까지 다시 켜서 멈춘 선이 잔상으로 남았음 (유노 네모) */
