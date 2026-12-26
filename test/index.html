@@ -181,7 +181,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
 </style>
-<meta name="uju-test-source" content="377c60a30831452d311b2dd9647c6109d3d27724">
+<meta name="uju-test-source" content="aeacae2788bce321988f4929d2a788af8dc09119">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -831,6 +831,8 @@ const HAND={ r:100, ang:26, hitX:.95, hitY:.55 };
 const ARA={ R:1, rate:1.2, cap:.6, cost:1, per:.5, kidK:1, fan:.25, sp:14, life:1.6, alpha:.14 };
 /* 12-26 20:16 디렉터: HITRING 타격 띠 원 — 자탄(kid*): 운석 테두리에서 kidR×∛자탄수 만큼 퍼짐, 두께 kidW(반지름 비율), kidT초, 진하기 kidA, 한 프레임 kidMax개까지. 모탄(mot*): motR×∛탄무게(최대 motCap) 만큼, 두께 motW, motT초, motA. pool = 미리 만드는 판 수 */
 const HITRING={ on:true, kid0:.15, kidR:.7, kidW:.12, kidT:.22, kidA:.8, kidMax:8, mot0:.25, motR:.8, motCap:4.5, kidCap:4, exp:.42, motW:.1, motT:.32, motA:.9, spCd:.15, sp0:.4, spR:3.8, spT:.4, frameMax:14, pool:64 };   /* 12-26 20:50: 특수기 원만 더 크게 sp0→spR, spT초. 20:51: 크기 배수 = (묶인 자탄 수 / 탄 무게)^exp, 자탄 최대 kidCap·모탄 최대 motCap배 */   /* 12-26 20:42: 자탄 = 예전 모탄 크기(0.15→0.9×∛자탄수), 모탄 = 0.25→1.6×∛탄무게(최대 motCap배), 특수기 맞음 = 모탄 크기(운석마다 spCd초에 한 번). 한 프레임 frameMax개(자탄 kidMax)까지, 판 pool장 돌려 씀 */
+/* 12-26 22:03 디렉터: HITFEEL 타격감 — 맞은 운석: 하얗게 번쩍(white, 초당 fade씩 빠짐) + 찌그러짐(sq = 크기 줄어드는 비율, 튕기듯 wob번 출렁) + 맞은 반대쪽으로 흔들림(shake 거리). T초. 자탄·모탄은 (묶인 자탄 수·탄 무게)^HITRING.exp 배(최대 cap). max* = 한도. 탱고 핵 = core, 껍질 튕김 원 색 deflC */
+const HITFEEL={ on:true, kid:{sq:.06,white:.5,shake:.06,T:.14}, mot:{sq:.1,white:.9,shake:.14,T:.22}, sp:{sq:.18,white:1.2,shake:.25,T:.26}, core:{sq:.3,white:2.2,shake:.4,T:.34}, cap:3, maxA:.32, maxW:2.4, maxS:.45, wob:2.5, fade:7, coreC:'#ffd166', deflC:'#8fd3ff' };
 </script>
 <script>
 // WPN-006 공통 5선. 길이/굵기/탄성은 테스트 값.
@@ -1525,7 +1527,7 @@ function metXField(b){ for(const m of BOSSES){ if(m.dead||b.hit.has(m)) continue
     const al=Math.abs(ux*Math.cos(B.ang)+uz*Math.sin(B.ang));
     if(al<METX.tango.gapCos){ b.gapOK=m; continue; }   /* 껍질 사이 틈으로 들어옴 → 핵까지 감 */
     b.hit.add(m); const tx=-nz, tz=nx, sgn=(ux*tx+uz*tz)>=0?1:-1; b.v.x=tx*sgn*sp; b.v.z=tz*sgn*sp; b.p.x=m.p.x+nx*B.fR*1.02; b.p.z=m.p.z+nz*B.fR*1.02;   /* 옆으로 흐름 */
-    burst(b.p,'#8fd3ff',1,.25); } }
+    burst(b.p,'#8fd3ff',1,.25); if(typeof hitRingAt==='function') hitRingAt(b.p.x,b.p.z,'kid',HITFEEL.deflC,1); } }   /* 12-26: 껍질에 튕김 = 작은 하늘색 원 (핵은 금색 큰 원) */
 function baseX(kind,K,opt,hpK=1){ const m=spawnMeteor('normal',Object.assign({quiet:true,band:Math.random()<.5?'mid':'far'},opt)), dx=diffX(); m.mx=kind; m.size=K.size;   /* size = 예전 크기(경험치·지구 피해) */
   if(K.R!=null){ m.r=.5+K.R*.042; m.o.scale.setScalar(m.r); } m.mass=K.mass||1; m.th=K.th||1;
   const h=(K.hp!=null?K.hp:K.size/10*K.th)*dx.hp*hpK; m.hp=h*m.lv; m.hp1=h; m.hpMax=m.hp; m.sp=K.sp*dx.sp;
@@ -2093,9 +2095,21 @@ function hitRingAt(x,z,kind,c,n){ if(!HITRING.on||STRESS) return;
   o.r0=kid?HITRING.kid0:sp?HITRING.sp0:HITRING.mot0; o.r1=kid?HITRING.kidR*k:sp?HITRING.spR:HITRING.motR*k; o.max=o.life=kid?HITRING.kidT:sp?HITRING.spT:HITRING.motT; o.a=kid?HITRING.kidA:HITRING.motA;
   o.mesh.position.set(x,1.3,z); o.m=null; o.on=true; o.mesh.visible=true; hitRingDraw(o); }
 const hitEdge=(m,fx,fz)=>{ let dx=fx-m.p.x, dz=fz-m.p.z; const d=Math.hypot(dx,dz)||1; return [m.p.x+dx/d*m.r*.9, m.p.z+dz/d*m.r*.9]; };   /* 운석 겉면, 맞은 쪽 */
-function hitRing(b,m){ const e=hitEdge(m,b.p.x,b.p.z); hitRingAt(e[0],e[1],b.kid?'kid':'mot',TYPES[b.t]?.c,b.kid?(b.n||1):(b.kn||b.g||1)); }
+function hitRing(b,m){ const e=hitEdge(m,b.p.x,b.p.z), kid=!!b.kid, n=kid?(b.n||1):(b.kn||b.g||1);
+  if(m.mx==='tangoB'){ hitRingAt(e[0],e[1],'sp',HITFEEL.coreC,1); metPunch(m,b.p.x,b.p.z,'core',1); return; }   /* 12-26 22:03 디렉터: 탱고 핵(틈으로 들어가 맞음)은 확실히 — 금색 큰 원 + 크게 번쩍 */
+  hitRingAt(e[0],e[1],kid?'kid':'mot',TYPES[b.t]?.c,n); metPunch(m,b.p.x,b.p.z,kid?'kid':'mot',n); }
+/* 12-26 22:03 디렉터: 타격감 — 맞은 운석이 하얗게 번쩍 + 찌그러졌다 튕기듯 돌아옴 + 맞은 반대쪽으로 흔들림 (겉모습만, 자탄 < 모탄 < 특수기 < 탱고 핵) */
+function metPunch(m,fx,fz,kind,n){ if(!HITFEEL.on||m.dead) return; const K=HITFEEL[kind]||HITFEEL.mot, k=kind==='mot'||kind==='kid'?Math.min(HITFEEL.cap,Math.pow(Math.max(1,n),HITRING.exp)):1;
+  let dx=m.p.x-fx, dz=m.p.z-fz; const d=Math.hypot(dx,dz)||1;
+  const a=Math.min(HITFEEL.maxA,K.sq*k), w=Math.min(HITFEEL.maxW,K.white*k), s=Math.min(HITFEEL.maxS,K.shake*k);
+  if(!m.pun||m.pun.t>=m.pun.T*.5||a>=m.pun.a) m.pun={t:0,T:K.T,a,s,dx:dx/d,dz:dz/d};   /* 더 센 게 오면 덮어씀 */
+  m.hitW=Math.max(m.hitW||0,w); }
+function metPunchStep(m,dt){ const sx=m.shx||0, sz=m.shz||0; m.shx=m.shz=0; m.p.x-=sx; m.p.z-=sz;
+  let mul=1; const P=m.pun; if(P){ P.t+=dt; const q=P.t/P.T; if(q>=1) m.pun=null; else { const e=(1-q)*(1-q), c=Math.cos(q*Math.PI*HITFEEL.wob); mul=1-P.a*e*c; m.shx=P.dx*P.s*e*c; m.shz=P.dz*P.s*e*c; m.p.x+=m.shx; m.p.z+=m.shz; } }
+  const mt=m.o.material; if(mt&&mt.emissive){ if(m.hitW>0){ if(!m.emi0) m.emi0=mt.emissive.clone(); mt.emissive.setRGB(1,1,1); mt.emissiveIntensity=METLOOK.glow+m.hitW; m.hitW=Math.max(0,m.hitW-dt*HITFEEL.fade); if(m.hitW<=0){ mt.emissive.copy(m.emi0); m.emi0=null; mt.emissiveIntensity=METLOOK.glow; } } }
+  return mul; }
 function hitRingSpecial(m){ if((m.hrT||0)>SIMT) return; m.hrT=SIMT+HITRING.spCd; const src=(typeof CUR!=='undefined'&&CUR&&CUR.position)?CUR.position:PL, t=CUR===player||!CUR?.userData?sel:(CUR.userData.t??sel);
-  const e=hitEdge(m,src.x,src.z); hitRingAt(e[0],e[1],'sp',TYPES[t]?.c,1); }
+  const e=hitEdge(m,src.x,src.z); hitRingAt(e[0],e[1],'sp',TYPES[t]?.c,1); metPunch(m,src.x,src.z,'sp',1); }
 function hitRingDraw(o){ const q=1-o.life/o.max, e=1-(1-q)*(1-q); o.mesh.scale.setScalar(o.r0+(o.r1-o.r0)*e); o.mesh.material.opacity=o.a*(1-q); }
 function hitRingStep(dt){ for(const o of HRPOOL){ if(!o.on) continue; o.life-=dt; if(o.life<=0){ o.on=false; o.mesh.visible=false; continue; } if(o.m&&!o.m.dead) o.mesh.position.set(o.m.p.x,1.3,o.m.p.z); hitRingDraw(o); } }
 function explode(p,g=G(),F=1){ const R=R25_BOOM*Math.pow(g/7.25,RANGE_EXP); ringFx(p,'#F28B82',R,.45+R*.01,'boom'); for(const m of M){ const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ const dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(); m.kick.addScaledVector(dir,30*F*Math.max(0,1-d/(R+m.r))); m.kickBy=CUR; /* 밀어내는 힘: 중심에서 셀수록 약해짐 */ hitMeteor(m); } } }
@@ -6352,7 +6366,8 @@ function simStep(dt,t,now){ checks=0;
       if(m.fragD>=FRAG_STEP){ m.fragD-=FRAG_STEP; m.frag--; const ow=CUR; CUR=m.fragOw||player; burst(m.p,'#d9b07a',5,.7); hitMeteor(m); CUR=ow; if(m.dead) continue; } }
     m.o.rotation.x+=m.spin.x*dt; m.o.rotation.y+=m.spin.y*dt;
     if(m.flash>0){ m.flash=Math.max(0,m.flash-dt*6); m.o.material.emissiveIntensity=METLOOK.glow+m.flash*.22; }   /* 운석 기본 밝기 METLOOK.glow + 맞으면 번쩍 */
-    m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.hp1||m.size/10)))*entryScale(m)); entryHeat(m);   /* FX-001: 지구 가까이 겉모습만 작아지며 달아오름 */
+    const pmul=metPunchStep(m,dt);
+    m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.hp1||m.size/10)))*entryScale(m)*pmul); entryHeat(m);   /* FX-001: 지구 가까이 겉모습만 작아지며 달아오름 */
     if(m.trail.length){ for(let i=m.trail.length-1;i>0;i--) m.trail[i].position.lerp(m.trail[i-1].position,.5); m.trail[0].position.copy(m.p); }
     if(Math.hypot(m.p.x,m.p.z)>(BENCH?SPAWN.benchRemove:SPAWN.removeR)){ if(BENCH && m.kickBy===player && BENCH.T>=BENCH.warm) BENCH.hits+=Math.max(0,m.hp); removeMeteor(m); continue; } /* 밀어내서 쫓아낸 운석은 남은 체력만큼 처리한 걸로 침 */ // 밀려서 화면 밖으로 나간 운석은 지우고 새로 뿌림 (안 지우면 운석 수가 꽉 차서 새 운석이 안 옴)
     if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-(m.edmg??m.size/10*2)*(GAME.on?(diffX().edmg??1):1));   /* DIF-001 난이도별 지구 피해 배수 */ if(m.mx==='rvb'&&typeof RVBSTAT!=='undefined') RVBSTAT.earth++; burst(m.p,'#ff4650',14,1.2); impactFx(m); if(PERF.coreSix)SFXPHYS.coreCue('earth',0,m.p); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on&&!GAME.practice) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
