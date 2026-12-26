@@ -39,7 +39,8 @@ function metPunch(m,fx,fz,kind,n){ if(!HITFEEL.on||m.dead) return; const K=HITFE
   m.hitW=Math.max(m.hitW||0,w); }
 function metPunchStep(m,dt){ const sx=m.shx||0, sz=m.shz||0; m.shx=m.shz=0; m.p.x-=sx; m.p.z-=sz;
   let mul=1; const P=m.pun; if(P){ P.t+=dt; const q=P.t/P.T; if(q>=1) m.pun=null; else { const e=(1-q)*(1-q), c=Math.cos(q*Math.PI*HITFEEL.wob); mul=1-P.a*e*c; m.shx=P.dx*P.s*e*c; m.shz=P.dz*P.s*e*c; m.p.x+=m.shx; m.p.z+=m.shz; } }
-  const mt=m.o.material; if(mt&&mt.emissive){ if(m.hitW>0){ if(!m.emi0) m.emi0=mt.emissive.clone(); mt.emissive.setRGB(1,1,1); mt.emissiveIntensity=METLOOK.glow+m.hitW; m.hitW=Math.max(0,m.hitW-dt*HITFEEL.fade); if(m.hitW<=0){ mt.emissive.copy(m.emi0); m.emi0=null; mt.emissiveIntensity=METLOOK.glow; } } }
+  /* 12-26 23:28 디렉터: 흰색 대신 원래 색(텍스처) 그대로 밝기만 잠깐 +50% 정도 (색감 안 깨지게) */
+  const mt=m.o.material; if(mt&&mt.color&&m.hitW>0){ if(!m.col0) m.col0=mt.color.clone(); mt.color.copy(m.col0).multiplyScalar(1+m.hitW); m.hitW=Math.max(0,m.hitW-dt*HITFEEL.fade); if(m.hitW<=0){ mt.color.copy(m.col0); m.col0=null; } }
   return mul; }
 function hitRingSpecial(m){ if((m.hrT||0)>SIMT) return; m.hrT=SIMT+HITRING.spCd; const src=(typeof CUR!=='undefined'&&CUR&&CUR.position)?CUR.position:PL, t=CUR===player||!CUR?.userData?sel:(CUR.userData.t??sel);
   const e=hitEdge(m,src.x,src.z); hitRingAt(e[0],e[1],'sp',TYPES[t]?.c,1); metPunch(m,src.x,src.z,'sp',1); }
