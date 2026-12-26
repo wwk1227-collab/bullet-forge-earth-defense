@@ -17,16 +17,19 @@ function ringFx(p,c,R,life,kind){ const o=new THREE.Mesh(ringGeo,new THREE.MeshB
   const f=new THREE.Mesh(circGeo,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.18,depthWrite:false})); f.position.set(p.x,.25,p.z); scene.add(f);
   FX.push({o,f,p:o.position.clone(),R,life,max:life,kind}); }
 /* 12-26 20:16 디렉터: 탄이 운석에 맞은 자리에 작은 띠 원. 자탄 = 더 작고 빠르게 (탄 색), 모탄 = 조금 크고 오래 (탄 무게만큼). 미리 만든 판을 돌려 씀 (자탄은 한 프레임에 HITRING.kidMax 개까지) */
-const HRPOOL=[], HRGEO={k:new THREE.RingGeometry(1-HITRING.kidW,1,40).rotateX(-Math.PI/2), m:new THREE.RingGeometry(1-HITRING.motW,1,56).rotateX(-Math.PI/2)}; let HRi=0, HRframe=-1, HRkids=0;
-function hitRing(b,m){ if(!HITRING.on||STRESS) return; const kid=!!b.kid;
-  if(kid){ if(HRframe!==SIMT){ HRframe=SIMT; HRkids=0; } if(++HRkids>HITRING.kidMax) return; }
+const HRPOOL=[], HRGEO={k:new THREE.RingGeometry(1-HITRING.kidW,1,40).rotateX(-Math.PI/2), m:new THREE.RingGeometry(1-HITRING.motW,1,56).rotateX(-Math.PI/2)}; let HRi=0, HRframe=-1, HRkids=0, HRall=0;
+/* 12-26 20:42 디렉터: 자탄 = 작은 원(예전 모탄 크기), 모탄 = 더 크게, 특수기(근접·방패·장판 등)에 맞음 = 모탄 크기. 맞은 자리에 났다 사라짐 */
+function hitRingAt(x,z,kind,c,n){ if(!HITRING.on||STRESS) return;
+  if(HRframe!==SIMT){ HRframe=SIMT; HRkids=0; HRall=0; } if(++HRall>HITRING.frameMax) return; if(kind==='kid'&&++HRkids>HITRING.kidMax) return;
   let o=HRPOOL.find(r=>!r.on); if(!o){ if(HRPOOL.length>=HITRING.pool){ o=HRPOOL[HRi++%HRPOOL.length]; } else { o={mesh:new THREE.Mesh(HRGEO.k,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide})),on:false}; o.mesh.renderOrder=6; scene.add(o.mesh); HRPOOL.push(o); } }
-  const g=Math.max(1,b.kn||b.g||1);
-  o.mesh.geometry=kid?HRGEO.k:HRGEO.m; o.mesh.material.color.set(TYPES[b.t]?.c||'#fff');
-  /* 12-26 20:24 디렉터: 어느 운석보다 어디를 맞혔는지가 중요 → 맞은 자리(운석 겉면, 탄이 들어온 쪽)에 작은 원이 잠깐 났다 사라짐. 운석 안 따라감 */
-  let dx=b.p.x-m.p.x, dz=b.p.z-m.p.z; const d=Math.hypot(dx,dz)||1; dx/=d; dz/=d;
-  o.r0=kid?HITRING.kid0:HITRING.mot0; o.r1=kid?HITRING.kidR*Math.cbrt(b.n||1):HITRING.motR*Math.min(HITRING.motCap,Math.cbrt(g)); o.max=o.life=kid?HITRING.kidT:HITRING.motT; o.a=kid?HITRING.kidA:HITRING.motA;
-  o.mesh.position.set(m.p.x+dx*m.r*.9,1.3,m.p.z+dz*m.r*.9); o.m=null; o.on=true; o.mesh.visible=true; hitRingDraw(o); }
+  const kid=kind==='kid', k=Math.min(HITRING.motCap,Math.cbrt(Math.max(1,n||1)));
+  o.mesh.geometry=kid?HRGEO.k:HRGEO.m; o.mesh.material.color.set(c||'#fff');
+  o.r0=kid?HITRING.kid0:HITRING.mot0; o.r1=kid?HITRING.kidR*k:HITRING.motR*k; o.max=o.life=kid?HITRING.kidT:HITRING.motT; o.a=kid?HITRING.kidA:HITRING.motA;
+  o.mesh.position.set(x,1.3,z); o.m=null; o.on=true; o.mesh.visible=true; hitRingDraw(o); }
+const hitEdge=(m,fx,fz)=>{ let dx=fx-m.p.x, dz=fz-m.p.z; const d=Math.hypot(dx,dz)||1; return [m.p.x+dx/d*m.r*.9, m.p.z+dz/d*m.r*.9]; };   /* 운석 겉면, 맞은 쪽 */
+function hitRing(b,m){ const e=hitEdge(m,b.p.x,b.p.z); hitRingAt(e[0],e[1],b.kid?'kid':'mot',TYPES[b.t]?.c,b.kid?(b.n||1):(b.kn||b.g||1)); }
+function hitRingSpecial(m){ if((m.hrT||0)>SIMT) return; m.hrT=SIMT+HITRING.spCd; const src=(typeof CUR!=='undefined'&&CUR&&CUR.position)?CUR.position:PL, t=CUR===player||!CUR?.userData?sel:(CUR.userData.t??sel);
+  const e=hitEdge(m,src.x,src.z); hitRingAt(e[0],e[1],'sp',TYPES[t]?.c,1); }
 function hitRingDraw(o){ const q=1-o.life/o.max, e=1-(1-q)*(1-q); o.mesh.scale.setScalar(o.r0+(o.r1-o.r0)*e); o.mesh.material.opacity=o.a*(1-q); }
 function hitRingStep(dt){ for(const o of HRPOOL){ if(!o.on) continue; o.life-=dt; if(o.life<=0){ o.on=false; o.mesh.visible=false; continue; } if(o.m&&!o.m.dead) o.mesh.position.set(o.m.p.x,1.3,o.m.p.z); hitRingDraw(o); } }
 function explode(p,g=G(),F=1){ const R=R25_BOOM*Math.pow(g/7.25,RANGE_EXP); ringFx(p,'#F28B82',R,.45+R*.01,'boom'); for(const m of M){ const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ const dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(); m.kick.addScaledVector(dir,30*F*Math.max(0,1-d/(R+m.r))); m.kickBy=CUR; /* 밀어내는 힘: 중심에서 셀수록 약해짐 */ hitMeteor(m); } } }

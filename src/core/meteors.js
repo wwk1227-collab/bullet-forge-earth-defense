@@ -49,6 +49,7 @@ function hitMeteor(m,damage=1){
   if(m.dead) return; if((m.invT||0)>SIMT) return;   /* HP-001: 목표 찾는 운석탄은 무적 */ if(m.bladeOnly&&!(typeof BLADEHIT!=='undefined'&&BLADEHIT)) return;   /* 운석탄: 근접 특수기로만 */
   if(m.dashT&&SIMT<m.dashT) return;   /* 가속 돌진 중 무적 (MON-003) */
   if(BENCH && CUR===player && BENCH.T>=BENCH.warm) BENCH.hits++;
+  if(!HITB&&!KIDHIT&&typeof hitRingSpecial==='function') hitRingSpecial(m);   /* 12-26: 특수기에 맞은 자리 원 (모탄 크기) */
   let mul=typeof metXDmg==='function'?metXDmg(m):1;
   const vul=typeof vulOf==='function'?vulOf(m):0;   /* 윤슬 반짝이: 누가 때려도 더 아픔, 특수 운석은 껍질도 약해짐 */
   if(sel===4&&CUR===player&&!((HITB&&HITB.kid)||KIDHIT)&&typeof vulAdd==='function') vulAdd(m);
