@@ -24,7 +24,8 @@ function hitRingAt(x,z,kind,c,n){ if(!HITRING.on||STRESS) return;
   let o=HRPOOL.find(r=>!r.on); if(!o){ if(HRPOOL.length>=HITRING.pool){ o=HRPOOL[HRi++%HRPOOL.length]; } else { o={mesh:new THREE.Mesh(HRGEO.k,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide})),on:false}; o.mesh.renderOrder=6; scene.add(o.mesh); HRPOOL.push(o); } }
   const kid=kind==='kid', k=Math.min(HITRING.motCap,Math.cbrt(Math.max(1,n||1)));
   o.mesh.geometry=kid?HRGEO.k:HRGEO.m; o.mesh.material.color.set(c||'#fff');
-  o.r0=kid?HITRING.kid0:HITRING.mot0; o.r1=kid?HITRING.kidR*k:HITRING.motR*k; o.max=o.life=kid?HITRING.kidT:HITRING.motT; o.a=kid?HITRING.kidA:HITRING.motA;
+  const sp=kind==='sp';   /* 12-26 20:50 디렉터: 특수기 원만 더 크게 */
+  o.r0=kid?HITRING.kid0:sp?HITRING.sp0:HITRING.mot0; o.r1=kid?HITRING.kidR*k:sp?HITRING.spR:HITRING.motR*k; o.max=o.life=kid?HITRING.kidT:sp?HITRING.spT:HITRING.motT; o.a=kid?HITRING.kidA:HITRING.motA;
   o.mesh.position.set(x,1.3,z); o.m=null; o.on=true; o.mesh.visible=true; hitRingDraw(o); }
 const hitEdge=(m,fx,fz)=>{ let dx=fx-m.p.x, dz=fz-m.p.z; const d=Math.hypot(dx,dz)||1; return [m.p.x+dx/d*m.r*.9, m.p.z+dz/d*m.r*.9]; };   /* 운석 겉면, 맞은 쪽 */
 function hitRing(b,m){ const e=hitEdge(m,b.p.x,b.p.z); hitRingAt(e[0],e[1],b.kid?'kid':'mot',TYPES[b.t]?.c,b.kid?(b.n||1):(b.kn||b.g||1)); }
