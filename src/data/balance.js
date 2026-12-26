@@ -439,4 +439,4 @@ const HAND={ r:100, ang:26, hitX:.95, hitY:.55 };
 /* 12-26 11:27 디렉터: ARA 오각 방패 물속 장판 — 반경 = 방패 반경 × R, 장판 안 운석 슬로우가 초당 rate씩 cap까지 쌓임, 늘린 슬로우 1당 탄 = 한 대 몫 × cost, 운석마다 쓴 탄이 한 대 몫 × per 모이면 유도 자탄 (모은 탄 몫 × kidK), fan 퍼짐, sp 속도, life 초 */
 const ARA={ R:1, rate:1.2, cap:.6, cost:1, per:.5, kidK:1, fan:.25, sp:14, life:1.6, alpha:.14 };
 /* 12-26 20:16 디렉터: HITRING 타격 띠 원 — 자탄(kid*): 운석 테두리에서 kidR×∛자탄수 만큼 퍼짐, 두께 kidW(반지름 비율), kidT초, 진하기 kidA, 한 프레임 kidMax개까지. 모탄(mot*): motR×∛탄무게(최대 motCap) 만큼, 두께 motW, motT초, motA. pool = 미리 만드는 판 수 */
-const HITRING={ on:true, kidR:.9, kidW:.06, kidT:.18, kidA:.55, kidMax:6, motR:1.2, motCap:2, motW:.05, motT:.38, motA:.85, pool:48 };
+const HITRING={ on:true, kid0:.1, kidR:.55, kidW:.14, kidT:.16, kidA:.7, kidMax:6, mot0:.15, motR:.9, motCap:2, motW:.12, motT:.28, motA:.9, pool:48 };   /* 12-26 20:24: 맞은 자리에 작은 원 — 반지름 kid0→kidR×∛자탄수 / mot0→motR×∛탄무게(최대 motCap) */
