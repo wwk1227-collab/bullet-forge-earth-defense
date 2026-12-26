@@ -205,9 +205,9 @@ function bandStep(dt){
   for(let i=BANDS.length-1;i>=0;i--){ const q=BANDS[i];
     if(q.src){ if(q.src.dead){ q.src=null; q.done=true; } else bandPush(q,q.src.p.x,q.src.p.z); }   /* 탄 따라 그림 */
     while(q.pts.length&&SIMT-q.pts[0].t>(q.life||SIA.band)) q.pts.shift();
-    if((!q.pts.length&&(q.done||SIMT-q.t0>(q.life||SIA.band)*4))||!GAME.on){ scene.remove(q.o); q.o.geometry.dispose(); q.o.material.dispose(); BANDS.splice(i,1); continue; }
+    if(!q.pts.length&&(q.done||SIMT-q.t0>(q.life||SIA.band)*4)){   /* 12-26 22:27 디렉터: 타이틀에서도 날개 두 줄 그림 (예전엔 게임 아니면 바로 지움) */ scene.remove(q.o); q.o.geometry.dispose(); q.o.material.dispose(); BANDS.splice(i,1); continue; }
     bandDraw(q); }
-  if(!BANDS.length) return;
+  if(!BANDS.length||!GAME.on) return;   /* 운석 휘게 하는 건 게임 중만 */
   for(const q of BANDS){ let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9; for(const p of q.pts){ if(p.x<x0)x0=p.x; if(p.x>x1)x1=p.x; if(p.z<z0)z0=p.z; if(p.z>z1)z1=p.z; } const W=q.w*(1+(q.life||SIA.band)*SIA.spread); q.bb=[x0-W,z0-W,x1+W,z1+W]; }
   /* 12-25 00:45 디렉터: 비행운을 따라 운석의 진행 방향이 바뀜 (닿은 마디 방향으로 밀림, 무거울수록 덜) */
   for(const m of M){ if(m.dead||m.bladeOnly||!m.kick||String(m.mx||'').startsWith('drill')) continue;
