@@ -16,6 +16,17 @@ const FX=[], ringGeo=new THREE.RingGeometry(.86,1,64).rotateX(-Math.PI/2), circG
 function ringFx(p,c,R,life,kind){ const o=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:c,transparent:true,depthWrite:false,side:THREE.DoubleSide})); o.position.set(p.x,.3,p.z); scene.add(o);
   const f=new THREE.Mesh(circGeo,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.18,depthWrite:false})); f.position.set(p.x,.25,p.z); scene.add(f);
   FX.push({o,f,p:o.position.clone(),R,life,max:life,kind}); }
+/* 12-26 20:16 디렉터: 탄이 운석에 맞으면 얇은 띠 원이 퍼짐. 자탄 = 작고 얇고 빠르게 (탄 색), 모탄 = 크고 조금 굵고 오래 (탄 무게만큼 큼). 미리 만든 판을 돌려 씀 (자탄은 한 프레임에 HITRING.kidMax 개까지) */
+const HRPOOL=[], HRGEO={k:new THREE.RingGeometry(1-HITRING.kidW,1,40).rotateX(-Math.PI/2), m:new THREE.RingGeometry(1-HITRING.motW,1,56).rotateX(-Math.PI/2)}; let HRi=0, HRframe=-1, HRkids=0;
+function hitRing(b,m){ if(!HITRING.on||STRESS) return; const kid=!!b.kid;
+  if(kid){ if(HRframe!==SIMT){ HRframe=SIMT; HRkids=0; } if(++HRkids>HITRING.kidMax) return; }
+  let o=HRPOOL.find(r=>!r.on); if(!o){ if(HRPOOL.length>=HITRING.pool){ o=HRPOOL[HRi++%HRPOOL.length]; } else { o={mesh:new THREE.Mesh(HRGEO.k,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide})),on:false}; o.mesh.renderOrder=6; scene.add(o.mesh); HRPOOL.push(o); } }
+  const g=Math.max(1,b.kn||b.g||1);
+  o.mesh.geometry=kid?HRGEO.k:HRGEO.m; o.mesh.material.color.set(TYPES[b.t]?.c||'#fff');
+  o.r0=m.r*(kid?.9:1); o.r1=m.r+(kid?HITRING.kidR*Math.cbrt(b.n||1):HITRING.motR*Math.min(HITRING.motCap,Math.cbrt(g))); o.max=o.life=kid?HITRING.kidT:HITRING.motT; o.a=kid?HITRING.kidA:HITRING.motA;
+  o.mesh.position.set(m.p.x,1.3,m.p.z); o.m=m; o.on=true; o.mesh.visible=true; hitRingDraw(o); }
+function hitRingDraw(o){ const q=1-o.life/o.max, e=1-(1-q)*(1-q); o.mesh.scale.setScalar(o.r0+(o.r1-o.r0)*e); o.mesh.material.opacity=o.a*(1-q); }
+function hitRingStep(dt){ for(const o of HRPOOL){ if(!o.on) continue; o.life-=dt; if(o.life<=0){ o.on=false; o.mesh.visible=false; continue; } if(o.m&&!o.m.dead) o.mesh.position.set(o.m.p.x,1.3,o.m.p.z); hitRingDraw(o); } }
 function explode(p,g=G(),F=1){ const R=R25_BOOM*Math.pow(g/7.25,RANGE_EXP); ringFx(p,'#F28B82',R,.45+R*.01,'boom'); for(const m of M){ const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ const dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(); m.kick.addScaledVector(dir,30*F*Math.max(0,1-d/(R+m.r))); m.kickBy=CUR; /* 밀어내는 힘: 중심에서 셀수록 약해짐 */ hitMeteor(m); } } }
 // 자탄도 모탄 능력을 한 번 씀: 폭발 자탄은 작게 한 번 터지고, 나선 자탄은 작게 한 번 빨아들임 (효과 그림 없이 가볍게)
 function kidBoom(p,n=1){ const R=R25_BOOM*Math.pow(1/7.25,RANGE_EXP)*Math.cbrt(n); for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ KIDHIT=true; hitMeteor(m); KIDHIT=false; } } burst(p,'#F28B82',3,.5); }
