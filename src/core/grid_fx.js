@@ -22,7 +22,7 @@ const HRPOOL=[], HRGEO={k:new THREE.RingGeometry(1-HITRING.kidW,1,40).rotateX(-M
 function hitRingAt(x,z,kind,c,n){ if(!HITRING.on||STRESS) return;
   if(HRframe!==SIMT){ HRframe=SIMT; HRkids=0; HRall=0; } if(++HRall>HITRING.frameMax) return; if(kind==='kid'&&++HRkids>HITRING.kidMax) return;
   let o=HRPOOL.find(r=>!r.on); if(!o){ if(HRPOOL.length>=HITRING.pool){ o=HRPOOL[HRi++%HRPOOL.length]; } else { o={mesh:new THREE.Mesh(HRGEO.k,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide})),on:false}; o.mesh.renderOrder=6; scene.add(o.mesh); HRPOOL.push(o); } }
-  const kid=kind==='kid', k=Math.min(HITRING.motCap,Math.cbrt(Math.max(1,n||1)));
+  const kid=kind==='kid', k=Math.min(kid?HITRING.kidCap:HITRING.motCap,Math.pow(Math.max(1,n||1),HITRING.exp));   /* 12-26 20:51 디렉터: 파문처럼 — 탄 무게·묶인 자탄 수에 따라 크기 더 다양하게 */
   o.mesh.geometry=kid?HRGEO.k:HRGEO.m; o.mesh.material.color.set(c||'#fff');
   const sp=kind==='sp';   /* 12-26 20:50 디렉터: 특수기 원만 더 크게 */
   o.r0=kid?HITRING.kid0:sp?HITRING.sp0:HITRING.mot0; o.r1=kid?HITRING.kidR*k:sp?HITRING.spR:HITRING.motR*k; o.max=o.life=kid?HITRING.kidT:sp?HITRING.spT:HITRING.motT; o.a=kid?HITRING.kidA:HITRING.motA;
