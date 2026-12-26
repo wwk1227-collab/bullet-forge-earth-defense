@@ -49,12 +49,10 @@ function resultShow(win,why){
   resEl.innerHTML=`<div class="rcard"><h2>${win?'클리어!':'끝'}</h2><p>${why}</p>
     <p>버틴 시간 <b>${mm}:${ss}</b> · 격추 <b>${score}</b> · 최종 레벨 <b>${GAME.lv}</b> / ${gameMaxLv()}</p>
     ${sweepResultHtml()}${botResultHtml()}
-    <div><button id="rBgm">배경음 지정</button><button id="rPre">프리셋 저장</button><button id="rQuit">나가기</button></div></div>`;
+    <div><button id="rQuit">나가기</button></div></div>`;   /* 12-27 00:08 디렉터: 배경음 지정·프리셋 저장 뺌 (믹싱 창엔 그대로) */
   resEl.hidden=false;
   /* 배경음 지정: 이 판 빌드 음악을 이 말의 메뉴 음악으로 · 프리셋 저장: 이 판 빌드(카드 순서·자리)를 저장 (나중에 빌드 프리셋 고르기에서 씀) */
   const done=(b,t)=>{ b.textContent=t; b.disabled=true; };
-  $('#rBgm').onclick=e=>{ if(typeof MUSIC!=='undefined'&&MUSIC.setBGM) MUSIC.setBGM(); done(e.target,'배경음 지정됨 ✓'); };
-  $('#rPre').onclick=e=>{ savePreset(); done(e.target,'저장됨 ✓'); };
   $('#rQuit').onclick=()=>gameQuit();
   const exportButton=$('#botExport');
   if(exportButton) exportButton.onclick=()=>{
@@ -78,3 +76,15 @@ function gameHudDraw(){ hudDraw();
   ghud.innerHTML=`${run}Lv <b>${GAME.lv}</b>/${max} · 체력 <b>${GAME.gains.length}</b> · <b>${mm}:${ss}</b><div class="xp"><i style="width:${pct}%"></i></div>`;
   if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=Math.max(0,Math.min(100,GAME.cardT/GAMECFG.pickTime*100))+'%'; bar.style.width=f; bar.style.height='100%'; } }   /* 막대 = 고르는 시간 남은 만큼 (다 줄면 랜덤 주입) */
 }
+
+/* 12-27 00:08 디렉터: 클리어 — 지구 위에 크게 Clear · 점수 · exit, 판은 계속 (살짝 어두운 건 괜찮음) */
+let clearEl=null;
+function clearShow(){ if(!clearEl){ clearEl=document.createElement('div'); clearEl.id='clearBox';
+    clearEl.innerHTML='<div class="cT">Clear</div><div class="cS"></div><button class="cX">exit</button>'; document.body.appendChild(clearEl);
+    clearEl.querySelector('.cX').onclick=e=>{ e.stopPropagation(); gameQuit(); }; ['pointerdown','touchstart'].forEach(k=>clearEl.querySelector('.cX').addEventListener(k,e=>e.stopPropagation())); }
+  clearEl.hidden=false; }
+function clearHide(){ if(clearEl) clearEl.hidden=true; }
+function clearPlace(x,y,er){ if(!clearEl||clearEl.hidden) return; const s=Math.max(.7,Math.min(1.6,er/70));
+  const hw=clearEl.offsetWidth/2+8, hh=clearEl.offsetHeight/2+8; x=Math.max(hw,Math.min(innerWidth-hw,x)); y=Math.max(hh,Math.min(innerHeight-hh,y));   /* 지구가 화면 끝에 있어도 글자는 화면 안 */
+  clearEl.style.left=x+'px'; clearEl.style.top=y+'px'; clearEl.style.setProperty('--s',s); clearEl.style.opacity=GAME.dead?0:1; clearEl.style.pointerEvents=GAME.dead?'none':'';
+  const sc=clearEl.querySelector('.cS'); if(sc.textContent!==String(score)) sc.textContent=score; }

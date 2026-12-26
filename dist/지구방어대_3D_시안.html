@@ -180,6 +180,11 @@ body.game #cards .cbar{width:auto;height:3px;margin:0 0 8px;display:block}
 body.game #cards .cbar i{height:100%!important;display:block;transition:width .1s linear}
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
+/* 12-27 00:08 디렉터: 클리어 글자 (지구 위) */
+#clearBox{position:fixed;transform:translate(-50%,-50%);z-index:30;text-align:center;pointer-events:none;color:#fff;font-family:Jost,sans-serif;text-shadow:0 2px 14px rgba(0,10,30,.8);transition:opacity .2s}
+#clearBox .cT{font-weight:200;font-size:calc(46px*var(--s,1));letter-spacing:.06em;line-height:1}
+#clearBox .cS{font-weight:300;font-size:calc(26px*var(--s,1));margin:.25em 0 .4em;opacity:.92}
+#clearBox .cX{pointer-events:auto;font:300 calc(18px*var(--s,1)) Jost,sans-serif;color:#fff;background:rgba(0,10,30,.35);border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:.35em 1.4em;letter-spacing:.08em}
 </style>
 </head>
 <body>
@@ -3907,7 +3912,7 @@ function hexOpen(s,sm){ const k=Math.floor(s/4), j=s%4; if(j===0) return true; i
 const gameInj=()=>GAME.gains.filter(g=>g.mode==='merge'||(g.mode==='inject'&&g.id===sel)).map(g=>g.id);
 
 // 판 시작: 운석·탄 정리, 말 제자리, 카드 0장
-function gameStart(){ GAME.t0=SIMT;
+function gameStart(){ GAME.t0=SIMT; GAME.cleared=false; clearHide();
   for(const m of M) if(!m.dead) removeMeteor(m);
   for(const b of B) kill(b);
   B.length=0; LATER.length=0; PULLS.length=0;
@@ -3966,10 +3971,12 @@ function gameStep(dt){
   }
   if(GAME.offer && typeof cardsTick==='function') cardsTick(dt);   /* 고르는 시간(pickTime) 지나면 랜덤 주입 */
   else if(GAME.offer && GAME.picks>1) gameTake(sel,'inject');   /* 카드는 다음 레벨업까지 기다림. 그 전에 안 고르고 또 레벨업하면 그때 본체 주입 */
-  if(SIMT>=GAMECFG.round&&!GAME.practice) gameEnd(true,'5분을 버텼어요');   /* 탄 실험(믹싱 창)은 끝나지 않음 */
+  if(SIMT>=GAMECFG.round&&!GAME.practice&&(BOTTEST.active||SWEEP.active)) gameEnd(true,'5분을 버텼어요');   /* AI 시험·혼자 막기 시험은 예전처럼 5분에 끝 */
+  else if(SIMT>=GAMECFG.round&&!GAME.practice&&!GAME.cleared){ GAME.cleared=true; clearShow(); }   /* 12-27 00:08 디렉터: 5분 버티면 지구 위에 Clear·점수·exit, 판은 계속 (탄 실험은 끝나지 않음) */
 }
 function gameEnd(win,why){
   if(GAME.over) return;
+  if(GAME.cleared){ win=true; const t=Math.floor(SIMT); why=`5분 버티고 ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}까지`; } clearHide();
   GAME.over=true; botRecord(); sweepRecord(); playerBlink(true); cardsHide();
   if(BOTTEST.active){
     BOTTEST.done++;
@@ -3980,7 +3987,7 @@ function gameEnd(win,why){
   }
   resultShow(win,why);
 }
-function gameQuit(){ const wasPr=GAME.practice; GAME.practice=false; hudHide(); menuShow('title'); if(wasPr&&typeof mixShow==='function') setTimeout(()=>mixShow(true),0);   /* 탄 실험 끝나면 믹싱 창으로 */
+function gameQuit(){ clearHide(); GAME.cleared=false; const wasPr=GAME.practice; GAME.practice=false; hudHide(); menuShow('title'); if(wasPr&&typeof mixShow==='function') setTimeout(()=>mixShow(true),0);   /* 탄 실험 끝나면 믹싱 창으로 */
   BOTTEST.active=false; if(SWEEP.active) sweepEnd(); SWEEP.show=false;
   GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
   INJ=0; ATT=0; buildHalo(); buildAtt(); playerBlink(true);
@@ -4798,12 +4805,10 @@ function resultShow(win,why){
   resEl.innerHTML=`<div class="rcard"><h2>${win?'클리어!':'끝'}</h2><p>${why}</p>
     <p>버틴 시간 <b>${mm}:${ss}</b> · 격추 <b>${score}</b> · 최종 레벨 <b>${GAME.lv}</b> / ${gameMaxLv()}</p>
     ${sweepResultHtml()}${botResultHtml()}
-    <div><button id="rBgm">배경음 지정</button><button id="rPre">프리셋 저장</button><button id="rQuit">나가기</button></div></div>`;
+    <div><button id="rQuit">나가기</button></div></div>`;   /* 12-27 00:08 디렉터: 배경음 지정·프리셋 저장 뺌 (믹싱 창엔 그대로) */
   resEl.hidden=false;
   /* 배경음 지정: 이 판 빌드 음악을 이 말의 메뉴 음악으로 · 프리셋 저장: 이 판 빌드(카드 순서·자리)를 저장 (나중에 빌드 프리셋 고르기에서 씀) */
   const done=(b,t)=>{ b.textContent=t; b.disabled=true; };
-  $('#rBgm').onclick=e=>{ if(typeof MUSIC!=='undefined'&&MUSIC.setBGM) MUSIC.setBGM(); done(e.target,'배경음 지정됨 ✓'); };
-  $('#rPre').onclick=e=>{ savePreset(); done(e.target,'저장됨 ✓'); };
   $('#rQuit').onclick=()=>gameQuit();
   const exportButton=$('#botExport');
   if(exportButton) exportButton.onclick=()=>{
@@ -4827,6 +4832,18 @@ function gameHudDraw(){ hudDraw();
   ghud.innerHTML=`${run}Lv <b>${GAME.lv}</b>/${max} · 체력 <b>${GAME.gains.length}</b> · <b>${mm}:${ss}</b><div class="xp"><i style="width:${pct}%"></i></div>`;
   if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=Math.max(0,Math.min(100,GAME.cardT/GAMECFG.pickTime*100))+'%'; bar.style.width=f; bar.style.height='100%'; } }   /* 막대 = 고르는 시간 남은 만큼 (다 줄면 랜덤 주입) */
 }
+
+/* 12-27 00:08 디렉터: 클리어 — 지구 위에 크게 Clear · 점수 · exit, 판은 계속 (살짝 어두운 건 괜찮음) */
+let clearEl=null;
+function clearShow(){ if(!clearEl){ clearEl=document.createElement('div'); clearEl.id='clearBox';
+    clearEl.innerHTML='<div class="cT">Clear</div><div class="cS"></div><button class="cX">exit</button>'; document.body.appendChild(clearEl);
+    clearEl.querySelector('.cX').onclick=e=>{ e.stopPropagation(); gameQuit(); }; ['pointerdown','touchstart'].forEach(k=>clearEl.querySelector('.cX').addEventListener(k,e=>e.stopPropagation())); }
+  clearEl.hidden=false; }
+function clearHide(){ if(clearEl) clearEl.hidden=true; }
+function clearPlace(x,y,er){ if(!clearEl||clearEl.hidden) return; const s=Math.max(.7,Math.min(1.6,er/70));
+  const hw=clearEl.offsetWidth/2+8, hh=clearEl.offsetHeight/2+8; x=Math.max(hw,Math.min(innerWidth-hw,x)); y=Math.max(hh,Math.min(innerHeight-hh,y));   /* 지구가 화면 끝에 있어도 글자는 화면 안 */
+  clearEl.style.left=x+'px'; clearEl.style.top=y+'px'; clearEl.style.setProperty('--s',s); clearEl.style.opacity=GAME.dead?0:1; clearEl.style.pointerEvents=GAME.dead?'none':'';
+  const sc=clearEl.querySelector('.cS'); if(sc.textContent!==String(score)) sc.textContent=score; }
 </script>
 <script>
 // 레벨업 카드: 카드를 잡으면 옆에 말 그림(가운데 본체 + 둘레 8칸)이 크게 튀어나오고, 실제 말 둘레에도 붙을 자리 점이 뜸. 놓거나 떼면 사라짐
@@ -6445,8 +6462,9 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   if(GAME.on&&!BENCH){ const ec=toScreen(0,0,0), ee=toScreen(PULSE.shieldR*.98,0,0), er=Math.max(20,Math.hypot(ee.x-ec.x,ee.y-ec.y)), f=Math.max(0,shield)/100, pct=Math.max(0,Math.round(shield));
     hg.lineWidth=2.5; hg.strokeStyle='rgba(70,95,120,.55)'; hg.beginPath(); hg.arc(ec.x,ec.y,er,0,6.29); hg.stroke();
     hg.strokeStyle=pct>30?'#5ec8ff':'#ff7a80'; hg.beginPath(); hg.arc(ec.x,ec.y,er,-Math.PI/2,-Math.PI/2+Math.PI*2*f); hg.stroke();
+    if(GAME.cleared) clearPlace(ec.x,ec.y,er); else {   /* 클리어 뒤엔 %·남은 시간 대신 지구 위 Clear 글자 */
     hg.fillStyle=pct>30?'#cfeeff':'#ff9aa0'; hg.font='300 15px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(pct+'%',ec.x,ec.y-er-9);
-    { const left=Math.max(0,GAMECFG.round-SIMT); hg.fillStyle='rgba(243,230,212,.9)'; hg.font='300 18px Jost,sans-serif'; hg.fillText(Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' Sec',ec.x,ec.y-er-30); }
+    { const left=Math.max(0,GAMECFG.round-SIMT); hg.fillStyle='rgba(243,230,212,.9)'; hg.font='300 18px Jost,sans-serif'; hg.fillText(Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' Sec',ec.x,ec.y-er-30); } }
     if(GAME.dead){ const n=Math.max(1,Math.ceil(GAME.deadT-SIMT)), f=(GAME.deadT-SIMT)%1, sz=Math.round(er*1.1*(1+.12*f));   /* 22:48 디렉터: 쓰러지면 지구 가운데 부활 카운트다운 (깔끔한 글씨) */
       hg.save(); hg.textAlign='center'; hg.textBaseline='middle'; hg.font=`200 ${sz}px Jost,sans-serif`; hg.shadowColor='rgba(0,10,30,.75)'; hg.shadowBlur=14; hg.fillStyle='rgba(255,255,255,.96)'; hg.fillText(String(n),ec.x,ec.y+sz*.04); hg.restore(); } }   /* 남은 시간: 지구 위 (디렉터 2026-12-22, 예전엔 목표원 위) */
   if(!TGT||BENCH) return;

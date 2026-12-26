@@ -180,6 +180,11 @@ body.game #cards .cbar{width:auto;height:3px;margin:0 0 8px;display:block}
 body.game #cards .cbar i{height:100%!important;display:block;transition:width .1s linear}
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
+/* 12-27 00:08 디렉터: 클리어 글자 (지구 위) */
+#clearBox{position:fixed;transform:translate(-50%,-50%);z-index:30;text-align:center;pointer-events:none;color:#fff;font-family:Jost,sans-serif;text-shadow:0 2px 14px rgba(0,10,30,.8);transition:opacity .2s}
+#clearBox .cT{font-weight:200;font-size:calc(46px*var(--s,1));letter-spacing:.06em;line-height:1}
+#clearBox .cS{font-weight:300;font-size:calc(26px*var(--s,1));margin:.25em 0 .4em;opacity:.92}
+#clearBox .cX{pointer-events:auto;font:300 calc(18px*var(--s,1)) Jost,sans-serif;color:#fff;background:rgba(0,10,30,.35);border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:.35em 1.4em;letter-spacing:.08em}
 </style>
 </head>
 <body>

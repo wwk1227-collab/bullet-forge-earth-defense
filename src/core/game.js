@@ -21,7 +21,7 @@ function hexOpen(s,sm){ const k=Math.floor(s/4), j=s%4; if(j===0) return true; i
 const gameInj=()=>GAME.gains.filter(g=>g.mode==='merge'||(g.mode==='inject'&&g.id===sel)).map(g=>g.id);
 
 // 판 시작: 운석·탄 정리, 말 제자리, 카드 0장
-function gameStart(){ GAME.t0=SIMT;
+function gameStart(){ GAME.t0=SIMT; GAME.cleared=false; clearHide();
   for(const m of M) if(!m.dead) removeMeteor(m);
   for(const b of B) kill(b);
   B.length=0; LATER.length=0; PULLS.length=0;
@@ -80,10 +80,12 @@ function gameStep(dt){
   }
   if(GAME.offer && typeof cardsTick==='function') cardsTick(dt);   /* 고르는 시간(pickTime) 지나면 랜덤 주입 */
   else if(GAME.offer && GAME.picks>1) gameTake(sel,'inject');   /* 카드는 다음 레벨업까지 기다림. 그 전에 안 고르고 또 레벨업하면 그때 본체 주입 */
-  if(SIMT>=GAMECFG.round&&!GAME.practice) gameEnd(true,'5분을 버텼어요');   /* 탄 실험(믹싱 창)은 끝나지 않음 */
+  if(SIMT>=GAMECFG.round&&!GAME.practice&&(BOTTEST.active||SWEEP.active)) gameEnd(true,'5분을 버텼어요');   /* AI 시험·혼자 막기 시험은 예전처럼 5분에 끝 */
+  else if(SIMT>=GAMECFG.round&&!GAME.practice&&!GAME.cleared){ GAME.cleared=true; clearShow(); }   /* 12-27 00:08 디렉터: 5분 버티면 지구 위에 Clear·점수·exit, 판은 계속 (탄 실험은 끝나지 않음) */
 }
 function gameEnd(win,why){
   if(GAME.over) return;
+  if(GAME.cleared){ win=true; const t=Math.floor(SIMT); why=`5분 버티고 ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}까지`; } clearHide();
   GAME.over=true; botRecord(); sweepRecord(); playerBlink(true); cardsHide();
   if(BOTTEST.active){
     BOTTEST.done++;
@@ -94,7 +96,7 @@ function gameEnd(win,why){
   }
   resultShow(win,why);
 }
-function gameQuit(){ const wasPr=GAME.practice; GAME.practice=false; hudHide(); menuShow('title'); if(wasPr&&typeof mixShow==='function') setTimeout(()=>mixShow(true),0);   /* 탄 실험 끝나면 믹싱 창으로 */
+function gameQuit(){ clearHide(); GAME.cleared=false; const wasPr=GAME.practice; GAME.practice=false; hudHide(); menuShow('title'); if(wasPr&&typeof mixShow==='function') setTimeout(()=>mixShow(true),0);   /* 탄 실험 끝나면 믹싱 창으로 */
   BOTTEST.active=false; if(SWEEP.active) sweepEnd(); SWEEP.show=false;
   GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
   INJ=0; ATT=0; buildHalo(); buildAtt(); playerBlink(true);
