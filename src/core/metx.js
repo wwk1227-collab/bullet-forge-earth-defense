@@ -41,7 +41,7 @@ function metXField(b){ for(const m of BOSSES){ if(m.dead||b.hit.has(m)) continue
     const al=Math.abs(ux*Math.cos(B.ang)+uz*Math.sin(B.ang));
     if(al<METX.tango.gapCos){ b.gapOK=m; continue; }   /* 껍질 사이 틈으로 들어옴 → 핵까지 감 */
     b.hit.add(m); const tx=-nz, tz=nx, sgn=(ux*tx+uz*tz)>=0?1:-1; b.v.x=tx*sgn*sp; b.v.z=tz*sgn*sp; b.p.x=m.p.x+nx*B.fR*1.02; b.p.z=m.p.z+nz*B.fR*1.02;   /* 옆으로 흐름 */
-    burst(b.p,'#8fd3ff',1,.25); } }
+    burst(b.p,'#8fd3ff',1,.25); if(typeof hitRingAt==='function') hitRingAt(b.p.x,b.p.z,'kid',HITFEEL.deflC,1); } }   /* 12-26: 껍질에 튕김 = 작은 하늘색 원 (핵은 금색 큰 원) */
 function baseX(kind,K,opt,hpK=1){ const m=spawnMeteor('normal',Object.assign({quiet:true,band:Math.random()<.5?'mid':'far'},opt)), dx=diffX(); m.mx=kind; m.size=K.size;   /* size = 예전 크기(경험치·지구 피해) */
   if(K.R!=null){ m.r=.5+K.R*.042; m.o.scale.setScalar(m.r); } m.mass=K.mass||1; m.th=K.th||1;
   const h=(K.hp!=null?K.hp:K.size/10*K.th)*dx.hp*hpK; m.hp=h*m.lv; m.hp1=h; m.hpMax=m.hp; m.sp=K.sp*dx.sp;

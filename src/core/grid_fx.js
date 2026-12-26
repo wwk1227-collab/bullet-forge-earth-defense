@@ -28,9 +28,21 @@ function hitRingAt(x,z,kind,c,n){ if(!HITRING.on||STRESS) return;
   o.r0=kid?HITRING.kid0:sp?HITRING.sp0:HITRING.mot0; o.r1=kid?HITRING.kidR*k:sp?HITRING.spR:HITRING.motR*k; o.max=o.life=kid?HITRING.kidT:sp?HITRING.spT:HITRING.motT; o.a=kid?HITRING.kidA:HITRING.motA;
   o.mesh.position.set(x,1.3,z); o.m=null; o.on=true; o.mesh.visible=true; hitRingDraw(o); }
 const hitEdge=(m,fx,fz)=>{ let dx=fx-m.p.x, dz=fz-m.p.z; const d=Math.hypot(dx,dz)||1; return [m.p.x+dx/d*m.r*.9, m.p.z+dz/d*m.r*.9]; };   /* 운석 겉면, 맞은 쪽 */
-function hitRing(b,m){ const e=hitEdge(m,b.p.x,b.p.z); hitRingAt(e[0],e[1],b.kid?'kid':'mot',TYPES[b.t]?.c,b.kid?(b.n||1):(b.kn||b.g||1)); }
+function hitRing(b,m){ const e=hitEdge(m,b.p.x,b.p.z), kid=!!b.kid, n=kid?(b.n||1):(b.kn||b.g||1);
+  if(m.mx==='tangoB'){ hitRingAt(e[0],e[1],'sp',HITFEEL.coreC,1); metPunch(m,b.p.x,b.p.z,'core',1); return; }   /* 12-26 22:03 디렉터: 탱고 핵(틈으로 들어가 맞음)은 확실히 — 금색 큰 원 + 크게 번쩍 */
+  hitRingAt(e[0],e[1],kid?'kid':'mot',TYPES[b.t]?.c,n); metPunch(m,b.p.x,b.p.z,kid?'kid':'mot',n); }
+/* 12-26 22:03 디렉터: 타격감 — 맞은 운석이 하얗게 번쩍 + 찌그러졌다 튕기듯 돌아옴 + 맞은 반대쪽으로 흔들림 (겉모습만, 자탄 < 모탄 < 특수기 < 탱고 핵) */
+function metPunch(m,fx,fz,kind,n){ if(!HITFEEL.on||m.dead) return; const K=HITFEEL[kind]||HITFEEL.mot, k=kind==='mot'||kind==='kid'?Math.min(HITFEEL.cap,Math.pow(Math.max(1,n),HITRING.exp)):1;
+  let dx=m.p.x-fx, dz=m.p.z-fz; const d=Math.hypot(dx,dz)||1;
+  const a=Math.min(HITFEEL.maxA,K.sq*k), w=Math.min(HITFEEL.maxW,K.white*k), s=Math.min(HITFEEL.maxS,K.shake*k);
+  if(!m.pun||m.pun.t>=m.pun.T*.5||a>=m.pun.a) m.pun={t:0,T:K.T,a,s,dx:dx/d,dz:dz/d};   /* 더 센 게 오면 덮어씀 */
+  m.hitW=Math.max(m.hitW||0,w); }
+function metPunchStep(m,dt){ const sx=m.shx||0, sz=m.shz||0; m.shx=m.shz=0; m.p.x-=sx; m.p.z-=sz;
+  let mul=1; const P=m.pun; if(P){ P.t+=dt; const q=P.t/P.T; if(q>=1) m.pun=null; else { const e=(1-q)*(1-q), c=Math.cos(q*Math.PI*HITFEEL.wob); mul=1-P.a*e*c; m.shx=P.dx*P.s*e*c; m.shz=P.dz*P.s*e*c; m.p.x+=m.shx; m.p.z+=m.shz; } }
+  const mt=m.o.material; if(mt&&mt.emissive){ if(m.hitW>0){ if(!m.emi0) m.emi0=mt.emissive.clone(); mt.emissive.setRGB(1,1,1); mt.emissiveIntensity=METLOOK.glow+m.hitW; m.hitW=Math.max(0,m.hitW-dt*HITFEEL.fade); if(m.hitW<=0){ mt.emissive.copy(m.emi0); m.emi0=null; mt.emissiveIntensity=METLOOK.glow; } } }
+  return mul; }
 function hitRingSpecial(m){ if((m.hrT||0)>SIMT) return; m.hrT=SIMT+HITRING.spCd; const src=(typeof CUR!=='undefined'&&CUR&&CUR.position)?CUR.position:PL, t=CUR===player||!CUR?.userData?sel:(CUR.userData.t??sel);
-  const e=hitEdge(m,src.x,src.z); hitRingAt(e[0],e[1],'sp',TYPES[t]?.c,1); }
+  const e=hitEdge(m,src.x,src.z); hitRingAt(e[0],e[1],'sp',TYPES[t]?.c,1); metPunch(m,src.x,src.z,'sp',1); }
 function hitRingDraw(o){ const q=1-o.life/o.max, e=1-(1-q)*(1-q); o.mesh.scale.setScalar(o.r0+(o.r1-o.r0)*e); o.mesh.material.opacity=o.a*(1-q); }
 function hitRingStep(dt){ for(const o of HRPOOL){ if(!o.on) continue; o.life-=dt; if(o.life<=0){ o.on=false; o.mesh.visible=false; continue; } if(o.m&&!o.m.dead) o.mesh.position.set(o.m.p.x,1.3,o.m.p.z); hitRingDraw(o); } }
 function explode(p,g=G(),F=1){ const R=R25_BOOM*Math.pow(g/7.25,RANGE_EXP); ringFx(p,'#F28B82',R,.45+R*.01,'boom'); for(const m of M){ const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ const dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(); m.kick.addScaledVector(dir,30*F*Math.max(0,1-d/(R+m.r))); m.kickBy=CUR; /* 밀어내는 힘: 중심에서 셀수록 약해짐 */ hitMeteor(m); } } }
