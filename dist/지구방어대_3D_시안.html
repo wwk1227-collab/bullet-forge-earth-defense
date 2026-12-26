@@ -905,12 +905,16 @@ let ARAFLD=null; const ARASTAT={slow:0,shots:0,kids:0};
 function araStep(dt){
   const on=sel===0&&cycleRing()&&WPN.on&&WPN.c>0;
   if(!on){ if(ARAFLD) ARAFLD.visible=false; return; }
-  const R=WPNCYCLE.ringR*ARA.R;
-  if(!ARAFLD){ ARAFLD=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({color:TYPES[0].c,transparent:true,opacity:ARA.alpha,depthWrite:false})); ARAFLD.rotation.x=-Math.PI/2; ARAFLD.renderOrder=4; scene.add(ARAFLD); }
-  ARAFLD.visible=true; ARAFLD.position.set(PL.x,1.25,PL.z); ARAFLD.scale.setScalar(R); ARAFLD.material.opacity=ARA.alpha*(.6+.4*Math.min(1,WPN.c/btMax()*2));
+  /* 12-26 12:00 디렉터: 장판 = 오각 방패 모양 그대로 (방패 선과 같은 크기·방향) */
+  const P=pieceShape(0), R=Math.max(.5,(WC.length||WPNCYCLE.ringR)-WPNVIS.ringSpan/2)*ARA.R, h=typeof pHead==='number'?pHead:0, ch=Math.cos(h), sh=Math.sin(h);
+  if(!ARAFLD){ const g=new THREE.BufferGeometry(), v=[0,0,0]; P.forEach(q=>v.push(q[0],0,q[1])); const idx=[]; for(let i=0;i<P.length;i++) idx.push(0,1+(i+1)%P.length,1+i);
+    g.setAttribute('position',new THREE.Float32BufferAttribute(v,3)); g.setIndex(idx);
+    ARAFLD=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:TYPES[0].c,transparent:true,opacity:ARA.alpha,depthWrite:false,side:THREE.DoubleSide})); ARAFLD.renderOrder=4; scene.add(ARAFLD); }
+  ARAFLD.visible=true; ARAFLD.position.set(PL.x,1.25,PL.z); ARAFLD.rotation.set(0,-h,0); ARAFLD.scale.set(R,1,R); ARAFLD.material.opacity=ARA.alpha*(.6+.4*Math.min(1,WPN.c/btMax()*2));
+  const inPent=(x,z,pad)=>{ const dx=x-PL.x, dz=z-PL.z, k=1/(R+pad), lx=(dx*ch+dz*sh)*k, lz=(-dx*sh+dz*ch)*k; let ins=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const a=P[i], b=P[j]; if((a[1]>lz)!==(b[1]>lz)&&lx<(b[0]-a[0])*(lz-a[1])/(b[1]-a[1])+a[0]) ins=!ins; } return ins; };
   const res=CC.res[DIFF]??1, unit=manualUnit();
   for(const m of M){ if(WPN.c<=0) break; if(m.dead||m.bladeOnly) continue;
-    if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)>R+m.r*.5) continue;
+    if(!inPent(m.p.x,m.p.z,m.r*.5)) continue;
     const cur=slowOf(m), add=Math.min(Math.max(0,ARA.cap-cur),ARA.rate*res*dt);
     m.sl=cur+add; m.slT=SIMT;   /* 장판 안에 있는 동안은 계속 느림 (나가면 2초 뒤 풀림) */
     if(add<=0) continue;
