@@ -77,14 +77,10 @@ function gameHudDraw(){ hudDraw();
   if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=Math.max(0,Math.min(100,GAME.cardT/GAMECFG.pickTime*100))+'%'; bar.style.width=f; bar.style.height='100%'; } }   /* 막대 = 고르는 시간 남은 만큼 (다 줄면 랜덤 주입) */
 }
 
-/* 12-27 00:08 디렉터: 클리어 — 지구 위에 크게 Clear · 점수 · exit, 판은 계속 (살짝 어두운 건 괜찮음) */
+/* 12-27 00:55 디렉터: 클리어 — 예전 결과창 모습(화면 고정, 뒤 살짝 어둡게)을 영어로 간단히: Clear · Meteors destroyed N(클리어 때 수에서 멈춤) · exit. 판은 뒤에서 계속, exit 말고는 화면 조작을 막지 않음 */
 let clearEl=null;
 function clearShow(){ if(!clearEl){ clearEl=document.createElement('div'); clearEl.id='clearBox';
-    clearEl.innerHTML='<div class="cT">Clear</div><div class="cS"></div><button class="cX">exit</button>'; document.body.appendChild(clearEl);
-    clearEl.querySelector('.cX').onclick=e=>{ e.stopPropagation(); gameQuit(); }; ['pointerdown','touchstart'].forEach(k=>clearEl.querySelector('.cX').addEventListener(k,e=>e.stopPropagation())); }
-  clearEl.hidden=false; }
+    clearEl.innerHTML='<div class="ccard"><h2>Clear</h2><p>Meteors destroyed <b class="cS"></b></p><div><button class="cX">exit</button></div></div>'; document.body.appendChild(clearEl);
+    const x=clearEl.querySelector('.cX'); x.onclick=e=>{ e.stopPropagation(); gameQuit(); }; ['pointerdown','touchstart','mousedown'].forEach(k=>x.addEventListener(k,e=>e.stopPropagation())); }
+  GAME.clearScore=score; clearEl.querySelector('.cS').textContent=score; clearEl.hidden=false; }
 function clearHide(){ if(clearEl) clearEl.hidden=true; }
-function clearPlace(x,y,er){ if(!clearEl||clearEl.hidden) return; const s=Math.max(.7,Math.min(1.6,er/70));
-  const hw=clearEl.offsetWidth/2+8, hh=clearEl.offsetHeight/2+8; x=Math.max(hw,Math.min(innerWidth-hw,x)); y=Math.max(hh,Math.min(innerHeight-hh,y));   /* 지구가 화면 끝에 있어도 글자는 화면 안 */
-  clearEl.style.left=x+'px'; clearEl.style.top=y+'px'; clearEl.style.setProperty('--s',s); clearEl.style.opacity=GAME.dead?0:1; clearEl.style.pointerEvents=GAME.dead?'none':'';
-  const sc=clearEl.querySelector('.cS'); if(sc.textContent!==String(score)) sc.textContent=score; }

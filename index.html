@@ -180,11 +180,14 @@ body.game #cards .cbar{width:auto;height:3px;margin:0 0 8px;display:block}
 body.game #cards .cbar i{height:100%!important;display:block;transition:width .1s linear}
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
-/* 12-27 00:08 디렉터: 클리어 글자 (지구 위) */
-#clearBox{position:fixed;transform:translate(-50%,-50%);z-index:30;text-align:center;pointer-events:none;color:#fff;font-family:Jost,sans-serif;text-shadow:0 2px 14px rgba(0,10,30,.8);transition:opacity .2s}
-#clearBox .cT{font-weight:200;font-size:calc(46px*var(--s,1));letter-spacing:.06em;line-height:1}
-#clearBox .cS{font-weight:300;font-size:calc(26px*var(--s,1));margin:.25em 0 .4em;opacity:.92}
-#clearBox .cX{pointer-events:auto;font:300 calc(18px*var(--s,1)) Jost,sans-serif;color:#fff;background:rgba(0,10,30,.35);border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:.35em 1.4em;letter-spacing:.08em}
+/* 12-27 00:55 디렉터: 클리어 = 예전 결과창 모습, 화면 고정, 뒤 살짝 어둡게, 판은 계속 (exit 말고는 터치가 뒤로 지나감) */
+#clearBox{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,rgba(4,10,24,.08),rgba(4,10,24,.55));z-index:8;color:var(--cream);font-family:var(--en);font-weight:300;pointer-events:none}
+#clearBox[hidden]{display:none}
+#clearBox .ccard{text-align:center;text-shadow:0 1px 10px rgba(4,10,24,.9)}
+#clearBox h2{margin:0 0 14px;font-weight:300;font-size:46px;letter-spacing:.12em}
+#clearBox p{margin:8px 0;font-size:15px;letter-spacing:.06em;opacity:.85}#clearBox b{font-weight:400}
+#clearBox .ccard>div{margin-top:30px}
+#clearBox .cX{pointer-events:auto;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer}
 </style>
 </head>
 <body>

@@ -180,11 +180,14 @@ body.game #cards .cbar{width:auto;height:3px;margin:0 0 8px;display:block}
 body.game #cards .cbar i{height:100%!important;display:block;transition:width .1s linear}
 .ghost{font-family:var(--en)}
 .bench{border-collapse:collapse;margin-top:4px}.bench td,.bench th{padding:2px 6px;text-align:right;white-space:nowrap}.bench td:first-child,.bench th:first-child{text-align:left}
-/* 12-27 00:08 디렉터: 클리어 글자 (지구 위) */
-#clearBox{position:fixed;transform:translate(-50%,-50%);z-index:30;text-align:center;pointer-events:none;color:#fff;font-family:Jost,sans-serif;text-shadow:0 2px 14px rgba(0,10,30,.8);transition:opacity .2s}
-#clearBox .cT{font-weight:200;font-size:calc(46px*var(--s,1));letter-spacing:.06em;line-height:1}
-#clearBox .cS{font-weight:300;font-size:calc(26px*var(--s,1));margin:.25em 0 .4em;opacity:.92}
-#clearBox .cX{pointer-events:auto;font:300 calc(18px*var(--s,1)) Jost,sans-serif;color:#fff;background:rgba(0,10,30,.35);border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:.35em 1.4em;letter-spacing:.08em}
+/* 12-27 00:55 디렉터: 클리어 = 예전 결과창 모습, 화면 고정, 뒤 살짝 어둡게, 판은 계속 (exit 말고는 터치가 뒤로 지나감) */
+#clearBox{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,rgba(4,10,24,.08),rgba(4,10,24,.55));z-index:8;color:var(--cream);font-family:var(--en);font-weight:300;pointer-events:none}
+#clearBox[hidden]{display:none}
+#clearBox .ccard{text-align:center;text-shadow:0 1px 10px rgba(4,10,24,.9)}
+#clearBox h2{margin:0 0 14px;font-weight:300;font-size:46px;letter-spacing:.12em}
+#clearBox p{margin:8px 0;font-size:15px;letter-spacing:.06em;opacity:.85}#clearBox b{font-weight:400}
+#clearBox .ccard>div{margin-top:30px}
+#clearBox .cX{pointer-events:auto;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer}
 </style>
 </head>
 <body>
@@ -4839,17 +4842,13 @@ function gameHudDraw(){ hudDraw();
   if(GAME.offer){ const bar=cardsEl.querySelector('.cbar i'); if(bar){ const f=Math.max(0,Math.min(100,GAME.cardT/GAMECFG.pickTime*100))+'%'; bar.style.width=f; bar.style.height='100%'; } }   /* 막대 = 고르는 시간 남은 만큼 (다 줄면 랜덤 주입) */
 }
 
-/* 12-27 00:08 디렉터: 클리어 — 지구 위에 크게 Clear · 점수 · exit, 판은 계속 (살짝 어두운 건 괜찮음) */
+/* 12-27 00:55 디렉터: 클리어 — 예전 결과창 모습(화면 고정, 뒤 살짝 어둡게)을 영어로 간단히: Clear · Meteors destroyed N(클리어 때 수에서 멈춤) · exit. 판은 뒤에서 계속, exit 말고는 화면 조작을 막지 않음 */
 let clearEl=null;
 function clearShow(){ if(!clearEl){ clearEl=document.createElement('div'); clearEl.id='clearBox';
-    clearEl.innerHTML='<div class="cT">Clear</div><div class="cS"></div><button class="cX">exit</button>'; document.body.appendChild(clearEl);
-    clearEl.querySelector('.cX').onclick=e=>{ e.stopPropagation(); gameQuit(); }; ['pointerdown','touchstart'].forEach(k=>clearEl.querySelector('.cX').addEventListener(k,e=>e.stopPropagation())); }
-  clearEl.hidden=false; }
+    clearEl.innerHTML='<div class="ccard"><h2>Clear</h2><p>Meteors destroyed <b class="cS"></b></p><div><button class="cX">exit</button></div></div>'; document.body.appendChild(clearEl);
+    const x=clearEl.querySelector('.cX'); x.onclick=e=>{ e.stopPropagation(); gameQuit(); }; ['pointerdown','touchstart','mousedown'].forEach(k=>x.addEventListener(k,e=>e.stopPropagation())); }
+  GAME.clearScore=score; clearEl.querySelector('.cS').textContent=score; clearEl.hidden=false; }
 function clearHide(){ if(clearEl) clearEl.hidden=true; }
-function clearPlace(x,y,er){ if(!clearEl||clearEl.hidden) return; const s=Math.max(.7,Math.min(1.6,er/70));
-  const hw=clearEl.offsetWidth/2+8, hh=clearEl.offsetHeight/2+8; x=Math.max(hw,Math.min(innerWidth-hw,x)); y=Math.max(hh,Math.min(innerHeight-hh,y));   /* 지구가 화면 끝에 있어도 글자는 화면 안 */
-  clearEl.style.left=x+'px'; clearEl.style.top=y+'px'; clearEl.style.setProperty('--s',s); clearEl.style.opacity=GAME.dead?0:1; clearEl.style.pointerEvents=GAME.dead?'none':'';
-  const sc=clearEl.querySelector('.cS'); if(sc.textContent!==String(score)) sc.textContent=score; }
 </script>
 <script>
 // 레벨업 카드: 카드를 잡으면 옆에 말 그림(가운데 본체 + 둘레 8칸)이 크게 튀어나오고, 실제 말 둘레에도 붙을 자리 점이 뜸. 놓거나 떼면 사라짐
@@ -6470,9 +6469,8 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   if(GAME.on&&!BENCH){ const ec=toScreen(0,0,0), ee=toScreen(PULSE.shieldR*.98,0,0), er=Math.max(20,Math.hypot(ee.x-ec.x,ee.y-ec.y)), f=Math.max(0,shield)/100, pct=Math.max(0,Math.round(shield));
     hg.lineWidth=2.5; hg.strokeStyle='rgba(70,95,120,.55)'; hg.beginPath(); hg.arc(ec.x,ec.y,er,0,6.29); hg.stroke();
     hg.strokeStyle=pct>30?'#5ec8ff':'#ff7a80'; hg.beginPath(); hg.arc(ec.x,ec.y,er,-Math.PI/2,-Math.PI/2+Math.PI*2*f); hg.stroke();
-    if(GAME.cleared) clearPlace(ec.x,ec.y,er); else {   /* 클리어 뒤엔 %·남은 시간 대신 지구 위 Clear 글자 */
     hg.fillStyle=pct>30?'#cfeeff':'#ff9aa0'; hg.font='300 15px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(pct+'%',ec.x,ec.y-er-9);
-    { const left=Math.max(0,GAMECFG.round-SIMT); hg.fillStyle='rgba(243,230,212,.9)'; hg.font='300 18px Jost,sans-serif'; hg.fillText(Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' Sec',ec.x,ec.y-er-30); } }
+    if(!GAME.cleared){ const left=Math.max(0,GAMECFG.round-SIMT); hg.fillStyle='rgba(243,230,212,.9)'; hg.font='300 18px Jost,sans-serif'; hg.fillText(Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' Sec',ec.x,ec.y-er-30); }   /* 클리어 뒤엔 남은 시간 숨김 */
     if(GAME.dead){ const n=Math.max(1,Math.ceil(GAME.deadT-SIMT)), f=(GAME.deadT-SIMT)%1, sz=Math.round(er*1.1*(1+.12*f));   /* 22:48 디렉터: 쓰러지면 지구 가운데 부활 카운트다운 (깔끔한 글씨) */
       hg.save(); hg.textAlign='center'; hg.textBaseline='middle'; hg.font=`200 ${sz}px Jost,sans-serif`; hg.shadowColor='rgba(0,10,30,.75)'; hg.shadowBlur=14; hg.fillStyle='rgba(255,255,255,.96)'; hg.fillText(String(n),ec.x,ec.y+sz*.04); hg.restore(); } }   /* 남은 시간: 지구 위 (디렉터 2026-12-22, 예전엔 목표원 위) */
   if(!TGT||BENCH) return;

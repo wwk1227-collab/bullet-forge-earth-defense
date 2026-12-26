@@ -162,9 +162,8 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   if(GAME.on&&!BENCH){ const ec=toScreen(0,0,0), ee=toScreen(PULSE.shieldR*.98,0,0), er=Math.max(20,Math.hypot(ee.x-ec.x,ee.y-ec.y)), f=Math.max(0,shield)/100, pct=Math.max(0,Math.round(shield));
     hg.lineWidth=2.5; hg.strokeStyle='rgba(70,95,120,.55)'; hg.beginPath(); hg.arc(ec.x,ec.y,er,0,6.29); hg.stroke();
     hg.strokeStyle=pct>30?'#5ec8ff':'#ff7a80'; hg.beginPath(); hg.arc(ec.x,ec.y,er,-Math.PI/2,-Math.PI/2+Math.PI*2*f); hg.stroke();
-    if(GAME.cleared) clearPlace(ec.x,ec.y,er); else {   /* 클리어 뒤엔 %·남은 시간 대신 지구 위 Clear 글자 */
     hg.fillStyle=pct>30?'#cfeeff':'#ff9aa0'; hg.font='300 15px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(pct+'%',ec.x,ec.y-er-9);
-    { const left=Math.max(0,GAMECFG.round-SIMT); hg.fillStyle='rgba(243,230,212,.9)'; hg.font='300 18px Jost,sans-serif'; hg.fillText(Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' Sec',ec.x,ec.y-er-30); } }
+    if(!GAME.cleared){ const left=Math.max(0,GAMECFG.round-SIMT); hg.fillStyle='rgba(243,230,212,.9)'; hg.font='300 18px Jost,sans-serif'; hg.fillText(Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' Sec',ec.x,ec.y-er-30); }   /* 클리어 뒤엔 남은 시간 숨김 */
     if(GAME.dead){ const n=Math.max(1,Math.ceil(GAME.deadT-SIMT)), f=(GAME.deadT-SIMT)%1, sz=Math.round(er*1.1*(1+.12*f));   /* 22:48 디렉터: 쓰러지면 지구 가운데 부활 카운트다운 (깔끔한 글씨) */
       hg.save(); hg.textAlign='center'; hg.textBaseline='middle'; hg.font=`200 ${sz}px Jost,sans-serif`; hg.shadowColor='rgba(0,10,30,.75)'; hg.shadowBlur=14; hg.fillStyle='rgba(255,255,255,.96)'; hg.fillText(String(n),ec.x,ec.y+sz*.04); hg.restore(); } }   /* 남은 시간: 지구 위 (디렉터 2026-12-22, 예전엔 목표원 위) */
   if(!TGT||BENCH) return;
