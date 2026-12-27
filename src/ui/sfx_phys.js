@@ -10,6 +10,16 @@ const SFXPHYS=(function(){
   function io(){ if(typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null;
     if(ctxRef!==o.ctx){ ctxRef=o.ctx; bus=o.ctx.createGain(); bus.connect(o.master); noiseBuf=null; fly=null; boostV=null; }
     bus.gain.value=(typeof SFXCFG!=='undefined'?SFXCFG.vol:.7)*C().vol; return o; }
+  // Test-only, per selected Sia. The other seven owners and legacy modes are untouched.
+  const siaEnabled=()=>!!(PERF.coreSix&&C().siaNatural!==false&&typeof sel!=='undefined'&&sel===2&&GAME.on&&!GAME.over&&!document.hidden);
+  const siaNatural=createSiaNatural({io,out:()=>bus,admit:(ctx,p,k)=>SFXWindow.take(ctx,p,k),range:p=>SFXWindow.gain(p),string:ctx=>{
+    // Single low geomungo-style pluck: fixed pitch, thick string harmonics, no musical phrase.
+    const n=Math.round(ctx.sampleRate*.23),b=ctx.createBuffer(1,n,ctx.sampleRate),a=b.getChannelData(0);
+    for(let i=0;i<n;i++){const t=i/ctx.sampleRate,p=2*Math.PI*110*t;
+      a[i]=Math.min(1,t/.003,(.23-t)/.025)*(.64*Math.sin(p)*Math.exp(-t/.071)+.24*Math.sin(2*p)*Math.exp(-t/.045)+.11*Math.sin(3*p)*Math.exp(-t/.031)+.07*Math.sin(5*p)*Math.exp(-t/.02));}
+    return b;
+  }});
+  function siaTick(){siaNatural.tick(typeof pSpd==='number'?pSpd:0,siaEnabled());}
   function noise(ctx){ if(noiseBuf) return noiseBuf; const n=ctx.sampleRate*1.5|0, b=ctx.createBuffer(1,n,ctx.sampleRate), d=b.getChannelData(0); for(let i=0;i<n;i++) d[i]=Math.random()*2-1; return noiseBuf=b; }
   /* 동시 소리 상한: 끝난 건 지우고, 다 찼으면 우선순위가 낮은 새 소리는 건너뜀 (타격은 우선) */
   function room(pri){ const now=ctxRef.currentTime; voices=voices.filter(v=>v>now); return voices.length<C().cap||(pri>=2&&voices.length<C().cap+4); }
@@ -465,7 +475,7 @@ const SFXPHYS=(function(){
   function bladeEdge(open){
     stopTurn();
     if(!PERF.coreSix||!PERF.bladeSound||!GAME.on||GAME.over||!cycleStrike())return;
-    if(theme()==='gugak')return variation(open?'create':'dismiss',typeof skillOf==='function'?skillOf():'sword',null,true);
+    if(siaEnabled()||theme()==='gugak')return variation(open?'create':'dismiss',typeof skillOf==='function'?skillOf():'sword',null,true);
     const o=io();
     if(o)energy(o,o.ctx.currentTime+(open?.003:.075),open?'draw':'fold',sel);
   }
@@ -637,6 +647,10 @@ const SFXPHYS=(function(){
   // Reuse the attack, child chime and steady part of the hero's booster.
   const skillRate={sword:1.16,shield:.78,escort:1.34,turret:.94};
   function variation(action,skill='',pos,melee=false){
+    if(siaEnabled()&&skill==='sword'&&['create','strike','dismiss'].includes(action)){
+      if(PERF.bladeSound)siaNatural.cue(action==='create'?'create':'skill',pos);
+      return;
+    }
     if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden||theme()!=='gugak'||!SFXWindow.near(pos))return;
     const o=io();if(!o)return;
     const ctx=o.ctx,hero=sel;
@@ -739,6 +753,15 @@ const SFXPHYS=(function(){
   }
   function coreCue(key,kind=0,pos){
     if(!SFXWindow.near(pos))return;
+    if(siaEnabled()){
+      if(key==='fire'||key==='spread'){siaNatural.cue('fire',pos);return;}
+      if(key==='child'){siaNatural.cue('birth',pos);return;}
+      if(key==='hit'){siaNatural.cue(kind==='kid'?'rain':'hit',pos);return;}
+      if(key==='cut'||key==='cleave'){siaNatural.cue('skill',pos);return;}
+      if(key==='roll'||key==='flight'||key==='tail')return;
+      if(key==='start'){siaNatural.start(pos);return;}
+      if(key==='stop')siaNatural.stop(); // legacy closing cue remains exactly as before
+    }
     if(key==='child'||key==='earth'){
       if(!accent(key,pos))return;
       if(key==='child'&&theme()==='gugak'&&io())ornament('flight',ctxRef.currentTime+.014,C().launch*.76*SFXWindow.gain(pos));
@@ -780,14 +803,14 @@ const SFXPHYS=(function(){
   }
   function boostChange(active,side=false){
     if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden)return;
-    active=active||(side&&theme()==='gugak');
+    active=active||(side&&(siaEnabled()||theme()==='gugak'));
     if(active===prevBoost){
       if(active&&turbine?.loop)turbine.last=turbine.ctx.currentTime;
       return;
     }
     prevBoost=active;coreCue(active?'start':'stop');
   }
-  function resetCore(){ SFXWindow.reset(); chargeState=null; stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
+  function resetCore(){ siaNatural.reset(); SFXWindow.reset(); chargeState=null; stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
     if(turbine) fadeEngine(ctxRef.currentTime);
     dry=false; prevBoost=false; cand.launch=cand.imp=cand.kill=null; splitM.clear();
     if(boostV&&ctxRef){
@@ -1005,7 +1028,7 @@ const SFXPHYS=(function(){
     const span=.03+.012*n; hold(span+.08);
     for(let i=0;i<n;i++){ const t=t0+span*(i/n)+(Math.random()-.5)*.006, f=C().splitHz*(1-C().splitDrop*(i/n))*jit(); sine(o,gg,t,f,f*.82,.06,.32*(1-.4*i/n),.002); } }   /* 위에서 아래로 흩어지는 톡톡톡 */
   /* 창(win)마다 모인 후보 중 대표 하나씩 */
-  setInterval(()=>{ boostGuard(); orbitGuard(); turnGuard(); if(PERF.coreSix){spinUpdate();chargeSounds();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
+  setInterval(()=>{ siaTick(); boostGuard(); orbitGuard(); turnGuard(); if(PERF.coreSix){spinUpdate();chargeSounds();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
     const mu=C().mute||''; if(cand.launch){ if(!mu.includes('launch')) launch(cand.launch); cand.launch=null; } if(cand.imp){ if(!mu.includes('imp')) impact(cand.imp); cand.imp=null; } if(cand.kill){ if(!mu.includes('kill')) kill(cand.kill); cand.kill=null; } if(splitM.size){ let best=null; for(const g of splitM.values()) if(!best||g.n*(g.mine?2:1)>best.n*(best.mine?2:1)) best=g; splitM.clear(); if(best&&best.n>=2&&!mu.includes('split')) split(best); } },50);   /* mute: 점검용으로 소리 종류 끄기 */
   function wrap(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ const r=f.apply(this,arguments); try{ if(on()) fn(r,arguments); }catch(e){} return r; }; }
   function wrapB(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ if(on()) fn(arguments); }catch(e){} return f.apply(this,arguments); }; }
@@ -1028,7 +1051,7 @@ const SFXPHYS=(function(){
     wrap('spawnBullet',(b)=>{ if(PERF.coreSix){ if(b?.kid&&b.owner===player)coreCue('child',0,b.p);return; } if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
     wrapB('onHit',(a)=>{ if(PERF.coreSix){ return; } const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
-    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'&&key!=='break'?variation('strike',skillOf(),m.p,true):coreCue(key==='break'?'cleave':'cut',sel,m.p)); else {
+    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&siaEnabled()&&PERF.bladeSound&&WPNCTX&&cycleStrike())siaNatural.cue('skill',m.p);else if(unit===player&&siaEnabled()&&typeof HITB!=='undefined'&&HITB?.owner===player)siaNatural.cue(HITB.kid?'rain':'hit',m.p);else if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'&&key!=='break'?variation('strike',skillOf(),m.p,true):coreCue(key==='break'?'cleave':'cut',sel,m.p)); else {
       const detail=key==='break'?(m.mx||m.r>=3?'special':0):
         (typeof HITB!=='undefined'&&HITB?.kid?'kid':m.r>=3?'large':0);
       if(unit===player)coreCue(key,detail,m.p);else allyCue(unit,key,detail,m.p);
@@ -1045,5 +1068,5 @@ const SFXPHYS=(function(){
     if(key==='kid'||key==='light'||key==='heavy')impact({kid:key==='kid',w:key==='heavy'?2:1,sr:1,m:1,p:PL});
     if(key==='motor')motion();
   }
-  return {variation,on,audition,magnetSound,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
+  return {siaTick,siaStats:()=>({...siaNatural.stats}),variation,on,audition,magnetSound,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
 })();
