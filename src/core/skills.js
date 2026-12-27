@@ -343,15 +343,15 @@ function uriStep(dt){ for(let i=UBOMBS.length-1;i>=0;i--){ const m=UBOMBS[i]; if
 const CCSTAT={slow:0,stop:0,push:0,launch:0,pull:0,turCC:0};
 const ccK=()=>Math.sqrt(Math.max(1,player.userData.kn||1))*(CC.res[DIFF]??1);
 function slowOf(m){ if(!m.sl) return 0; const v=m.sl-CC.slowDecay*Math.max(0,SIMT-m.slT-CC.slowHold); return v>0?v:0; }
-function ccApply(m,lvl,dx,dz){ if(!m||m.dead||m.bladeOnly) return; const k=ccK()*(lvl>1?CC.spK:1), ms=Math.max(.5,typeof bladeMass==='function'?bladeMass(m):1), dl=Math.hypot(dx||0,dz||0)||1;
-  if(sel===0){ m.sl=Math.min(CC.slowCap,slowOf(m)+CC.slowK*k); m.slT=SIMT; CCSTAT.slow++; }   /* 은아 슬로우: 쌓임, 2초 뒤 풀림, 최대 50% */
-  else if(sel===1){ if(SIMT<(m.stopImm||0)) return; const d=CC.stopK*k/2; m.stun=Math.max(m.stun||0,d); m.stopImm=SIMT+d+CC.stopImm; CCSTAT.stop++; }   /* 여울 정지: 움찔, 멈춤 중·풀린 뒤 1초 면역 */
-  else if(sel===4){ if(lvl>1) vulAdd(m,vulAmt()*CC.spK); }   /* 윤슬 터렛: 반짝이 세게 (모탄·특수기는 vulAdd 따로) */
-  else if(sel===5&&m.kick){ const f=CC.pushK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.push++; }   /* 유노 밀치기 */
-  else if(sel===7&&m.kick){ const f=CC.launchK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.launch++; }   /* 우리 날리기 (약하게) */
-  else if(sel===6){ for(const o of M){ if(o.dead||o===m||o.bladeOnly||!o.kick) continue; const ex=m.p.x-o.p.x, ez=m.p.z-o.p.z, d=Math.hypot(ex,ez); if(d<CC.pullR&&d>.5){ const f=CC.pullK*k/Math.max(.5,bladeMass(o)); o.kick.x+=ex/d*f; o.kick.z+=ez/d*f; } } CCSTAT.pull++; } }   /* 태을: 맞은 운석 쪽으로 주변을 잠깐 당김 (내 몸 쪽 아님) */
+function ccApply(m,lvl,dx,dz,t=sel){   /* 12-27 22:48 디렉터: 모탄 효과는 탄 기준 (t = 맞힌 탄 모양). 특수기·터렛은 말 기준(sel) */ if(!m||m.dead||m.bladeOnly) return; const k=ccK()*(lvl>1?CC.spK:1), ms=Math.max(.5,typeof bladeMass==='function'?bladeMass(m):1), dl=Math.hypot(dx||0,dz||0)||1;
+  if(t===0){ m.sl=Math.min(CC.slowCap,slowOf(m)+CC.slowK*k); m.slT=SIMT; CCSTAT.slow++; }   /* 은아 슬로우: 쌓임, 2초 뒤 풀림, 최대 50% */
+  else if(t===1){ if(SIMT<(m.stopImm||0)) return; const d=CC.stopK*k/2; m.stun=Math.max(m.stun||0,d); m.stopImm=SIMT+d+CC.stopImm; CCSTAT.stop++; }   /* 여울 정지: 움찔, 멈춤 중·풀린 뒤 1초 면역 */
+  else if(t===4){ if(lvl>1) vulAdd(m,vulAmt()*CC.spK); }   /* 윤슬 터렛: 반짝이 세게 (모탄·특수기는 vulAdd 따로) */
+  else if(t===5&&m.kick){ const f=CC.pushK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.push++; }   /* 유노 밀치기 */
+  else if(t===7&&m.kick){ const f=CC.launchK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.launch++; }   /* 우리 날리기 (약하게) */
+  else if(t===6){ for(const o of M){ if(o.dead||o===m||o.bladeOnly||!o.kick) continue; const ex=m.p.x-o.p.x, ez=m.p.z-o.p.z, d=Math.hypot(ex,ez); if(d<CC.pullR&&d>.5){ const f=CC.pullK*k/Math.max(.5,bladeMass(o)); o.kick.x+=ex/d*f; o.kick.z+=ez/d*f; } } CCSTAT.pull++; } }   /* 태을: 맞은 운석 쪽으로 주변을 잠깐 당김 (내 몸 쪽 아님) */
 function ccHit(m){ if(CUR!==player||!m||m.dead) return; const b=HITB;
-  if(b&&!b.kid){ ccApply(m,1,b.v?b.v.x:m.p.x-PL.x,b.v?b.v.z:m.p.z-PL.z); return; }   /* 모탄 착탄 = 맛보기 */
+  if(b&&!b.kid){ ccApply(m,1,b.v?b.v.x:m.p.x-PL.x,b.v?b.v.z:m.p.z-PL.z,b.t); return; }   /* 모탄 착탄 = 맛보기, 맞힌 탄 모양의 효과 (부착 탄도 자기 효과) */
   if(b&&b.kid&&b.turCC){ ccApply(m,b.turCC,b.v.x,b.v.z); CCSTAT.turCC++; return; }   /* 터렛 자탄 = 본편 */
   if(!b&&!KIDHIT&&!HNIN&&(sel===0||sel===1)) ccApply(m,2,m.p.x-PL.x,m.p.z-PL.z); }   /* 은아·여울 특수기 (검·실드·가드·공) = 본편 */
 /* 유노 가드 (12-25 22:25 디렉터): 둘레 가드 최대 4명. 4명 다 찬 뒤 또 게이지를 채우면 강화가 적은 무사부터 차례로 강화 (최대 powMax).

@@ -52,7 +52,7 @@ function hitMeteor(m,damage=1){
   if(!HITB&&!KIDHIT&&typeof hitRingSpecial==='function') hitRingSpecial(m);   /* 12-26: 특수기에 맞은 자리 원 (모탄 크기) */
   let mul=typeof metXDmg==='function'?metXDmg(m):1;
   const vul=typeof vulOf==='function'?vulOf(m):0;   /* 윤슬 반짝이: 누가 때려도 더 아픔, 특수 운석은 껍질도 약해짐 */
-  if(sel===4&&CUR===player&&!((HITB&&HITB.kid)||KIDHIT)&&typeof vulAdd==='function') vulAdd(m);
+  if(CUR===player&&!((HITB&&HITB.kid)||KIDHIT)&&(HITB?HITB.t===4:sel===4)&&typeof vulAdd==='function') vulAdd(m);   /* 12-27: 반짝이 = 별(파열) 모탄이 맞힐 때 (부착 별 탄도), 특수기는 윤슬일 때 */
   if(typeof ccHit==='function') ccHit(m);   /* 8단계: 모탄 효과·특수기·터렛 CC */
   /* 윤슬 모탄·검·가드·터렛 (자탄 제외) */
   if(m.armor&&typeof KARMOR!=='undefined'&&KARMOR.on){ const A=KARMOR, kid=!!((HITB&&HITB.kid)||KIDHIT), front=typeof metXFront==='function'&&metXFront(m);   /* 자탄 방탄 (MON-002) */
