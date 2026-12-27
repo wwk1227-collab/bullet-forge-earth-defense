@@ -2090,16 +2090,18 @@ function ringFx(p,c,R,life,kind){ const o=new THREE.Mesh(ringGeo,new THREE.MeshB
   const f=new THREE.Mesh(circGeo,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.18,depthWrite:false})); f.position.set(p.x,.25,p.z); scene.add(f);
   FX.push({o,f,p:o.position.clone(),R,life,max:life,kind}); }
 /* 12-26 20:16 디렉터: 탄이 운석에 맞은 자리에 작은 띠 원. 자탄 = 더 작고 빠르게 (탄 색), 모탄 = 조금 크고 오래 (탄 무게만큼). 미리 만든 판을 돌려 씀 (자탄은 한 프레임에 HITRING.kidMax 개까지) */
-const HRPOOL=[], HRGEO={k:new THREE.RingGeometry(1-HITRING.kidW,1,40).rotateX(-Math.PI/2), m:new THREE.RingGeometry(1-HITRING.motW,1,56).rotateX(-Math.PI/2)}; let HRi=0, HRframe=-1, HRkids=0, HRall=0;
+/* 12-27 09:23 디렉터: 타격 원이 폰 열 범인 → 원마다 따로 그리던 것을 종류별 한 번에(인스턴스 2개 = 그리기 2번), 더하기 섞기로 밝기만 줄여 사라짐 */
+const HRPOOL=[], HRN=HITRING.pool, HRIM={}; let HRi=0, HRframe=-1, HRkids=0, HRall=0;
+{ const mat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,vertexColors:false});
+  for(const [k,w,seg] of [['k',HITRING.kidW,32],['m',HITRING.motW,48]]){ const im=new THREE.InstancedMesh(new THREE.RingGeometry(1-w,1,seg).rotateX(-Math.PI/2),mat,HRN); im.count=0; im.frustumCulled=false; im.renderOrder=6; im.setColorAt(0,new THREE.Color(0)); scene.add(im); HRIM[k]=im; } }
 /* 12-26 20:42 디렉터: 자탄 = 작은 원(예전 모탄 크기), 모탄 = 더 크게, 특수기(근접·방패·장판 등)에 맞음 = 모탄 크기. 맞은 자리에 났다 사라짐 */
 function hitRingAt(x,z,kind,c,n){ if(!HITRING.on||STRESS) return;
   if(HRframe!==SIMT){ HRframe=SIMT; HRkids=0; HRall=0; } if(++HRall>HITRING.frameMax) return; if(kind==='kid'&&++HRkids>HITRING.kidMax) return;
-  let o=HRPOOL.find(r=>!r.on); if(!o){ if(HRPOOL.length>=HITRING.pool){ o=HRPOOL[HRi++%HRPOOL.length]; } else { o={mesh:new THREE.Mesh(HRGEO.k,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide})),on:false}; o.mesh.renderOrder=6; scene.add(o.mesh); HRPOOL.push(o); } }
-  const kid=kind==='kid', k=Math.min(kid?HITRING.kidCap:HITRING.motCap,Math.pow(Math.max(1,n||1),HITRING.exp));   /* 12-26 20:51 디렉터: 파문처럼 — 탄 무게·묶인 자탄 수에 따라 크기 더 다양하게 */
-  o.mesh.geometry=kid?HRGEO.k:HRGEO.m; o.mesh.material.color.set(c||'#fff');
-  const sp=kind==='sp';   /* 12-26 20:50 디렉터: 특수기 원만 더 크게 */
+  let o=HRPOOL.find(r=>!r.on); if(!o){ if(HRPOOL.length>=HRN) o=HRPOOL[HRi++%HRPOOL.length]; else { o={on:false,col:new THREE.Color()}; HRPOOL.push(o); } }
+  const kid=kind==='kid', sp=kind==='sp', k=Math.min(kid?HITRING.kidCap:HITRING.motCap,Math.pow(Math.max(1,n||1),HITRING.exp));
+  o.g=kid?'k':'m'; o.col.set(c||'#fff');
   o.r0=kid?HITRING.kid0:sp?HITRING.sp0:HITRING.mot0; o.r1=kid?HITRING.kidR*k:sp?HITRING.spR:HITRING.motR*k; o.max=o.life=kid?HITRING.kidT:sp?HITRING.spT:HITRING.motT; o.a=kid?HITRING.kidA:HITRING.motA;
-  o.mesh.position.set(x,1.3,z); o.m=null; o.on=true; o.mesh.visible=true; hitRingDraw(o); }
+  o.x=x; o.z=z; o.on=true; }
 const hitEdge=(m,fx,fz)=>{ let dx=fx-m.p.x, dz=fz-m.p.z; const d=Math.hypot(dx,dz)||1; return [m.p.x+dx/d*m.r*.9, m.p.z+dz/d*m.r*.9]; };   /* 운석 겉면, 맞은 쪽 */
 function hitRing(b,m){ const e=hitEdge(m,b.p.x,b.p.z), kid=!!b.kid, n=kid?(b.n||1):(b.kn||b.g||1);
   if(m.mx==='tangoB'){ hitRingAt(e[0],e[1],'sp',HITFEEL.coreC,1); metPunch(m,b.p.x,b.p.z,'core',1); return; }   /* 12-26 22:03 디렉터: 탱고 핵(틈으로 들어가 맞음)은 확실히 — 금색 큰 원 + 크게 번쩍 */
@@ -2118,8 +2120,12 @@ function metPunchStep(m,dt){ const sx=m.shx||0, sz=m.shz||0; m.shx=m.shz=0; m.p.
   return mul; }
 function hitRingSpecial(m){ if((m.hrT||0)>SIMT) return; m.hrT=SIMT+HITRING.spCd; const src=(typeof CUR!=='undefined'&&CUR&&CUR.position)?CUR.position:PL, t=CUR===player||!CUR?.userData?sel:(CUR.userData.t??sel);
   const e=hitEdge(m,src.x,src.z); hitRingAt(e[0],e[1],'sp',TYPES[t]?.c,1); metPunch(m,src.x,src.z,'sp',1); }
-function hitRingDraw(o){ const q=1-o.life/o.max, e=1-(1-q)*(1-q); o.mesh.scale.setScalar(o.r0+(o.r1-o.r0)*e); o.mesh.material.opacity=o.a*(1-q); }
-function hitRingStep(dt){ for(const o of HRPOOL){ if(!o.on) continue; o.life-=dt; if(o.life<=0){ o.on=false; o.mesh.visible=false; continue; } if(o.m&&!o.m.dead) o.mesh.position.set(o.m.p.x,1.3,o.m.p.z); hitRingDraw(o); } }
+const HRM=new THREE.Matrix4(), HRC=new THREE.Color();
+function hitRingStep(dt){ const n={k:0,m:0};
+  for(const o of HRPOOL){ if(!o.on) continue; o.life-=dt; if(o.life<=0){ o.on=false; continue; }
+    const im=HRIM[o.g], i=n[o.g]++; if(i>=HRN) continue; const q=1-o.life/o.max, e=1-(1-q)*(1-q), r=o.r0+(o.r1-o.r0)*e;
+    HRM.makeScale(r,1,r).setPosition(o.x,1.3,o.z); im.setMatrixAt(i,HRM); im.setColorAt(i,HRC.copy(o.col).multiplyScalar(o.a*(1-q))); }
+  for(const g of ['k','m']){ const im=HRIM[g]; im.count=Math.min(HRN,n[g]); if(im.count){ im.instanceMatrix.needsUpdate=true; im.instanceColor.needsUpdate=true; } } }
 function explode(p,g=G(),F=1){ const R=R25_BOOM*Math.pow(g/7.25,RANGE_EXP); ringFx(p,'#F28B82',R,.45+R*.01,'boom'); for(const m of M){ const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ const dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(); m.kick.addScaledVector(dir,30*F*Math.max(0,1-d/(R+m.r))); m.kickBy=CUR; /* 밀어내는 힘: 중심에서 셀수록 약해짐 */ hitMeteor(m); } } }
 // 자탄도 모탄 능력을 한 번 씀: 폭발 자탄은 작게 한 번 터지고, 나선 자탄은 작게 한 번 빨아들임 (효과 그림 없이 가볍게)
 function kidBoom(p,n=1){ const R=R25_BOOM*Math.pow(1/7.25,RANGE_EXP)*Math.cbrt(n); for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ KIDHIT=true; hitMeteor(m); KIDHIT=false; } } burst(p,'#F28B82',3,.5); }
@@ -6281,7 +6287,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
     PERF.sfxOnly=PERF.coreSix||!!S.sfxOnly; PERF.sfxPhys=PERF.coreSix||!!S.sfxPhys; if(typeof PHYSFX!=='undefined') PHYSFX.moveTone=!!S.moveTone; if(typeof PHYSFX!=='undefined') PHYSFX.gaugeOn=!!S.gaugeOn;
     if(typeof MUSIC!=='undefined'&&MUSIC.toggle&&!!MUSIC.on!==S.music) MUSIC.toggle();
     if(typeof MATK!=='undefined') MATK.on=!!S.metAtk;   /* HP-001 시험: 운석이 말 공격 */
-    if(typeof HITRING!=='undefined'){ HITRING.on=!!S.hitRing; if(!S.hitRing&&typeof HRPOOL!=='undefined') HRPOOL.forEach(o=>{ o.on=false; o.mesh.visible=false; }); }   /* 12-27 00:32 디렉터: 타격 원 끄기 (폰 열 시험) */
+    if(typeof HITRING!=='undefined'){ HITRING.on=!!S.hitRing; if(!S.hitRing&&typeof HRPOOL!=='undefined') HRPOOL.forEach(o=>{ o.on=false; }); }   /* 12-27 00:32 디렉터: 타격 원 끄기 (폰 열 시험) */
     if(typeof HITFEEL!=='undefined'){ HITFEEL.flash=!!S.hitFlash; HITFEEL.squash=!!S.hitSquash; }   /* 12-27 09:03 디렉터: 타격 번쩍 / 찌그러짐·흔들림 따로 (폰 열 범인 찾기) */
   }
   const st=document.createElement('style'); st.textContent=`#hlB{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 4px);width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,30,70,.7);color:#fff;font-size:17px}

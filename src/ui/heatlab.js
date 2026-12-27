@@ -20,7 +20,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
     PERF.sfxOnly=PERF.coreSix||!!S.sfxOnly; PERF.sfxPhys=PERF.coreSix||!!S.sfxPhys; if(typeof PHYSFX!=='undefined') PHYSFX.moveTone=!!S.moveTone; if(typeof PHYSFX!=='undefined') PHYSFX.gaugeOn=!!S.gaugeOn;
     if(typeof MUSIC!=='undefined'&&MUSIC.toggle&&!!MUSIC.on!==S.music) MUSIC.toggle();
     if(typeof MATK!=='undefined') MATK.on=!!S.metAtk;   /* HP-001 시험: 운석이 말 공격 */
-    if(typeof HITRING!=='undefined'){ HITRING.on=!!S.hitRing; if(!S.hitRing&&typeof HRPOOL!=='undefined') HRPOOL.forEach(o=>{ o.on=false; o.mesh.visible=false; }); }   /* 12-27 00:32 디렉터: 타격 원 끄기 (폰 열 시험) */
+    if(typeof HITRING!=='undefined'){ HITRING.on=!!S.hitRing; if(!S.hitRing&&typeof HRPOOL!=='undefined') HRPOOL.forEach(o=>{ o.on=false; }); }   /* 12-27 00:32 디렉터: 타격 원 끄기 (폰 열 시험) */
     if(typeof HITFEEL!=='undefined'){ HITFEEL.flash=!!S.hitFlash; HITFEEL.squash=!!S.hitSquash; }   /* 12-27 09:03 디렉터: 타격 번쩍 / 찌그러짐·흔들림 따로 (폰 열 범인 찾기) */
   }
   const st=document.createElement('style'); st.textContent=`#hlB{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 4px);width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,30,70,.7);color:#fff;font-size:17px}
