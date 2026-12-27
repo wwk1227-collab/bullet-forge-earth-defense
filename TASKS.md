@@ -761,4 +761,6 @@
 
 
 ## SFX-SIA-INTEGRATION · 공용 테섭 시아 자연음 복구
-- 담당 GPT 사운드 구현방, 디렉터 무음/기존 국악 제보. 실제 main test/index.html의 출처 040a85c(Claude 최신 탄 성질 변경, 시아 자연음/무음 연산 중단 미포함) 확인. 오디오 후보 cbf1536 및 Claude 040a85c 병합 예정. 브랜치 audio/sfx-sia-integration, 세 파일의 최신 전투 변경 보존. 정식판 및 밸런스 변경 금지, 공용 테섭만 교체. 상태: 구현 중.
+- 담당 GPT 사운드 구현방, 디렉터 무음/기존 국악 제보. 실제 main test/index.html의 출처 040a85c(Claude 최신 탄 성질 변경, 시아 자연음/무음 연산 중단 미포함) 확인. 오디오 후보 cbf1536 및 Claude 040a85c 병합 예정. 브랜치 audio/sfx-sia-integration, 세 파일의 최신 전투 변경 보존. 정식판 및 밸런스 변경 금지, 공용 테섭만 교체. 상태: 구현 완료(실기 청취 대기).
+
+- 통합 후보 `2eb2d4a126ef027d7de9cdd2bb82db4abdf81dc8`: 040a85c의 src/core 전투 파일 및 balance.js 전체 SHA 유지, cbf1536의 audio 파일 원본 그대로 병합, index는 SIA 두 스크립트 추가만 동일. 무음 채널 차단 회귀 PASS, 시아 4인 easy 모의 전투 300초(398개 자탄 묶음, 전역 초당 최대 10회), 실제 청취 및 iOS 검증은 대기. 테스트 HTML과 README/TASKS만 갱신. 향후 게시 시 현재 통합 소리 기능 누락 금지.
