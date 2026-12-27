@@ -86,6 +86,13 @@ for(const pair of birthPairs)for(const [offset,k,n] of pair.events){
  birthSet.events.push([f,k,n,0,0,0,null]);
 }
 sounds.push(birthSet,...birthPairs);
+const contactSet={...birthSet,key:'contactSet',id:'contactSet',group:1,label:'8인 모탄 타격과 공용 매트 자탄',info:'모탄 → 자탄 세 번',events:[],heroes:{}};
+for(let h=0;h<8;h++)for(const offset of [5,32,39,46]){
+ const f=h*60+offset;
+ contactSet.heroes[f]=h;
+ contactSet.events.push([f,'hit',offset>5?'kid':0,0,0,0,null]);
+}
+sounds.push(contactSet);
 const skills=instruments.map((name,hero)=>({...isolated('skills',hero),key:'skills',id:'skills'+hero,group:1,wind:'saeng',
  label:CHARNAME[hero]+' · '+name+' · 특수기와 충전',info:'음색 시연 · 검 → 실드 → 호위무사 → 터렛 → 튕김과 충전'}));
 sounds.push(...skills);
@@ -178,7 +185,7 @@ $('memo').oninput=e=>{note().m=e.target.value;save()};
 $('memo').maxLength=3000;
 $('tone').onchange=e=>replaceSet({...data[side],theme:e.target.value});
 $('demo').onclick=()=>{group=2;mode(true);play()};
-const shortcuts={birthSet,births,weaponSet,finishSet,rockReview,hitReview,signals,skills:skills[2],boostSet,taeul,compare,conch,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
+const shortcuts={contactSet,birthSet,births,weaponSet,finishSet,rockReview,hitReview,signals,skills:skills[2],boostSet,taeul,compare,conch,bullets,organ:sounds.find(it=>it.key==='storm'),throw:sounds.find(it=>it.key==='spiral')};
 for(const [id,item] of Object.entries(shortcuts))$(id).onclick=()=>{group=item.group;mode(true,item);play()};
 function panel(){
  const voice=scene.wind||data[side].theme;
@@ -219,6 +226,7 @@ function pick(item){
  }
  if(scene.key==='skills')marks=scene.events.map(([f,k,w])=>[f/30,({sword:'검',shield:'실드',escort:'호위무사',turret:'터렛'}[w]||'')+' '+({create:'생성',strike:'타격',dismiss:'파열',bounce:'튕김',fuelFull:'부스터 충전',ammoFull:'탄 충전'}[k])]);
  if(scene===boostSet)marks=instruments.map((n,i)=>[i*3,CHARNAME[i]+' · '+n]);
+ if(scene===contactSet)marks=scene.events.map(([f,k,n])=>[f/30,CHARNAME[scene.heroes[f]]+(n?" · 매트":" · "+instruments[scene.heroes[f]])]);
  if(scene===birthSet||scene.key==='birthPair')marks=scene.events.map(([f,k,n])=>{
    const h=scene.heroes?.[f]??scene.hero;
    return [f/30,CHARNAME[h]+' · '+instruments[h]+' · '+n+'발'];
