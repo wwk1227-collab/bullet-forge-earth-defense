@@ -758,3 +758,7 @@
 
 
 - SFX-SIA-NAT 모바일 청취 보완 (fbb766a): 디렉터 사운드랩 무음 제보. 기존 동일 AudioBuffer를 PCM WAV로 변환하여 브라우저 기본 audio 컨트롤에서 재생, iOS media playback 세션/탭 시 무음 프라임 및 직접 ▶ 재생 경로와 피크 표시 추가. 음색·샘플·믹서·재생 제한·공용 테섭/다른 캐릭터/정식판 변경 없음. iPhone 실기 확인 대기.
+
+
+## SFX-SIA-INTEGRATION · 공용 테섭 시아 자연음 복구
+- 담당 GPT 사운드 구현방, 디렉터 무음/기존 국악 제보. 실제 main test/index.html의 출처 040a85c(Claude 최신 탄 성질 변경, 시아 자연음/무음 연산 중단 미포함) 확인. 오디오 후보 cbf1536 및 Claude 040a85c 병합 예정. 브랜치 audio/sfx-sia-integration, 세 파일의 최신 전투 변경 보존. 정식판 및 밸런스 변경 금지, 공용 테섭만 교체. 상태: 구현 중.
