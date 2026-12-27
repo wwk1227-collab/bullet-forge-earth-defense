@@ -45,19 +45,48 @@ const sample=(key,nat,theme)=>{
  }
  clock=duration-.05;fx.resetCore();return offline.startRendering();
 };
-let live=null,serial=0,context=null,cache=new Map();
-function halt(){serial++;if(live){try{live.stop()}catch(_){}live=null;}document.querySelectorAll('button[data-mode]').forEach(b=>b.classList.remove('on'));}
+// Mobile playback: use a native in-page media element, not a live Web Audio destination.
+// The rendered samples and game mixer above stay exactly the same (no loudness normalization).
+const media=document.querySelector('#nativeAudio'),cache=new Map();let serial=0,current=null;
+function wav(channels,rate){
+ const len=channels[0].length,n=channels.length,buf=new ArrayBuffer(44+len*n*2),v=new DataView(buf);
+ const str=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+ str(0,'RIFF');v.setUint32(4,36+len*n*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,n,true);v.setUint32(24,rate,true);v.setUint32(28,rate*n*2,true);v.setUint16(32,n*2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,len*n*2,true);
+ let peak=0;
+ for(let i=0;i<len;i++)for(let c=0;c<n;c++){const x=Math.max(-1,Math.min(1,channels[c][i]||0));peak=Math.max(peak,Math.abs(x));v.setInt16(44+(i*n+c)*2,Math.round(x*(x<0?32768:32767)),true);}
+ return {blob:new Blob([buf],{type:'audio/wav'}),peak};
+}
+const silence=URL.createObjectURL(wav([new Float32Array(1200)],8000).blob);
+function halt(){serial++;current=null;media.pause();document.querySelectorAll('button[data-mode]').forEach(b=>b.classList.remove('on'));}
 function setText(s){document.querySelector('#status').textContent=s;}
+function playbackSession(){try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(_){}}
+function playReady(entry,key,nat,button,token){
+ if(token!==serial)return;
+ const name=(nat?'B · 자연음':'A · 기존')+' · '+rows.find(r=>r[0]===key)[1];
+ current={token,name,button,peak:entry.peak};media.src=entry.url;media.load();
+ document.querySelector('#audioName').textContent=name;
+ button.classList.add('on');setText('준비 완료 · 아래 ▶ 버튼으로도 재생할 수 있어');
+ if(entry.peak<.00001){setText('렌더된 소리가 무음이야. 다른 효과음 또는 팔레트를 확인해 줘.');return;}
+ try{const p=media.play();if(p&&p.catch)p.catch(()=>{if(token===serial)setText('재생 준비 완료 · 아래 오디오의 ▶를 직접 눌러 줘.');});}
+ catch(_){if(token===serial)setText('아래 오디오의 ▶를 직접 눌러 줘.');}
+}
+media.addEventListener('playing',()=>{if(current&&current.token===serial)setText('재생 중 · '+current.name+' (피크 '+(20*Math.log10(current.peak)).toFixed(1)+' dBFS)');});
+media.addEventListener('ended',()=>{if(current&&current.token===serial){current.button.classList.remove('on');setText('재생 종료 · 아래 ▶로 다시 듣기');}});
+media.addEventListener('error',()=>{if(current&&current.token===serial)setText('오디오 파일 재생 오류 · Safari에서 이 페이지를 열어 다시 시도해 줘.');});
 async function play(key,nat,button){
- halt();let token=serial;
+ halt();const token=serial;playbackSession();
  try{
-   const AC=window.AudioContext||window.webkitAudioContext;context??=new AC();await context.resume();
-   let theme=document.querySelector('#theme').value,cacheKey=[key,nat,theme].join(':');
-   setText('준비 중…');let buf=cache.get(cacheKey);
-   if(!buf){buf=await sample(key,nat,theme);cache.set(cacheKey,buf);}
-   if(token!==serial)return;
-   const src=context.createBufferSource();src.buffer=buf;src.connect(context.destination);live=src;button.classList.add('on');setText((nat?'B · 자연음':'A · 기존')+' · '+rows.find(r=>r[0]===key)[1]);src.onended=()=>{if(live===src){live=null;button.classList.remove('on');setText('재생 종료')}};src.start();
- }catch(e){if(token===serial)setText('재생 오류: '+e.message);console.error(e);}
+   const theme=document.querySelector('#theme').value,cacheKey=[key,nat,theme].join(':');
+   let entry=cache.get(cacheKey);
+   if(entry){playReady(entry,key,nat,button,token);return;}
+   // Invoke the media route from the real tap, before asynchronous offline rendering.
+   media.src=silence;media.load();try{const p=media.play();if(p&&p.catch)p.catch(()=>{});}catch(_){}
+   setText('음원 준비 중…');
+   const buf=await sample(key,nat,theme);
+   const result=wav(Array.from({length:buf.numberOfChannels},(_,c)=>buf.getChannelData(c)),buf.sampleRate);
+   entry={url:URL.createObjectURL(result.blob),peak:result.peak};cache.set(cacheKey,entry);
+   playReady(entry,key,nat,button,token);
+ }catch(e){if(token===serial)setText('음원 준비 오류: '+e.message);console.error(e);}
 }
 const tbody=document.querySelector('#rows');for(const [key,name,desc] of rows){const tr=document.createElement('tr');const label=document.createElement('td');label.textContent=name;const sub=document.createElement('small');sub.textContent=desc;label.appendChild(sub);tr.appendChild(label);
  for(const nat of [false,true]){const td=document.createElement('td'),b=document.createElement('button');b.textContent=nat?'B 듣기':'A 듣기';b.dataset.mode=nat?'B':'A';b.addEventListener('click',()=>play(key,nat,b));td.appendChild(b);tr.appendChild(td);}
