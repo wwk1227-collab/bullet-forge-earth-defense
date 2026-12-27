@@ -25,3 +25,6 @@ Gugak is now saenghwang only. Old gugak presets migrate to saeng. The shortcut a
 
 ## Character review (SFX-LAB-CHAR)
 The default view starts on Sia, with eight character tabs and 12 common rows plus Hani's two rotations and Taeul's one rotation. The existing reels, battle captures, mixer, notes, and music link remain available. Character review uses the existing Korean sound palette. Start and sustain are audition-only slices of the same boost signal; the stop cue is unchanged. Skill type can be selected for strike, shatter, and create. Move is a legacy non-core audition; enhancement and enhanced strike have no mapped independent sound in this revision. No game sound parameters were modified. Open `#check-characters` to verify all 163 isolated scenes (Web Audio required).
+
+## SFX-SIA-GUGAK-001 (2026-12-28)
+The existing general lab retains its own embedded source revision and other auditions. Applied only the Sia launch gain and soft child contact change from candidate 7225468d78ed86cb6ed02ce746acc39ce1f4c931 to its embedded source and the dedicated Sia A/B A. The A/B B natural candidate is unchanged. Preserve these two cue changes when rebuilding; do not copy the older lab's unrelated audio changes into the game.

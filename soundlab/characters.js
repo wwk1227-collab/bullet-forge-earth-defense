@@ -23,7 +23,7 @@ const heroEntries=CHARNAME.map((name,hero)=>{
    birth:cue('birth','자탄 생성 · 3발 → 6발',birthPairs[hero].events,2,['launch'],{
      info:'국악 · 기존 3발·6발 시연'
    }),
-   kid:cue('kid','자탄 타격',[event('hit','kid')],.85,['imp'],{info:'국악 · 8인 공용 매트 타격음'}),
+   kid:cue('kid','자탄 타격',[event('hit','kid')],.85,['imp'],{info:hero===2?'국악 · 시아 전용 부드러운 패드 타격음':'국악 · 공용 매트 타격음'}),
    move:from('move','move','이동음',['vol'],{info:'기존 이동음 시안 · 핵심 전투음에서는 꺼짐'}),
    start:boost('start','부스터 발동',0,.24),
    hold:boost('hold','부스터 유지',.3,1.8),
@@ -69,7 +69,7 @@ function renderHeroRows(){
    ['모탄 타격',e.impact],
    ...(e.parentSpin?[['모탄 회전음',e.parentSpin]]:[]),
    ['자탄 생성',e.birth,'3발 · 6발'],
-   ['자탄 타격',e.kid,'공용 매트'],
+   ['자탄 타격',e.kid,heroIndex===2?'부드러운 패드':'공용 매트'],
    ['이동음',e.move,'전투 미연결 · 기존 시안'],
    ['부스터 발동',e.start],
    ['부스터 유지',e.hold],
