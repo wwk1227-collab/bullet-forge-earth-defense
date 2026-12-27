@@ -22,3 +22,6 @@ Publish index.html, sw.js and changes to source tooling on main. The worker cach
 Combat palettes use PHYSFX.theme (original, gugak, rock, classic, retro). The 10-cue audition is a scripted sequence. Only the four 30 s tracks are gameplay captures. Instrument variants are in sfx_phys.js and cached per audio context. The game starts on original. Lab A starts on gugak.
 
 Gugak is now saenghwang only. Old gugak presets migrate to saeng. The shortcut auditions force this palette, preserving the selected mix. Spin arrays with a seventh value of 1 describe the nearest small spiral with remaining life, unlike the elapsed time for a large storm.
+
+## Character review (SFX-LAB-CHAR)
+The default view starts on Sia, with eight character tabs and 12 common rows plus Hani's two rotations and Taeul's one rotation. The existing reels, battle captures, mixer, notes, and music link remain available. Character review uses the existing Korean sound palette. Start and sustain are audition-only slices of the same boost signal; the stop cue is unchanged. Skill type can be selected for strike, shatter, and create. Move is a legacy non-core audition; enhancement and enhanced strike have no mapped independent sound in this revision. No game sound parameters were modified. Open `#check-characters` to verify all 163 isolated scenes (Web Audio required).
