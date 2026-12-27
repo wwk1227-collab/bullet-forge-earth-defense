@@ -189,6 +189,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 #clearBox .ccard>div{margin-top:30px}
 #clearBox .cX{pointer-events:auto;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer}
 </style>
+<meta name="uju-test-music" content="9a3045df212cf68e61d521cea41c3128d28c3554">
 <meta name="uju-test-source" content="3fc25616359019838c3f2f12e24819a3472783a1">
 <meta name="uju-test-audio" content="96a15e74963d15da5efa46dd41f263e71bafddcd">
 <meta name="robots" content="noindex,nofollow">
@@ -4349,6 +4350,67 @@ function nz(t,dur,dest,peak,type,fr,q=1){const s=ctx.createBufferSource();s.buff
 /* 뮤직 펄스: 악기마다 친 시각을 기억 → 화면(지구 보호막·말 파문)이 음악에 맞춰 움직임 */
 const MK=[[],[],[],[],[],[],[],[],[],[]];
 const mark=(i,t)=>{ const q=MK[i]; q.push(t); if(q.length>10) q.shift(); };
+// Existing score, with a lightweight Korean ensemble for the gugak battle theme.
+function koreanScore(){
+  return typeof PHYSFX!=='undefined'&&(PHYSFX.theme==='saeng'||PHYSFX.theme==='gugak')&&
+    !(typeof PERF!=='undefined'&&PERF.sfxOnly&&!PERF.coreSix);
+}
+const ensembleWaves=[];
+function ensembleTone(i,m,t,len,peak,dest=out(i)){
+  const f=hz(m),o=ctx.createOscillator(),g=ctx.createGain();
+  if(!ensembleWaves[i]){
+    const partials=[[1,.43,.17,.11,.05],[1,.33,.22,.08,.09],[1,.52,.24,.08,.04],[1,.11,.046,.02],[1,.29,.12,.15,.02],[1,.23,.1],[1,.15,.036,.09],[1,.31,.18,.16,.08]][i];
+    ensembleWaves[i]=ctx.createPeriodicWave(new Float32Array(partials.length+1),new Float32Array([0,...partials]));
+  }
+  o.setPeriodicWave(ensembleWaves[i]);
+  const bow=i===1||i===7,wind=i===3,drum=i===5;
+  const attack=Math.min(len*.24,wind?.065:bow?.033:drum?.002:.006);
+  o.frequency.setValueAtTime(f*(drum?1.68:bow?.983:wind?.994:1.024),t);
+  o.frequency.exponentialRampToValueAtTime(f,t+Math.min(.052,len*.4));
+  if(bow||wind){
+    for(let j=1;j*.11<len;j++)o.detune.linearRampToValueAtTime((j%2?1:-1)*(wind?3:9),t+j*.11);
+  }
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+attack);
+  if(wind||bow)g.gain.linearRampToValueAtTime(peak*.7,t+len*.62);
+  else g.gain.exponentialRampToValueAtTime(peak*.29,t+len*.31);
+  g.gain.exponentialRampToValueAtTime(.00001,t+len);
+  o.connect(g).connect(dest);o.start(t);o.stop(t+len+.01);
+  note(i,t,f);return o;
+}
+function ensembleStep(s,t){
+  const p=at(s),st=s%16,ch=p.ch;
+  if(p.first&&!st&&SEC!==p.si)setTimeout(()=>{SEC=p.si;onSection()},Math.max(0,(t-ctx.currentTime)*1000));
+  function play(i,m,d,v,dt=0){
+    if(!p.sec.lay.includes(i)&&ME!==i)return;
+    mark(i,t+dt);
+    return ensembleTone(i,m,t+dt,d,v);
+  }
+  // The intro uses the existing chord tones; the hook enters on its original beat.
+  if(st%4===0)play(0,ch.t[[0,2,1,3][st/4]],.58,.046);
+  const bass=[0,null,null,12,null,0,null,null,12,null,null,0,null,7,12,null][st];
+  if(bass!==null)play(1,ch.r+bass,.32,.073);
+  for(const h of p.hook)if(h[0]===p.lb%8&&h[1]===st){
+    const o=play(2,h[2],h[3]||.45,.152);
+    if(o&&p.sec.ch===CH&&p.bar===3&&st===6)o.frequency.exponentialRampToValueAtTime(hz(h[2]-1),t+.4);
+    if(ME===2&&INJ>=PLUCK0)play(2,ch.t.filter(n=>n<h[2]-2).pop()||h[2]-4,.4,.038,.01);
+  }
+  if(!st)ch.t.slice(0,4).forEach(m=>play(3,m,S16*16,.018));
+  const ix=[0,null,null,2,null,null,1,null,3,null,null,4,null,2,null,null][st];
+  if(ix!==null)play(4,ch.t[ix%ch.t.length],.72,.052);
+  if(st===4||st===12)play(5,50,.18,.105);
+  if(st===0||st===10){
+    if(!st)play(6,ch.r+24,1.5,.036);
+    ch.t.forEach((m,j)=>play(6,m,st?.69:1.2,.031,j*.012));
+  }
+  if(!st||st===8||(st===10&&p.bar===1))play(7,ch.r,.46,.099);
+  if(p.lb%8===7&&st===12&&p.sec.lay.includes(7)){
+    const o=play(7,38,1.3,.084);o.frequency.exponentialRampToValueAtTime(hz(31),t+.9);
+  }
+}
+function cardTone(u,m,t,dest){
+  if(koreanScore())ensembleTone(u,m,t,u===5?.18:.54,.039,dest);
+  else SUP[u](m,t,dest,1);
+}
 function sched(s,t){
   const P_=at(s),bar=P_.bar,lb=P_.lb,st=s%16,ch=P_.ch;
   if(P_.first&&st===0)setTimeout(()=>{SEC=P_.si;onSection();},Math.max(0,(t-ctx.currentTime)*1000));   /* 파트 바뀜 → 악기 들고 남 */
@@ -4415,7 +4477,7 @@ const DIRT=[0,1,2,1,0,1,2,1];
 const ORD=[], ORDG=.55;
 function ordSched(s,t){ if(!ORD.length||s%32!==8) return; const ch=at(s).ch, L=ORD.slice(-8), g=ctx.createGain(); g.gain.value=ORDG*Math.min(1,.5+ORD.length/12); g.connect(bus);
   if(!L.some(u=>u!==ME)) return;   /* 내 말만 주입했으면 선율 없음 (주입은 이미 내 악기가 커지는 걸로 들림) */
-  L.forEach((u,i)=>{ if(u===ME) return;   /* 내 말 = 쉼표: 순서(박자 자리)만 만들고 소리는 안 냄 → 삐이익 리코더 없음 */ const ix=(u*3+i*2)%ch.t.length, m=ch.t[ix]+(i%4===3?12:0)-12, gg=ctx.createGain(); gg.gain.value=SUPG[u]*.6; gg.connect(g); SUP[u](m,t+i*S16*2,gg,1); });
+  L.forEach((u,i)=>{ if(u===ME) return;   /* 내 말 = 쉼표: 순서(박자 자리)만 만들고 소리는 안 냄 → 삐이익 리코더 없음 */ const ix=(u*3+i*2)%ch.t.length, m=ch.t[ix]+(i%4===3?12:0)-12, gg=ctx.createGain(); gg.gain.value=SUPG[u]*.6; gg.connect(g); cardTone(u,m,t+i*S16*2,gg); });
   setTimeout(()=>{try{g.disconnect();}catch(e){}},(t-ctx.currentTime+L.length*S16*2+2)*1000); }
 function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=ATT[k8];if(!st.length)return;
   const p=ctx.createStereoPanner();p.pan.value=Math.sin(k8*Math.PI/4)*.2;   /* 좌우는 살짝만 (한쪽만 나오는 헤드셋·폰 스피커에서도 다 들리게) */p.connect(supG);
@@ -4424,7 +4486,7 @@ function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=ATT[k8];if
      크기는 한꺼번에 울리는 음 수(= 이어진 묶음 수)로 줄임 */
   let ri=0,runs=0; const off=st.map((u,f)=>{ if(f>0&&u===st[f-1]) ri++; else { ri=0; runs++; } return ri; });
   st.forEach((u,f)=>{const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();let rl=1;for(let q=f-off[f]+1;q<st.length&&st[q]===u;q++)rl++;gg.gain.value=SUPG[u]*Math.pow(runs,-.6)*Math.pow(rl,-.4)*rollLevel(u,m,f,off[f]);   /* 이어진 묶음이 길수록 음마다 살짝 작게 (길게 울리는 소리가 겹쳐 커지지 않게) */gg.connect(p);
-    const dt=u===5||u===7?0:f*(off[f]||(f+1<st.length&&st[f+1]===u)?.05:.03);   /* 같은 카드도 또르르 달리지 않고 하프처럼 살짝 굴려 한 번에 (흐름 안 깨지게) */attachmentTail(gg,gg.gain.value,t+dt,u,f); SUP[u](attachmentPitch(u,m,f),t+dt,gg,1);});
+    const dt=u===5||u===7?0:f*(off[f]||(f+1<st.length&&st[f+1]===u)?.05:.03);   /* 같은 카드도 또르르 달리지 않고 하프처럼 살짝 굴려 한 번에 (흐름 안 깨지게) */attachmentTail(gg,gg.gain.value,t+dt,u,f); cardTone(u,attachmentPitch(u,m,f),t+dt,gg);});
   setTimeout(()=>{try{p.disconnect();}catch(e){}},(t-ctx.currentTime+1.5)*1000);markS(k8,t);}
 const MSK=[[],[],[],[],[],[],[],[]];
 const markS=(k,t)=>{ const q=MSK[k]; q.push(t); if(q.length>8) q.shift(); };   /* 붙인 카드가 그 방향 박자에 소리 낸 시각 (말에 붙은 카드가 통통 튐) */
@@ -4510,7 +4572,8 @@ function tick(){
     nextSongBeat();
     if(proximity>0&&nextT>=ctx.currentTime-.02){
       const sw=step%2?(SWING-.5)*2*S16:0, t=nextT+sw;
-      if(typeof PERF!=='undefined'&&PERF.sfxPhys&&!PERF.sfxOnly) bed(step,nextT,ME,S16);   /* MUS-005 작동음 모드: 행성 바탕음 하나만 */
+      if(koreanScore()){ensembleStep(step,t);supSched(step,t);ordSched(step,t);}
+      else if(typeof PERF!=='undefined'&&PERF.sfxPhys&&!PERF.sfxOnly) bed(step,nextT,ME,S16);   /* MUS-005 작동음 모드: 행성 바탕음 하나만 */
       else if(!(typeof PERF!=='undefined'&&PERF.sfxOnly)){   /* MUS-004 효과음만: 악보·바탕·부착·주입 음 전부 쉼 (박자는 계속 흐름) */
       sched(step,t);
       bed(step,nextT,ME,S16);
