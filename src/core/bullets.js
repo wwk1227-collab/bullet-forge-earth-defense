@@ -109,7 +109,11 @@ function steer(b,m,turn,dt){ const want=Math.atan2(m.p.z-b.p.z,m.p.x-b.p.x), cur
 
 /* 12-27 20:52 디렉터: 모탄을 날아가는 방향으로 길게, 옆으로 좁게 (돌던 모양 그대로 늘림). 겉모습만 */
 const BSM={a:new THREE.Matrix4(),d:new THREE.Matrix4(),r:new THREE.Matrix4(),z:new THREE.Vector3()};
-function bulletStretch(b){ const o=b.o, vx=b.v.x, vz=b.v.z, vl=Math.hypot(vx,vz); if(vl<1e-4){ if(!o.matrixAutoUpdate) o.matrixAutoUpdate=true; return; }
-  o.matrixAutoUpdate=false; const h=Math.atan2(vx,vz), L=BSTRETCH.long, W=BSTRETCH.side;
+/* 12-27 22:10 디렉터: 날아가는 경로를 따라 — 속도값 대신 실제로 움직인 방향(휘는 길·튕김·유도 그대로), 빠를수록 길게, 멈춘 탄(지뢰 등)은 안 늘림 */
+function bulletStretch(b,dt){ const o=b.o, dx=o.position.x-(b.lpx??o.position.x), dz=o.position.z-(b.lpz??o.position.z); b.lpx=o.position.x; b.lpz=o.position.z;
+  const sp=dt>0?Math.hypot(dx,dz)/dt:0; if(sp>.5){ const a=Math.atan2(dx,dz); if(b.sh==null) b.sh=a; else { const d=Math.atan2(Math.sin(a-b.sh),Math.cos(a-b.sh)); b.sh+=d*Math.min(1,dt*BSTRETCH.turn); } }
+  const f=Math.min(1,sp/BSTRETCH.full); b.sf=(b.sf??0)+(f-(b.sf??0))*Math.min(1,dt*8);
+  if(b.sh==null||b.sf<.02){ if(!o.matrixAutoUpdate) o.matrixAutoUpdate=true; return; }
+  o.matrixAutoUpdate=false; const h=b.sh, L=1+(BSTRETCH.long-1)*b.sf, W=1+(BSTRETCH.side-1)*b.sf;
   BSM.a.compose(BSM.z,o.quaternion,o.scale); BSM.r.makeRotationY(h); BSM.d.makeScale(W,1,L).premultiply(BSM.r).multiply(BSM.r.makeRotationY(-h));
   o.matrix.multiplyMatrices(BSM.d,BSM.a); o.matrix.setPosition(o.position); o.matrixWorldNeedsUpdate=true; }

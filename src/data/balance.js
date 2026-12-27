@@ -444,4 +444,4 @@ const HITRING={ on:true, ringW:.1, kid0:.15, kidR:.9, kidW:.1, kidT:.22, kidA:.8
 const HITFEEL={ on:true, kid:{sq:.06,white:.2,shake:.06,T:.14}, mot:{sq:.1,white:.5,shake:.14,T:.22}, sp:{sq:.18,white:.5,shake:.25,T:.26}, core:{sq:.3,white:.8,shake:.4,T:.34}, cap:3, exp:.42, maxA:.32, maxW:.8, maxS:.45, wob:2.5, fade:4, coreC:'#ffd166', deflC:'#8fd3ff' };
 /* 12-27 20:52 디렉터: PITCHCFG ▼ 정지 사격 때 기수 숙임 — deg도만큼 앞으로 숙여 콕핏이 정면(쏘는 쪽)을 봄, smooth 빠르기, lift 숙인 만큼 들어올림(바닥 안 파고들게), pilot 사람은 숙임의 이 배만큼 반대로 젖힘(1 = 똑바로 섬). BSTRETCH 모탄 늘이기 — 날아가는 방향 long배, 옆 side배 */
 const PITCHCFG={ on:true, deg:75, smooth:10, lift:.6, pilot:1.15 };
-const BSTRETCH={ on:true, long:1.6, side:.7 };
+const BSTRETCH={ on:true, long:1.6, side:.7, full:20, turn:18 };   /* 12-27 22:10: 실제 움직인 길 따라 방향(turn = 방향 따라가는 빠르기), 초당 full 이상 움직이면 다 늘림, 느리면 덜, 멈추면 안 늘림 */
