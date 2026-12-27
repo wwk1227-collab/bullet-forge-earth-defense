@@ -191,7 +191,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 </style>
 <meta name="uju-test-music" content="af3d52ea2305e33b3075347bdb8f7b80950b4158">
 <meta name="uju-test-source" content="3fc25616359019838c3f2f12e24819a3472783a1">
-<meta name="uju-test-audio" content="159277f2fe3e6dd4757bfdf11a52ae397d2d97cf">
+<meta name="uju-test-audio" content="c50f494758a8459d41a06bb4b50a17f7fa1623a7">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -5726,11 +5726,16 @@ const SFXPHYS=(function(){
     for(let i=0;i<a.length;i++)a[i]*=gain;
     return buf;
   }
+  // Opt-in combat mix. Menu, isolated auditions and normal links stay unchanged.
+  const padTrial=typeof location!=='undefined'&&new URLSearchParams(location.search).get('mix')==='pad';
+  const padCombat=()=>padTrial&&GAME.on&&!GAME.over;
   function energy(o,t,key,kind=0,level=1,ally=null,pos){
     if(!SFXWindow.take(o.ctx,pos,ally===null?key:'ally')){if(key==='stop')fadeEngine(t);return false;}
     const engine=key==='start'||key==='stop', up=key==='start';
     const pitch=[294,247,330,220,370,174,196,147][kind]||294;
     const blade=key==='draw'||key==='fold'||key==='cut'||key==='cleave';
+    const padHit=key==='hit'&&kind==='pad';
+    if(padHit)kind='kid';
     const style=theme(), themed=!blade&&style!=='original';
     const voice=key==='spread'||key==='fire'?(kind===2?'giant':'fire'):
       key==='hit'&&(kind==='kid'||kind==='large')?kind:key==='break'&&kind==='special'?kind:key;
@@ -5738,7 +5743,7 @@ const SFXPHYS=(function(){
     if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=ally??sel;
     const finish=style==='gugak'&&key==='cleave';
     const musical=engine&&style==='gugak',hero=musical?sel:0;
-    const contactId=style==='gugak'&&key==='hit'&&ally===null?(voice==='kid'?'padKid':'ownContact'+voice+kind):null;
+    const contactId=padHit?'padKid':style==='gugak'&&key==='hit'&&ally===null?(voice==='kid'?'padKid':'ownContact'+voice+kind):null;
     const id=contactId?contactId:birth?'birth'+kind+'-'+birth:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
@@ -5853,7 +5858,7 @@ const SFXPHYS=(function(){
     const src=ctx.createBufferSource(); src.buffer=bank[id];
     // Shorter, darker ally contact, including mirror matches.
     if(ally!==null&&key==='hit'){
-      src.playbackRate.value=.81;
+      src.playbackRate.value=padHit?1:.81;
       level*=1.1;
     }
     // Keep original reference levels. PHYSFX values now drive the core mixer too.
@@ -6437,7 +6442,7 @@ const SFXPHYS=(function(){
     wrapB('cloneBreak',a=>variation('dismiss','turret',a[0].o.position));
     wrap('onHit',(r,a)=>{const b=a[0];if(r&&b?.kid&&b.owner===player&&b.life===0&&b.max===.9)variation('bounce','',b.p)});
     function shotSound(unit,kind){
-      if(!PERF.coreSix)return;
+      if(!PERF.coreSix||padCombat())return;
       const key=kind===5?'spread':'fire';
       if(unit===player) coreCue(key,kind); else allyCue(unit,key,kind);
     }
@@ -6451,7 +6456,12 @@ const SFXPHYS=(function(){
     { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)){
       const ownShot=typeof HITB!=='undefined'&&HITB&&HITB.owner===player;
       // A distant lethal shot gives contact feedback only. Keep the explosion local.
-      if(ownShot&&(!SFXWindow.near(m.p)||(!m.dead&&m.hp>0&&SFXWindow.gain(m.p)<.55))){
+      if(padCombat()&&typeof HITB!=='undefined'&&HITB){
+        if(ownShot){
+          if(SFXWindow.gain(m.p)<.55)coreCue('hit','pad',undefined,.55);
+          else coreCue('hit','pad',m.p);
+        }else allyCue(HITB.owner,'hit','pad',m.p);
+      }else if(ownShot&&(!SFXWindow.near(m.p)||(!m.dead&&m.hp>0&&SFXWindow.gain(m.p)<.55))){
         coreCue('hit',HITB.kid?'kid':m.r>=3?'large':0,undefined,.55);
       }else if(SFXWindow.near(m.p)){
       const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'&&key!=='break'?variation('strike',skillOf(),m.p,true):coreCue(key==='break'?'cleave':'cut',sel,m.p)); else {
