@@ -813,7 +813,7 @@ const SFXPHYS=(function(){
     if(voice==='giant'&&hero===2)return tradBuffer(ctx,'taeulMain');
     return themeBuffer(ctx,'gugak',voice,hero);
   }
-  function coreCue(key,kind=0,pos){
+  function coreCue(key,kind=0,pos,level=1){
     if(!SFXWindow.near(pos))return;
     if(key==='child'&&theme()==='gugak'){collectBirth(kind,pos);return;}
     if(key==='child'||key==='earth'){accent(key,pos);return;}
@@ -829,7 +829,7 @@ const SFXPHYS=(function(){
       case 'roll':ornament(key,t,C().split*SFXWindow.gain(pos));break;
       case 'flight':ornament(key,t,C().launch*.76);break;
       case 'tail':ornament(key,t,C().launch*.85);break;
-      case 'hit': if(gapOk(key,.18)) energy(o,t,key,kind,1,null,pos); break;
+      case 'hit': if(gapOk(key,.18)) energy(o,t,key,kind,level,null,pos); break;
       case 'cut': case 'cleave': if(gapOk(key,.12)) energy(o,t,key,sel,1,null,pos); break;
       case 'cardPick': play(523,587,.135,.12);sine(o,bus,t+.047,784,784,.21,.067);break;
       case 'cardUse': play(330,392,.18,.114);sine(o,bus,t+.042,494,494,.25,.088);sine(o,bus,t+.085,659,660,.37,.076);break;
@@ -1101,11 +1101,17 @@ const SFXPHYS=(function(){
     wrap('spawnBullet',(b)=>{ if(PERF.coreSix){ if(b?.kid&&b.owner===player)coreCue('child',b.n||1,b.p);return; } if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
     wrapB('onHit',(a)=>{ if(PERF.coreSix){ return; } const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
-    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'&&key!=='break'?variation('strike',skillOf(),m.p,true):coreCue(key==='break'?'cleave':'cut',sel,m.p)); else {
+    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)){
+      const ownShot=typeof HITB!=='undefined'&&HITB&&HITB.owner===player;
+      // A distant lethal shot gives contact feedback only. Keep the explosion local.
+      if(ownShot&&(!SFXWindow.near(m.p)||(!m.dead&&m.hp>0&&SFXWindow.gain(m.p)<.55))){
+        coreCue('hit',HITB.kid?'kid':m.r>=3?'large':0,undefined,.55);
+      }else if(SFXWindow.near(m.p)){
+      const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'&&key!=='break'?variation('strike',skillOf(),m.p,true):coreCue(key==='break'?'cleave':'cut',sel,m.p)); else {
       const detail=key==='break'?(m.mx||m.r>=3?'special':0):
         (typeof HITB!=='undefined'&&HITB?.kid?'kid':m.r>=3?'large':0);
       if(unit===player)coreCue(key,detail,m.p);else allyCue(unit,key,detail,m.p);
-    }} try{ if(!PERF.coreSix&&on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
+    }}} try{ if(!PERF.coreSix&&on()&&alive&&m.dead){ const E=mt(m); if(!cand.kill||E>cand.kill.E) cand.kill={E,m:mt(m),p:{x:m.p.x,z:m.p.z}}; } }catch(e){} return r; }; }   /* 맞기 전 살아 있다가 맞고 죽으면 격파 */
   },0);
   // Audition existing non-core sounds without changing live mode switches.
   function audition(key,kind){
