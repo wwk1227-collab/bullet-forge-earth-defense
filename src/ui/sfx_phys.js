@@ -398,7 +398,9 @@ const SFXPHYS=(function(){
     return buf;
   }
   // Opt-in combat mix. Menu, isolated auditions and normal links stay unchanged.
-  const padTrial=typeof location!=='undefined'&&new URLSearchParams(location.search).get('mix')==='pad';
+  const mixTrial=typeof location!=='undefined'&&new URLSearchParams(location.search).get('mix');
+  const padTrial=mixTrial==='pad'||mixTrial==='parent';
+  const quietKids=()=>mixTrial==='parent'&&GAME.on&&!GAME.over;
   const padCombat=()=>padTrial&&GAME.on&&!GAME.over;
   function energy(o,t,key,kind=0,level=1,ally=null,pos){
     if(!SFXWindow.take(o.ctx,pos,ally===null?key:'ally')){if(key==='stop')fadeEngine(t);return false;}
@@ -711,6 +713,7 @@ const SFXPHYS=(function(){
     }else src.stop();
   }
   function magnetSound(key,fill=1){
+    if(quietKids()){if(orbit)stopOrbit();return;}
     if(key==='magLaunch')stopOrbit();
     if(key==='magOrbit'&&fill<=0){stopOrbit();return;}
     if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden)return;
@@ -745,6 +748,7 @@ const SFXPHYS=(function(){
   // Reuse the attack, child chime and steady part of the hero's booster.
   const skillRate={sword:1.16,shield:.78,escort:1.34,turret:.94};
   function variation(action,skill='',pos,melee=false){
+    if(action==='bounce'&&quietKids())return;
     if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden||theme()!=='gugak'||!SFXWindow.near(pos))return;
     const o=io();if(!o)return;
     const ctx=o.ctx,hero=sel;
@@ -846,6 +850,7 @@ const SFXPHYS=(function(){
     return themeBuffer(ctx,'gugak',voice,hero);
   }
   function coreCue(key,kind=0,pos,level=1){
+    if((key==='child'||key==='roll'||key==='flight')&&quietKids())return;
     if(!SFXWindow.near(pos))return;
     if(key==='child'&&theme()==='gugak'){collectBirth(kind,pos);return;}
     if(key==='child'||key==='earth'){accent(key,pos);return;}
@@ -1125,6 +1130,7 @@ const SFXPHYS=(function(){
     wrapB('onHit',(a)=>{ if(PERF.coreSix){ return; } const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
     { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)){
+      if(quietKids()&&((typeof HITB!=='undefined'&&HITB?.kid)||(typeof KIDHIT!=='undefined'&&KIDHIT)))return r;
       const ownShot=typeof HITB!=='undefined'&&HITB&&HITB.owner===player;
       // A distant lethal shot gives contact feedback only. Keep the explosion local.
       if(padCombat()&&typeof HITB!=='undefined'&&HITB){
