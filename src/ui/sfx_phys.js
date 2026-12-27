@@ -7,9 +7,21 @@
 const SFXPHYS=(function(){
   const C=()=>PHYSFX, cand={launch:null,imp:null,kill:null}; let ctxRef=null, bus=null, noiseBuf=null, voices=[], fly=null, boostV=null, boostWas=false;
   const on=()=>typeof PERF!=='undefined'&&PERF.sfxPhys;
-  function io(){ if(typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null;
+  const audioActive=()=>typeof MUSIC!=='undefined'&&(MUSIC.effectsActive?MUSIC.effectsActive():(typeof SFXCFG==='undefined'||SFXCFG.vol>0));
+  function io(){ if(!audioActive())return null; if(typeof MUSIC==='undefined'||!MUSIC.sfxIO) return null; const o=MUSIC.sfxIO(); if(!o) return null;
     if(ctxRef!==o.ctx){ ctxRef=o.ctx; bus=o.ctx.createGain(); bus.connect(o.master); noiseBuf=null; fly=null; boostV=null; }
     bus.gain.value=(typeof SFXCFG!=='undefined'?SFXCFG.vol:.7)*C().vol; return o; }
+  // Test-only, per selected Sia. The other seven owners and legacy modes are untouched.
+  const siaEnabled=()=>!!(PERF.coreSix&&C().siaNatural!==false&&typeof sel!=='undefined'&&sel===2&&GAME.on&&!GAME.over&&!document.hidden);
+  const siaNatural=createSiaNatural({io,out:()=>bus,admit:(ctx,p,k)=>SFXWindow.take(ctx,p,k),range:p=>SFXWindow.gain(p),string:ctx=>{
+    // Single low geomungo-style pluck: fixed pitch, thick string harmonics, no musical phrase.
+    const n=Math.round(ctx.sampleRate*.23),b=ctx.createBuffer(1,n,ctx.sampleRate),a=b.getChannelData(0);
+    for(let i=0;i<n;i++){const t=i/ctx.sampleRate,p=2*Math.PI*110*t;
+      a[i]=Math.min(1,t/.003,(.23-t)/.025)*(.64*Math.sin(p)*Math.exp(-t/.071)+.24*Math.sin(2*p)*Math.exp(-t/.045)+.11*Math.sin(3*p)*Math.exp(-t/.031)+.07*Math.sin(5*p)*Math.exp(-t/.02));}
+    return b;
+  }});
+  function siaTick(){
+    if(!audioActive())return;siaNatural.tick(typeof pSpd==='number'?pSpd:0,siaEnabled());}
   function noise(ctx){ if(noiseBuf) return noiseBuf; const n=ctx.sampleRate*1.5|0, b=ctx.createBuffer(1,n,ctx.sampleRate), d=b.getChannelData(0); for(let i=0;i<n;i++) d[i]=Math.random()*2-1; return noiseBuf=b; }
   /* 동시 소리 상한: 끝난 건 지우고, 다 찼으면 우선순위가 낮은 새 소리는 건너뜀 (타격은 우선) */
   function room(pri){ const now=ctxRef.currentTime; voices=voices.filter(v=>v>now); return voices.length<C().cap||(pri>=2&&voices.length<C().cap+4); }
@@ -42,7 +54,7 @@ const SFXPHYS=(function(){
     if(!gapOk('kill',C().killGap)||!SFXWindow.take(o.ctx,c.p,'break')) return; g.gain.value=v; hiss(o,g,t,Math.min(1800,700*k+300),.5,.3+.1*c.m,.45,'lowpass'); sine(o,g,t,150*k*jit(),62*k,.3+.1*c.m,.45); hold(.45); }   /* 찢어지는 고음 잡음 → 낮은 쪽만 */
   /* 내 말 바람 (이동 속도) + 부스터 */
   function motion(){ const o=io(); if(!o) return; const ctx=o.ctx, now=ctx.currentTime, s=typeof pSpd==='number'?pSpd:0, top=typeof MOT!=='undefined'&&MOT[sel]?(105+MOT[sel].s*8)*.1:15, r=Math.min(1.6,s/Math.max(1,top));
-    if(!fly&&C().fly>0){ const src=ctx.createBufferSource(); src.buffer=noise(ctx); src.loop=true; const f=ctx.createBiquadFilter(); f.type='bandpass'; f.Q.value=.9; const g=ctx.createGain(); g.gain.value=0; src.connect(f).connect(g).connect(bus); src.start(); fly={f,g}; }
+    if(!fly&&C().fly>0){ const src=ctx.createBufferSource(); src.buffer=noise(ctx); src.loop=true; const f=ctx.createBiquadFilter(); f.type='bandpass'; f.Q.value=.9; const g=ctx.createGain(); g.gain.value=0; src.connect(f).connect(g).connect(bus); src.start(); fly={src,f,g}; }
     if(fly){ fly.f.frequency.setTargetAtTime(350+650*r,now,.15); fly.g.gain.setTargetAtTime(r<.15||C().moveTone?0:C().fly*Math.min(1,r),now,.2); }   /* 말 이동음을 켜면 바람 대신. fly 0이면 바람 루프 없음 */
     if(C().moveTone) moveTones(o,r);
     const bo=typeof BOOSTVIS!=='undefined'&&BOOSTVIS;
@@ -463,13 +475,15 @@ const SFXPHYS=(function(){
   }
   let dry=false,prevBoost=false;
   function bladeEdge(open){
+    if(!audioActive())return;
     stopTurn();
     if(!PERF.coreSix||!PERF.bladeSound||!GAME.on||GAME.over||!cycleStrike())return;
-    if(theme()==='gugak')return variation(open?'create':'dismiss',typeof skillOf==='function'?skillOf():'sword',null,true);
+    if(siaEnabled()||theme()==='gugak')return variation(open?'create':'dismiss',typeof skillOf==='function'?skillOf():'sword',null,true);
     const o=io();
     if(o)energy(o,o.ctx.currentTime+(open?.003:.075),open?'draw':'fold',sel);
   }
   function allyCue(unit,key,kind,pos){
+    if(!audioActive())return;
     if(!PERF.allySound||!unit||typeof PL==='undefined'||!unit.position||!GAME.on||GAME.over)return;
     const p=pos||unit.position;
     if(!SFXWindow.near(p))return;
@@ -603,6 +617,7 @@ const SFXPHYS=(function(){
     }else src.stop();
   }
   function magnetSound(key,fill=1){
+    if(!audioActive())return;
     if(key==='magLaunch')stopOrbit();
     if(key==='magOrbit'&&fill<=0){stopOrbit();return;}
     if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden)return;
@@ -637,6 +652,11 @@ const SFXPHYS=(function(){
   // Reuse the attack, child chime and steady part of the hero's booster.
   const skillRate={sword:1.16,shield:.78,escort:1.34,turret:.94};
   function variation(action,skill='',pos,melee=false){
+    if(!audioActive())return;
+    if(siaEnabled()&&skill==='sword'&&['create','strike','dismiss'].includes(action)){
+      if(PERF.bladeSound)siaNatural.cue(action==='create'?'create':'skill',pos);
+      return;
+    }
     if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden||theme()!=='gugak'||!SFXWindow.near(pos))return;
     const o=io();if(!o)return;
     const ctx=o.ctx,hero=sel;
@@ -728,6 +748,7 @@ const SFXPHYS=(function(){
   }
   let chargeState=null;
   function chargeSounds(){
+    if(!audioActive())return;
     if(!GAME.on||GAME.over||typeof player==='undefined'||theme()!=='gugak'){chargeState=null;return;}
     const full=[fuel>=.999,tankOf(player).p>=tankMax(player)*.999];
     if(chargeState)full.forEach((ok,i)=>{if(ok&&!chargeState[i])variation(i?'ammoFull':'fuelFull')});
@@ -738,7 +759,17 @@ const SFXPHYS=(function(){
     return themeBuffer(ctx,'gugak',voice,hero);
   }
   function coreCue(key,kind=0,pos){
+    if(!audioActive())return;
     if(!SFXWindow.near(pos))return;
+    if(siaEnabled()){
+      if(key==='fire'||key==='spread'){siaNatural.cue('fire',pos);return;}
+      if(key==='child'){siaNatural.cue('birth',pos);return;}
+      if(key==='hit'){siaNatural.cue(kind==='kid'?'rain':'hit',pos);return;}
+      if(key==='cut'||key==='cleave'){siaNatural.cue('skill',pos);return;}
+      if(key==='roll'||key==='flight'||key==='tail')return;
+      if(key==='start'){siaNatural.start(pos);return;}
+      if(key==='stop')siaNatural.stop(); // legacy closing cue remains exactly as before
+    }
     if(key==='child'||key==='earth'){
       if(!accent(key,pos))return;
       if(key==='child'&&theme()==='gugak'&&io())ornament('flight',ctxRef.currentTime+.014,C().launch*.76*SFXWindow.gain(pos));
@@ -773,21 +804,23 @@ const SFXPHYS=(function(){
     }
   }
   function ammoCheck(){
+    if(!audioActive())return;
     if(!PERF.coreSix||!GAME.on||GAME.over||RLM!=='tank') return;
     const need=cost(MAINVOL,sel), left=tankOf(player).p;
     if(left>=need) dry=false;
     else if(!dry){ dry=true; coreCue('empty'); }
   }
   function boostChange(active,side=false){
+    if(!audioActive())return;
     if(!PERF.coreSix||!GAME.on||GAME.over||document.hidden)return;
-    active=active||(side&&theme()==='gugak');
+    active=active||(side&&(siaEnabled()||theme()==='gugak'));
     if(active===prevBoost){
       if(active&&turbine?.loop)turbine.last=turbine.ctx.currentTime;
       return;
     }
     prevBoost=active;coreCue(active?'start':'stop');
   }
-  function resetCore(){ SFXWindow.reset(); chargeState=null; stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
+  function resetCore(){ siaNatural.reset(); SFXWindow.reset(); chargeState=null; stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
     if(turbine) fadeEngine(ctxRef.currentTime);
     dry=false; prevBoost=false; cand.launch=cand.imp=cand.kill=null; splitM.clear();
     if(boostV&&ctxRef){
@@ -796,7 +829,7 @@ const SFXPHYS=(function(){
       h.stop(t+.05); h2.stop(t+.05); boostV=null;
     }
     boostWas=false;
-    if(fly) fly.g.gain.value=0;
+    if(fly){fly.g.gain.value=0;try{fly.src.stop();fly.src.disconnect();}catch(_){}fly=null;}
   }
 
 
@@ -908,6 +941,7 @@ const SFXPHYS=(function(){
     spinVoice=null;
   }
   function spinUpdate(){
+    if(!audioActive())return;
     const enabled=PERF.coreSix&&PERF.spinSound&&GAME.on&&!GAME.over&&!document.hidden;
     const style=theme()==='gugak'?'saeng':'';
     spiralUpdate(enabled&&style);
@@ -972,6 +1006,7 @@ const SFXPHYS=(function(){
       !WPN.on||sel!==turnVoice.kind||turnVoice.ctx.currentTime-turnVoice.last>.14||!MUSIC.sfxIO()))stopTurn();
   }
   function bladeTurn(omega,dt,travelSpeed=0){
+    if(!audioActive())return;
     if(!PERF.coreSix||!PERF.bladeSound||!GAME.on||GAME.over||document.hidden||!WPN.on||!cycleStrike()){
       stopTurn();return;
     }
@@ -1005,10 +1040,10 @@ const SFXPHYS=(function(){
     const span=.03+.012*n; hold(span+.08);
     for(let i=0;i<n;i++){ const t=t0+span*(i/n)+(Math.random()-.5)*.006, f=C().splitHz*(1-C().splitDrop*(i/n))*jit(); sine(o,gg,t,f,f*.82,.06,.32*(1-.4*i/n),.002); } }   /* 위에서 아래로 흩어지는 톡톡톡 */
   /* 창(win)마다 모인 후보 중 대표 하나씩 */
-  setInterval(()=>{ boostGuard(); orbitGuard(); turnGuard(); if(PERF.coreSix){spinUpdate();chargeSounds();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
+  setInterval(()=>{ if(!audioActive())return; siaTick(); boostGuard(); orbitGuard(); turnGuard(); if(PERF.coreSix){spinUpdate();chargeSounds();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
     const mu=C().mute||''; if(cand.launch){ if(!mu.includes('launch')) launch(cand.launch); cand.launch=null; } if(cand.imp){ if(!mu.includes('imp')) impact(cand.imp); cand.imp=null; } if(cand.kill){ if(!mu.includes('kill')) kill(cand.kill); cand.kill=null; } if(splitM.size){ let best=null; for(const g of splitM.values()) if(!best||g.n*(g.mine?2:1)>best.n*(best.mine?2:1)) best=g; splitM.clear(); if(best&&best.n>=2&&!mu.includes('split')) split(best); } },50);   /* mute: 점검용으로 소리 종류 끄기 */
-  function wrap(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ const r=f.apply(this,arguments); try{ if(on()) fn(r,arguments); }catch(e){} return r; }; }
-  function wrapB(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ if(on()) fn(arguments); }catch(e){} return f.apply(this,arguments); }; }
+  function wrap(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ const r=f.apply(this,arguments); try{ if(on()&&audioActive()) fn(r,arguments); }catch(e){} return r; }; }
+  function wrapB(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ if(on()&&audioActive()) fn(arguments); }catch(e){} return f.apply(this,arguments); }; }
   setTimeout(()=>{
     wrap('gameStart',resetCore);
     // The last volley shatters the turret. Cleanup and cancelled charges are silent.
@@ -1028,7 +1063,7 @@ const SFXPHYS=(function(){
     wrap('spawnBullet',(b)=>{ if(PERF.coreSix){ if(b?.kid&&b.owner===player)coreCue('child',0,b.p);return; } if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
     wrapB('onHit',(a)=>{ if(PERF.coreSix){ return; } const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
-    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'&&key!=='break'?variation('strike',skillOf(),m.p,true):coreCue(key==='break'?'cleave':'cut',sel,m.p)); else {
+    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ if(!audioActive())return f.apply(this,arguments); const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&siaEnabled()&&PERF.bladeSound&&WPNCTX&&cycleStrike())siaNatural.cue('skill',m.p);else if(unit===player&&siaEnabled()&&typeof HITB!=='undefined'&&HITB?.owner===player)siaNatural.cue(HITB.kid?'rain':'hit',m.p);else if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'&&key!=='break'?variation('strike',skillOf(),m.p,true):coreCue(key==='break'?'cleave':'cut',sel,m.p)); else {
       const detail=key==='break'?(m.mx||m.r>=3?'special':0):
         (typeof HITB!=='undefined'&&HITB?.kid?'kid':m.r>=3?'large':0);
       if(unit===player)coreCue(key,detail,m.p);else allyCue(unit,key,detail,m.p);
@@ -1045,5 +1080,5 @@ const SFXPHYS=(function(){
     if(key==='kid'||key==='light'||key==='heavy')impact({kid:key==='kid',w:key==='heavy'?2:1,sr:1,m:1,p:PL});
     if(key==='motor')motion();
   }
-  return {variation,on,audition,magnetSound,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
+  return {siaTick,siaStats:()=>({...siaNatural.stats}),variation,on,audition,magnetSound,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
 })();
