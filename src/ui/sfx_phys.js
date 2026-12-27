@@ -12,7 +12,7 @@ const SFXPHYS=(function(){
     if(ctxRef!==o.ctx){ ctxRef=o.ctx; bus=o.ctx.createGain(); bus.connect(o.master); noiseBuf=null; fly=null; boostV=null; }
     bus.gain.value=(typeof SFXCFG!=='undefined'?SFXCFG.vol:.7)*C().vol; return o; }
   // Test-only, per selected Sia. The other seven owners and legacy modes are untouched.
-  const siaEnabled=()=>!!(PERF.coreSix&&C().siaNatural!==false&&typeof sel!=='undefined'&&sel===2&&GAME.on&&!GAME.over&&!document.hidden);
+  const siaEnabled=()=>!!(PERF.coreSix&&C().siaNatural===true&&typeof sel!=='undefined'&&sel===2&&GAME.on&&!GAME.over&&!document.hidden);
   const siaNatural=createSiaNatural({io,out:()=>bus,admit:(ctx,p,k)=>SFXWindow.take(ctx,p,k),range:p=>SFXWindow.gain(p),string:ctx=>{
     // Single low geomungo-style pluck: fixed pitch, thick string harmonics, no musical phrase.
     const n=Math.round(ctx.sampleRate*.23),b=ctx.createBuffer(1,n,ctx.sampleRate),a=b.getChannelData(0);

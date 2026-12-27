@@ -5138,7 +5138,8 @@ function hudDraw(){ if(hudEl.hidden) return;
 menuShow('title');
 
 /* 게임 중 볼륨: ♪ 누르면 배경음·효과음 밀대 두 개 (저장됨) */
-{ try{ const v=JSON.parse(localStorage.getItem('uju_vol')||'null'); if(v){ if(['original','gugak','saeng','rock','classic','retro'].includes(v.theme))PHYSFX.theme=v.theme==="gugak"?"saeng":v.theme; if(v.m!=null) SFXCFG.musicVol=v.m; if(v.s!=null) SFXCFG.vol=v.s; if(v.a!=null) SFXCFG.ambVol=v.a; } }catch(e){}
+{ if(/TEST/.test(document.title))PHYSFX.theme='saeng';  /* First-pass test palette; respect a saved manual choice. */
+  try{ const v=JSON.parse(localStorage.getItem('uju_vol')||'null'); if(v){ if(['original','gugak','saeng','rock','classic','retro'].includes(v.theme))PHYSFX.theme=v.theme==="gugak"?"saeng":v.theme; if(v.m!=null) SFXCFG.musicVol=v.m; if(v.s!=null) SFXCFG.vol=v.s; if(v.a!=null) SFXCFG.ambVol=v.a; } }catch(e){}
   const b=document.createElement('button'); b.id='bVol'; b.textContent='♪'; b.setAttribute('aria-label','볼륨'); document.body.appendChild(b);
   const p=document.createElement('div'); p.id='volP'; p.hidden=true;
   p.innerHTML=`<label>전투 음색<select id="vTheme" style="background:#182537;color:white;border-radius:6px;padding:6px"><option value="original">기존 초능력</option><option value="saeng">국악 · 생황</option><option value="rock">록</option><option value="classic">클래식</option><option value="retro">레트로</option></select></label><label>음악<input type="range" id="vM" min="0" max="1.2" step=".05"></label><label>앰비언트<input type="range" id="vA" min="0" max="2" step=".05"></label><label>효과음<input type="range" id="vS" min="0" max="1.4" step=".05"></label>`;
@@ -5429,7 +5430,7 @@ const SFXPHYS=(function(){
     if(ctxRef!==o.ctx){ ctxRef=o.ctx; bus=o.ctx.createGain(); bus.connect(o.master); noiseBuf=null; fly=null; boostV=null; }
     bus.gain.value=(typeof SFXCFG!=='undefined'?SFXCFG.vol:.7)*C().vol; return o; }
   // Test-only, per selected Sia. The other seven owners and legacy modes are untouched.
-  const siaEnabled=()=>!!(PERF.coreSix&&C().siaNatural!==false&&typeof sel!=='undefined'&&sel===2&&GAME.on&&!GAME.over&&!document.hidden);
+  const siaEnabled=()=>!!(PERF.coreSix&&C().siaNatural===true&&typeof sel!=='undefined'&&sel===2&&GAME.on&&!GAME.over&&!document.hidden);
   const siaNatural=createSiaNatural({io,out:()=>bus,admit:(ctx,p,k)=>SFXWindow.take(ctx,p,k),range:p=>SFXWindow.gain(p),string:ctx=>{
     // Single low geomungo-style pluck: fixed pitch, thick string harmonics, no musical phrase.
     const n=Math.round(ctx.sampleRate*.23),b=ctx.createBuffer(1,n,ctx.sampleRate),a=b.getChannelData(0);
@@ -6508,9 +6509,11 @@ let LABSTAT={fps:0,upd:0,ren:0};
 (function(){
   const on=/TEST/.test(document.title)||(()=>{ try{ return localStorage.getItem('heatlab')==='1'; }catch(_){ return false; } })();
   if(!on) return;
-  let S={siaNatural:true,coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,fxShadow:PERF.fxShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true,metAtk:true,hitRing:true,hitFlash:true,hitSquash:true};
+  let S={siaNaturalTrial:false,coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,fxShadow:PERF.fxShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true,metAtk:true,hitRing:true,hitFlash:true,hitSquash:true};
   try{ Object.assign(S,JSON.parse(localStorage.getItem('heatlab_cfg')||'{}')); }catch(_){}
-  PHYSFX.siaNatural=S.siaNatural!==false; PERF.bladeSound=!!S.bladeSound; PERF.spinSound=!!S.spinSound; PERF.allySound=!!S.allySound; PERF.coreSix=!!S.coreSix; if(S.coreSix) PERF.sfxOnly=PERF.sfxPhys=true; PERF.audioRate=S.lite3?24000:0; PERF.audioLite=!!S.lite3;   /* 음악 엔진이 처음 켜질 때 읽음 (이미 켜졌으면 새로고침 후 적용) */
+  // The natural-sound candidate is opt-in. Old trial preference must not reactivate it.
+  delete S.siaNatural;
+  PHYSFX.siaNatural=S.siaNaturalTrial===true; PERF.bladeSound=!!S.bladeSound; PERF.spinSound=!!S.spinSound; PERF.allySound=!!S.allySound; PERF.coreSix=!!S.coreSix; if(S.coreSix) PERF.sfxOnly=PERF.sfxPhys=true; PERF.audioRate=S.lite3?24000:0; PERF.audioLite=!!S.lite3;   /* 음악 엔진이 처음 켜질 때 읽음 (이미 켜졌으면 새로고침 후 적용) */
   const save=()=>{ try{ localStorage.setItem('heatlab_cfg',JSON.stringify(S)); }catch(_){} };
   function apply(){
     sun.castShadow=S.shadow; if(typeof catcher!=='undefined') catcher.visible=S.shadow; renderer.shadowMap.needsUpdate=true;
@@ -6519,7 +6522,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
     PERF.pr=S.pr; PERF.fps=S.fps; if(typeof resize==='function') resize();
     if(typeof PULSE!=='undefined') PULSE.on=S.fx;
     if(PERF.coreSix!==S.coreSix){ SFXPHYS.resetCore(); if(S.coreSix) SFX.stopHum(); }
-    if(PHYSFX.siaNatural!==(S.siaNatural!==false)){SFXPHYS.resetCore();PHYSFX.siaNatural=S.siaNatural!==false;}
+    if(PHYSFX.siaNatural!==(S.siaNaturalTrial===true)){SFXPHYS.resetCore();PHYSFX.siaNatural=S.siaNaturalTrial===true;}
     PERF.bladeSound=!!S.bladeSound; PERF.spinSound=!!S.spinSound; PERF.allySound=!!S.allySound; PERF.coreSix=!!S.coreSix;
     PERF.sfxOnly=PERF.coreSix||!!S.sfxOnly; PERF.sfxPhys=PERF.coreSix||!!S.sfxPhys; if(typeof PHYSFX!=='undefined') PHYSFX.moveTone=!!S.moveTone; if(typeof PHYSFX!=='undefined') PHYSFX.gaugeOn=!!S.gaugeOn;
     if(typeof MUSIC!=='undefined'&&MUSIC.toggle&&!!MUSIC.on!==S.music) MUSIC.toggle();
@@ -6535,7 +6538,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
   document.head.appendChild(st);
   const b=document.createElement('button'); b.id='hlB'; b.textContent='🔥'; b.title='발열 실험';
   const p=document.createElement('div'); p.id='hlP';
-  const rows=[['metAtk','운석이 말 공격'],['hitRing','타격 원'],['hitFlash','타격 번쩍'],['hitSquash','타격 찌그러짐·흔들림'],['coreSix','핵심음 모드'],['siaNatural','시아 자연음 (A/B)'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
+  const rows=[['metAtk','운석이 말 공격'],['hitRing','타격 원'],['hitFlash','타격 번쩍'],['hitSquash','타격 찌그러짐·흔들림'],['coreSix','핵심음 모드'],['siaNaturalTrial','시아 자연음 (A/B)'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
   p.innerHTML='<div id="hlM">측정 중…</div>'+rows.map(([k,n])=>`<div class="r"><span>${n}</span><button data-k="${k}"></button></div>`).join('')+'<div id="hlN" style="color:#ffd08a;margin-top:4px"></div><div style="opacity:.7;margin-top:6px">하나씩 바꾸고 3~4분 해보며 비교</div>';
   document.body.append(b,p);
   const lab=()=>p.querySelectorAll('button').forEach(x=>{ const k=x.dataset.k, v=S[k];
