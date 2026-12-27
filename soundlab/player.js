@@ -2,7 +2,7 @@
 function renderScene(scene,values){
  const PHYSFX={...defaults,...values};
  if(scene.wind)PHYSFX.theme=scene.wind;
- const offline=new OfflineAudioContext(2,globalThis.Math.round(scene.duration*PERF.audioRate),PERF.audioRate);
+ const offline=new OfflineAudioContext(2,globalThis.Math.round((scene.renderDuration||scene.duration)*PERF.audioRate),PERF.audioRate);
  let clock=0,sfxOut,sel=scene.hero,seed=42;
  const Math=Object.create(globalThis.Math);
  Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -72,7 +72,7 @@ function renderScene(scene,values){
    clock=when;
    if(scene.key==='boostSet')sel=kind;
    if(scene.heroes)sel=scene.heroes[frame];
-   if(['create','strike','dismiss','fuelFull','ammoFull','bounce'].includes(key))fx.variation(key,kind,{x,z});
+   if(['create','strike','dismiss','fuelFull','ammoFull','bounce'].includes(key))fx.variation(key,kind,{x,z},scene.melee===true&&key==='strike');
    else if(key==='spin'){
      HVX=[];FX=[];
      for(const [x,z,R,life,max,spin,small] of data){
@@ -104,7 +104,22 @@ function renderScene(scene,values){
    }
    for(const node of layer)nativeConnect.call(node,dest);
  }
- return offline.startRendering();
+ return offline.startRendering().then(buffer=>{
+   if(scene.crop==null)return buffer;
+   // Audition only: split the unchanged in-game boost phrase into attack and sustain.
+   const offset=globalThis.Math.round(scene.crop*buffer.sampleRate);
+   const size=globalThis.Math.round(scene.duration*buffer.sampleRate);
+   const clip=offline.createBuffer(buffer.numberOfChannels,size,buffer.sampleRate);
+   const edge=globalThis.Math.round(.008*buffer.sampleRate);
+   for(let ch=0;ch<clip.numberOfChannels;ch++){
+     const out=clip.getChannelData(ch),input=buffer.getChannelData(ch);
+     for(let i=0;i<size;i++){
+       const fade=globalThis.Math.min(1,(size-1-i)/edge,scene.crop?i/edge:1);
+       out[i]=(input[offset+i]||0)*fade;
+     }
+   }
+   return clip;
+ });
 }
 Object.assign(PERF,{sfxPhys:true,coreSix:true,sfxOnly:true,allySound:true,spinSound:true,bladeSound:true});
 const defaults={...PHYSFX};

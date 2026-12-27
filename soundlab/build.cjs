@@ -18,7 +18,7 @@ const output=exact('music').split('\n').filter(x=>/^  (sfxOut=ctx|const comp=ctx
 if(output.length!==4)throw Error('music output changed');
 let runs=[0,60,270,'-taeul'].map(n=>JSON.parse(read('soundlab/run'+n+'.json')));
 for(const r of runs)if(!r.events.length||r.events.at(-1)[0]<870||r.events.some(e=>e[0]<0||e[0]>=900))throw Error('incomplete capture');
-const src=[cfg,'const revision="'+sha+'";', 'const runs='+JSON.stringify(runs)+';',read('soundlab/player.js').replace('// MIXER',()=>output.join('\n')).replace('// EXACT',()=>exact('sfx')+'\n'+exact('sfx_phys')+'\n'+exact('music_voices')+'\n'+exact('music').split('\n').filter(x=>/^const (hz|env)=/.test(x)).join('\n')),read('soundlab/app.js')].join('\n');
+const src=[cfg,'const revision="'+sha+'";', 'const runs='+JSON.stringify(runs)+';',read('soundlab/player.js').replace('// MIXER',()=>output.join('\n')).replace('// EXACT',()=>exact('sfx')+'\n'+exact('sfx_phys')+'\n'+exact('music_voices')+'\n'+exact('music').split('\n').filter(x=>/^const (hz|env)=/.test(x)).join('\n')),read('soundlab/app.js').replace('// CHARACTER REVIEW',()=>read('soundlab/characters.js'))].join('\n');
 new vm.Script(src);
 if(/<\/script/i.test(src))throw Error('script tag');
 const html=read('soundlab/layout.html').replace('<!-- CLIENT -->',()=>'<script>\n'+src+'\n</script>');
