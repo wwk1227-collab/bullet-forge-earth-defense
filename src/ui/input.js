@@ -1,3 +1,4 @@
+let PITCH=0;   /* 12-27: 정지 사격 숙임 각 */
 // 조작: 목표원, 반쪽 손잡이, 레버, 말 이동, 조준 보정
 // 배치 규칙은 AGENTS.md
 // 입력
@@ -226,7 +227,9 @@ function movePlayer(dt){ if(GAME.dead) return;   /* HP-001: 쓰러진 동안 못
   /* 선회 기울기 (디렉터 12-23): 도는 빠르기 × 달리는 빠르기만큼 안쪽으로 기울어짐 (최대 CTRL.rollMax°). 몸 앞뒤 축으로 굴림 (YXZ) */
   { const dH=Math.atan2(Math.sin(pHead-ROLLH),Math.cos(pHead-ROLLH))/Math.max(dt,1e-3); ROLLH=pHead; const mo2=moOf(), top=(CTRL.speedBase+mo2.s*CTRL.speedPer)*CTRL.unit,
       want=-Math.max(-1,Math.min(1,dH*pSpd/top*CTRL.rollK))*CTRL.rollMax*Math.PI/180; ROLL+=(want-ROLL)*Math.min(1,dt*CTRL.rollSmooth);
-    const G=player.userData.tilt; if(G){ G.rotation.z=ROLL; G.position.y=CTRL.rollLift*Math.abs(Math.sin(ROLL)); } }   /* 묶음만 기울고 살짝 들림 (바닥 안 파고들게). 검·탄은 말 가운데(안 움직이는 축)에서 나와 그대로 이어짐 */
+    /* 12-27 20:52 디렉터: ▼ 뒤로(정지 사격) 누르면 기수를 아래로 숙여 콕핏이 쏘는 쪽(정면)을 봄. 사람은 반대로 젖혀 서 있게 */
+    PITCH+=((backKey&&GAME.on&&PITCHCFG.on?-PITCHCFG.deg*Math.PI/180:0)-PITCH)*Math.min(1,dt*PITCHCFG.smooth);
+    const G=player.userData.tilt; if(G){ G.rotation.z=ROLL; G.rotation.x=PITCH; G.position.y=CTRL.rollLift*Math.abs(Math.sin(ROLL))+PITCHCFG.lift*Math.abs(Math.sin(PITCH)); const pp=player.userData.pp; if(pp) pp.rotation.x=-PITCH*PITCHCFG.pilot; } }   /* 묶음만 기울고 살짝 들림 (바닥 안 파고들게). 검·탄은 말 가운데(안 움직이는 축)에서 나와 그대로 이어짐 */
   // 앞으로 부딪힐 운석 경고
   danger=0; if(pSpd>1.5){ const ux=Math.cos(pHead), uz=Math.sin(pHead); for(const m of M){ if(m.dead) continue; const ex=m.p.x-PL.x, ez=m.p.z-PL.z, fw=ex*ux+ez*uz, sd=Math.abs(ex*uz-ez*ux), lim=Math.min(22,pSpd*1.3+6), wd=m.r+2.5; if(fw>0&&fw<lim&&sd<wd) danger=Math.max(danger,(1-fw/lim)*(1-sd/wd)); } }
 }

@@ -106,3 +106,10 @@ let REC=.08, RESTORE=3,   /* 반동 크게 줄임 (예전 .3 / .8): 탄이 쏜 �
 function recoil(o,dt){ const u=o.userData; if(!u.off) u.off=new THREE.Vector3(); if(u.kv){ u.off.addScaledVector(u.kv,dt); u.kv.multiplyScalar(Math.exp(-5*dt)); } u.off.multiplyScalar(Math.exp(-RESTORE*dt)); if(u.off.length()>3) u.off.setLength(3); return u.off; }
 function steer(b,m,turn,dt){ const want=Math.atan2(m.p.z-b.p.z,m.p.x-b.p.x), cur=Math.atan2(b.v.z,b.v.x); let d=want-cur; d=Math.atan2(Math.sin(d),Math.cos(d)); const st=Math.max(-turn*dt,Math.min(turn*dt,d)), a=cur+st; const sp=b.v.length(); b.v.set(Math.cos(a),0,Math.sin(a)).multiplyScalar(sp); return Math.abs(st); }
 // 명중했을 때: 탄 종류마다 생성 시점이 다름
+
+/* 12-27 20:52 디렉터: 모탄을 날아가는 방향으로 길게, 옆으로 좁게 (돌던 모양 그대로 늘림). 겉모습만 */
+const BSM={a:new THREE.Matrix4(),d:new THREE.Matrix4(),r:new THREE.Matrix4(),z:new THREE.Vector3()};
+function bulletStretch(b){ const o=b.o, vx=b.v.x, vz=b.v.z, vl=Math.hypot(vx,vz); if(vl<1e-4){ if(!o.matrixAutoUpdate) o.matrixAutoUpdate=true; return; }
+  o.matrixAutoUpdate=false; const h=Math.atan2(vx,vz), L=BSTRETCH.long, W=BSTRETCH.side;
+  BSM.a.compose(BSM.z,o.quaternion,o.scale); BSM.r.makeRotationY(h); BSM.d.makeScale(W,1,L).premultiply(BSM.r).multiply(BSM.r.makeRotationY(-h));
+  o.matrix.multiplyMatrices(BSM.d,BSM.a); o.matrix.setPosition(o.position); o.matrixWorldNeedsUpdate=true; }

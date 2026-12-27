@@ -442,3 +442,6 @@ const ARA={ R:1, rate:1.2, cap:.6, cost:1, per:.5, kidK:1, fan:.25, sp:14, life:
 const HITRING={ on:true, ringW:.1, kid0:.15, kidR:.9, kidW:.1, kidT:.22, kidA:.8, kidMax:8, mot0:.25, motR:1.9, motCap:1, kidCap:1, exp:0, motW:.1, motT:.32, motA:.9, spCd:.15, sp0:.4, spR:3.8, spT:.4, frameMax:14, pool:64 };   /* 12-27 12:26 디렉터: 대중소 — 자탄 소(0.15→0.9) · 모탄 중(0.25→1.9) · 특수기 대(0.4→3.8), 무게 안 따짐. 모두 한 번에 그림(인스턴스 하나), 두께 ringW */
 /* 12-26 22:03 디렉터: HITFEEL 타격감 — 맞은 운석: 밝게 번쩍(white = 원래 색 밝기 +비율, 12-26 23:28부터 흰색 대신 원래 색 그대로 밝게, 초당 fade씩 빠짐) + 찌그러짐(sq = 크기 줄어드는 비율, 튕기듯 wob번 출렁) + 맞은 반대쪽으로 흔들림(shake 거리). T초. 자탄·모탄은 (묶인 자탄 수·탄 무게)^exp 배(최대 cap). max* = 한도. 탱고 핵 = core, 껍질 튕김 원 색 deflC */
 const HITFEEL={ on:true, kid:{sq:.06,white:.2,shake:.06,T:.14}, mot:{sq:.1,white:.5,shake:.14,T:.22}, sp:{sq:.18,white:.5,shake:.25,T:.26}, core:{sq:.3,white:.8,shake:.4,T:.34}, cap:3, exp:.42, maxA:.32, maxW:.8, maxS:.45, wob:2.5, fade:4, coreC:'#ffd166', deflC:'#8fd3ff' };
+/* 12-27 20:52 디렉터: PITCHCFG ▼ 정지 사격 때 기수 숙임 — deg도만큼 앞으로 숙여 콕핏이 정면(쏘는 쪽)을 봄, smooth 빠르기, lift 숙인 만큼 들어올림(바닥 안 파고들게), pilot 사람은 숙임의 이 배만큼 반대로 젖힘(1 = 똑바로 섬). BSTRETCH 모탄 늘이기 — 날아가는 방향 long배, 옆 side배 */
+const PITCHCFG={ on:true, deg:75, smooth:10, lift:.6, pilot:1.15 };
+const BSTRETCH={ on:true, long:1.6, side:.7 };
