@@ -103,6 +103,34 @@ function ensembleTone(i,m,t,len,peak,dest=out(i)){
   o.connect(g).connect(dest);o.start(t);o.stop(t+len+.01);
   note(i,t,f);return o;
 }
+// Only the melody uses a plucked string. Cache one excitation per register.
+const leadStrings=new Map();
+function stringLead(m,t,len){
+  const root=Math.round(m/6)*6,f=hz(root),rate=24000;
+  if(!leadStrings.has(root)){
+    const b=ctx.createBuffer(1,rate*1.25,rate),a=b.getChannelData(0);
+    for(let i=0;i<a.length;i++){
+      const u=i/rate,phase=2*Math.PI*f*(u+.00028*(1-Math.exp(-u/.016)));
+      // The bridge reflects the pick, upper modes decay first.
+      let v=0;
+      for(let h=1;h<=9&&h*f<10600;h++){
+        const weight=Math.sin(.205*Math.PI*h)/(h*h);
+        v+=weight*Math.sin(phase*h*Math.sqrt(1+.00013*(h*h-1)))*Math.exp(-u*(3.8+.91*h*h));
+      }
+      const wood=.16*Math.sin(2*Math.PI*253*u)*Math.exp(-u*66)+.068*Math.sin(2*Math.PI*1137*u)*Math.exp(-u*117);
+      a[i]=Math.min(1,u/.0028)*(1.33*v+wood);
+    }
+    leadStrings.set(root,b);
+  }
+  const src=ctx.createBufferSource(),g=ctx.createGain();
+  src.buffer=leadStrings.get(root);
+  src.playbackRate.setValueAtTime(hz(m)/f,t);
+  g.gain.setValueAtTime(.139,t);
+  g.gain.setValueAtTime(.139,t+len*.72);
+  g.gain.linearRampToValueAtTime(0,t+len);
+  src.connect(g).connect(out(2));src.start(t);src.stop(t+len+.01);
+  note(2,t,hz(m));mark(2,t);return src;
+}
 function ensembleStep(s,t){
   const p=at(s),st=s%16,ch=p.ch;
   if(p.first&&!st&&SEC!==p.si)setTimeout(()=>{SEC=p.si;onSection()},Math.max(0,(t-ctx.currentTime)*1000));
@@ -116,8 +144,8 @@ function ensembleStep(s,t){
   const bass=[0,null,null,12,null,0,null,null,12,null,null,0,null,7,12,null][st];
   if(bass!==null)play(1,ch.r+bass,.32,.073);
   for(const h of p.hook)if(h[0]===p.lb%8&&h[1]===st){
-    const o=play(2,h[2],h[3]||.45,.152);
-    if(o&&p.sec.ch===CH&&p.bar===3&&st===6)o.frequency.exponentialRampToValueAtTime(hz(h[2]-1),t+.4);
+    const o=stringLead(h[2],t,h[3]||.45);
+    if(o&&p.sec.ch===CH&&p.bar===3&&st===6)o.playbackRate.exponentialRampToValueAtTime(hz(h[2]-1)/hz(Math.round(h[2]/6)*6),t+.4);
     if(ME===2&&INJ>=PLUCK0)play(2,ch.t.filter(n=>n<h[2]-2).pop()||h[2]-4,.4,.038,.01);
   }
   if(!st)ch.t.slice(0,4).forEach(m=>play(3,m,S16*16,.018));
