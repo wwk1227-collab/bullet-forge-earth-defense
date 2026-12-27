@@ -43,7 +43,10 @@ function init(){
   { const AC=window.AudioContext||window.webkitAudioContext, o={}; if(typeof PERF!=='undefined'&&PERF.audioRate) o.sampleRate=PERF.audioRate; try{ ctx=new AC(o); }catch(_){ ctx=new AC(); } }   /* PRF-001: 음악 가볍게 = 오디오 계산 빈도 낮춤 */
   sfxOut=ctx.createGain();sfxOut.gain.value=.85;   /* 꼭대기 찌그러짐 막기. 효과음은 여기로 바로 */
   planetGain=ctx.createGain();planetGain.connect(sfxOut);musicRange=undefined;
-  master=ctx.createGain();master.gain.value=(typeof SFXCFG!=='undefined'&&SFXCFG.musicVol)||.7;master.connect(planetGain);   /* 배경음 전체 볼륨 */
+  selectMusic=ctx.createGain();selectMusic.connect(planetGain);
+  selectFX=ctx.createGain();selectFX.connect(sfxOut);
+  selectActive=undefined;syncSelectMix();
+  master=ctx.createGain();master.gain.value=typeof SFXCFG!=='undefined'?(SFXCFG.musicVol??.7):.7;master.connect(selectMusic);   /* 배경음 전체 볼륨 */
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;
   const lowCut=ctx.createBiquadFilter();lowCut.type='lowshelf';lowCut.frequency.value=160;lowCut.gain.value=-7;   /* 폰 스피커는 낮은 소리를 못 내고 크면 찌그러져 갈리는 소리가 남 → 낮은 쪽 줄임 */
   sfxOut.connect(lowCut).connect(comp).connect(ctx.destination);
@@ -316,7 +319,19 @@ function rollLevel(u,m,layer,repeat){
 // In a round, the optional planet score and ambience originate at Earth.
 const earthOrigin={x:0,z:0};
 let musicRange;
+let selectMusic,selectFX,selectActive;
+function syncSelectMix(){
+  const active=typeof selEl!=='undefined'&&!selEl.hidden&&document.body.classList.contains('menu');
+  if(active===selectActive)return;
+  const t=ctx.currentTime;
+  for(const [node,target] of [[selectMusic,active?1.5:1],[selectFX,active?.65:1]]){
+    if(selectActive===undefined)node.gain.value=target;
+    else node.gain.setTargetAtTime(target,t,active?.055:.018);
+  }
+  selectActive=active;
+}
 function tick(){
+  syncSelectMix();
   const proximity=typeof GAME!=='undefined'&&GAME.on&&!GAME.over&&typeof SFXWindow!=='undefined'?SFXWindow.gain(earthOrigin):1;
   if(musicRange!==proximity){
     planetGain.gain.setTargetAtTime(proximity,ctx.currentTime,.035);
@@ -327,6 +342,7 @@ function tick(){
     if(proximity>0&&nextT>=ctx.currentTime-.02){
       const sw=step%2?(SWING-.5)*2*S16:0, t=nextT+sw;
       if(koreanScore()){ensembleStep(step,t);supSched(step,t);ordSched(step,t);}
+      else if(selectActive&&typeof PERF!=='undefined'&&PERF.coreSix)sched(step,t);
       else if(typeof PERF!=='undefined'&&PERF.sfxPhys&&!PERF.sfxOnly) bed(step,nextT,ME,S16);   /* MUS-005 작동음 모드: 행성 바탕음 하나만 */
       else if(!(typeof PERF!=='undefined'&&PERF.sfxOnly)){   /* MUS-004 효과음만: 악보·바탕·부착·주입 음 전부 쉼 (박자는 계속 흐름) */
       sched(step,t);
@@ -386,7 +402,7 @@ function toggle(){ enabled=!enabled; try{ localStorage.setItem('uju_music',enabl
 ['touchend','click','pointerup','keydown','touchstart','pointerdown'].forEach(k=>addEventListener(k,()=>{ if(enabled&&(!playing||(ctx&&ctx.state!=='running'))) start(); },{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&enabled&&playing&&ctx&&ctx.state!=='running') ctx.resume(); });
 /* 효과음(sfx.js)이 같은 소리판·화음을 쓰게 */
-function sfxIO(){ if(!ctx||!playing||ctx.state!=='running') return null; return {ctx,master:sfxOut,ch:at(Math.max(0,step-1)).ch,S16,hz,noise,ME}; }
+function sfxIO(){ if(!ctx||!playing||ctx.state!=='running') return null; return {ctx,master:selectFX,ch:at(Math.max(0,step-1)).ch,S16,hz,noise,ME}; }
 function hitS(k){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MSK[k]) if(t<=now&&t>b) b=t; return b; }
 function pulseS(k,kk=7){ const b=hitS(k); return b<0?0:Math.exp(-(ctx.currentTime-b)*kk); }
 /* 스펙트럼: 악기(층)마다 소리 높낮이별 크기 (눈금 막대가 스르륵 움직이게). 처음 부를 때 분석기를 붙임 */
