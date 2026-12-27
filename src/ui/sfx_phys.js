@@ -218,9 +218,82 @@ const SFXPHYS=(function(){
     }
     return buf;
   }
-  function accent(key,pos){
+  function wooriBirthBuffer(ctx,bank,hero,tier){
+    const dry=(bank['gugakchild'+hero]??=instrument(ctx,'child',hero)).getChannelData(0);
+    const bytes=atob(WOORI_BIRTH_CLIPS[tier-1]),n=bytes.length/2;
+    const b=ctx.createBuffer(1,Math.round(n*ctx.sampleRate/12000),ctx.sampleRate),out=b.getChannelData(0);
+    const sample=i=>i<n?((bytes.charCodeAt(i*2)|(bytes.charCodeAt(i*2+1)<<8))<<16>>16)/32768:0;
+    for(let i=0;i<out.length;i++){
+      const j=i*12000/ctx.sampleRate,k=Math.floor(j),x=j-k;
+      out[i]=.76*(dry[i]||0)+.71*((1-x)*sample(k)+x*sample(k+1));
+    }
+    // Eun-a retains both approved takes. The others use the same spread
+    // with the hero's own cached attack and release, mixed once per tier.
+    if(hero===0){
+      if(tier===1)for(let i=0;i<out.length;i++)out[i]*=1.15;
+      return b;
+    }
+    const voice=['fire','fire','giant','fire','yangEdge','fire','fire','ajaengHit'][hero];
+    const wood=hero===2,wind=hero===3,drum=hero===5;
+    const id=hero===4||hero===7?voice:'gugak'+voice+hero;
+    const body=(bank[id]??=instrument(ctx,voice,hero)).getChannelData(0);
+    const release=(bank['booststop'+hero]??=boostPhrase(ctx,hero,false)).getChannelData(0);
+    const spread=tier===1?.066:.052;
+    const taps=tier===1?3:6;
+    const mix=[0,.24,.32,.21,.33,.07,.28,.18][hero];
+    const bodyGain=[0,.34,.74,.56,.69,1,.45,.08][hero];
+    const bowed=hero===1||hero===7;
+    const sustain=bowed||wind||wood||hero===6?(bank['booststart'+hero]??=boostPhrase(ctx,hero,true)).getChannelData(0).subarray(Math.round(ctx.sampleRate*boostIntro)):null;
+    let target=0,energy=0,peak=0,low=0,lowTreble=0;
+    const trebleRate=1-Math.exp(-2*Math.PI*1050/ctx.sampleRate);
+    for(let i=0;i<out.length;i++){
+      target+=out[i]*out[i];
+      let v=mix*out[i];
+      for(let j=0;j<taps;j++){
+        const k=i-Math.round(j*spread*ctx.sampleRate);
+        if(k<0)break;
+        const u=k/ctx.sampleRate;
+        const fade=Math.max(0,1-u/(drum?.09:wood?.205:.21));
+        const weight=j===0?1:j===taps-1?.78:.54;
+        v+=weight*fade*(bodyGain*(wood?Math.max(.19,1-u/.034):1)*(body[k]||0)+(wind||drum?.1:wood?.16:.22)*(release[k]||0));
+      }
+      if(sustain)v+=(bowed?1.22:wood?1.3:hero===6?1.48:1.07)*(sustain[i]||0)*Math.min(1,i/(ctx.sampleRate*.009),Math.max(0,((tier===1?.31:.44)-i/ctx.sampleRate)/.11));
+      if(wood){
+        low+=.043*(v-low);
+        v-=.77*low;
+        // Keep the initial pluck dry, then bring up its own bright overtones.
+        lowTreble+=trebleRate*(v-lowTreble);
+        v+=.29*(v-lowTreble)*Math.min(1,i/(ctx.sampleRate*.036));
+      }else if(hero===6){
+        lowTreble+=trebleRate*(v-lowTreble);
+        v+=4.2*(v-lowTreble);
+      }
+      v*=Math.min(1,(out.length-i)/(.045*ctx.sampleRate));
+      out[i]=v;energy+=v*v;peak=Math.max(peak,Math.abs(v));
+    }
+    const scale=Math.min(.90/Math.max(peak,.001),(hero===6?1.35:wood?1.04:1)*Math.sqrt(target/Math.max(energy,.001)));
+    for(let i=0;i<out.length;i++)out[i]*=scale;
+    return b;
+  }
+  let wooriBirths=null;
+  function flushWooriBirths(){
+    const batch=wooriBirths;wooriBirths=null;
+    if(batch&&audioActive()&&GAME.on&&!GAME.over&&sel===7&&theme()==='gugak')
+      accent('child',batch.p,batch.count);
+  }
+  function collectWooriBirth(count,p){
+    if(!wooriBirths){
+      wooriBirths={p:null,count:0,gain:-1};
+      const batch=wooriBirths;
+      queueMicrotask(()=>{if(batch===wooriBirths)flushWooriBirths()});
+    }
+    wooriBirths.count+=Math.max(1,count||1);
+    const gain=SFXWindow.gain(p);
+    if(gain>wooriBirths.gain){wooriBirths.gain=gain;wooriBirths.p=p?{x:p.x,z:p.z}:null}
+  }
+  function accent(key,pos,count=0){
     if(theme()==='original'||!PERF.coreSix)return;
-    const o=io();if(o&&gapOk(key,key==='earth'?.28:.19))return energy(o,o.ctx.currentTime+.004,key,0,1,null,pos);
+    const o=io();if(o&&gapOk(key,key==='earth'?.28:.19))return energy(o,o.ctx.currentTime+.004,key,count,1,null,pos);
   }
   // Attack and ostinato share one cached buffer. Only its last phrase loops.
   const boostIntro=.18;
@@ -310,6 +383,30 @@ const SFXPHYS=(function(){
       fadeEngine(turbine.ctx.currentTime);prevBoost=false;
     }
   }
+  function wooriContactBuffer(ctx,bank,hero,voice){
+    const rate=ctx.sampleRate,pad=voice==='kid',big=voice==='large';
+    const buf=ctx.createBuffer(1,Math.ceil(rate*(pad?.19:big?.83:.69)),rate),a=buf.getChannelData(0);
+    const key=hero===2?'giant':'fire';
+    const source=pad?null:(bank['gugak'+key+hero]??=instrument(ctx,key,hero)).getChannelData(0);
+    const speed=2**(([-3,-3,-2,-5,-4,-2,-3,-2][hero]-(big?2:0))/12);
+    let seed=73,air=0,sum=0,peak=0;
+    for(let i=0;i<a.length;i++){
+      const t=i/rate;
+      if(pad){
+        seed=seed*16807%2147483647;
+        air+=.32*(seed/1073741824-1-air);
+        a[i]=Math.min(1,t/.0006)*(Math.sin(2*Math.PI*(89*t+1.9*(1-Math.exp(-95*t))))*Math.exp(-29*t)
+          +.53*Math.sin(2*Math.PI*193*t)*Math.exp(-45*t)+air*(1.8*Math.exp(-140*t)+.52*Math.exp(-46*t)));
+      }else{
+        const j=i*speed,k=Math.floor(j);
+        a[i]=((source[k]||0)*(1-j+k)+(source[k+1]||0)*(j-k))*Math.min(1,(a.length-i)/(.035*rate));
+      }
+      sum+=a[i]*a[i];peak=Math.max(peak,Math.abs(a[i]));
+    }
+    const gain=Math.min((pad?.51:.74)/Math.max(.001,peak),Math.sqrt(rate*(pad?.00083:big?.004:.003)/Math.max(.001,sum)));
+    for(let i=0;i<a.length;i++)a[i]*=gain;
+    return buf;
+  }
   // Match the general SoundLab's Sia parent contact (same source, pitch, envelope and level).
   function siaParentContact(ctx,bank,voice){
     const rate=ctx.sampleRate,big=voice==='large';
@@ -349,15 +446,19 @@ const SFXPHYS=(function(){
     const style=theme(), themed=!blade&&style!=='original';
     const voice=key==='spread'||key==='fire'?(kind===2?'giant':'fire'):
       key==='hit'&&(kind==='kid'||kind==='large')?kind:key==='break'&&kind==='special'?kind:key;
+    const wooriBirth=style==='gugak'&&key==='child'&&ally===null&&sel===7?Math.min(2,Math.ceil((kind||3)/3)):0;
     if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=ally??sel;
+    const wooriContact=style==='gugak'&&key==='hit'&&ally===null&&kind===7;
     const siaPad=style==='gugak'&&key==='hit'&&voice==='kid'&&ally===null&&kind===2;
     const siaParent=style==='gugak'&&key==='hit'&&voice!=='kid'&&ally===null&&kind===2;
     const finish=style==='gugak'&&key==='cleave';
     const musical=engine&&style==='gugak',hero=musical?sel:0;
-    const id=siaPad?'siaSoftKid':siaParent?'siaParent'+voice:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
+    const id=wooriContact?'wooriContact'+voice:wooriBirth?'wooriBirth'+wooriBirth:siaPad?'siaSoftKid':siaParent?'siaParent'+voice:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
+    if(wooriContact&&!bank[id])bank[id]=wooriContactBuffer(ctx,bank,kind,voice);
+    if(wooriBirth&&!bank[id])bank[id]=wooriBirthBuffer(ctx,bank,kind,wooriBirth);
     if(siaPad&&!bank[id])bank[id]=siaSoftChildContact(ctx);
     if(siaParent&&!bank[id])bank[id]=siaParentContact(ctx,bank,voice);
     if(finish&&!bank[id]){
@@ -477,7 +578,8 @@ const SFXPHYS=(function(){
     level*=SFXWindow.gain(pos);
     if(finish)level*=(kind===4?1.94:1.38)*cfg.imp/.7;
     else if(key==='hit'||key==='break')level*=ally===null?(voice==='kid'?2.4:1.65):1;
-    else if(key==='fire'||key==='spread')level*=.63*(style==='gugak'&&key==='fire'&&kind===2&&ally===null&&sel===2 ? .5 : 1);
+    else if(key==='fire'||key==='spread')level*=.63*(style==='gugak'&&key==='fire'&&ally===null&&kind===sel ? (kind===2 ? .5 : kind===7 ? .75 : 1) : 1);
+    if(wooriContact&&voice!=='kid')level*=1.3;
     if(key==='empty')level*=.52;
     if(engine)level*=up?.82:.42;
     if(key==='child')level*=.72;
@@ -805,6 +907,7 @@ const SFXPHYS=(function(){
       if(key==='start'){siaNatural.start(pos);return;}
       if(key==='stop')siaNatural.stop(); // legacy closing cue remains exactly as before
     }
+    if(key==='child'&&sel===7&&theme()==='gugak'){collectWooriBirth(kind,pos);return;}
     if(key==='child'||key==='earth'){
       if(!accent(key,pos))return;
       if(key==='child'&&theme()==='gugak'&&io())ornament('flight',ctxRef.currentTime+.014,C().launch*.76*SFXWindow.gain(pos));
@@ -828,7 +931,7 @@ const SFXPHYS=(function(){
       case 'cardUse': play(330,392,.18,.114);sine(o,bus,t+.042,494,494,.25,.088);sine(o,bus,t+.085,659,660,.37,.076);break;
       case 'hurt': if(theme()!=='original'){energy(o,t,key);break;} play(245,65,.34,C().hurt); break;
       case 'break': if(gapOk(key,.23)) energy(o,t,key,kind,1,null,pos); break;
-      case 'spread': case 'fire': if(gapOk(key,.24)){if(energy(o,t,key,kind))ornament('tail',t+.041,C().launch*.85*(theme()==='gugak'&&key==='fire'&&kind===2&&sel===2 ? .5 : 1));} break;
+      case 'spread': case 'fire': if(gapOk(key,.24)){if(energy(o,t,key,kind))ornament('tail',t+.041,C().launch*.85*(theme()==='gugak'&&key==='fire'&&kind===sel ? (kind===2 ? .5 : kind===7 ? .75 : 1) : 1));} break;
       case 'empty':
         if(theme()!=='original'){energy(o,t,key);break;}
         if(C().emptyWood){magnetSound('walnut');break;}
@@ -855,7 +958,7 @@ const SFXPHYS=(function(){
     }
     prevBoost=active;coreCue(active?'start':'stop');
   }
-  function resetCore(){ siaNatural.reset(); SFXWindow.reset(); chargeState=null; stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
+  function resetCore(){ wooriBirths=null; siaNatural.reset(); SFXWindow.reset(); chargeState=null; stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
     if(turbine) fadeEngine(ctxRef.currentTime);
     dry=false; prevBoost=false; cand.launch=cand.imp=cand.kill=null; splitM.clear();
     if(boostV&&ctxRef){
