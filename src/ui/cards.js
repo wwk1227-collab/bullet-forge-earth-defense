@@ -80,8 +80,8 @@ function gameHudDraw(){ hudDraw();
 
 /* 12-27 00:55 디렉터: 클리어 — 예전 결과창 모습(화면 고정, 뒤 살짝 어둡게)을 영어로 간단히: Clear · Meteors destroyed N(클리어 때 수에서 멈춤) · exit. 판은 뒤에서 계속, exit 말고는 화면 조작을 막지 않음 */
 let clearEl=null;
-function clearShow(){ if(!clearEl){ clearEl=document.createElement('div'); clearEl.id='clearBox';
+function clearShow(title){ if(!clearEl){ clearEl=document.createElement('div'); clearEl.id='clearBox';
     clearEl.innerHTML='<div class="ccard"><h2>Clear</h2><p>Meteors destroyed <b class="cS"></b></p><div><button class="cX">exit</button></div></div>'; document.body.appendChild(clearEl);
     const x=clearEl.querySelector('.cX'); x.onclick=e=>{ e.stopPropagation(); gameQuit(); }; ['pointerdown','touchstart','mousedown'].forEach(k=>x.addEventListener(k,e=>e.stopPropagation())); }
-  GAME.clearScore=score; clearEl.querySelector('.cS').textContent=score; clearEl.hidden=false; }
+  clearEl.querySelector('h2').textContent=title||'Clear'; GAME.clearScore=score; clearEl.querySelector('.cS').textContent=score; clearEl.hidden=false; }
 function clearHide(){ if(clearEl) clearEl.hidden=true; }

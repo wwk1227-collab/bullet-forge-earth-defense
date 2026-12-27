@@ -2101,7 +2101,8 @@ function hitRing(b,m){ const e=hitEdge(m,b.p.x,b.p.z), kid=!!b.kid, n=kid?(b.n||
 /* 12-26 22:03 디렉터: 타격감 — 맞은 운석이 하얗게 번쩍 + 찌그러졌다 튕기듯 돌아옴 + 맞은 반대쪽으로 흔들림 (겉모습만, 자탄 < 모탄 < 특수기 < 탱고 핵) */
 function metPunch(m,fx,fz,kind,n){ if(!HITFEEL.on||m.dead) return; const K=HITFEEL[kind]||HITFEEL.mot, k=kind==='mot'||kind==='kid'?Math.min(HITFEEL.cap,Math.pow(Math.max(1,n),HITRING.exp)):1;
   let dx=m.p.x-fx, dz=m.p.z-fz; const d=Math.hypot(dx,dz)||1;
-  const a=Math.min(HITFEEL.maxA,K.sq*k), w=Math.min(HITFEEL.maxW,K.white*k), s=Math.min(HITFEEL.maxS,K.shake*k);
+  const sq=HITFEEL.squash!==false, a=sq?Math.min(HITFEEL.maxA,K.sq*k):0, w=HITFEEL.flash!==false?Math.min(HITFEEL.maxW,K.white*k):0, s=sq?Math.min(HITFEEL.maxS,K.shake*k):0;   /* 12-27: 번쩍 / 찌그러짐·흔들림 따로 끄기 */
+  if(!a&&!w) return;
   if(!m.pun||m.pun.t>=m.pun.T*.5||a>=m.pun.a) m.pun={t:0,T:K.T,a,s,dx:dx/d,dz:dz/d};   /* 더 센 게 오면 덮어씀 */
   m.hitW=Math.max(m.hitW||0,w); }
 function metPunchStep(m,dt){ const sx=m.shx||0, sz=m.shz||0; m.shx=m.shz=0; m.p.x-=sx; m.p.z-=sz;
@@ -3915,7 +3916,7 @@ function hexOpen(s,sm){ const k=Math.floor(s/4), j=s%4; if(j===0) return true; i
 const gameInj=()=>GAME.gains.filter(g=>g.mode==='merge'||(g.mode==='inject'&&g.id===sel)).map(g=>g.id);
 
 // 판 시작: 운석·탄 정리, 말 제자리, 카드 0장
-function gameStart(){ GAME.t0=SIMT; GAME.cleared=false; clearHide();
+function gameStart(){ GAME.t0=SIMT; GAME.cleared=false; GAME.lost=false; clearHide();
   for(const m of M) if(!m.dead) removeMeteor(m);
   for(const b of B) kill(b);
   B.length=0; LATER.length=0; PULLS.length=0;
@@ -3980,6 +3981,7 @@ function gameStep(dt){
 function gameEnd(win,why){
   if(GAME.over) return;
   if(GAME.cleared&&!BOTTEST.active&&!SWEEP.active) return;   /* 12-27 02:25 디렉터: 클리어 뒤엔 지구가 부서져도 결과창(한글) 안 띄움 — Clear 화면 그대로 계속 움직이다 exit로 나감 */
+  if(!win&&!BOTTEST.active&&!SWEEP.active&&!GAME.practice){ GAME.cleared=true; GAME.lost=true; cardsHide(); clearShow('Game Over'); return; }   /* 12-27 09:03 디렉터: 게임 오버에서도 계속 움직이게 — Clear 화면처럼 Game Over 카드만 띄우고 판은 계속 */
   clearHide();
   GAME.over=true; botRecord(); sweepRecord(); playerBlink(true); cardsHide();
   if(BOTTEST.active){
@@ -3991,7 +3993,7 @@ function gameEnd(win,why){
   }
   resultShow(win,why);
 }
-function gameQuit(){ clearHide(); GAME.cleared=false; const wasPr=GAME.practice; GAME.practice=false; hudHide(); menuShow('title'); if(wasPr&&typeof mixShow==='function') setTimeout(()=>mixShow(true),0);   /* 탄 실험 끝나면 믹싱 창으로 */
+function gameQuit(){ clearHide(); GAME.cleared=false; GAME.lost=false; const wasPr=GAME.practice; GAME.practice=false; hudHide(); menuShow('title'); if(wasPr&&typeof mixShow==='function') setTimeout(()=>mixShow(true),0);   /* 탄 실험 끝나면 믹싱 창으로 */
   BOTTEST.active=false; if(SWEEP.active) sweepEnd(); SWEEP.show=false;
   GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
   INJ=0; ATT=0; buildHalo(); buildAtt(); playerBlink(true);
@@ -4840,10 +4842,10 @@ function gameHudDraw(){ hudDraw();
 
 /* 12-27 00:55 디렉터: 클리어 — 예전 결과창 모습(화면 고정, 뒤 살짝 어둡게)을 영어로 간단히: Clear · Meteors destroyed N(클리어 때 수에서 멈춤) · exit. 판은 뒤에서 계속, exit 말고는 화면 조작을 막지 않음 */
 let clearEl=null;
-function clearShow(){ if(!clearEl){ clearEl=document.createElement('div'); clearEl.id='clearBox';
+function clearShow(title){ if(!clearEl){ clearEl=document.createElement('div'); clearEl.id='clearBox';
     clearEl.innerHTML='<div class="ccard"><h2>Clear</h2><p>Meteors destroyed <b class="cS"></b></p><div><button class="cX">exit</button></div></div>'; document.body.appendChild(clearEl);
     const x=clearEl.querySelector('.cX'); x.onclick=e=>{ e.stopPropagation(); gameQuit(); }; ['pointerdown','touchstart','mousedown'].forEach(k=>x.addEventListener(k,e=>e.stopPropagation())); }
-  GAME.clearScore=score; clearEl.querySelector('.cS').textContent=score; clearEl.hidden=false; }
+  clearEl.querySelector('h2').textContent=title||'Clear'; GAME.clearScore=score; clearEl.querySelector('.cS').textContent=score; clearEl.hidden=false; }
 function clearHide(){ if(clearEl) clearEl.hidden=true; }
 </script>
 <script>
@@ -6258,7 +6260,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
 (function(){
   const on=/TEST/.test(document.title)||(()=>{ try{ return localStorage.getItem('heatlab')==='1'; }catch(_){ return false; } })();
   if(!on) return;
-  let S={coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,fxShadow:PERF.fxShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true,metAtk:true,hitRing:true,hitFeel:true};
+  let S={coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,fxShadow:PERF.fxShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true,metAtk:true,hitRing:true,hitFlash:true,hitSquash:true};
   try{ Object.assign(S,JSON.parse(localStorage.getItem('heatlab_cfg')||'{}')); }catch(_){}
   PERF.bladeSound=!!S.bladeSound; PERF.spinSound=!!S.spinSound; PERF.allySound=!!S.allySound; PERF.coreSix=!!S.coreSix; if(S.coreSix) PERF.sfxOnly=PERF.sfxPhys=true; PERF.audioRate=S.lite3?24000:0; PERF.audioLite=!!S.lite3;   /* 음악 엔진이 처음 켜질 때 읽음 (이미 켜졌으면 새로고침 후 적용) */
   const save=()=>{ try{ localStorage.setItem('heatlab_cfg',JSON.stringify(S)); }catch(_){} };
@@ -6274,7 +6276,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
     if(typeof MUSIC!=='undefined'&&MUSIC.toggle&&!!MUSIC.on!==S.music) MUSIC.toggle();
     if(typeof MATK!=='undefined') MATK.on=!!S.metAtk;   /* HP-001 시험: 운석이 말 공격 */
     if(typeof HITRING!=='undefined'){ HITRING.on=!!S.hitRing; if(!S.hitRing&&typeof HRPOOL!=='undefined') HRPOOL.forEach(o=>{ o.on=false; o.mesh.visible=false; }); }   /* 12-27 00:32 디렉터: 타격 원 끄기 (폰 열 시험) */
-    if(typeof HITFEEL!=='undefined') HITFEEL.on=!!S.hitFeel;   /* 타격감 번쩍·찌그러짐·흔들림 */
+    if(typeof HITFEEL!=='undefined'){ HITFEEL.flash=!!S.hitFlash; HITFEEL.squash=!!S.hitSquash; }   /* 12-27 09:03 디렉터: 타격 번쩍 / 찌그러짐·흔들림 따로 (폰 열 범인 찾기) */
   }
   const st=document.createElement('style'); st.textContent=`#hlB{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 4px);width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,30,70,.7);color:#fff;font-size:17px}
 #hlP{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 44px);max-height:75vh;overflow:auto;width:228px;padding:10px 12px;border-radius:14px;background:rgba(12,20,52,.92);color:#e8eeff;font:13px/1.35 system-ui,sans-serif;display:none}
@@ -6283,7 +6285,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
   document.head.appendChild(st);
   const b=document.createElement('button'); b.id='hlB'; b.textContent='🔥'; b.title='발열 실험';
   const p=document.createElement('div'); p.id='hlP';
-  const rows=[['metAtk','운석이 말 공격'],['hitRing','타격 원'],['hitFeel','타격 번쩍·흔들림'],['coreSix','핵심음 모드'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
+  const rows=[['metAtk','운석이 말 공격'],['hitRing','타격 원'],['hitFlash','타격 번쩍'],['hitSquash','타격 찌그러짐·흔들림'],['coreSix','핵심음 모드'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
   p.innerHTML='<div id="hlM">측정 중…</div>'+rows.map(([k,n])=>`<div class="r"><span>${n}</span><button data-k="${k}"></button></div>`).join('')+'<div id="hlN" style="color:#ffd08a;margin-top:4px"></div><div style="opacity:.7;margin-top:6px">하나씩 바꾸고 3~4분 해보며 비교</div>';
   document.body.append(b,p);
   const lab=()=>p.querySelectorAll('button').forEach(x=>{ const k=x.dataset.k, v=S[k];

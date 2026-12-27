@@ -21,7 +21,7 @@ function hexOpen(s,sm){ const k=Math.floor(s/4), j=s%4; if(j===0) return true; i
 const gameInj=()=>GAME.gains.filter(g=>g.mode==='merge'||(g.mode==='inject'&&g.id===sel)).map(g=>g.id);
 
 // 판 시작: 운석·탄 정리, 말 제자리, 카드 0장
-function gameStart(){ GAME.t0=SIMT; GAME.cleared=false; clearHide();
+function gameStart(){ GAME.t0=SIMT; GAME.cleared=false; GAME.lost=false; clearHide();
   for(const m of M) if(!m.dead) removeMeteor(m);
   for(const b of B) kill(b);
   B.length=0; LATER.length=0; PULLS.length=0;
@@ -86,6 +86,7 @@ function gameStep(dt){
 function gameEnd(win,why){
   if(GAME.over) return;
   if(GAME.cleared&&!BOTTEST.active&&!SWEEP.active) return;   /* 12-27 02:25 디렉터: 클리어 뒤엔 지구가 부서져도 결과창(한글) 안 띄움 — Clear 화면 그대로 계속 움직이다 exit로 나감 */
+  if(!win&&!BOTTEST.active&&!SWEEP.active&&!GAME.practice){ GAME.cleared=true; GAME.lost=true; cardsHide(); clearShow('Game Over'); return; }   /* 12-27 09:03 디렉터: 게임 오버에서도 계속 움직이게 — Clear 화면처럼 Game Over 카드만 띄우고 판은 계속 */
   clearHide();
   GAME.over=true; botRecord(); sweepRecord(); playerBlink(true); cardsHide();
   if(BOTTEST.active){
@@ -97,7 +98,7 @@ function gameEnd(win,why){
   }
   resultShow(win,why);
 }
-function gameQuit(){ clearHide(); GAME.cleared=false; const wasPr=GAME.practice; GAME.practice=false; hudHide(); menuShow('title'); if(wasPr&&typeof mixShow==='function') setTimeout(()=>mixShow(true),0);   /* 탄 실험 끝나면 믹싱 창으로 */
+function gameQuit(){ clearHide(); GAME.cleared=false; GAME.lost=false; const wasPr=GAME.practice; GAME.practice=false; hudHide(); menuShow('title'); if(wasPr&&typeof mixShow==='function') setTimeout(()=>mixShow(true),0);   /* 탄 실험 끝나면 믹싱 창으로 */
   BOTTEST.active=false; if(SWEEP.active) sweepEnd(); SWEEP.show=false;
   GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
   INJ=0; ATT=0; buildHalo(); buildAtt(); playerBlink(true);

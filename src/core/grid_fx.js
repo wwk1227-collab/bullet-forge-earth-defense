@@ -34,7 +34,8 @@ function hitRing(b,m){ const e=hitEdge(m,b.p.x,b.p.z), kid=!!b.kid, n=kid?(b.n||
 /* 12-26 22:03 디렉터: 타격감 — 맞은 운석이 하얗게 번쩍 + 찌그러졌다 튕기듯 돌아옴 + 맞은 반대쪽으로 흔들림 (겉모습만, 자탄 < 모탄 < 특수기 < 탱고 핵) */
 function metPunch(m,fx,fz,kind,n){ if(!HITFEEL.on||m.dead) return; const K=HITFEEL[kind]||HITFEEL.mot, k=kind==='mot'||kind==='kid'?Math.min(HITFEEL.cap,Math.pow(Math.max(1,n),HITRING.exp)):1;
   let dx=m.p.x-fx, dz=m.p.z-fz; const d=Math.hypot(dx,dz)||1;
-  const a=Math.min(HITFEEL.maxA,K.sq*k), w=Math.min(HITFEEL.maxW,K.white*k), s=Math.min(HITFEEL.maxS,K.shake*k);
+  const sq=HITFEEL.squash!==false, a=sq?Math.min(HITFEEL.maxA,K.sq*k):0, w=HITFEEL.flash!==false?Math.min(HITFEEL.maxW,K.white*k):0, s=sq?Math.min(HITFEEL.maxS,K.shake*k):0;   /* 12-27: 번쩍 / 찌그러짐·흔들림 따로 끄기 */
+  if(!a&&!w) return;
   if(!m.pun||m.pun.t>=m.pun.T*.5||a>=m.pun.a) m.pun={t:0,T:K.T,a,s,dx:dx/d,dz:dz/d};   /* 더 센 게 오면 덮어씀 */
   m.hitW=Math.max(m.hitW||0,w); }
 function metPunchStep(m,dt){ const sx=m.shx||0, sz=m.shz||0; m.shx=m.shz=0; m.p.x-=sx; m.p.z-=sz;
