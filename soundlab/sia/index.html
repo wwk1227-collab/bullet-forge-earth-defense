@@ -579,6 +579,22 @@ const SFXPHYS=(function(){
       fadeEngine(turbine.ctx.currentTime);prevBoost=false;
     }
   }
+  // Match the general SoundLab's Sia parent contact (same source, pitch, envelope and level).
+  function siaParentContact(ctx,bank,voice){
+    const rate=ctx.sampleRate,big=voice==='large';
+    const buf=ctx.createBuffer(1,Math.ceil(rate*(big?.83:.69)),rate),a=buf.getChannelData(0);
+    const source=(bank.gugakgiant2??=instrument(ctx,'giant',2)).getChannelData(0);
+    const speed=2**((-2-(big?2:0))/12);
+    let sum=0,peak=0;
+    for(let i=0;i<a.length;i++){
+      const j=i*speed,k=Math.floor(j);
+      a[i]=((source[k]||0)*(1-j+k)+(source[k+1]||0)*(j-k))*Math.min(1,(a.length-i)/(.035*rate));
+      sum+=a[i]*a[i];peak=Math.max(peak,Math.abs(a[i]));
+    }
+    const gain=Math.min(.74/Math.max(.001,peak),Math.sqrt(rate*(big?.004:.003)/Math.max(.001,sum)));
+    for(let i=0;i<a.length;i++)a[i]*=gain;
+    return buf;
+  }
   // Sia's Gugak child contact: a short, soft padded impact, cached per audio context.
   function siaSoftChildContact(ctx){
     const rate=ctx.sampleRate,duration=.14,buf=ctx.createBuffer(1,Math.ceil(rate*duration),rate);
@@ -604,13 +620,15 @@ const SFXPHYS=(function(){
       key==='hit'&&(kind==='kid'||kind==='large')?kind:key==='break'&&kind==='special'?kind:key;
     if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=ally??sel;
     const siaPad=style==='gugak'&&key==='hit'&&voice==='kid'&&ally===null&&kind===2;
+    const siaParent=style==='gugak'&&key==='hit'&&voice!=='kid'&&ally===null&&kind===2;
     const finish=style==='gugak'&&key==='cleave';
     const musical=engine&&style==='gugak',hero=musical?sel:0;
-    const id=siaPad?'siaSoftKid':finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
+    const id=siaPad?'siaSoftKid':siaParent?'siaParent'+voice:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
     if(siaPad&&!bank[id])bank[id]=siaSoftChildContact(ctx);
+    if(siaParent&&!bank[id])bank[id]=siaParentContact(ctx,bank,voice);
     if(finish&&!bank[id]){
       // A single cached voice blends the existing rock body and the hero's ringing contact.
       const body=bank['gugaklarge'+kind]??=instrument(ctx,'large',kind);
