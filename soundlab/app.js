@@ -3,7 +3,7 @@ const fields={vol:['전체',1.2],launch:['발사',.9],imp:['타격',1.4],kill:['
 const keys=Object.keys(fields), initial=()=>Object.fromEntries(keys.map(k=>[k,k==='dist'?Math.min(22,defaults[k]):defaults[k]]));
 const palette={
  original:'기존 초능력 · 자탄 발사와 지구 피격은 무음',
- saeng:'캐릭터별 부스터 · 소금 나선탄 · 대금과 생황 나선폭풍',
+ saeng:'캐릭터별 부스터 · 소금 발사와 대금 회전 · 대금과 생황 나선폭풍',
  rock:'일렉 기타 · 디스토션 · 뮤트 · 하이햇 · 탐 · 킥 · 크래시 · 코드 · 베이스 · 베이스와 킥',
  classic:'피치카토 · 트롬본 · 실로폰 · 트라이앵글 · 팀파니 · 대북 · 심벌 · 합주 · 현악 · 저음 현과 북',
  retro:'사각파 · 저음 신스 · 전자음 · 비프 · 전자 드럼 · 펄스 · 노이즈 · 화음 · 슬라이드 · 저음'
@@ -74,7 +74,7 @@ function winds(k,label,wind,group=2){
 }
 const organ=winds('pipes','하늬 · 관악기 합주 · 생황','saeng');
 winds('storm','하늬 · 나선폭풍 · 대금과 생황','saeng');
-winds('spiral','하늬 · 나선탄 발사와 회전 · 소금','gugak').info='국악 고정 시연 · 소금';
+winds('spiral','하늬 · 나선탄 · 소금 발사와 대금 회전','gugak').info='국악 고정 시연 · 소금 발사 → 대금 회전';
 const instruments=['가야금','해금','거문고','소금','양금','장구','편종','아쟁'];
 const birthPairs=instruments.map((name,hero)=>({hero,key:'birthPair',id:'birthPair'+hero,group:2,wind:'saeng',fps:30,duration:2,
  label:CHARNAME[hero]+' · '+name+' 자탄 생성',info:'3발 → 6발',events:[[0,'child',3,0,0,0,null],[30,'child',6,0,0,0,null]]}));
@@ -238,7 +238,7 @@ function pick(item){
  if(scene===hitReview)marks=scene.events.map(([f],i)=>[f/30,['12 자탄','13 모탄','14 대형','여울 19 타격','윤슬 17 생성','윤슬 17 파열','시아 19 타격','태을 세 번째 · 검 파열','우리 · 검 타격','우리 · 실드 타격','우리 · 호위무사 타격','우리 · 터렛 발사'][i]]);
  if(scene===signals)marks=['유노 발사','내 피격','탄 부족','내 명중 · 유노','아군 명중 · 시아','아군 명중 · 태을','아군 명중 · 유노'].map((n,i)=>[i,n]);
  if(scene===compare)marks=[0,1.2,2.4,3.6].map((t,i)=>[t,i%2?'모은 자탄 · 용고':'모탄 · 편종']);
- if(scene.key==='pipes')marks=[[0,'소금 · 부스터'],[1.73,'소금 · 나선탄'],[3.5,'생황 · 나선폭풍']];
+ if(scene.key==='pipes')marks=[[0,'소금 · 부스터'],[1.73,'소금 · 발사'],[2.12,'대금 · 회전'],[3.5,'생황 · 나선폭풍']];
  panel();draw();
 }
 let group=1;
