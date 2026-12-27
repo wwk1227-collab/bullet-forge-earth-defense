@@ -2,7 +2,7 @@
 
 - 테스트: https://wwk1227-collab.github.io/bullet-forge-earth-defense/test/
 - 정식: https://wwk1227-collab.github.io/bullet-forge-earth-defense/play.html
-- 현재 시험 기준: audio/sfx-sia-integration 2eb2d4a (Claude 040a85c 모탄/자탄 성질 변경 + cbf1536 시아 자연음과 오디오 발열 분리 진단 병합). 기존 시험판 기능은 두 후보에서 그대로 유지.
+- 현재 시험 기준: audio/gugak-v1 5024afd (기존 국악 1차 기준 복귀, 자연음 후보는 A/B 선택형 보존; 직전 audio/sfx-sia-integration 2eb2d4a의 전투/발열 방지 기능 유지).
 - 후보 소스는 각 작업 브랜치에서 유지하고, 승인된 시험 스냅샷만 이 경로에 반영. 정식 플레이본 및 게임 소스는 시험본 게시 과정에서 수정하지 않는다.
 - GPT / Claude / Codex 공통: TASKS.md에 시험 담당·기준 커밋·작업 범위 기록 후 갱신. 기존 담당자와 중복 작업 금지. 테스트 자체는 정식 적용 승인이 아님.
 
@@ -22,3 +22,5 @@
 - AUD-HEAT-001 (cbf1536): BGM·바탕음·효과음 볼륨 0이면 해당 채널 음원 생성/예약 중단. 활성 채널 모두 0이면 AudioContext suspend 및 iOS 무음 미디어 pause. 🔥에서 실제 오디오 컨텍스트 상태·채널 ON/OFF·활성 음원·늦은 박·최대 예약 간격 확인. 기존 0.9초 예약, 효과음 10회/초 승인 상한, 거리 제한, 음색, 전투 수치 유지. 핵심음 모드는 기존대로 BGM/바탕음 비활성. Claude 097d2f6와 SFX-SIA-NAT 병합. 모의 Web Audio 채널 분리/복귀 및 음원 생성 수 검증, 54개 인라인 스크립트 문법 검사 통과. 실제 아이폰 발열/오디오 끊김 미확인.
 
 - 공용 테섭 갱신 주의: 2026-12-27 실제 시험 HTML이 040a85c로 되돌아가 시아 자연음 스위치와 음소거 연산 차단이 누락됨. 다음 시험 게시 전에 현재 test/index.html의 uju-test-source와 후보 코드의 SIA_NATURAL_PCM, 시아 자연음 (A/B), audioStats가 있는지 확인. 최신 전투 변경을 현재 통합 후보와 병합한 뒤 게시. [시아 모바일 A/B 사운드랩](../soundlab/sia/).
+
+- 1차 국악 효과음 기준 복귀: 자연음 후보 2eb2d4a 및 사운드랩 B 보존, 🔥 시아 자연음 (A/B) 기본 꺼짐(기존에 저장된 시험 스위치도 1회 초기화). 저장된 전투 음색 선택은 유지, 미설정 테섭은 국악 기본. 구체적 국악 음색 조정은 별도 디렉터 승인 후 진행.
