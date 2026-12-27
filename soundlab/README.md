@@ -31,3 +31,6 @@ The existing general lab retains its own embedded source revision and other audi
 
 ## SFX-WOORI-GUGAK-001 (2026-12-28)
 Woori's existing lab own normal/large contacts, child contact and child birth 3/6 waveforms are now copied into the TEST candidate 547e178072946ebc0b0c34729d5303efb9a1cf58. Only Woori's own Gugak parent shot gain/tail is 0.75x and parent contact gain 1.30x in both renderers. All other lab auditions stay unchanged. Verify the shared candidate on every future character approval rather than swapping unrelated source. Whole-battle replay, stored mixer settings and other sounds can differ from isolated cues.
+
+## SFX-WOORI-GUGAK-002 (2026-12-28)
+Woori own Gugak parent normal/large contact, booster strike and finishing impact use matching low Ajaeng-style cached waveform in SoundLab and TEST candidate cdbeb398e2975c745a21c37c9e01031deda3f440. Existing launch, child, create/dismiss and other heroes are unchanged. The four raw buffers are sample-identical at 24/44.1/48 kHz. Device listening is pending.
