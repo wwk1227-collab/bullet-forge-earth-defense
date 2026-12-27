@@ -77,7 +77,7 @@ menuShow('title');
   const save=()=>{ try{ localStorage.setItem('uju_vol',JSON.stringify({theme:PHYSFX.theme,m:SFXCFG.musicVol,s:SFXCFG.vol,a:SFXCFG.ambVol})); }catch(e){} };
   const vt=p.querySelector('#vTheme');vt.value=PHYSFX.theme||'original';
   vt.addEventListener('change',()=>{PHYSFX.theme=vt.value;save()});
-  vm.addEventListener('input',()=>{ MUSIC.setVol(+vm.value); save(); }); vs.addEventListener('input',()=>{ SFXCFG.vol=+vs.value; save(); }); va.addEventListener('input',()=>{ MUSIC.setAmb(+va.value); save(); });
+  vm.addEventListener('input',()=>{ MUSIC.setVol(+vm.value); save(); }); vs.addEventListener('input',()=>{ MUSIC.setEffects(+vs.value); save(); }); va.addEventListener('input',()=>{ MUSIC.setAmb(+va.value); save(); });
   for(const el of [b,p]){ ['pointerdown','touchstart'].forEach(n=>el.addEventListener(n,e=>e.stopPropagation(),{passive:true})); }
   b.addEventListener('click',e=>{ e.stopPropagation(); p.hidden=!p.hidden; }); }
 

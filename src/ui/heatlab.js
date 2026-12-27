@@ -20,6 +20,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
     PERF.bladeSound=!!S.bladeSound; PERF.spinSound=!!S.spinSound; PERF.allySound=!!S.allySound; PERF.coreSix=!!S.coreSix;
     PERF.sfxOnly=PERF.coreSix||!!S.sfxOnly; PERF.sfxPhys=PERF.coreSix||!!S.sfxPhys; if(typeof PHYSFX!=='undefined') PHYSFX.moveTone=!!S.moveTone; if(typeof PHYSFX!=='undefined') PHYSFX.gaugeOn=!!S.gaugeOn;
     if(typeof MUSIC!=='undefined'&&MUSIC.toggle&&!!MUSIC.on!==S.music) MUSIC.toggle();
+    if(typeof MUSIC!=='undefined'&&MUSIC.refresh)MUSIC.refresh();
     if(typeof MATK!=='undefined') MATK.on=!!S.metAtk;   /* HP-001 시험: 운석이 말 공격 */
     if(typeof HITRING!=='undefined'){ HITRING.on=!!S.hitRing; if(!S.hitRing&&typeof HRPOOL!=='undefined') HRPOOL.forEach(o=>{ o.on=false; }); }   /* 12-27 00:32 디렉터: 타격 원 끄기 (폰 열 시험) */
     if(typeof HITFEEL!=='undefined'){ HITFEEL.flash=!!S.hitFlash; HITFEEL.squash=!!S.hitSquash; }   /* 12-27 09:03 디렉터: 타격 번쩍 / 찌그러짐·흔들림 따로 (폰 열 범인 찾기) */
@@ -44,6 +45,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
   b.addEventListener('click',()=>p.classList.toggle('open'));
   ['touchstart','pointerdown'].forEach(ev=>{ b.addEventListener(ev,e=>e.stopPropagation()); p.addEventListener(ev,e=>e.stopPropagation()); });
   setInterval(()=>{ if(!p.classList.contains('open')) return; const kids=B.filter(x=>!x.dead&&x.kid).length;
-    p.querySelector('#hlM').innerHTML=`<b>${LABSTAT.fps} fps</b> · 계산 <b>${LABSTAT.upd.toFixed(1)}</b>ms · 그리기 <b>${LABSTAT.ren.toFixed(1)}</b>ms<br>탄 ${B.length} (자탄 ${kids}) · 운석 ${M.length} · ${GAME.players||1}인`; },500);
+    const au=MUSIC.audioStats();
+    p.querySelector('#hlM').innerHTML=`<b>${LABSTAT.fps} fps</b> · 계산 <b>${LABSTAT.upd.toFixed(1)}</b>ms · 그리기 <b>${LABSTAT.ren.toFixed(1)}</b>ms<br>탄 ${B.length} (자탄 ${kids}) · 운석 ${M.length} · ${GAME.players||1}인<br>오디오 ${au.context} · 음악 ${au.score?'ON':'OFF'} / 바탕 ${au.amb?'ON':'OFF'} / 효과 ${au.fx?'ON':'OFF'}<br>활성 음원 ${au.active.score}/${au.active.amb}/${au.active.fx} · 늦은 박 ${au.late} · 최대 간격 ${au.maxGap}ms`; },500);
   setTimeout(()=>{ apply(); lab(); },300);
 })();
