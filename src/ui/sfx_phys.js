@@ -310,6 +310,21 @@ const SFXPHYS=(function(){
       fadeEngine(turbine.ctx.currentTime);prevBoost=false;
     }
   }
+  // Sia's Gugak child contact: a short, soft padded impact, cached per audio context.
+  function siaSoftChildContact(ctx){
+    const rate=ctx.sampleRate,duration=.14,buf=ctx.createBuffer(1,Math.ceil(rate*duration),rate);
+    const a=buf.getChannelData(0);let seed=73,air=0,cloth=0,sum=0,peak=0;
+    for(let i=0;i<a.length;i++){
+      const t=i/rate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      air+=.24*(seed/2147483648-1-air);cloth+=.12*(air-cloth);
+      const env=Math.min(1,t/.003,(duration-t)/.02);
+      a[i]=env*(.62*Math.sin(2*Math.PI*118*t)*Math.exp(-45*t)+.22*Math.sin(2*Math.PI*212*t)*Math.exp(-58*t)+.64*cloth*Math.exp(-42*t)+.22*(air-cloth)*Math.exp(-85*t));
+      sum+=a[i]*a[i];peak=Math.max(peak,Math.abs(a[i]));
+    }
+    const gain=Math.min(.21/Math.max(.001,peak),Math.sqrt(rate*.00020/Math.max(.001,sum)));
+    for(let i=0;i<a.length;i++)a[i]*=gain;
+    return buf;
+  }
   function energy(o,t,key,kind=0,level=1,ally=null,pos){
     if(!SFXWindow.take(o.ctx,pos,ally===null?key:'ally')){if(key==='stop')fadeEngine(t);return false;}
     const engine=key==='start'||key==='stop', up=key==='start';
@@ -319,12 +334,14 @@ const SFXPHYS=(function(){
     const voice=key==='spread'||key==='fire'?(kind===2?'giant':'fire'):
       key==='hit'&&(kind==='kid'||kind==='large')?kind:key==='break'&&kind==='special'?kind:key;
     if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=ally??sel;
+    const siaPad=style==='gugak'&&key==='hit'&&voice==='kid'&&ally===null&&kind===2;
     const finish=style==='gugak'&&key==='cleave';
     const musical=engine&&style==='gugak',hero=musical?sel:0;
-    const id=finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
+    const id=siaPad?'siaSoftKid':finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
+    if(siaPad&&!bank[id])bank[id]=siaSoftChildContact(ctx);
     if(finish&&!bank[id]){
       // A single cached voice blends the existing rock body and the hero's ringing contact.
       const body=bank['gugaklarge'+kind]??=instrument(ctx,'large',kind);
@@ -442,7 +459,7 @@ const SFXPHYS=(function(){
     level*=SFXWindow.gain(pos);
     if(finish)level*=(kind===4?1.94:1.38)*cfg.imp/.7;
     else if(key==='hit'||key==='break')level*=ally===null?(voice==='kid'?2.4:1.65):1;
-    else if(key==='fire'||key==='spread')level*=.63;
+    else if(key==='fire'||key==='spread')level*=.63*(style==='gugak'&&key==='fire'&&kind===2&&ally===null&&sel===2 ? .5 : 1);
     if(key==='empty')level*=.52;
     if(engine)level*=up?.82:.42;
     if(key==='child')level*=.72;
@@ -793,7 +810,7 @@ const SFXPHYS=(function(){
       case 'cardUse': play(330,392,.18,.114);sine(o,bus,t+.042,494,494,.25,.088);sine(o,bus,t+.085,659,660,.37,.076);break;
       case 'hurt': if(theme()!=='original'){energy(o,t,key);break;} play(245,65,.34,C().hurt); break;
       case 'break': if(gapOk(key,.23)) energy(o,t,key,kind,1,null,pos); break;
-      case 'spread': case 'fire': if(gapOk(key,.24)){if(energy(o,t,key,kind))ornament('tail',t+.041,C().launch*.85);} break;
+      case 'spread': case 'fire': if(gapOk(key,.24)){if(energy(o,t,key,kind))ornament('tail',t+.041,C().launch*.85*(theme()==='gugak'&&key==='fire'&&kind===2&&sel===2 ? .5 : 1));} break;
       case 'empty':
         if(theme()!=='original'){energy(o,t,key);break;}
         if(C().emptyWood){magnetSound('walnut');break;}
