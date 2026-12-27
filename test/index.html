@@ -191,7 +191,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 </style>
 <meta name="uju-test-music" content="af3d52ea2305e33b3075347bdb8f7b80950b4158">
 <meta name="uju-test-source" content="3fc25616359019838c3f2f12e24819a3472783a1">
-<meta name="uju-test-audio" content="5c360f713d0b3c4cf992bbf2a319bde9cb98554e">
+<meta name="uju-test-audio" content="aebf4fbcd03871e65af4c9d9c086870d7553df51">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -6459,7 +6459,7 @@ const SFXPHYS=(function(){
     wrapB('onHit',(a)=>{ if(PERF.coreSix){ return; } const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
     { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)){
-      if(quietKids()&&((typeof HITB!=='undefined'&&HITB?.kid)||(typeof KIDHIT!=='undefined'&&KIDHIT)))return r;
+      if(quietKids()&&(arguments[2]==='fragment'||(typeof HITB!=='undefined'&&HITB?.kid)||(typeof KIDHIT!=='undefined'&&KIDHIT)))return r;
       const ownShot=typeof HITB!=='undefined'&&HITB&&HITB.owner===player;
       // A distant lethal shot gives contact feedback only. Keep the explosion local.
       if(padCombat()&&typeof HITB!=='undefined'&&HITB){
@@ -6616,7 +6616,7 @@ function simStep(dt,t,now){ checks=0;
     m.p.addScaledVector(m.v,dt*((m.slowT||0)>SIMT?VORT_SLOW:1)*(1-(typeof slowOf==='function'?slowOf(m):0))).addScaledVector(m.kick,dt); m.kick.multiplyScalar(Math.exp(-3*dt)); }
     /* 파편화된 운석: FRAG_STEP 움직일 때마다 한 조각씩 떨어져 나감 (−10) */
     if(m.frag>0){ m.fragD=(m.fragD||0)+m.v.length()*dt;
-      if(m.fragD>=FRAG_STEP){ m.fragD-=FRAG_STEP; m.frag--; const ow=CUR; CUR=m.fragOw||player; burst(m.p,'#d9b07a',5,.7); hitMeteor(m); CUR=ow; if(m.dead) continue; } }
+      if(m.fragD>=FRAG_STEP){ m.fragD-=FRAG_STEP; m.frag--; const ow=CUR; CUR=m.fragOw||player; burst(m.p,'#d9b07a',5,.7); hitMeteor(m,1,'fragment'); CUR=ow; if(m.dead) continue; } }
     m.o.rotation.x+=m.spin.x*dt; m.o.rotation.y+=m.spin.y*dt;
     if(m.flash>0){ m.flash=Math.max(0,m.flash-dt*6); m.o.material.emissiveIntensity=METLOOK.glow+m.flash*.22; }   /* 운석 기본 밝기 METLOOK.glow + 맞으면 번쩍 */
     const pmul=metPunchStep(m,dt);
