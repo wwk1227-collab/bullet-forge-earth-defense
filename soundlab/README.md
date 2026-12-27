@@ -28,3 +28,6 @@ The default view starts on Sia, with eight character tabs and 12 common rows plu
 
 ## SFX-SIA-GUGAK-001 (2026-12-28)
 The existing general lab retains its own embedded source revision and other auditions. Applied only the Sia launch gain and soft child contact change from candidate 7225468d78ed86cb6ed02ce746acc39ce1f4c931 to its embedded source and the dedicated Sia A/B A. The A/B B natural candidate is unchanged. Preserve these two cue changes when rebuilding; do not copy the older lab's unrelated audio changes into the game.
+
+## SFX-WOORI-GUGAK-001 (2026-12-28)
+Woori's existing lab own normal/large contacts, child contact and child birth 3/6 waveforms are now copied into the TEST candidate 547e178072946ebc0b0c34729d5303efb9a1cf58. Only Woori's own Gugak parent shot gain/tail is 0.75x and parent contact gain 1.30x in both renderers. All other lab auditions stay unchanged. Verify the shared candidate on every future character approval rather than swapping unrelated source. Whole-battle replay, stored mixer settings and other sounds can differ from isolated cues.
