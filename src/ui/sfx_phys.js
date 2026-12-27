@@ -372,6 +372,31 @@ const SFXPHYS=(function(){
       fadeEngine(turbine.ctx.currentTime);prevBoost=false;
     }
   }
+  // Render once per context. One shared pad for kids, one lowered instrument per hero.
+  function contactBuffer(ctx,bank,hero,voice){
+    const rate=ctx.sampleRate,pad=voice==='kid',big=voice==='large';
+    const buf=ctx.createBuffer(1,Math.ceil(rate*(pad?.19:big?.83:.69)),rate),a=buf.getChannelData(0);
+    const key=hero===2?'giant':'fire';
+    const source=pad?null:(bank['gugak'+key+hero]??=instrument(ctx,key,hero)).getChannelData(0);
+    const speed=2**(([-3,-3,-2,-5,-4,-2,-3,-2][hero]-(big?2:0))/12);
+    let seed=73,air=0,sum=0,peak=0;
+    for(let i=0;i<a.length;i++){
+      const t=i/rate;
+      if(pad){
+        seed=seed*16807%2147483647;
+        air+=.32*(seed/1073741824-1-air);
+        a[i]=Math.min(1,t/.0006)*(Math.sin(2*Math.PI*(89*t+1.9*(1-Math.exp(-95*t))))*Math.exp(-29*t)
+          +.53*Math.sin(2*Math.PI*193*t)*Math.exp(-45*t)+air*(1.8*Math.exp(-140*t)+.52*Math.exp(-46*t)));
+      }else{
+        const j=i*speed,k=Math.floor(j);
+        a[i]=((source[k]||0)*(1-j+k)+(source[k+1]||0)*(j-k))*Math.min(1,(a.length-i)/(.035*rate));
+      }
+      sum+=a[i]*a[i];peak=Math.max(peak,Math.abs(a[i]));
+    }
+    const gain=Math.min((pad?.51:.74)/Math.max(.001,peak),Math.sqrt(rate*(pad?.00083:big?.004:.003)/Math.max(.001,sum)));
+    for(let i=0;i<a.length;i++)a[i]*=gain;
+    return buf;
+  }
   function energy(o,t,key,kind=0,level=1,ally=null,pos){
     if(!SFXWindow.take(o.ctx,pos,ally===null?key:'ally')){if(key==='stop')fadeEngine(t);return false;}
     const engine=key==='start'||key==='stop', up=key==='start';
@@ -384,7 +409,8 @@ const SFXPHYS=(function(){
     if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=ally??sel;
     const finish=style==='gugak'&&key==='cleave';
     const musical=engine&&style==='gugak',hero=musical?sel:0;
-    const id=birth?'birth'+kind+'-'+birth:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
+    const contactId=style==='gugak'&&key==='hit'&&ally===null?(voice==='kid'?'padKid':'ownContact'+voice+kind):null;
+    const id=contactId?contactId:birth?'birth'+kind+'-'+birth:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
@@ -407,6 +433,7 @@ const SFXPHYS=(function(){
       bank[id]=buf;
     }
     if(musical&&!bank[id])bank[id]=boostPhrase(ctx,hero,up);
+    if(contactId&&!bank[id])bank[id]=contactBuffer(ctx,bank,kind,voice);
     if(birth&&!bank[id])bank[id]=birthBuffer(ctx,bank,kind,birth);
     if(themed&&!bank[id]){
       bank[id]=style==='gugak'?instrument(ctx,voice,kind):themeBuffer(ctx,style,voice,kind);
