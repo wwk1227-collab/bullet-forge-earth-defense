@@ -72,7 +72,7 @@ function simStep(dt,t,now){ checks=0;
     m.p.addScaledVector(m.v,dt*((m.slowT||0)>SIMT?VORT_SLOW:1)).addScaledVector(m.kick,dt); m.kick.multiplyScalar(Math.exp(-3*dt)); }
     /* 파편화된 운석: FRAG_STEP 움직일 때마다 한 조각씩 떨어져 나감 (−10) */
     if(m.frag>0){ m.fragD=(m.fragD||0)+m.v.length()*dt;
-      if(m.fragD>=FRAG_STEP){ m.fragD-=FRAG_STEP; m.frag--; const ow=CUR; CUR=m.fragOw||player; burst(m.p,'#d9b07a',5,.7); hitMeteor(m); CUR=ow; if(m.dead) continue; } }
+      if(m.fragD>=FRAG_STEP){ m.fragD-=FRAG_STEP; m.frag--; const ow=CUR; CUR=m.fragOw||player; burst(m.p,'#d9b07a',5,.7); hitMeteor(m,1,'fragment'); CUR=ow; if(m.dead) continue; } }
     m.o.rotation.x+=m.spin.x*dt; m.o.rotation.y+=m.spin.y*dt;
     if(m.flash>0){ m.flash=Math.max(0,m.flash-dt*6); m.o.material.emissiveIntensity=METLOOK.glow+m.flash*.22; }   /* 운석 기본 밝기 METLOOK.glow + 맞으면 번쩍 */
     m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.hp1||m.size/10)))*entryScale(m)); entryHeat(m);   /* FX-001: 지구 가까이 겉모습만 작아지며 달아오름 */

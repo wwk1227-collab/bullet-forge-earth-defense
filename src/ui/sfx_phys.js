@@ -1130,7 +1130,7 @@ const SFXPHYS=(function(){
     wrapB('onHit',(a)=>{ if(PERF.coreSix){ return; } const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
     { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)){
-      if(quietKids()&&((typeof HITB!=='undefined'&&HITB?.kid)||(typeof KIDHIT!=='undefined'&&KIDHIT)))return r;
+      if(quietKids()&&(arguments[2]==='fragment'||(typeof HITB!=='undefined'&&HITB?.kid)||(typeof KIDHIT!=='undefined'&&KIDHIT)))return r;
       const ownShot=typeof HITB!=='undefined'&&HITB&&HITB.owner===player;
       // A distant lethal shot gives contact feedback only. Keep the explosion local.
       if(padCombat()&&typeof HITB!=='undefined'&&HITB){
