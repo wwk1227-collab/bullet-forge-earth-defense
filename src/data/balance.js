@@ -445,3 +445,5 @@ const HITFEEL={ on:true, kid:{sq:.06,white:.2,shake:.06,T:.14}, mot:{sq:.1,white
 /* 12-27 20:52 디렉터: PITCHCFG ▼ 정지 사격 때 기수 숙임 — deg도만큼 앞으로 숙여 콕핏이 정면(쏘는 쪽)을 봄, smooth 빠르기, lift 숙인 만큼 들어올림(바닥 안 파고들게), pilot 사람은 숙임의 이 배만큼 반대로 젖힘(1 = 똑바로 섬). BSTRETCH 모탄 늘이기 — 날아가는 방향 long배, 옆 side배 */
 const PITCHCFG={ on:true, deg:75, smooth:10, lift:.6, pilot:1.15 };
 const BSTRETCH={ on:true, long:1.6, side:.7, full:20, turn:18 };   /* 12-27 22:10: 실제 움직인 길 따라 방향(turn = 방향 따라가는 빠르기), 초당 full 이상 움직이면 다 늘림, 느리면 덜, 멈추면 안 늘림 */
+/* 12-28 18:05 디렉터: URIBLADE 우리 육각검 — from(60%)까지는 곧게(K0), 그 뒤로 끝까지 따라오는 빠르기를 K까지 서서히 낮춰 샴시르처럼 자연스럽게 휨. 끝 hexL 길이 비율 동안 폭을 hexW까지 비스듬히 줄여 육각 모서리 */
+const URIBLADE={ on:true, from:.6, K0:400, K1:60, K:14, ease:.7, hexL:.1, hexW:.5 };   /* 60% 지점부터 K1에서 K까지 (ease<1 = 초반부터 서서히 휨) */
