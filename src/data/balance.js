@@ -449,3 +449,5 @@ const BSTRETCH={ on:true, long:1.6, side:.7, full:20, turn:18 };   /* 12-27 22:1
 const URIBLADE={ on:true, from:.6, K0:400, K1:60, K:14, ease:.7, hexL:.1, hexW:.5 };   /* 60% 지점부터 K1에서 K까지 (ease<1 = 초반부터 서서히 휨) */
 /* 12-28 18:20 디렉터: HNBLADE 하늬 검 — 휨은 우리 검과 같은 방식(from부터 서서히). 폭: 손잡이 쪽 neckL 동안 neckW, spikeAt에서 spikeW로 십자 가시, spikeBack 동안 1로 돌아옴, 끝 tipL 동안 뾰족하게 */
 const HNBLADE={ on:true, from:.6, K0:400, K1:60, K:14, ease:.7, neckL:.08, neckW:.5, spikeAt:.13, spikeW:2.4, spikeBack:.05, tipL:.2 };   /* 가시가 말 몸에 가리지 않게 13% 지점 */
+/* 12-28 18:29 디렉터: TAEBLADE 태을 검 — 우리 검처럼 굵게(WPNVIS.width 6 = .15) 곧게(from 1 = 끝까지 안 휨). 끝을 팔각 반쪽 모양으로 파냄: 다섯 줄 중 가운데 줄은 길이의 notch만큼, 그 옆 줄은 notch×lane[1]만큼 일찍 끝나고 바깥 두 줄은 끝까지 (갈라진 끝) */
+const TAEBLADE={ on:true, from:1, K0:400, K1:400, K:400, ease:1, notch:.14, lane:[1,.55,0] };

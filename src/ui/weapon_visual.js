@@ -80,6 +80,7 @@ function drawWeaponStrokes(type,points,count,span,dt,ct=type){
     for(let l=0;l<5;l++){
       const o=group.children[l];if(!o.visible)continue;
       const pa=o.geometry.attributes.position,offset=(l-2)*spacing,w=unit*C.ratio[l]/2;
+      if(type===6&&TAEBLADE.on&&j>0){ const je=Math.floor((1-TAEBLADE.notch*TAEBLADE.lane[Math.abs(l-2)])*N); if(j>je){ pa.setXYZ(j*2,pa.getX(je*2),1.32,pa.getZ(je*2)); pa.setXYZ(j*2+1,pa.getX(je*2+1),1.32,pa.getZ(je*2+1)); continue; } }   /* 12-28 18:29 디렉터: 태을 검 끝을 팔각 반쪽 모양으로 파냄 — 가운데 줄일수록 일찍 끝남 */
       pa.setXYZ(j*2,cx+nx*(offset-w),1.32,cz+nz*(offset-w));
       pa.setXYZ(j*2+1,cx+nx*(offset+w),1.32,cz+nz*(offset+w));
     }
