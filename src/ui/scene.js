@@ -49,7 +49,10 @@ function bend(g,lit){ const a=g.attributes.position, n=a.count, col=lit?new Floa
 /* 바깥 판: 판 밖에도 같은 결을 타일로 깔아 움직임이 보이게, 끝(OUTER_R)으로 갈수록 투명. 그림자도 여기까지 받음 */
 const OUTER_R=150;
 const disc=new THREE.Mesh(bend(new THREE.RingGeometry(0,BOARD_R,128,64).rotateX(-Math.PI/2),true), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
-disc.position.y=-.05; scene.add(disc);
+disc.position.y=-.05; scene.add(disc); const FLOORMESH=[];
+/* BG-001 (12-28 22:21): 성운을 바닥 그림 안에 섞어 그림 (판 이음매에서 잘려 보이지 않게, 바닥은 그대로 불투명 = 겹침 없음). bgfx.js가 값 채움 */
+const NEBU={nebT:{value:null},nebC:{value:new THREE.Vector2()},nebS:{value:320},nebK:{value:0},nebO:{value:new THREE.Vector2()}};
+const NEBGLSL='uniform sampler2D nebT; uniform vec2 nebC,nebO; uniform float nebS,nebK;\nvec3 nebMix(vec3 c,vec2 w){ if(nebK<=0.) return c; vec4 n=texture2D(nebT,(w-nebC)/nebS+.5+nebO); return mix(c,n.rgb,n.a*nebK); }\n';
 const catcher=new THREE.Mesh(bend(new THREE.RingGeometry(0,OUTER_R,128,110).rotateX(-Math.PI/2)), new THREE.ShadowMaterial({opacity:FLOOR.shadow}));
 catcher.receiveShadow=true; scene.add(catcher);
 [12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(bend(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2)), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });

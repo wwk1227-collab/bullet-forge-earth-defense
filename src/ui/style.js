@@ -14,19 +14,20 @@ if(ART==='dream'){
   scene.background=new THREE.CanvasTexture(bg);
   /* 바닥: 결 있는 남색 판 (끝은 배경으로 스르륵 사라져 경계가 안 보임), 동심원 더 많이 · 가늘게 */
   const fl=grainCanvas(512,512,(x,W,H)=>{ const g=x.createRadialGradient(W/2,H/2,0,W/2,H/2,W/2); g.addColorStop(0,'#1d3f86'); g.addColorStop(.25,'#152f6e'); g.addColorStop(1,'#0b1a4a'); x.fillStyle=g; x.fillRect(0,0,W,H); },22);
-  disc.material=new THREE.MeshBasicMaterial({vertexColors:true,map:new THREE.CanvasTexture(fl)}); disc.material.color.setScalar(FLOOR.bright*FLOOR.discMul);   /* PRF-001 바닥 합치기: 불투명 (예전 투명도 .92 → 밝기로 대신), 맨 먼저 칠해져 위의 투명한 것(하늬 장판 등)을 덮지 않음 */   /* 바닥 살짝 밝게 → 그림자가 또렷 */
+  disc.material=new THREE.MeshBasicMaterial({vertexColors:true,map:new THREE.CanvasTexture(fl)}); disc.material.color.setScalar(FLOOR.bright*FLOOR.discMul);
+  disc.material.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,NEBU); sh.vertexShader='varying vec2 vNW;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vNW=(modelMatrix*vec4(transformed,1.)).xz;'); sh.fragmentShader='varying vec2 vNW;\n'+NEBGLSL+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=nebMix(diffuseColor.rgb,vNW);'); };   /* BG-001: 안쪽 판에도 성운 */   /* PRF-001 바닥 합치기: 불투명 (예전 투명도 .92 → 밝기로 대신), 맨 먼저 칠해져 위의 투명한 것(하늬 장판 등)을 덮지 않음 */   /* 바닥 살짝 밝게 → 그림자가 또렷 */
   /* 바깥 판 (BOARD_R → OUTER_R): 결 그림을 늘리지 않고 타일로 반복 (해상도 그대로), 안쪽 판과 이어지고 바깥 끝으로 갈수록 투명 */
   { const tile=new THREE.CanvasTexture(grainCanvas(256,256,(x,W,H)=>{ x.fillStyle='#808080'; x.fillRect(0,0,W,H); },60)); tile.wrapS=tile.wrapT=THREE.RepeatWrapping;
-    const omOf=(opaque)=>new THREE.ShaderMaterial({transparent:!opaque,depthWrite:opaque,uniforms:{tile:{value:tile},r0:{value:BOARD_R},r1:{value:OUTER_R}},
+    const omOf=(opaque)=>new THREE.ShaderMaterial({transparent:!opaque,depthWrite:opaque,uniforms:Object.assign({tile:{value:tile},r0:{value:BOARD_R},r1:{value:OUTER_R},fa:{value:1}},NEBU),
       vertexShader:'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-      fragmentShader:`uniform sampler2D tile; uniform float r0,r1; varying vec3 vW;
+      fragmentShader:NEBGLSL+`uniform sampler2D tile; uniform float r0,r1; varying vec3 vW;
         void main(){ float r=length(vW.xz); float g=texture2D(tile,vW.xz/56.).r-.5;
-          vec3 c=(mix(vec3(.043,.102,.29),vec3(.035,.075,.22),smoothstep(r0,r1,r))+g*.36)*${FLOOR.bright.toFixed(3)};
-          float a=smoothstep(r0-6.,r0+2.,r)*(1.-smoothstep(r1*.62,r1,r))*.92; gl_FragColor=vec4(c*${opaque?FLOOR.discMul.toFixed(3):'1.'},${opaque?'1.':'a'}); }`});
+          vec3 c=(mix(vec3(.043,.102,.29),vec3(.035,.075,.22),smoothstep(r0,r1,r))+g*.36)*${FLOOR.bright.toFixed(3)}; c=nebMix(c,vW.xz);
+          float a=smoothstep(r0-6.,r0+2.,r)*(1.-smoothstep(r1*.62,r1,r))*.92; gl_FragColor=vec4(c*${opaque?FLOOR.discMul.toFixed(3):'1.'},${opaque?'fa':'a'}); }`});
     /* PRF-001 바닥 합치기: 바깥 판을 세 장으로 — 안쪽 판과 섞이는 얇은 띠(투명) · 가운데 넓은 부분(불투명, 투명 겹침 없음) · 바깥 끝 배경으로 사라지는 띠(투명) */
     const rA=BOARD_R+2, rB=OUTER_R*.62;
     const band=new THREE.Mesh(new THREE.RingGeometry(BOARD_R-6,rA,96,1).rotateX(-Math.PI/2),omOf(false)); band.position.y=-.04-FLOOR.drop; band.renderOrder=-2; scene.add(band);
-    const mid=new THREE.Mesh(new THREE.RingGeometry(rA,rB,96,1).rotateX(-Math.PI/2),omOf(true)); mid.position.y=-.06-FLOOR.drop; scene.add(mid);
+    const mid=new THREE.Mesh(new THREE.RingGeometry(rA,rB,96,1).rotateX(-Math.PI/2),omOf(true)); mid.position.y=-.06-FLOOR.drop; scene.add(mid); FLOORMESH.push(disc,mid);   /* BG-001: 배경 깊이층 켜면 이 둘을 살짝 투명하게 (밑층 성운이 비치게) */
     const outer=new THREE.Mesh(new THREE.RingGeometry(rB,OUTER_R,96,1).rotateX(-Math.PI/2),omOf(false)); outer.position.y=-.06-FLOOR.drop;   /* 바깥 판 3장도 FLOOR.drop 만큼 같이 내림 (디렉터 12-23: 바깥쪽에서 스파이크 가시 끝이 판에 박힘) */ outer.renderOrder=-2; scene.add(outer);
     /* 바깥 판의 작은 별·자갈 점: 바닥에 붙어 있어서 말이 움직이면 같이 흘러가 보임 */
     const N=900, pp=new Float32Array(N*3); for(let i=0;i<N;i++){ const a=Math.random()*Math.PI*2, r=BOARD_R*.6+Math.sqrt(Math.random())*(OUTER_R*.95-BOARD_R*.6); pp[i*3]=Math.cos(a)*r; pp[i*3+1]=.03; pp[i*3+2]=Math.sin(a)*r; }

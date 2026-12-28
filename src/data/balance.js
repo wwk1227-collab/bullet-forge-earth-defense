@@ -455,13 +455,13 @@ const TAEBLADE={ on:true, from:1, K0:400, K1:400, K:400, ease:1, notch:.14, lane
 const OPTVIS={ judge:true, trN:32, trailShadow:true };
 /* BG-001 (12-28 21:35 디렉터): 배경 깊이층 — 남청색 바탕, 말마다 성운 색(저채도 군청·청록·보라·저자주), 고른 말의 행성 하나를 화면 가장자리에 크게, 별 2층, 가끔 어두운 별똥별.
    p* = 바닥과 같이 움직이는 정도(작을수록 멀어 보임): 성운 < 행성 < 먼 별 < 가까운 별. 그림은 처음 한 번만 그리고 위치만 옮김 (발열). 🔥 '배경 깊이층'으로 끄기 */
-const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:5, nebA:.45, nebOp:.32, nebDrift:.0015, pNeb:.1,
-  planetOn:true, planetSize:32, planetOp:.5, planetAt:[-25,-38], pPlanet:.2,
+const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:6, nebA:.6, nebOp:.55, nebDrift:.006, pNeb:.1,   /* 12-28 22:21 디렉터: 밑층 가스 구름이 더 잘 보이게 — 바닥 그림에 성운을 nebOp만큼 섞음 (바닥을 투명하게 하면 판 이음매가 띠로 보여서), 성운 흐름 4배 빠르게 */
+  planetOn:true, planetOp:.85,   /* 12-28 22:21: 큰 사실적 행성 빼고, 바깥 판(반지름 62~90) 위에 고정해서 지구보다 작은 납작한(플랫·각진 면) 행성 여러 개 (달은 지구 옆에 이미 있어서 뺌) */
+  planetList:[ {s:4.6,a:'#c9a27e',b:'#8e6a5c',band:'#e0c39c',at:[-64,-40]}, {s:3.8,a:'#d2bf92',b:'#9a8566',ring:'#e6d8b2',ringTilt:.35,ringFlat:.3,at:[60,-48]},
+    {s:2.6,a:'#8fc9cf',b:'#5a8ea0',ring:'#bfe6e8',ringTilt:1.3,ringFlat:.3,at:[78,-8]}, {s:2.4,a:'#5a78c0',b:'#33468a',at:[-80,10]},
+    {s:1.6,a:'#b5624e',b:'#7a3a3a',at:[-22,-74]}, {s:1.8,a:'#d8c79a',b:'#a08a6a',at:[30,-66]}, {s:1.2,a:'#a39b98',b:'#6a6270',at:[-58,56]} ],   /* 목성·토성·천왕성·해왕성·화성·금성·수성 */
   starSpan:160, starLayers:[{n:500,size:.18,op:.5,c:'#9fb8ff',p:.35},{n:220,size:.34,op:.7,c:'#dfe8ff',p:.6}],
   shootT:1.1, shootLen:9, shootOp:.45, shootGap:[8,16],
-  theme:{0:['#24489a','#2f8fa8'],1:['#24489a','#2f8fa8','#3a5aa0'],2:['#2f8fa8','#2a6f8a'],3:['#24489a','#6a3a7a'],4:['#6a3a7a','#4a3a8a'],5:['#4a3a8a','#7a4a6a'],6:['#24489a','#4a3a8a'],7:['#6a3a7a','#3a2a6a']},
-  planets:{ 0:{a:'#3d5aa8',b:'#1c2b66'}, 1:{a:'#b8b6c8',b:'#5a5872'}, 2:{a:'#8fc9cf',b:'#3f6f86',ring:'#b8e3e6',ringTilt:1.3,ringFlat:.3},
-    3:{a:'#9c8f8a',b:'#4a4252'}, 4:{a:'#d8c79a',b:'#8a6a5a'}, 5:{a:'#c9a27e',b:'#6e4a46',bands:6,spot:'#b8604f'},
-    6:{a:'#d2bf92',b:'#7a6650',ring:'#e0d2ad',ringTilt:.35,ringFlat:.32,bands:4}, 7:{a:'#b5624e',b:'#5a2a3a'} } };   /* 행성: 0 해왕성(아라) 1 달(여울은 지구가 가운데라 달) 2 천왕성 3 수성 4 금성 5 목성 6 토성 7 화성 */
+  theme:{0:['#24489a','#2f8fa8'],1:['#24489a','#2f8fa8','#3a5aa0'],2:['#2f8fa8','#2a6f8a'],3:['#24489a','#6a3a7a'],4:['#6a3a7a','#4a3a8a'],5:['#4a3a8a','#7a4a6a'],6:['#24489a','#4a3a8a'],7:['#6a3a7a','#3a2a6a']} };
 /* 12-28 22:11 디렉터: METCORE 보통 운석 몸 색 (위 살구 → 아래 장밋빛 보라). 특수운석 4종 핵·몸통·스파이럴 코도 이 색으로 */
 const METCORE={ top:'#ecd6c4', bot:'#c08a9c' };
