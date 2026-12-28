@@ -190,7 +190,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 #clearBox .ccard>div{margin-top:30px}
 #clearBox .cX{pointer-events:auto;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer}
 </style>
-<meta name="uju-test-source" content="0a9560868ffc1ff0cc3092c297a42553fb2a3fe5">
+<meta name="uju-test-source" content="a5b56480f2897db7b0294124411f08ae4961c6a4">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -589,6 +589,7 @@ const HEX={ pxMax:74, att:1.85, dia:{a:.5,b:.48}, dim:.4, w:1.35, r1:1.36, r2:2.
 // 지구는 탄을 붙잡지 않고 보냄: 중력으로 속도가 줄지 않음 (휘기만 하고, 빨라지는 건 처음 속도의 maxK 배까지)
 const GRAV={ R:22, K:3200, r0:6.7+(.5+10*.042)*.5,   /* 예전 혜성 크기 10 기준 그대로 (MON-002에서 혜성 R이 커져도 중력 우물 안 바뀜) */ maxK:1.4, vRef:25 };
 // 바닥 밝기 배수 · 그림자 진하기 (0~1, 클수록 어두운 그림자)
+const EARTHF={ on:true, dark:.55, r:11 };   /* 12-29 00:02 디렉터: 지구 밑 파란 원판(겹친 메쉬, 성운 색 안 받아 잘려 보임)과 깨지는 그림자를 빼고, 바닥 필터로 지구 둘레만 부드럽게 어둡게 (dark 진하기, r 퍼짐) */
 const FLOOR={ bright:1.18, shadow:.5, discMul:.94, drop:3.5 };   /* drop (디렉터 12-23: 2 → 3.5, 큰 운석·스파이럴이 -2.9까지 내려감): 바닥 전체를 이만큼 밑으로 → 말·탄·운석(y 1.2)과 바닥 사이가 벌어져 그림자가 옆으로 더 빠져 잘 보임 */   /* discMul: 안쪽 판을 불투명으로 바꾸며 예전 투명도(.92)만큼 어둡게 맞춤 (PRF-001) */
 // 부스터 통로 (core/corridor.js): 좌우 날개 끝(w) 분홍 벽, 점 간격 step, life 초 남음, 부스터 끝난 뒤 움직이며 그릴 때 거리 1당 부스터 탄 최대치의 cost 만큼 씀, 운석 막는 두께 thick
 // WPN-006: 공통 5회 근접 무기, 반경/길이는 테스트 수치.
@@ -855,7 +856,7 @@ const TAEBLADE={ on:true, from:1, K0:400, K1:400, K:400, ease:1, notch:.14, lane
 const OPTVIS={ judge:true, trN:32, trailShadow:true };
 /* BG-001 (12-28 21:35 디렉터): 배경 깊이층 — 남청색 바탕, 말마다 성운 색(저채도 군청·청록·보라·저자주), 고른 말의 행성 하나를 화면 가장자리에 크게, 별 2층, 가끔 어두운 별똥별.
    p* = 바닥과 같이 움직이는 정도(작을수록 멀어 보임): 성운 < 행성 < 먼 별 < 가까운 별. 그림은 처음 한 번만 그리고 위치만 옮김 (발열). 🔥 '배경 깊이층'으로 끄기 */
-const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:9, nebA:.78, nebOp:.72,   /* 12-28 23:41 디렉터: 고슬고슬한 바닥 결이 더 보이게 (.85→.72) */ nebDots:0,   /* 12-28 23:08 디렉터: 성운 그림에 박힌 별점이 해상도 낮고 성운 흐름 따라 옆으로 흘러서 뺌 (별은 둥근 별 층만) */ nebDark:.42, nebCon:1.15, nebTC:1.7, nebKnee:.34, nebKneeS:.4, floorGain:.82,   /* 12-28 23:50 디렉터: 바닥 전체 밝기 .82배 */   /* 12-28 22:55 디렉터: 구름 텍스처 대비 1.7배, 밝기 .34 넘는 부분은 .4배로 눌러 하얗게 뜨지 않게 */   /* 12-28 22:53 디렉터: 구름 색은 .55배 어둡게, 바닥+성운 콘트라스트 1.25배 (뿌연 것 없애기) */ nebDrift:.006, pNeb:.1,   /* 12-28 22:21 디렉터: 밑층 가스 구름이 더 잘 보이게 — 바닥 그림에 성운을 nebOp만큼 섞음 (바닥을 투명하게 하면 판 이음매가 띠로 보여서), 성운 흐름 4배 빠르게 */
+const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:9, nebA:.78, nebOp:.72,   /* 12-28 23:41 디렉터: 고슬고슬한 바닥 결이 더 보이게 (.85→.72) */ nebDots:0,   /* 12-28 23:08 디렉터: 성운 그림에 박힌 별점이 해상도 낮고 성운 흐름 따라 옆으로 흘러서 뺌 (별은 둥근 별 층만) */ nebDark:.42, nebCon:1.15, nebTC:1.7, nebKnee:.34, nebKneeS:.4, floorGain:.72,   /* 12-28 23:50 디렉터: 바닥 전체 밝기 .82배 */   /* 12-28 22:55 디렉터: 구름 텍스처 대비 1.7배, 밝기 .34 넘는 부분은 .4배로 눌러 하얗게 뜨지 않게 */   /* 12-28 22:53 디렉터: 구름 색은 .55배 어둡게, 바닥+성운 콘트라스트 1.25배 (뿌연 것 없애기) */ nebDrift:.006, pNeb:.1,   /* 12-28 22:21 디렉터: 밑층 가스 구름이 더 잘 보이게 — 바닥 그림에 성운을 nebOp만큼 섞음 (바닥을 투명하게 하면 판 이음매가 띠로 보여서), 성운 흐름 4배 빠르게 */
   planetOn:false, planetOp:.85,   /* 12-28 22:53 디렉터: 작은 행성도 납작해 보여서 뺌 (나중에 메쉬로) */   /* 12-28 22:21: 큰 사실적 행성 빼고, 바깥 판(반지름 62~90) 위에 고정해서 지구보다 작은 납작한(플랫·각진 면) 행성 여러 개 (달은 지구 옆에 이미 있어서 뺌) */
   planetList:[ {s:4.6,a:'#c9a27e',b:'#8e6a5c',band:'#e0c39c',at:[-64,-40]}, {s:3.8,a:'#d2bf92',b:'#9a8566',ring:'#e6d8b2',ringTilt:.35,ringFlat:.3,at:[60,-48]},
     {s:2.6,a:'#8fc9cf',b:'#5a8ea0',ring:'#bfe6e8',ringTilt:1.3,ringFlat:.3,at:[78,-8]}, {s:2.4,a:'#5a78c0',b:'#33468a',at:[-80,10]},
@@ -1323,8 +1324,8 @@ const OUTER_R=150;
 const disc=new THREE.Mesh(bend(new THREE.RingGeometry(0,BOARD_R,128,64).rotateX(-Math.PI/2),true), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
 disc.position.y=-.05; scene.add(disc); const FLOORMESH=[];
 /* BG-001 (12-28 22:21): 성운을 바닥 그림 안에 섞어 그림 (판 이음매에서 잘려 보이지 않게, 바닥은 그대로 불투명 = 겹침 없음). bgfx.js가 값 채움 */
-const NEBU={nebT:{value:null},nebC:{value:new THREE.Vector2()},nebS:{value:320},nebK:{value:0},nebO:{value:new THREE.Vector2()},nebCon:{value:1},nebTC:{value:1},nebKn:{value:1},nebKs:{value:1},nebG:{value:1}};
-const NEBGLSL='uniform sampler2D nebT; uniform vec2 nebC,nebO; uniform float nebS,nebK,nebCon,nebTC,nebKn,nebKs,nebG;\nvec3 nebMix(vec3 c,vec2 w){ if(nebK<=0.) return c; vec4 n=texture2D(nebT,(w-nebC)/nebS+.5+nebO); vec3 t=max(vec3(0.),(n.rgb-.16)*nebTC+.16); float l=max(t.r,max(t.g,t.b)); if(l>nebKn) t*=(nebKn+(l-nebKn)*nebKs)/l; vec3 r=mix(c,t,n.a*nebK); return max(vec3(0.),(r-vec3(.1,.12,.25))*nebCon+vec3(.1,.12,.25))*nebG; }\n';   /* 12-28 22:53: 콘트라스트 (남색 기준으로 벌림) */
+const NEBU={nebT:{value:null},nebC:{value:new THREE.Vector2()},nebS:{value:320},nebK:{value:0},nebO:{value:new THREE.Vector2()},nebCon:{value:1},nebTC:{value:1},nebKn:{value:1},nebKs:{value:1},nebG:{value:1},eK:{value:0},eR:{value:12}};
+const NEBGLSL='uniform sampler2D nebT; uniform vec2 nebC,nebO; uniform float nebS,nebK,nebCon,nebTC,nebKn,nebKs,nebG,eK,eR;\nvec3 nebMix(vec3 c,vec2 w){ c*=1.-eK*exp(-dot(w,w)/(eR*eR)); if(nebK<=0.) return c; vec4 n=texture2D(nebT,(w-nebC)/nebS+.5+nebO); vec3 t=max(vec3(0.),(n.rgb-.16)*nebTC+.16); float l=max(t.r,max(t.g,t.b)); if(l>nebKn) t*=(nebKn+(l-nebKn)*nebKs)/l; vec3 r=mix(c,t,n.a*nebK); return max(vec3(0.),(r-vec3(.1,.12,.25))*nebCon+vec3(.1,.12,.25))*nebG*(1.-eK*exp(-dot(w,w)/(eR*eR))); }   /* 12-29 00:02 디렉터: 지구 밑 원판·그림자 대신 바닥 필터로 부드럽게 어둡게 (성운 색 그대로 따라감) */\n';   /* 12-28 22:53: 콘트라스트 (남색 기준으로 벌림) */
 const catcher=new THREE.Mesh(bend(new THREE.RingGeometry(0,OUTER_R,128,110).rotateX(-Math.PI/2)), new THREE.ShadowMaterial({opacity:FLOOR.shadow}));
 catcher.receiveShadow=true; scene.add(catcher);
 [12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(bend(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2)), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });
@@ -1966,8 +1967,8 @@ if(ART==='dream'){
         float h=dot(vN,normalize(vec3(.55,.6,.55))); if(h>.86&&h<.93) c=mix(c,vec3(1.),.28);
         float r=1.-vN.z; if(r>.82&&vN.y<.1) c=mix(c,vec3(.62,.84,1.),.55);
         gl_FragColor=vec4(c,1.); }`});
-  ocean.castShadow=true; clouds.visible=false;
-  { const cv=document.createElement('canvas'); cv.width=cv.height=256; const x=cv.getContext('2d');
+  ocean.castShadow=!EARTHF.on; clouds.visible=false;   /* 12-29 00:02: 지구 그림자는 휘어진 바닥에서 깨져 보여 → 필터로 대신 */
+  if(!EARTHF.on){ const cv=document.createElement('canvas'); cv.width=cv.height=256; const x=cv.getContext('2d');
     [[128,'rgba(18,40,92,.55)'],[104,'rgba(22,50,110,.7)'],[86,'rgba(28,64,130,.85)']].forEach(([r,c])=>{ x.fillStyle=c; x.beginPath(); x.arc(128,128,r,0,7); x.fill(); });
     const h=new THREE.Mesh(bend(new THREE.PlaneGeometry(21,21,42,42).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false})); h.position.y=.01; scene.add(h); }
     /* 운석: 남색 바탕에서 잘 보이게 따뜻한 색. 위 살구 → 아래 장밋빛 보라, 겉껍질은 진한 자주 */
@@ -2981,7 +2982,7 @@ const BGFX=(()=>{
   function step(dt){ if(!C.on){ NEBU.nebK.value=0; NEBU.nebCon.value=1; NEBU.nebG.value=1; if(built){ planets.forEach(o=>o.visible=false); stars.forEach(s=>s.o.visible=false); shoot.visible=false; } return; }
     if(!built) build(); if(themeT!==sel) setTheme(sel);
     const fx=FOC.x, fz=FOC.z;
-    NEBU.nebK.value=C.nebOp; NEBU.nebCon.value=C.nebCon; NEBU.nebTC.value=C.nebTC; NEBU.nebKn.value=C.nebKnee; NEBU.nebKs.value=C.nebKneeS; NEBU.nebG.value=C.floorGain; NEBU.nebC.value.set(fx*(1-C.pNeb),fz*(1-C.pNeb)); NEBU.nebO.value.x+=dt*C.nebDrift; NEBU.nebO.value.y+=dt*C.nebDrift*.6;   /* 패럴랙스 + 천천히 흐름 */
+    NEBU.nebK.value=C.nebOp; NEBU.nebCon.value=C.nebCon; NEBU.nebTC.value=C.nebTC; NEBU.nebKn.value=C.nebKnee; NEBU.nebKs.value=C.nebKneeS; NEBU.nebG.value=C.floorGain; NEBU.eK.value=EARTHF.on?EARTHF.dark:0; NEBU.eR.value=EARTHF.r; NEBU.nebC.value.set(fx*(1-C.pNeb),fz*(1-C.pNeb)); NEBU.nebO.value.x+=dt*C.nebDrift; NEBU.nebO.value.y+=dt*C.nebDrift*.6;   /* 패럴랙스 + 천천히 흐름 */
     for(const o of planets) o.visible=C.planetOn;   /* 작은 행성은 바깥 판 위에 고정 (판 따라 움직임) */
     for(const s of stars){ s.o.visible=true; s.U.stC.value.set(fx,fz); }   /* p = 바닥 대비 화면에서 흐르는 속도 (0=화면 고정, 1=바닥과 같이, 1보다 크면 바닥보다 빨리), 방향은 말 이동 반대 */
     /* 별똥별: 가끔, 어둡게 */
