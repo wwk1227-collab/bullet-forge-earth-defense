@@ -32,8 +32,8 @@ let effectGain,musicCtx,effectCtx,modulators=[],modTargets=[],sourceGroup='score
 const routes={score:true,amb:true,fx:true,planet:true};
 function setRoutes(s,a,f){
   if(!ctx)return;
-  for(const [key,want,node,dest] of [['score',s,master,planetGain],['amb',a,amb,planetGain],
-    ['fx',f,effectGain,sfxOut],['planet',s||a,planetGain,sfxOut]]){
+  for(const [key,want,node,dest] of [['score',s,master,sfxOut],['amb',a,amb,planetGain],
+    ['fx',f,effectGain,sfxOut],['planet',a,planetGain,sfxOut]]){
     if(routes[key]===want||!node||!dest)continue;
     if(want)node.connect(dest);else try{node.disconnect(dest)}catch(_){}
     routes[key]=want;
@@ -119,10 +119,10 @@ function clearTail(t){
 function init(){
   { const AC=window.AudioContext||window.webkitAudioContext, o={}; if(typeof PERF!=='undefined'&&PERF.audioRate) o.sampleRate=PERF.audioRate; try{ ctx=new AC(o); }catch(_){ ctx=new AC(); } }   /* PRF-001: 음악 가볍게 = 오디오 계산 빈도 낮춤 */
   sfxOut=ctx.createGain();sfxOut.gain.value=.85;   /* 꼭대기 찌그러짐 막기. 효과음은 여기로 바로 */
-  planetGain=ctx.createGain();planetGain.connect(sfxOut);musicRange=undefined;
+  planetGain=ctx.createGain();planetGain.connect(sfxOut);ambienceRange=undefined;
   effectGain=ctx.createGain();effectGain.connect(sfxOut);
   musicCtx=scopedContext();effectCtx=scopedContext('fx');
-  master=ctx.createGain();master.gain.value=typeof SFXCFG!=='undefined'?(SFXCFG.musicVol??.7):.7;master.connect(planetGain);   /* 배경음 전체 볼륨 */
+  master=ctx.createGain();master.gain.value=typeof SFXCFG!=='undefined'?(SFXCFG.musicVol??.7):.7;master.connect(sfxOut);   /* 배경음 전체 볼륨 */
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=3;
   const lowCut=ctx.createBiquadFilter();lowCut.type='lowshelf';lowCut.frequency.value=160;lowCut.gain.value=-7;   /* 폰 스피커는 낮은 소리를 못 내고 크면 찌그러져 갈리는 소리가 남 → 낮은 쪽 줄임 */
   sfxOut.connect(lowCut).connect(comp).connect(ctx.destination);
@@ -306,17 +306,26 @@ function rollLevel(u,m,layer,repeat){
   // 반복음은 이미 낮췄으니 4층 보정은 높은 음에만 한 번 더 적용한다.
   return gain*(repeat?1:c.fourth)*(1-high*(1-c.bright));
 }
-// In a round, the optional planet score and ambience originate at Earth.
+// OPT-SND-002: only planet ambience originates at Earth; the player's score is non-spatial.
 const earthOrigin={x:0,z:0};
-let musicRange;
+const AMBIENCE_MIN_GAIN=.20;
+let ambienceRange;
+function updateAmbienceRange(now,immediate=false){
+  const inRound=typeof GAME!=='undefined'&&GAME.on&&!GAME.over;
+  const raw=inRound&&typeof SFXWindow!=='undefined'?SFXWindow.gain(earthOrigin):1;
+  const next=Math.max(AMBIENCE_MIN_GAIN,raw);
+  if(immediate){
+    planetGain.gain.cancelScheduledValues(now);
+    planetGain.gain.setValueAtTime(next,now);
+  }else if(ambienceRange!==next){
+    planetGain.gain.setTargetAtTime(next,now,.035);
+  }
+  ambienceRange=next;
+}
 function tick(){
   if(ctx.state!=='running')return;
   const now=ctx.currentTime;
-  const proximity=typeof GAME!=='undefined'&&GAME.on&&!GAME.over&&typeof SFXWindow!=='undefined'?SFXWindow.gain(earthOrigin):1;
-  if(musicRange!==proximity){
-    planetGain.gain.setTargetAtTime(proximity,now,.035);
-    musicRange=proximity;
-  }
+  if(ambLive)updateAmbienceRange(now);
   if(lastTick)counts.maxGap=Math.max(counts.maxGap,Math.round((now-lastTick)*1000));
   lastTick=now;
   // Skip stale beats; never spend a burst of work after an interruption.
@@ -328,7 +337,7 @@ function tick(){
   counts.late+=skipped;
   while(nextT<now+LOOK){
     nextSongBeat();
-    if(proximity>0&&nextT>=now-.02){
+    if(nextT>=now-.02){
       const sw=step%2?(SWING-.5)*2*S16:0, t=nextT+sw;
       if(scoreLive){
         sourceGroup='score';
@@ -392,7 +401,7 @@ function stop(){
   effectPolling(false);dropAnalysis();
   if(!playing)return;
   playing=false;clearInterval(timer);timer=null;lastTick=0;
-  scoreLive=ambLive=fxLive=false;setRoutes(false,false,false);
+  scoreLive=ambLive=fxLive=false;ambienceRange=undefined;setRoutes(false,false,false);
   muteEffects();releaseSources('score');releaseSources('amb');scoreMods(false);clearTimeout(sectionTimer);sectionTimer=null;
   if(unlockEl)unlockEl.pause();
   if(ctx&&ctx.state!=='closed')ctx.suspend().catch(()=>{});
@@ -417,7 +426,11 @@ function refresh(){
   if(!s){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.value=0;}
   else master.gain.setTargetAtTime(SFXCFG.musicVol??.7,ctx.currentTime,.03);
   if(!a){amb.gain.cancelScheduledValues(ctx.currentTime);amb.gain.value=0;}
-  else amb.gain.setTargetAtTime(SFXCFG.ambVol??.7,ctx.currentTime,.03);
+  else {
+    amb.gain.setTargetAtTime(SFXCFG.ambVol??.7,ctx.currentTime,.03);
+    if(!ambLive)updateAmbienceRange(ctx.currentTime,true);
+  }
+  if(!a)ambienceRange=undefined;
   const hadTimer=!!timer;
   scoreLive=s;ambLive=a;fxLive=f;setRoutes(s,a,f);effectPolling(f);
   if(OPTSND.has('gates')&&analysisTimer===null&&meter)dropAnalysis();
@@ -451,7 +464,8 @@ function sfxIO(){
 }
 function audioStats(){
   return {context:ctx?.state||'off',score:scoreLive,amb:ambLive,fx:fxLive,
-    timer:!!timer,range:musicRange,late:counts.late,maxGap:counts.maxGap,
+    timer:!!timer,range:ambienceRange,scoreRange:scoreLive?1:0,
+    ambienceRange:ambLive?ambienceRange:0,late:counts.late,maxGap:counts.maxGap,
     active:{score:sourceSets.score.size,amb:sourceSets.amb.size,fx:sourceSets.fx.size},
     peaks:{...peaks},buffers:{...buffers},analysis:!!meter,mode:OPTSND.mode,optimized:OPTSND.on,
     created:{score:counts.score,amb:counts.amb,fx:counts.fx}};
