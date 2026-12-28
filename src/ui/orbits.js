@@ -14,4 +14,4 @@ let orbLast=performance.now();
 (function orbTick(){ requestAnimationFrame(orbTick); const now=performance.now(), dt=Math.min(.1,(now-orbLast)/1000); orbLast=now;
   const show=ORB.on&&document.body.classList.contains('menu')&&typeof selEl!=='undefined'&&!selEl.hidden; orbG.visible=show; if(!show) return;
   for(const U of orbU){ U.a+=U.w*dt; U.o.position.set(Math.cos(U.a)*U.r,1.2,Math.sin(U.a)*U.r); U.o.rotation.y+=dt*1.2;
-    const on=U.u===sel; U.ring.material.opacity=on?.7:.28; } })();
+    const on=U.u===sel; U.ring.visible=on; U.ring.material.opacity=.55; } })();   /* 12-29 00:13 디렉터: 궤도 선 7개가 바닥 동심원과 겹쳐 어지러움 → 고른 말 궤도만 보임 */
