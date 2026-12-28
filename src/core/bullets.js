@@ -13,7 +13,7 @@ function fireAtt(u,x){ x.mesh.getWorldPosition(_wp); u.getWorldPosition(_up); co
   const from=_wp.clone().addScaledVector(dir,.6); CUR=u;
   const ud=u.userData; ud.kv=(ud.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(4,REC*x.vol));
   if(x.t===5){ const N=Math.max(1,Math.floor(x.vol)), bb=sgBundles(N), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
-  else { const mi=(MIXFX.on&&MIXFX.att&&u===player&&x.t===sel)?mixInfo():null; spawnBullet(x.t,from,dir,mi?{att:true,vol:x.vol,mix:mi}:{att:true,vol:x.vol}); } }   /* 12-29 08:33 디렉터: 내 말과 같은 종류로 부착한 말에도 주입(섞기)이 들어감 — 육각에 세모 주입 → 부착 육각도 와류·세모 자탄 */
+  else { const mi=(MIXFX.on&&MIXFX.att&&u===player&&GAME.on)?mixInfoAtt(x.t):null; spawnBullet(x.t,from,dir,mi?{att:true,vol:x.vol,mix:mi}:{att:true,vol:x.vol}); } }   /* 12-29 08:46 디렉터: 부착 말은 주입 순서에서 자기 뒤에 들어온 효과만 받는 복합탄 (mixInfoAtt) */
 function unitHalos(){ for(const u of [player,...AI.map(a=>a.o)]){ if(u.userData.halo){ u.remove(u.userData.halo); u.userData.halo=null; } if(haloGeo){ const h=new THREE.Mesh(haloGeo,unitHaloMat); h.scale.setScalar(1.9); h.position.y=-.06;   /* 말 바로 밑에 붙임 (낮으면 비스듬한 카메라에서 아래로 밀려 보임) */ u.add(h); u.userData.halo=h; } } }
 function spawnBullet(t,p,dir,o={}){
   if(o.kid && KJIT>0 && !o.noJit){ dir=rotY(dir,(Math.random()-.5)*12); if(o.sp) o.sp*=.8+Math.random()*.4; }
