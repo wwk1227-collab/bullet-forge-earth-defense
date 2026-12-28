@@ -471,6 +471,105 @@ const SFXPHYS=(function(){
     for(let i=0;i<a.length;i++)a[i]*=gain;
     return b;
   }
+  // Unified Gugak impact family. The four approved strike voices are unchanged.
+  function gugakSkillImpact(ctx,bank,hero){
+    const id='unifiedSkill'+hero;
+    if(bank[id])return bank[id];
+    const rate=ctx.sampleRate,tau=2*Math.PI,adjust=[0,1,2,7].includes(hero);
+    const low=(bank['gugaklarge'+hero]??=instrument(ctx,'large',hero)).getChannelData(0);
+    const top=(bank['gugakchild'+hero]??=instrument(ctx,'child',hero)).getChannelData(0);
+    const buffer=ctx.createBuffer(1,Math.round(rate*.88),rate),out=buffer.getChannelData(0);
+    const key=hero===2?'giant':'fire';
+    const pluck=adjust&&(hero===0||hero===2||hero===7)?
+      (bank['gugak'+key+hero]??=instrument(ctx,key,hero)).getChannelData(0):null;
+    const bowed=hero===1||hero===7,f=hero===7?96:186;
+    let seed=8617+hero,grain=0,wood=0,sum=0,peak=0;
+    const fast=1-Math.exp(-tau*2200/rate),slow=1-Math.exp(-tau*260/rate);
+    for(let i=0;i<out.length;i++){
+      const t=i/rate,j=i*.65,n=Math.floor(j);
+      const body=(low[n]||0)*(1-j+n)+(low[n+1]||0)*(j-n);
+      let edge=top[i]||0;
+      if(pluck&&!bowed){
+        const u=i*(hero===2?.94:.86),k=Math.floor(u);
+        edge=.85*((pluck[k]||0)*(1-u+k)+(pluck[k+1]||0)*(u-k))+.17*edge;
+      }else if(bowed){
+        // Friction excites a dense harmonic string, not a smooth vibrating air column.
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        grain+=fast*(seed/2147483648-1-grain);wood+=slow*(grain-wood);
+        const phase=tau*f*t+.095*Math.sin(tau*6.1*t)+.024*Math.sin(tau*29*t);
+        let string=0;
+        for(let h=1;h<=12;h++)string+=(h%2?1:-1)*Math.sin(h*phase+.017*h*h)/Math.pow(h,.86);
+        const attack=Math.min(1,t/.007),env=attack*Math.exp(-t/(hero===7?.145:.146));
+        const rub=(grain-wood)*attack*Math.exp(-t/.069);
+        const snap=hero===7? .68*(pluck[i]||0)*Math.exp(-t/.058):0;
+        edge=env*(hero===7?.84:.73)*string+.65*rub+snap;
+      }
+      out[i]=Math.tanh(1.32*body+.91*edge)*Math.min(1,(out.length-i)/(.065*rate));
+      sum+=out[i]*out[i];peak=Math.max(peak,Math.abs(out[i]));
+    }
+    if(adjust){
+      const gain=Math.min(.82/Math.max(.001,peak),Math.sqrt(rate*.0404/Math.max(.001,sum)));
+      for(let i=0;i<out.length;i++)out[i]*=gain;
+    }
+    return bank[id]=buffer;
+  }
+  function gugakParentImpact(ctx,bank,hero,voice){
+    const big=voice==='large',rate=ctx.sampleRate,duration=big?.48:.40;
+    const source=gugakSkillImpact(ctx,bank,hero).getChannelData(0);
+    const buffer=ctx.createBuffer(1,Math.ceil(rate*duration),rate),out=buffer.getChannelData(0);
+    let body=0,sum=0,peak=0;
+    const smooth=1-Math.exp(-2*Math.PI*1600/rate);
+    for(let i=0;i<out.length;i++){
+      const t=i/rate;body+=smooth*((source[i]||0)-body);
+      const env=Math.min(1,t/.002,(duration-t)/.085);
+      out[i]=env*(.76*body+.24*(source[i]||0))*Math.exp(-t/(big?.28:.23));
+      sum+=out[i]*out[i];peak=Math.max(peak,Math.abs(out[i]));
+    }
+    const gain=Math.min((big?.39:.36)/Math.max(.001,peak),
+      Math.sqrt(rate*(big?.010:.008)/Math.max(.001,sum)));
+    for(let i=0;i<out.length;i++)out[i]*=gain;
+    return buffer;
+  }
+  // Reuse the earlier natural wind sample as a low, speed-linked movement loop.
+  const gugakMoveBanks=new WeakMap();
+  let gugakMoveVoice=null;
+  function gugakMoveBuffer(ctx){
+    if(gugakMoveBanks.has(ctx))return gugakMoveBanks.get(ctx);
+    const encoded=typeof SIA_NATURAL_PCM!=='undefined'?SIA_NATURAL_PCM.wind:GUGAK_MOVE_PCM;
+    const bytes=atob(encoded),buffer=ctx.createBuffer(1,bytes.length/2,12000),a=buffer.getChannelData(0);
+    for(let i=0;i<a.length;i++){const v=bytes.charCodeAt(i*2)|(bytes.charCodeAt(i*2+1)<<8);a[i]=(v<<16>>16)/32768}
+    gugakMoveBanks.set(ctx,buffer);return buffer;
+  }
+  function stopGugakMove(){
+    if(!gugakMoveVoice)return;
+    const {ctx,g,src}=gugakMoveVoice;gugakMoveVoice=null;
+    const t=ctx.currentTime;g.gain.cancelScheduledValues(t);
+    g.gain.setTargetAtTime(0,t,.035);try{src.stop(t+.15)}catch(_){}
+  }
+  function gugakMovementTick(speed,active){
+    if(!active||theme()!=='gugak'||speed<1.8||(C().mute||'').includes('motion')){
+      stopGugakMove();return;
+    }
+    const o=io();if(!o){stopGugakMove();return;}
+    const ctx=o.ctx,t=ctx.currentTime;
+    if(gugakMoveVoice&&gugakMoveVoice.ctx!==ctx)stopGugakMove();
+    if(!gugakMoveVoice){
+      if(!SFXWindow.take(ctx,null,'move'))return;
+      const src=ctx.createBufferSource(),g=ctx.createGain();
+      src.buffer=gugakMoveBuffer(ctx);src.loop=true;g.gain.value=0;
+      src.connect(g);g.connect(bus);src.start(t);gugakMoveVoice={ctx,src,g};
+    }
+    const level=Math.min(.032,Math.max(0,(speed-1.8)*.0033));
+    gugakMoveVoice.g.gain.setTargetAtTime(level,t,.12);
+  }
+  function auditionGugakMove(){
+    const o=io();if(!o||!SFXWindow.take(o.ctx,null,'move'))return;
+    const ctx=o.ctx,t=ctx.currentTime+.004,src=ctx.createBufferSource(),g=ctx.createGain();
+    src.buffer=gugakMoveBuffer(ctx);src.loop=true;g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(.032,t+.18);g.gain.setValueAtTime(.032,t+1.45);
+    g.gain.linearRampToValueAtTime(0,t+1.8);src.connect(g);g.connect(bus);
+    src.start(t);src.stop(t+1.81);
+  }
   function energy(o,t,key,kind=0,level=1,ally=null,pos){
     if(!SFXWindow.take(o.ctx,pos,ally===null?key:'ally')){if(key==='stop')fadeEngine(t);return false;}
     const engine=key==='start'||key==='stop', up=key==='start';
@@ -481,20 +580,23 @@ const SFXPHYS=(function(){
       key==='hit'&&(kind==='kid'||kind==='large')?kind:key==='break'&&kind==='special'?kind:key;
     const wooriBirth=style==='gugak'&&key==='child'&&ally===null&&sel===7?Math.min(2,Math.ceil((kind||3)/3)):0;
     if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=ally??sel;
+    const gugakContact=style==='gugak'&&key==='hit';
+    const contactHero=kind>=0&&kind<8?kind:0;
     const wooriContact=style==='gugak'&&key==='hit'&&ally===null&&kind===7;
     const siaPad=style==='gugak'&&key==='hit'&&voice==='kid'&&ally===null&&kind===2;
     const siaParent=style==='gugak'&&key==='hit'&&voice!=='kid'&&ally===null&&kind===2;
     const finish=style==='gugak'&&key==='cleave';
     const musical=engine&&style==='gugak',hero=musical?sel:0;
-    const id=wooriContact?'wooriContact'+voice:wooriBirth?'wooriBirth'+wooriBirth:siaPad?'siaSoftKid':siaParent?'siaParent'+voice:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
+    const id=gugakContact?(voice==='kid'?'unifiedPad':'unifiedParent'+contactHero+voice):wooriContact?'wooriContact'+voice:wooriBirth?'wooriBirth'+wooriBirth:siaPad?'siaSoftKid':siaParent?'siaParent'+voice:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
+    if(gugakContact&&!bank[id])bank[id]=voice==='kid'?siaSoftChildContact(ctx):gugakParentImpact(ctx,bank,contactHero,voice);
     if(wooriContact&&!bank[id])bank[id]=voice==='kid'?wooriContactBuffer(ctx,bank,kind,voice):wooriAjaengImpact(ctx,bank,voice);
     if(wooriBirth&&!bank[id])bank[id]=wooriBirthBuffer(ctx,bank,kind,wooriBirth);
     if(siaPad&&!bank[id])bank[id]=siaSoftChildContact(ctx);
     if(siaParent&&!bank[id])bank[id]=siaParentContact(ctx,bank,voice);
-    if(finish&&kind===7&&!bank[id])bank[id]=wooriAjaengImpact(ctx,bank,'finish');
+    if(finish&&[0,1,2,7].includes(kind)&&!bank[id])bank[id]=gugakSkillImpact(ctx,bank,kind);
     if(finish&&!bank[id]){
       // A single cached voice blends the existing rock body and the hero's ringing contact.
       const body=bank['gugaklarge'+kind]??=instrument(ctx,'large',kind);
@@ -613,7 +715,7 @@ const SFXPHYS=(function(){
     if(finish)level*=(kind===4?1.94:1.38)*cfg.imp/.7;
     else if(key==='hit'||key==='break')level*=ally===null?(voice==='kid'?2.4:1.65):1;
     else if(key==='fire'||key==='spread')level*=.63*(style==='gugak'&&key==='fire'&&ally===null&&kind===sel ? (kind===2 ? .5 : kind===7 ? .75 : 1) : 1);
-    if(wooriContact&&voice!=='kid')level*=1.3;
+
     if(key==='empty')level*=.52;
     if(engine)level*=up?.82:.42;
     if(key==='child')level*=.72;
@@ -832,6 +934,7 @@ const SFXPHYS=(function(){
     const o=io();if(!o)return;
     const ctx=o.ctx,hero=sel;
     const weapon=skill==='sword'||skill==='shield';
+    if(action==='dismiss'&&!siaEnabled())return;
     const draw=weapon&&action==='create',burst=action==='dismiss';
     const edge=draw&&hero===4;
     const ringDraw=draw&&hero===1;
@@ -839,7 +942,7 @@ const SFXPHYS=(function(){
     const sia=hero===2&&skill==='sword'&&action==='strike';
     const ajaeng=hero===7&&action==='strike';
 
-    const shape=burst?['burst',1,.73,1]:edge?['edge',1,.96,1.16]:
+    const shape=action==='strike'?['child',1.12,.16,.82]:burst?['burst',1,.73,1]:edge?['edge',1,.96,1.16]:
       ajaeng?['ajaengHit',1,.76,1.15]:sia?['hit',1.06,.35,1.12]:
       ring?['hit',1.08,.26,.94]:{
       create:['fire',.86,.34,.82],strike:['child',1.12,.16,.82],
@@ -851,7 +954,7 @@ const SFXPHYS=(function(){
     const bank=powers.get(ctx),src=ctx.createBufferSource(),g=ctx.createGain();
     const hold=part==='hold',child=part==='child';
     const id=ajaeng?'ajaengHit':edge?'yangEdge':part==='hit'?'bladeContact'+hero:hold?'booststart'+hero:child?'gugakchild'+hero:'gugak'+(hero===2?'giant':'fire')+hero;
-    const base=ajaeng?null:bank[id]??=(edge||part==='hit'?instrument(ctx,edge?'yangEdge':part==='hit'?'bladeContact':part,hero):hold?boostPhrase(ctx,hero,true):instrument(ctx,child?'child':hero===2?'giant':'fire',hero));
+    const base=action==='strike'?null:bank[id]??=(edge||part==='hit'?instrument(ctx,edge?'yangEdge':part==='hit'?'bladeContact':part,hero):hold?boostPhrase(ctx,hero,true):instrument(ctx,child?'child':hero===2?'giant':'fire',hero));
     const impact=action==='strike';
     if(burst){
       // One cached shatter per instrument. The game already fires the fragments.
@@ -873,19 +976,7 @@ const SFXPHYS=(function(){
       }
       src.buffer=bank[name];
     }else if(impact){
-      const name='skillImpact'+hero;
-      if(ajaeng&&!bank[name])bank[name]=wooriAjaengImpact(ctx,bank,'skill');
-      if(!bank[name]){
-        const low=(bank['gugaklarge'+hero]??=instrument(ctx,'large',hero)).getChannelData(0);
-        const top=base.getChannelData(0),hz=ctx.sampleRate;
-        const mixed=ctx.createBuffer(1,Math.round(hz*.88),hz),out=mixed.getChannelData(0);
-        for(let i=0;i<out.length;i++){
-          const j=i*.65,n=Math.floor(j),body=(low[n]||0)*(1-j+n)+(low[n+1]||0)*(j-n);
-          out[i]=Math.tanh(1.32*body+.91*(top[i]||0))*Math.min(1,(out.length-i)/(.065*hz));
-        }
-        bank[name]=mixed;
-      }
-      src.buffer=bank[name];
+      src.buffer=gugakSkillImpact(ctx,bank,hero);
     }else if(draw){
       // Bowed friction rises before the existing yanggeum tail. Skip its percussive attack.
       const slideId='sheathSlide'+hero;
@@ -911,7 +1002,7 @@ const SFXPHYS=(function(){
     src.playbackRate.setValueAtTime(rate,t);
     // Keep skill auditions separate from weapon contact and handling.
     const handling=draw;
-    const weight=burst?(hero===6?.79:.68):support?.62:handling?(edge?.65:.9):!impact?.42:melee?(hero===1?1.68:hero===2?1.55:1):1;
+    const weight=burst?(hero===6?.79:.68):support?(hero===0?1:.62):handling?(edge?.65:.9):!impact?.42:1;
     const level=SFXWindow.gain(pos)*amp*weight*(impact?1.55:1)*(child||action==='strike'?C().imp/.7:hold?C().boost/.35:C().launch/.35);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+(ringDraw?.075:handling?.032:.004));
     if(draw||burst||impact)g.gain.setValueAtTime(level,t+dur*(support?.21:.48));
@@ -993,7 +1084,7 @@ const SFXPHYS=(function(){
     }
     prevBoost=active;coreCue(active?'start':'stop');
   }
-  function resetCore(){ wooriBirths=null; siaNatural.reset(); SFXWindow.reset(); chargeState=null; stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
+  function resetCore(){ stopGugakMove();wooriBirths=null; siaNatural.reset(); SFXWindow.reset(); chargeState=null; stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
     if(turbine) fadeEngine(ctxRef.currentTime);
     dry=false; prevBoost=false; cand.launch=cand.imp=cand.kill=null; splitM.clear();
     if(boostV&&ctxRef){
@@ -1213,14 +1304,16 @@ const SFXPHYS=(function(){
     const span=.03+.012*n; hold(span+.08);
     for(let i=0;i<n;i++){ const t=t0+span*(i/n)+(Math.random()-.5)*.006, f=C().splitHz*(1-C().splitDrop*(i/n))*jit(); sine(o,gg,t,f,f*.82,.06,.32*(1-.4*i/n),.002); } }   /* 위에서 아래로 흩어지는 톡톡톡 */
   /* 창(win)마다 모인 후보 중 대표 하나씩 */
-  setInterval(()=>{ if(!audioActive())return; siaTick(); boostGuard(); orbitGuard(); turnGuard(); if(PERF.coreSix){spinUpdate();chargeSounds();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
+  setInterval(()=>{ if(!audioActive()){stopGugakMove();return;} siaTick();
+    gugakMovementTick(typeof pSpd==='number'?pSpd:0,PERF.coreSix&&on()&&GAME.on&&!GAME.over&&!document.hidden&&!BOOSTVIS&&!siaEnabled());
+    boostGuard(); orbitGuard(); turnGuard(); if(PERF.coreSix){spinUpdate();chargeSounds();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
     const mu=C().mute||''; if(cand.launch){ if(!mu.includes('launch')) launch(cand.launch); cand.launch=null; } if(cand.imp){ if(!mu.includes('imp')) impact(cand.imp); cand.imp=null; } if(cand.kill){ if(!mu.includes('kill')) kill(cand.kill); cand.kill=null; } if(splitM.size){ let best=null; for(const g of splitM.values()) if(!best||g.n*(g.mine?2:1)>best.n*(best.mine?2:1)) best=g; splitM.clear(); if(best&&best.n>=2&&!mu.includes('split')) split(best); } },50);   /* mute: 점검용으로 소리 종류 끄기 */
   function wrap(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ const r=f.apply(this,arguments); try{ if(on()&&audioActive()) fn(r,arguments); }catch(e){} return r; }; }
   function wrapB(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ if(on()&&audioActive()) fn(arguments); }catch(e){} return f.apply(this,arguments); }; }
   setTimeout(()=>{
     wrap('gameStart',resetCore);
     // The last volley shatters the turret. Cleanup and cancelled charges are silent.
-    wrapB('turVolley',a=>variation(a[3]?'dismiss':'strike','turret',a[0]));
+    wrapB('turVolley',a=>variation(a[3]&&siaEnabled()?'dismiss':'strike','turret',a[0]));
     wrapB('escBreak',a=>variation('dismiss','escort',a[0].o.position));
     wrapB('cloneBreak',a=>variation('dismiss','turret',a[0].o.position));
     wrap('onHit',(r,a)=>{const b=a[0];if(r&&b?.kid&&b.owner===player&&b.life===0&&b.max===.9)variation('bounce','',b.p)});
@@ -1248,10 +1341,10 @@ const SFXPHYS=(function(){
     const f=C().gaugeHz[kind];
     if(key==='tick')gTick(o,f*Math.sqrt(2),.5);
     if(key==='full')gFull(o,f);
-    if(key==='move')passTone(o,PL,C().moveDur,C().moveHi,C().moveLo,C().moveVol);
+    if(key==='move'){if(theme()==='gugak')auditionGugakMove();else passTone(o,PL,C().moveDur,C().moveHi,C().moveLo,C().moveVol);}
     if(key==='tail')launch({w:2,s:18,p:PL});
     if(key==='kid'||key==='light'||key==='heavy')impact({kid:key==='kid',w:key==='heavy'?2:1,sr:1,m:1,p:PL});
     if(key==='motor')motion();
   }
-  return {siaTick,siaStats:()=>({...siaNatural.stats}),variation,on,audition,magnetSound,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
+  return {gugakMovementTick,siaTick,siaStats:()=>({...siaNatural.stats}),variation,on,audition,magnetSound,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
 })();
