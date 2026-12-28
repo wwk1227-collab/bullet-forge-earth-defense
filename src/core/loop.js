@@ -199,10 +199,20 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   // 큰 원 위쪽 호 (안→밖): 부스터 · 탄 · 부스터 탄통 · 레벨업 경험치. 경험치 호 끝에 레벨. 그 위에 말 속도, 그 위에 남은 시간
   { const k=tankOf(player), ammo=Math.max(0,Math.min(1,k.p/Math.max(1,tankMax(player)))), xp=GAME.on?(GAME.lv+GAME.picks>=gameMaxLv()?1:Math.min(1,GAME.xp/xpNeed(GAME.lv+GAME.picks))):0;
     const arcs=[[fuel,exhausted?'#a0603a':'#ff9e42',boosting&&(!cycleStrike()||BOOST4.source==='normal')],[ammo,'#ffdc57',shooting],[btFill(),'#c9a7ff',cycleStrike()?boosting&&BOOST4.source==='reserve':BT.p>0],[xp,'#5eead4',GAME.on&&GAME.picks>0]];
-    hg.lineCap='butt'; arcs.forEach(([f,col,on],i)=>{ const r=R+7+i*6; hg.globalAlpha=fade*.25; hg.strokeStyle='#f3e6d4'; hg.lineWidth=1; hg.beginPath(); hg.arc(c.x,c.y,r,Math.PI,Math.PI*2); hg.stroke();
+    hg.lineCap='butt';
+    if(GAUGE2.on){   /* 12-29 03:24 디렉터: 두 줄로 — 1줄 = 테두리 3등분(위 탄 · 왼쪽 부스터 탄 · 오른쪽 부스터), 2줄 = 위 반원 경험치 */
+      const r1=R+7, r2=R+7+GAUGE2.gap, g=GAUGE2.gapDeg*Math.PI/180, D=Math.PI/180;
+      const seg=(f,col,on,a0,a1,ccw)=>{ hg.globalAlpha=fade*.25; hg.strokeStyle='#f3e6d4'; hg.lineWidth=1; hg.beginPath(); hg.arc(c.x,c.y,r1,a0,a1); hg.stroke();
+        if(f>0){ hg.globalAlpha=fade*(on?1:.75); hg.strokeStyle=col; hg.lineWidth=GAUGE2.w; hg.beginPath(); if(ccw) hg.arc(c.x,c.y,r1,a1,a1-(a1-a0)*f,true); else hg.arc(c.x,c.y,r1,a0,a0+(a1-a0)*f); hg.stroke(); } };
+      seg(arcs[1][0],arcs[1][1],arcs[1][2],210*D+g,330*D-g,false);   /* 위: 탄 (왼→오) */
+      seg(arcs[2][0],arcs[2][1],arcs[2][2],90*D+g,210*D-g,false);    /* 왼쪽: 부스터 탄 (아래→위) */
+      seg(arcs[0][0],arcs[0][1],arcs[0][2],-30*D+g,90*D-g,true);     /* 오른쪽: 부스터 (아래→위) */
+      const [f,col,on]=arcs[3]; hg.globalAlpha=fade*.25; hg.strokeStyle='#f3e6d4'; hg.lineWidth=1; hg.beginPath(); hg.arc(c.x,c.y,r2,Math.PI,Math.PI*2); hg.stroke();
+      if(f>0){ hg.globalAlpha=fade*(on?1:.75); hg.strokeStyle=col; hg.lineWidth=GAUGE2.w; hg.beginPath(); hg.arc(c.x,c.y,r2,Math.PI,Math.PI+Math.PI*f); hg.stroke(); }
+    } else arcs.forEach(([f,col,on],i)=>{ const r=R+7+i*6; hg.globalAlpha=fade*.25; hg.strokeStyle='#f3e6d4'; hg.lineWidth=1; hg.beginPath(); hg.arc(c.x,c.y,r,Math.PI,Math.PI*2); hg.stroke();
       if(f>0){ hg.globalAlpha=fade*(on?1:.75); hg.strokeStyle=col; hg.lineWidth=4; hg.beginPath(); hg.arc(c.x,c.y,r,Math.PI,Math.PI+Math.PI*f); hg.stroke(); } });
-    hg.globalAlpha=fade; const top=c.y-R-7-3*6;
-    if(GAME.on){ const bx=c.x+R+7+3*6+2, by=c.y+3; hg.fillStyle=GAME.picks>0?'#5eead4':'rgba(243,230,212,.85)'; hg.beginPath(); hg.roundRect?hg.roundRect(bx-1,by-8,15,14,4):hg.rect(bx-1,by-8,15,14); hg.fill(); hg.fillStyle='#0b1428'; hg.font='600 10px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(GAME.lv,bx+6.5,by+3); }
+    const NL=GAUGE2.on?1:3, ST=GAUGE2.on?GAUGE2.gap:6; hg.globalAlpha=fade; const top=c.y-R-7-NL*ST;
+    if(GAME.on){ const bx=c.x+R+7+NL*ST+2, by=c.y+3; hg.fillStyle=GAME.picks>0?'#5eead4':'rgba(243,230,212,.85)'; hg.beginPath(); hg.roundRect?hg.roundRect(bx-1,by-8,15,14,4):hg.rect(bx-1,by-8,15,14); hg.fill(); hg.fillStyle='#0b1428'; hg.font='600 10px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(GAME.lv,bx+6.5,by+3); }
     hg.fillStyle='rgba(243,230,212,.9)'; hg.textAlign='center'; hg.font='300 13px Jost,sans-serif'; hg.fillText(pSpd.toFixed(1),c.x,top-10);
     /* 남은 시간은 지구 위로 옮김 */ }
    /* 줄 시작점 동그라미는 뺌 (콕핏과 겹쳐 보여서) */
