@@ -11,6 +11,7 @@ const BGFX=(()=>{
     const blob=(cx,cy,r,col,a)=>{ const g=x.createRadialGradient(cx,cy,0,cx,cy,r); g.addColorStop(0,hex(col,a)); g.addColorStop(.55,hex(col,a*.45)); g.addColorStop(1,hex(col,0)); x.fillStyle=g; x.beginPath(); x.arc(cx,cy,r,0,7); x.fill(); };
     for(let k=0;k<C.nebBlobs;k++){ const col=cols[k%cols.length]; const cx=R(.1,.9)*S, cy=R(.1,.9)*S;
       for(let j=0;j<5;j++) blob(cx+R(-.12,.12)*S,cy+R(-.08,.08)*S,R(.12,.26)*S,col,C.nebA*R(.6,1)); }   /* 덩어리마다 원 여러 개를 겹쳐 구름 결 */
+    for(let k=0;k<(C.nebDots||0);k++){ const r=Math.random()<.12?R(2,3.4):R(.8,1.8); x.fillStyle=`rgba(235,244,255,${R(.55,1)})`; x.beginPath(); x.arc(R(0,S),R(0,S),r,0,7); x.fill(); }   /* 성운 속 작은 별점 (12-28 22:45 더 화려하게) */
     x.globalCompositeOperation='destination-in'; const e=x.createRadialGradient(S/2,S/2,S*.25,S/2,S/2,S*.5); e.addColorStop(0,'rgba(0,0,0,1)'); e.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=e; x.fillRect(0,0,S,S);
     return cv; }
   /* 작은 행성: 납작한 단색 + 각진 면 두세 개(플랫·패시티드) + 고리는 선 하나. 지구보다 작게 */
