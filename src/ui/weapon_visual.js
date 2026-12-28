@@ -43,6 +43,11 @@ function strokePixelWorld(x,z,nx,nz){
 function strokeSpread(type,f){
   if(type===2) return 1-f;
   if(type===4) return Math.min(1,(1-f)/WPNVIS.starTip);
+  if(type===3&&HNBLADE.on){ const B=HNBLADE;   /* 12-28 18:20 디렉터: 하늬 검 — 손잡이 쪽 좁은 목, 조금 내려와 양옆으로 십자 가시, 곧은 날, 끝은 뾰족 */
+    if(f<B.neckL) return B.neckW;
+    if(f<B.spikeAt) return B.neckW+(B.spikeW-B.neckW)*(f-B.neckL)/(B.spikeAt-B.neckL);
+    if(f<B.spikeAt+B.spikeBack) return B.spikeW+(1-B.spikeW)*(f-B.spikeAt)/B.spikeBack;
+    if(f<1-B.tipL) return 1; return Math.max(0,(1-f)/B.tipL); }
   if(type===7&&URIBLADE.on){ const a=1-URIBLADE.hexL; return f<=a?1:1-(1-URIBLADE.hexW)*(f-a)/URIBLADE.hexL; }   /* 12-28: 우리 검 끝을 육각형 모서리처럼 비스듬히 깎음 (끝 폭 hexW) */
   return 1;
 }

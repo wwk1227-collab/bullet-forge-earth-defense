@@ -43,9 +43,9 @@ function manualTailAngles(base,dt){
   const N=TRAIT.bendN, SW=TRAIT.star;
   if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
   BA[0]=base;
-  const U=sel===7&&URIBLADE.on;   /* 12-28 18:05 디렉터: 우리 육각검은 60% 지점부터 샴시르처럼 자연스럽게 휨 (끝만 꺾이지 않게 빠르기를 서서히 바꿈) */
+  const UB=sel===7?URIBLADE:sel===3?HNBLADE:null, U=!!(UB&&UB.on);   /* 12-28 18:05·18:20 디렉터: 우리 육각검·하늬 검은 60% 지점부터 샴시르처럼 자연스럽게 휨 (끝만 꺾이지 않게 빠르기를 서서히 바꿈) */
   for(let k=1;k<=N;k++){
-    const f=k/N, K=U?(f<URIBLADE.from?URIBLADE.K0:URIBLADE.K1*Math.pow(URIBLADE.K/URIBLADE.K1,Math.pow((f-URIBLADE.from)/(1-URIBLADE.from),URIBLADE.ease))):(f<SW.from?SW.K0:SW.K);
+    const f=k/N, K=U?(f<UB.from?UB.K0:UB.K1*Math.pow(UB.K/UB.K1,Math.pow((f-UB.from)/(1-UB.from),UB.ease))):(f<SW.from?SW.K0:SW.K);
     BA[k]+=wrapWpn(BA[k-1]-BA[k])*(1-Math.exp(-dt*K));
   }
 }
