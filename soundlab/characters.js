@@ -7,8 +7,8 @@ const commonKidScene={id:'shared-child-pad-v2',key:'character',characterReview:t
 const smallBreakScene={id:'shared-mat-break-v1',key:'character',characterReview:true,hero:0,group:2,
  label:'8종 공용 · 작은 운석 격파',info:'승인된 매트음에서 파생한 묵직한 타격',fps:30,wind:'saeng',
  events:[[0,'break',0,0,0,0,null]],duration:.85,mix:['kill']};
-const largeBreakScene={id:'shared-large-break-review',key:'character',characterReview:true,hero:0,group:2,
- label:'8종 공용 · 큰 운석 격파',info:'기존 격파음 · 수정 전 확인용',fps:30,wind:'saeng',
+const largeBreakScene={id:'shared-heavy-bag-break',key:'character',characterReview:true,hero:0,group:2,
+ label:'8종 공용 · 큰 운석 격파',info:'강한 샌드백 펀치풍 · 큰 운석/특수 운석 격파',fps:30,wind:'saeng',
  events:[[0,'break','special',0,0,0,null]],duration:1.3,mix:['kill']};
 const characterScenes=[commonKidScene,smallBreakScene,largeBreakScene];
 const heroEntries=CHARNAME.map((name,hero)=>{
@@ -54,6 +54,7 @@ const heroEntries=CHARNAME.map((name,hero)=>{
    const parent=isolated('spiral',hero),storm=isolated('storm',hero);
    entries.parentSpin=cue('parent-spin','모탄 회전음',parent.events.filter(e=>e[1]==='spin'),
      parent.duration,['vol'],{info:'국악 · 굵은 대금 바람 회전만 청취'});
+   entries.rangeTick=cue('range-tick','범위 틱 피해음',[0,8,16,24,32].map(f=>[f,'rangeTick',0,0,0,0,null]),1.6,['imp'],{info:'실제 피해음 · 최대 초당 약 4회 · 매트음'});
    entries.skillSpin=cue('skill-spin','부스터기 회전음',storm.events.filter(e=>e[1]==='spin'),
      storm.duration,['vol'],{info:'국악 · 폭풍 회전만 청취'});
  }
@@ -78,11 +79,11 @@ function renderHeroRows(){
  const e=heroEntries[heroIndex],s=e.skill[heroSkill],list=[
    ['모탄 발사 (생성)',e.launch],
    ['모탄 타격',e.impact],
-   ...(e.parentSpin?[['모탄 회전음',e.parentSpin]]:[]),
+   ...(e.parentSpin?[['모탄 회전음',e.parentSpin],['범위 틱 피해음',e.rangeTick,'묶음 재생']]:[]),
    ['자탄 생성',e.birth,'3발 · 6발'],
    ['자탄 타격',e.kid,'공용 부드러운 매트'],
    ['작은 운석 격파음',e.smallBreak,'공용 매트'],
-   ['큰 운석 격파음',e.largeBreak,'기존 · 확인용'],
+   ['큰 운석 격파음',e.largeBreak,'공용 · 강한 샌드백'],
    ['이동음',e.move,'공용 자연 바람'],
    ['부스터 발동',e.start],
    ['부스터 유지',e.hold],

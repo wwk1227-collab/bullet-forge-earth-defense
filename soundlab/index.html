@@ -398,6 +398,36 @@ const SFXPHYS=(function(){
     for(let i=0;i<out.length;i++)out[i]*=gain;
     return buffer;
   }
+  // Heavy bag punch: brief leather snap, padded compression and low-mid body.
+  // Synthetic, cached once; no recording, ringing metal or gunshot tail.
+  function gugakHeavyBagBreak(ctx){
+    const rate=ctx.sampleRate,tau=2*Math.PI,duration=.27;
+    const buffer=ctx.createBuffer(1,Math.ceil(rate*duration),rate),out=buffer.getChannelData(0);
+    const mat=siaSoftChildContact(ctx).getChannelData(0);
+    const fastRate=1-Math.exp(-tau*2600/rate),midRate=1-Math.exp(-tau*770/rate);
+    const bodyRate=1-Math.exp(-tau*220/rate);
+    let seed=38179,fast=0,mid=0,body=0,peak=0,sum=0;
+    for(let i=0;i<out.length;i++){
+      const t=i/rate;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      fast+=fastRate*(seed/2147483648-1-fast);
+      mid+=midRate*(fast-mid);body+=bodyRate*(mid-body);
+      const j=i*.86,k=Math.floor(j),x=j-k;
+      const pad=((mat[k]||0)*(1-x)+(mat[k+1]||0)*x)/.21;
+      const attack=Math.min(1,t/.0015);
+      const snap=(fast-mid)*1.65*Math.exp(-t/.0075);
+      const crush=(mid-body)*.98*Math.exp(-t/.028);
+      const phase=tau*(145*t+.48*(1-Math.exp(-t/.012)));
+      const weight=(.68*Math.sin(phase)+.48*Math.sin(tau*235*t+.19)
+        +.24*Math.sin(tau*348*t+.36))*Math.exp(-t/.052);
+      const thud=attack*(snap+crush+.82*weight+.58*pad+.58*body*Math.exp(-t/.076));
+      out[i]=Math.tanh(thud)*Math.min(1,(duration-t)/.024);
+      peak=Math.max(peak,Math.abs(out[i]));sum+=out[i]*out[i];
+    }
+    const gain=Math.min(.62/Math.max(.001,peak),Math.sqrt(rate*.0035/Math.max(.001,sum)));
+    for(let i=0;i<out.length;i++)out[i]*=gain;
+    return buffer;
+  }
   function themeBuffer(ctx,style,voice,kind){
     const rate=ctx.sampleRate, tau=2*Math.PI;
     const duration=voice==='bladeContact'?.46:style==='gugak'&&voice==='large'?.54:voice==='ajaengHit'?.95:voice==='yangEdge'?1.04:style==='gugak'&&voice==='empty'?.31:style==='gugak'&&voice==='hit'?.46:style==='gugak'&&voice==='fire'?.49:({fire:.32,giant:.47,child:.18,kid:.12,hit:.21,large:.29,break:.42,special:.83,start:.69,stop:.36,earth:.56,hurt:.32,empty:.24})[voice];
@@ -837,7 +867,7 @@ const SFXPHYS=(function(){
     g.gain.linearRampToValueAtTime(0,t+1.8);src.connect(g);g.connect(bus);
     src.start(t);src.stop(t+1.81);
   }
-  function energy(o,t,key,kind=0,level=1,ally=null,pos){
+  function energy(o,t,key,kind=0,level=1,ally=null,pos,rangeTap=false){
     if(!SFXWindow.take(o.ctx,pos,ally===null?key:'ally')){if(key==='stop')fadeEngine(t);return false;}
     const engine=key==='start'||key==='stop', up=key==='start';
     const pitch=[294,247,330,220,370,174,196,147][kind]||294;
@@ -848,17 +878,17 @@ const SFXPHYS=(function(){
     const birth=style==='gugak'&&key==='child'?Math.min(2,Math.ceil((kind||3)/3)):0;
     if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=ally??sel;
     const gugakContact=style==='gugak'&&key==='hit';
-    const matBreak=style==='gugak'&&key==='break'&&voice!=='special';
+    const matBreak=style==='gugak'&&key==='break';
     const contactHero=kind>=0&&kind<8?kind:0;
     const siaPad=style==='gugak'&&key==='hit'&&voice==='kid'&&ally===null&&kind===2;
     const finish=style==='gugak'&&key==='cleave';
     const musical=engine&&style==='gugak',hero=musical?sel:0;
     const contactId=style==='gugak'&&key==='hit'&&ally===null?(voice==='kid'?'padKid':'ownContact'+voice+kind):null;
-    const id=matBreak?'gugakMatBreak':gugakContact?(voice==='kid'?'unifiedPad':'unifiedParent'+contactHero+voice):siaPad?'siaSoftKid':contactId?contactId:birth?'birth'+kind+'-'+birth:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
+    const id=matBreak?(voice==='special'?'gugakHeavyBagBreak':'gugakMatBreak'):gugakContact?(voice==='kid'?'unifiedPad':'unifiedParent'+contactHero+voice):siaPad?'siaSoftKid':contactId?contactId:birth?'birth'+kind+'-'+birth:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
-    if(matBreak&&!bank[id])bank[id]=gugakMatBreak(ctx);
+    if(matBreak&&!bank[id])bank[id]=voice==='special'?gugakHeavyBagBreak(ctx):gugakMatBreak(ctx);
     if(gugakContact&&!bank[id])bank[id]=voice==='kid'?siaSoftChildContact(ctx):gugakParentImpact(ctx,bank,contactHero,voice);
     if(siaPad&&!bank[id])bank[id]=siaSoftChildContact(ctx);
     if(finish&&[0,1,2,7].includes(kind)&&!bank[id])bank[id]=gugakSkillImpact(ctx,bank,kind);
@@ -970,6 +1000,7 @@ const SFXPHYS=(function(){
       bank[id]=buf;
     }
     const src=ctx.createBufferSource(); src.buffer=bank[id];
+    if(rangeTap)src.playbackRate.value=1.20;
     // Shorter, darker ally contact, including mirror matches.
     if(ally!==null&&key==='hit'){
       src.playbackRate.value=.81;
@@ -1304,12 +1335,21 @@ const SFXPHYS=(function(){
       case 'roll':ornament(key,t,C().split*SFXWindow.gain(pos));break;
       case 'flight':ornament(key,t,C().launch*.76);break;
       case 'tail':ornament(key,t,C().launch*.85);break;
+      case 'rangeTick':
+        if(theme()!=='gugak')break;
+        if(o.ctx.currentTime-Math.max(last.break??-Infinity,last.bigBreak??-Infinity)<.15)break;
+        if(gapOk('rangeTick',.24)&&gapOk('hit',.18))energy(o,t,'hit','kid',.70,null,pos,true);
+        break;
       case 'hit': if(gapOk(key,.18)) energy(o,t,key,kind,level,null,pos); break;
       case 'cut': case 'cleave': if(gapOk(key,.12)) energy(o,t,key,sel,1,null,pos); break;
       case 'cardPick': play(523,587,.135,.12);sine(o,bus,t+.047,784,784,.21,.067);break;
       case 'cardUse': play(330,392,.18,.114);sine(o,bus,t+.042,494,494,.25,.088);sine(o,bus,t+.085,659,660,.37,.076);break;
       case 'hurt': if(theme()!=='original'){energy(o,t,key);break;} play(245,65,.34,C().hurt); break;
-      case 'break': if(gapOk(key,.23)) energy(o,t,key,kind,1,null,pos); break;
+      case 'break':
+        if(theme()==='gugak'&&kind==='special'){
+          if(gapOk('bigBreak',.28)){last.break=o.ctx.currentTime;energy(o,t,key,kind,1,null,pos);}
+        }else if(gapOk(key,.23))energy(o,t,key,kind,1,null,pos);
+        break;
       case 'spread': case 'fire': if(gapOk(key,.24)){if(energy(o,t,key,kind))ornament('tail',t+.041,C().launch*.85*(theme()==='gugak'&&key==='fire'&&kind===sel ? (kind===2 ? .5 : kind===7 ? .75 : 1) : 1));} break;
       case 'empty':
         if(theme()!=='original'){energy(o,t,key);break;}
@@ -1783,8 +1823,10 @@ const env=(t,a,dcy,peak)=>{const g=ctx.createGain();g.gain.setValueAtTime(0,t);g
  }
  let previousFrame=-1;
  for(const [frame,rawKey,rawKind,actor,x,z,data] of scene.events){
-   const childContact=['hit','break'].includes(rawKey)&&(rawKind==='kid'||data?.[6]===1)&&['gugak','saeng'].includes(PHYSFX.theme);
-   const key=childContact?'hit':rawKey,kind=childContact?'kid':rawKind;
+   const gugakReplay=['gugak','saeng'].includes(PHYSFX.theme);
+   const largeKill=gugakReplay&&['break','cleave'].includes(rawKey)&&(rawKind==='special'||data?.[2]>=3||(typeof data?.[1]==='string'&&data[1]!=='rock'));
+   const childContact=gugakReplay&&!largeKill&&['hit','break'].includes(rawKey)&&(rawKind==='kid'||data?.[6]===1);
+   const key=largeKill?'break':childContact?'hit':rawKey,kind=largeKill?'special':childContact?'kid':rawKind;
    if(previousFrame!==frame)fx.flushBirths();
    previousFrame=frame;
    const when=frame/scene.fps;
@@ -2058,8 +2100,8 @@ const commonKidScene={id:'shared-child-pad-v2',key:'character',characterReview:t
 const smallBreakScene={id:'shared-mat-break-v1',key:'character',characterReview:true,hero:0,group:2,
  label:'8종 공용 · 작은 운석 격파',info:'승인된 매트음에서 파생한 묵직한 타격',fps:30,wind:'saeng',
  events:[[0,'break',0,0,0,0,null]],duration:.85,mix:['kill']};
-const largeBreakScene={id:'shared-large-break-review',key:'character',characterReview:true,hero:0,group:2,
- label:'8종 공용 · 큰 운석 격파',info:'기존 격파음 · 수정 전 확인용',fps:30,wind:'saeng',
+const largeBreakScene={id:'shared-heavy-bag-break',key:'character',characterReview:true,hero:0,group:2,
+ label:'8종 공용 · 큰 운석 격파',info:'강한 샌드백 펀치풍 · 큰 운석/특수 운석 격파',fps:30,wind:'saeng',
  events:[[0,'break','special',0,0,0,null]],duration:1.3,mix:['kill']};
 const characterScenes=[commonKidScene,smallBreakScene,largeBreakScene];
 const heroEntries=CHARNAME.map((name,hero)=>{
@@ -2105,6 +2147,7 @@ const heroEntries=CHARNAME.map((name,hero)=>{
    const parent=isolated('spiral',hero),storm=isolated('storm',hero);
    entries.parentSpin=cue('parent-spin','모탄 회전음',parent.events.filter(e=>e[1]==='spin'),
      parent.duration,['vol'],{info:'국악 · 굵은 대금 바람 회전만 청취'});
+   entries.rangeTick=cue('range-tick','범위 틱 피해음',[0,8,16,24,32].map(f=>[f,'rangeTick',0,0,0,0,null]),1.6,['imp'],{info:'실제 피해음 · 최대 초당 약 4회 · 매트음'});
    entries.skillSpin=cue('skill-spin','부스터기 회전음',storm.events.filter(e=>e[1]==='spin'),
      storm.duration,['vol'],{info:'국악 · 폭풍 회전만 청취'});
  }
@@ -2129,11 +2172,11 @@ function renderHeroRows(){
  const e=heroEntries[heroIndex],s=e.skill[heroSkill],list=[
    ['모탄 발사 (생성)',e.launch],
    ['모탄 타격',e.impact],
-   ...(e.parentSpin?[['모탄 회전음',e.parentSpin]]:[]),
+   ...(e.parentSpin?[['모탄 회전음',e.parentSpin],['범위 틱 피해음',e.rangeTick,'묶음 재생']]:[]),
    ['자탄 생성',e.birth,'3발 · 6발'],
    ['자탄 타격',e.kid,'공용 부드러운 매트'],
    ['작은 운석 격파음',e.smallBreak,'공용 매트'],
-   ['큰 운석 격파음',e.largeBreak,'기존 · 확인용'],
+   ['큰 운석 격파음',e.largeBreak,'공용 · 강한 샌드백'],
    ['이동음',e.move,'공용 자연 바람'],
    ['부스터 발동',e.start],
    ['부스터 유지',e.hold],
