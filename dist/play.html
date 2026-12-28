@@ -5894,6 +5894,22 @@ const SFXPHYS=(function(){
   // One reusable mono sample per instrument and pitch. Never consume gameplay RNG.
   const themes=['original','gugak','rock','classic','retro'];
   function theme(){return C().theme==='saeng'?'gugak':themes.includes(C().theme)?C().theme:'original'}
+  // Small meteor destruction: the approved soft mat, slightly heavier than a child hit.
+  // Large/special meteors keep their existing destruction cue for the director's review.
+  function gugakMatBreak(ctx){
+    const rate=ctx.sampleRate,source=siaSoftChildContact(ctx).getChannelData(0);
+    const speed=.78,duration=.19;
+    const buffer=ctx.createBuffer(1,Math.ceil(rate*duration),rate),out=buffer.getChannelData(0);
+    let peak=0;
+    for(let i=0;i<out.length;i++){
+      const j=i*speed,k=Math.floor(j),x=j-k;
+      out[i]=((source[k]||0)*(1-x)+(source[k+1]||0)*x)*Math.min(1,(out.length-i)/(.012*rate));
+      peak=Math.max(peak,Math.abs(out[i]));
+    }
+    const gain=.40/Math.max(.001,peak);
+    for(let i=0;i<out.length;i++)out[i]*=gain;
+    return buffer;
+  }
   function themeBuffer(ctx,style,voice,kind){
     const rate=ctx.sampleRate, tau=2*Math.PI;
     const duration=voice==='bladeContact'?.46:style==='gugak'&&voice==='large'?.54:voice==='ajaengHit'?.95:voice==='yangEdge'?1.04:style==='gugak'&&voice==='empty'?.31:style==='gugak'&&voice==='hit'?.46:style==='gugak'&&voice==='fire'?.49:({fire:.32,giant:.47,child:.18,kid:.12,hit:.21,large:.29,break:.42,special:.83,start:.69,stop:.36,earth:.56,hurt:.32,empty:.24})[voice];
@@ -6358,16 +6374,18 @@ const SFXPHYS=(function(){
     const wooriBirth=style==='gugak'&&key==='child'&&ally===null&&sel===7?Math.min(2,Math.ceil((kind||3)/3)):0;
     if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=ally??sel;
     const gugakContact=style==='gugak'&&key==='hit';
+    const matBreak=style==='gugak'&&key==='break'&&voice!=='special'&&!siaEnabled();
     const contactHero=kind>=0&&kind<8?kind:0;
     const wooriContact=style==='gugak'&&key==='hit'&&ally===null&&kind===7;
     const siaPad=style==='gugak'&&key==='hit'&&voice==='kid'&&ally===null&&kind===2;
     const siaParent=style==='gugak'&&key==='hit'&&voice!=='kid'&&ally===null&&kind===2;
     const finish=style==='gugak'&&key==='cleave';
     const musical=engine&&style==='gugak',hero=musical?sel:0;
-    const id=gugakContact?(voice==='kid'?'unifiedPad':'unifiedParent'+contactHero+voice):wooriContact?'wooriContact'+voice:wooriBirth?'wooriBirth'+wooriBirth:siaPad?'siaSoftKid':siaParent?'siaParent'+voice:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
+    const id=matBreak?'gugakMatBreak':gugakContact?(voice==='kid'?'unifiedPad':'unifiedParent'+contactHero+voice):wooriContact?'wooriContact'+voice:wooriBirth?'wooriBirth'+wooriBirth:siaPad?'siaSoftKid':siaParent?'siaParent'+voice:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
+    if(matBreak&&!bank[id])bank[id]=gugakMatBreak(ctx);
     if(gugakContact&&!bank[id])bank[id]=voice==='kid'?siaSoftChildContact(ctx):gugakParentImpact(ctx,bank,contactHero,voice);
     if(wooriContact&&!bank[id])bank[id]=voice==='kid'?wooriContactBuffer(ctx,bank,kind,voice):wooriAjaengImpact(ctx,bank,voice);
     if(wooriBirth&&!bank[id])bank[id]=wooriBirthBuffer(ctx,bank,kind,wooriBirth);
@@ -6891,16 +6909,17 @@ const SFXPHYS=(function(){
       const t=2*Math.PI*i/a.length,w=8*t+.36*Math.sin(2*t),swirl=Math.sin(w);
       const pulse=(.5+.5*Math.cos(w))**2;
       const p=440*t+1.7*swirl+.16*Math.sin(11*t);
-      if(id==='sogeum'){
-        // One stable flute pitch. Short air accents carry the rotation.
-        const q=1568*t+.045*Math.sin(10*t);
-        const puff=(.5+.5*Math.cos(10*t+.18*Math.sin(2*t)))**5;
-        breathSeed=(Math.imul(breathSeed,1664525)+1013904223)>>>0;
-        const air=breathSeed/2147483648-1;
-        breath+=.34*(air-breath);
-        const edge=Math.min(1,i/160,(a.length-1-i)/160);
-        const flute=Math.sin(q)+.135*Math.sin(2*q+.35)+.07*Math.sin(3*q)+.023*Math.sin(4*q);
-        a[i]=(.093+.224*puff)*flute+edge*(.014+.048*puff)*(air-breath);
+      if(id==='spiralDaegeum'){
+        // Wide, low Daegeum-like breath: rounded 196 Hz bore, broad airflow.
+        // All partials complete integer cycles over two seconds for a seamless loop.
+        const swell=.5+.5*Math.cos(6*t+.19*Math.sin(2*t));
+        const q=392*t+.075*Math.sin(6*t);
+        const bore=Math.sin(q)+.29*Math.sin(2*q+.21)+.088*Math.sin(3*q+.49);
+        const air=.22*Math.sin(337*t+.61)+.18*Math.sin(509*t+1.73)
+          +.15*Math.sin(739*t+2.31)+.105*Math.sin(1007*t+.47)
+          +.075*Math.sin(1373*t+2.76)+.05*Math.sin(1847*t+1.12);
+        const breath=.68+.32*Math.sin(11*t+.37)*Math.sin(17*t+1.9);
+        a[i]=(.086+.125*swell)*bore+(.14+.19*swell)*air*breath;
       }
       if(id==='bamboo'){
         // Air circles the listener, but the pitch stays in the flute register.
@@ -6942,9 +6961,8 @@ const SFXPHYS=(function(){
     if(!o||flute&&flute.ctx!==o.ctx){stopWind(flute);flute=null;if(!o)return}
     const ctx=o.ctx,t=ctx.currentTime;
     if(!flute&&!SFXWindow.take(ctx,near.p))return;
-    if(!flute)flute=windSource(ctx,'sogeum',bus,t,1);
+    if(!flute)flute=windSource(ctx,'spiralDaegeum',bus,t,1);
     flute.g.gain.setTargetAtTime(.20*SFXWindow.gain(near.p)*Math.min(1,near.life/.32),t,.05);
-    flute.src.playbackRate.setTargetAtTime(.991+.009*near.life/near.max+.003*Math.min(2,near.spin/16),t,.08);
   }
   function spinBuffer(ctx){
     if(spinBuffers.has(ctx))return spinBuffers.get(ctx);
