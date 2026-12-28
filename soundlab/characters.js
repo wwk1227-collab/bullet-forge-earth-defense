@@ -44,7 +44,7 @@ const heroEntries=CHARNAME.map((name,hero)=>{
  for(const [skill,label] of Object.entries(skillNames)){
    entries.skill[skill]={
      strike:cue(skill+'-strike','부스터기 타격 · '+label,[event('strike',skill)],1.15,['imp'],{
-       melee:skill==='sword'||skill==='shield'
+       melee:skill==='sword'||skill==='shield',...(skill==='sword'&&[3,4,6].includes(hero)?{info:'시아 검 타격 기반 · 굵고 찰진 배트형 충격'}:{})
      }),
      dismiss:cue(skill+'-dismiss','부스터기 파열 · '+label,[event('dismiss',skill)],1.15,['launch']),
      create:cue(skill+'-create','부스터기 생성 · '+label,[event('create',skill)],1.15,['launch'])
@@ -89,7 +89,7 @@ function renderHeroRows(){
    ['부스터 유지',e.hold],
    ['부스터 종료',e.stop],
    ['부스터·타격 믹스',e.mixReview,'연속 비교'],
-   ['부스터기 타격음',s.strike],
+   ['부스터기 타격음',s.strike,heroSkill==='sword'&&[3,4,6].includes(heroIndex)?'배트형 타격':''],
    ['부스터기 생성음',s.create],
    ['부스터기 강화음',null,'독립 효과음 미배정'],
    ['부스터기 강화된 타격음',null,'독립 효과음 미배정'],

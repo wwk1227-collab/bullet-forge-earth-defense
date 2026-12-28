@@ -1,4 +1,4 @@
-const name='uju-lab-v5',home=new URL('./',self.location.href).href;
+const name='uju-lab-v6',home=new URL('./',self.location.href).href;
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(name);await cache.add(new Request(home,{cache:'reload'}));await self.skipWaiting();
 })()));
