@@ -23,7 +23,6 @@ button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 /* ── 화면 UI (시안) ── */
 body.menu .top,body.menu #pad,body.menu #bClean,body.menu #cards,body.menu .stress,body.menu .dock,body.menu .hint,body.menu #hint{display:none!important}
 #scrTitle,#scrSel{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;color:var(--cream);font-family:var(--en);font-weight:300;background:radial-gradient(ellipse at 50% 45%,rgba(4,10,24,.15),rgba(4,10,24,.8))}
-#scrSel{background:radial-gradient(ellipse at 50% 45%,rgba(4,10,24,.8),rgba(4,10,24,.92))}   /* 12-28 23:50 디렉터: 선택화면 뒤 지구·운석·타격원이 글자랑 겹침 → 선택화면만 더 어둡게 (타이틀은 그대로) */
 #scrTitle[hidden],#scrSel[hidden]{display:none}
 #scrTitle{justify-content:space-between;padding:calc(env(safe-area-inset-top) + 9vh) 0 calc(env(safe-area-inset-bottom) + 14vh);cursor:pointer}
 #scrTitle .tt{display:flex;flex-direction:column;align-items:center;letter-spacing:.14em;line-height:1.05}
@@ -5517,7 +5516,7 @@ let orbLast=performance.now();
 (function orbTick(){ requestAnimationFrame(orbTick); const now=performance.now(), dt=Math.min(.1,(now-orbLast)/1000); orbLast=now;
   const show=ORB.on&&document.body.classList.contains('menu')&&typeof selEl!=='undefined'&&!selEl.hidden; orbG.visible=show; if(!show) return;
   for(const U of orbU){ U.a+=U.w*dt; U.o.position.set(Math.cos(U.a)*U.r,1.2,Math.sin(U.a)*U.r); U.o.rotation.y+=dt*1.2;
-    const on=U.u===sel; U.ring.material.opacity=on?.7:.28; } })();
+    const on=U.u===sel; U.ring.visible=on; U.ring.material.opacity=.55; } })();   /* 12-29 00:13 디렉터: 궤도 선 7개가 바닥 동심원과 겹쳐 어지러움 → 고른 말 궤도만 보임 */
 </script>
 <script>
 // 서브컬처 툰 셰이더 (원신·명조 같은 느낌, 외곽선 없음) — 스튜디오(믹싱 확대)의 캐릭터용
