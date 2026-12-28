@@ -189,7 +189,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 #clearBox .ccard>div{margin-top:30px}
 #clearBox .cX{pointer-events:auto;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer}
 </style>
-<meta name="uju-test-source" content="2cf88c0f17354adec99ceaa4a1098f6f5ebdf59b">
+<meta name="uju-test-source" content="4f3760ea829846f9d846a020ab4c51b55c12e9b5">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -1928,12 +1928,12 @@ if(ART==='dream'){
   /* 바닥: 결 있는 남색 판 (끝은 배경으로 스르륵 사라져 경계가 안 보임), 동심원 더 많이 · 가늘게 */
   const fl=grainCanvas(512,512,(x,W,H)=>{ const g=x.createRadialGradient(W/2,H/2,0,W/2,H/2,W/2); g.addColorStop(0,'#1d3f86'); g.addColorStop(.25,'#152f6e'); g.addColorStop(1,'#0b1a4a'); x.fillStyle=g; x.fillRect(0,0,W,H); },22);
   disc.material=new THREE.MeshBasicMaterial({vertexColors:true,map:new THREE.CanvasTexture(fl)}); disc.material.color.setScalar(FLOOR.bright*FLOOR.discMul);
-  disc.material.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,NEBU); sh.vertexShader='varying vec2 vNW;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vNW=(modelMatrix*vec4(transformed,1.)).xz;'); sh.fragmentShader='varying vec2 vNW;\n'+NEBGLSL+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=nebMix(diffuseColor.rgb,vNW);'); };   /* BG-001: 안쪽 판에도 성운 */   /* PRF-001 바닥 합치기: 불투명 (예전 투명도 .92 → 밝기로 대신), 맨 먼저 칠해져 위의 투명한 것(하늬 장판 등)을 덮지 않음 */   /* 바닥 살짝 밝게 → 그림자가 또렷 */
+  disc.material.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,NEBU); sh.vertexShader='varying vec2 vNW;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vNW=(modelMatrix*vec4(transformed,1.)).xz;'); sh.fragmentShader='varying vec2 vNW;\n'+NEBGLSL+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb=nebMix(diffuseColor.rgb,vNW);'); };   /* BG-001: 안쪽 판에도 성운. 그릇 가장자리를 어둡게 하는 정점색 뒤에 섞어야 판 이음매에서 끊기지 않음 (12-28 22:38 디렉터: 경계가 뚜렷) */   /* PRF-001 바닥 합치기: 불투명 (예전 투명도 .92 → 밝기로 대신), 맨 먼저 칠해져 위의 투명한 것(하늬 장판 등)을 덮지 않음 */   /* 바닥 살짝 밝게 → 그림자가 또렷 */
   /* 바깥 판 (BOARD_R → OUTER_R): 결 그림을 늘리지 않고 타일로 반복 (해상도 그대로), 안쪽 판과 이어지고 바깥 끝으로 갈수록 투명 */
   { const tile=new THREE.CanvasTexture(grainCanvas(256,256,(x,W,H)=>{ x.fillStyle='#808080'; x.fillRect(0,0,W,H); },60)); tile.wrapS=tile.wrapT=THREE.RepeatWrapping;
     const omOf=(opaque)=>new THREE.ShaderMaterial({transparent:!opaque,depthWrite:opaque,uniforms:Object.assign({tile:{value:tile},r0:{value:BOARD_R},r1:{value:OUTER_R},fa:{value:1}},NEBU),
       vertexShader:'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-      fragmentShader:NEBGLSL+`uniform sampler2D tile; uniform float r0,r1; varying vec3 vW;
+      fragmentShader:NEBGLSL+`uniform sampler2D tile; uniform float r0,r1,fa; varying vec3 vW;
         void main(){ float r=length(vW.xz); float g=texture2D(tile,vW.xz/56.).r-.5;
           vec3 c=(mix(vec3(.043,.102,.29),vec3(.035,.075,.22),smoothstep(r0,r1,r))+g*.36)*${FLOOR.bright.toFixed(3)}; c=nebMix(c,vW.xz);
           float a=smoothstep(r0-6.,r0+2.,r)*(1.-smoothstep(r1*.62,r1,r))*.92; gl_FragColor=vec4(c*${opaque?FLOOR.discMul.toFixed(3):'1.'},${opaque?'fa':'a'}); }`});
