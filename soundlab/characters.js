@@ -24,7 +24,7 @@ const heroEntries=CHARNAME.map((name,hero)=>{
    return cue(id,label,events,duration,mix,extra);
  };
  const boost=(id,label,crop,duration)=>cue(id,label,[event('start',hero)],duration,['boost'],{
-   crop,renderDuration:2.3,info:'국악 · 기존 부스터 연속음 중 해당 구간만 청취'
+   crop,renderDuration:2.3,info:'국악 · 낮고 부드러운 부스터 연속음'
  });
  const entries={
    launch:from('launch','launch','모탄 발사',['launch']),
@@ -38,7 +38,7 @@ const heroEntries=CHARNAME.map((name,hero)=>{
    start:boost('start','부스터 발동',0,.24),
    hold:boost('hold','부스터 유지',.3,1.8),
    stop:cue('stop','부스터 종료',[event('stop',hero)],.85,['boost']),
-   mixReview:cue('mix-review','부스터·타격 믹스',[[0,'start',hero,0,0,0,null],[12,'hit',0,0,0,0,null],[22,'hit','kid',0,0,0,null],[33,'strike',preferredSkills[hero],0,0,0,null],[49,'break',0,0,0,0,null],[65,'stop',hero,0,0,0,null]],3.2,['boost','imp','kill'],{info:'부스터 시작 → 유지 중 타격·격파 → 종료'}),
+   mixReview:cue('mix-review','부스터·발사·타격 믹스',[[0,'fire',hero,0,0,0,null],[18,'start',hero,0,0,0,null],[23,'fire',hero,0,0,0,null],[34,'hit',0,0,0,0,null],[44,'hit','kid',0,0,0,null],[55,'strike',preferredSkills[hero],0,0,0,null],[69,'break',0,0,0,0,null],[81,'stop',hero,0,0,0,null]],3.6,['boost','launch','imp','kill'],{info:'모탄 발사 → 부스터 시작 → 유지 중 발사·타격·격파 → 종료'}),
    skill:{}
  };
  for(const [skill,label] of Object.entries(skillNames)){
@@ -91,7 +91,7 @@ function renderHeroRows(){
    ['부스터 발동',e.start],
    ['부스터 유지',e.hold],
    ['부스터 종료',e.stop],
-   ['부스터·타격 믹스',e.mixReview,'연속 비교'],
+   ['부스터·발사·타격 믹스',e.mixReview,'연속 비교'],
    ['부스터기 타격음',s.strike,heroSkill==='sword'&&[3,4,6].includes(heroIndex)?'배트형 타격':heroSkill==='escort'&&heroIndex===2?'볼륨 보정':''],
    ...(e.instrumentSword&&heroSkill==='sword'?[['검 음색 비교',e.instrumentSword,'배트형 → 악기형 후보']]:[]),
    ['부스터기 생성음',s.create],

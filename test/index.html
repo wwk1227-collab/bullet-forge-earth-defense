@@ -6121,13 +6121,14 @@ const SFXPHYS=(function(){
   }
   // Attack and ostinato share one cached buffer. Only its last phrase loops.
   const boostIntro=.18;
-  function boostPhrase(ctx,hero,up){
+  function boostPhrase(ctx,hero,up,quiet=false){
     const sr=ctx.sampleRate,tau=2*Math.PI,step=.12;
     const intro=Math.round(sr*boostIntro),cycle=Math.round(sr*step*12);
     const buf=ctx.createBuffer(1,up?intro+cycle:Math.round(sr*.39),sr);
     const data=buf.getChannelData(0);
     // Gayageum, haegeum, geomungo, sogeum, yanggeum, janggu, pyeonjong, ajaeng.
-    const base=[294,247,147,523,370,174,220,110][hero];
+    const base=[294,247,147,523,370,174,220,110][hero]*
+      (quiet?[.70,.76,.90,.50,.60,.86,.75,.90][hero]:1);
     const phrase=[
       [0,7,12,7,4,7,12,16,12,7,4,7],
       [0,2,7,9,7,2,0,7,9,12,9,7],
@@ -6140,7 +6141,7 @@ const SFXPHYS=(function(){
     ][hero];
     let seed=312+hero;
     function strike(at,semi,level,dur,loop=false,accent=false){
-      const f=base*Math.pow(2,semi/12),start=Math.round(at*sr);
+      const f=base*Math.pow(2,(quiet&&semi>0?semi*.65:semi)/12),start=Math.round(at*sr);
       const bowed=hero===1||hero===7,wind=hero===3;
       const attack=accent?.002:bowed?.016:wind?.013:.002;
       const decay=hero===5?.21:bowed||wind?.65:hero===4?.34:.305;
@@ -6194,10 +6195,27 @@ const SFXPHYS=(function(){
       // Short bright overtones above the instrument's own closing sweep.
       for(let i=0;i<data.length;i++){
         const t=i/sr,p=tau*base*t;
-        data[i]+=.17*Math.min(1,t/.004)*Math.exp(-t/.065)*(Math.sin(3.01*p)+.66*Math.sin(4.02*p)+.43*Math.sin(6.07*p));
+        data[i]+=(quiet?.035:.17)*Math.min(1,t/.004)*Math.exp(-t/.065)*(Math.sin(3.01*p)+.66*Math.sin(4.02*p)+.43*Math.sin(6.07*p));
       }
     }
     for(let i=0;i<data.length;i++)data[i]=.94*Math.tanh(data[i]);
+    if(quiet){
+      // Soften upper partials once in the cached engine voice, not every frame.
+      const a=1-Math.exp(-2*Math.PI*1400/sr);
+      let low=0;
+      for(let i=0;i<data.length;i++){
+        low+=a*(data[i]-low);
+        data[i]=.18*data[i]+.82*low;
+      }
+      if(up){
+        // Let the looping tail wrap smoothly; preserve the original timing.
+        const n=Math.min(Math.round(sr*.008),cycle);
+        for(let i=0;i<n;i++){
+          const j=data.length-n+i,k=(i+1)/n;
+          data[j]=data[j]*(1-k)+data[intro]*(k);
+        }
+      }
+    }
     return buf;
   }
   function boostGuard(){
@@ -6448,7 +6466,8 @@ const SFXPHYS=(function(){
     const finish=style==='gugak'&&key==='cleave';
     const swordFinish=finish&&batSwordHero(kind)&&typeof skillOf==='function'&&skillOf()==='sword'&&!siaEnabled();
     const musical=engine&&style==='gugak',hero=musical?sel:0;
-    const id=swordFinish?'batSword'+kind:matBreak?(voice==='special'?'gugakHeavyBagBreak':'gugakMatBreak'):gugakContact?(voice==='kid'?'unifiedPad':'unifiedParent'+contactHero+voice):wooriContact?'wooriContact'+voice:wooriBirth?'wooriBirth'+wooriBirth:siaPad?'siaSoftKid':siaParent?'siaParent'+voice:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
+    const quietEngine=musical&&!siaEnabled();
+    const id=swordFinish?'batSword'+kind:matBreak?(voice==='special'?'gugakHeavyBagBreak':'gugakMatBreak'):gugakContact?(voice==='kid'?'unifiedPad':'unifiedParent'+contactHero+voice):wooriContact?'wooriContact'+voice:wooriBirth?'wooriBirth'+wooriBirth:siaPad?'siaSoftKid':siaParent?'siaParent'+voice:finish?'finish'+kind:musical?(quietEngine?'quietBoost':'boost')+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
@@ -6478,7 +6497,7 @@ const SFXPHYS=(function(){
       }
       bank[id]=buf;
     }
-    if(musical&&!bank[id])bank[id]=boostPhrase(ctx,hero,up);
+    if(musical&&!bank[id])bank[id]=boostPhrase(ctx,hero,up,quietEngine);
     if(themed&&!bank[id]){
       bank[id]=style==='gugak'?instrument(ctx,voice,kind):themeBuffer(ctx,style,voice,kind);
     }
@@ -6582,6 +6601,7 @@ const SFXPHYS=(function(){
 
     if(key==='empty')level*=.52;
     if(engine)level*=up?.82:.42;
+    if(quietEngine)level*=up?[.66,.66,.40,.59,.61,.68,.67,.48][hero]:.65;
     if(key==='child')level*=.72;
     // Gugak A contact-priority mix. Preserve all waveform caches and other palettes.
     const contactMix=style==='gugak'&&!siaEnabled();
@@ -6593,7 +6613,7 @@ const SFXPHYS=(function(){
     }
     const out=(key==='fire'||key==='spread')?shotOutput(ctx):bus;
     if(engine){
-      if(up){
+      if(up&&!quietEngine){
         const gain=shotOutput(ctx).gain;
         gain.cancelScheduledValues(t);
         gain.setTargetAtTime(.56,t,.005);
@@ -6603,7 +6623,7 @@ const SFXPHYS=(function(){
       fadeEngine(t);
       const g=ctx.createGain(); g.gain.value=level; src.connect(g); g.connect(bus);
       if(musical&&up){
-        g.gain.setValueAtTime(level,t+boostIntro*.8);g.gain.linearRampToValueAtTime(level*.52*(contactMix?.60/.70:1),t+boostIntro+.09);
+        g.gain.setValueAtTime(level,t+boostIntro*.8);g.gain.linearRampToValueAtTime(level*.52*(contactMix?.60/.70:1)*(quietEngine?.78:1),t+boostIntro+.09);
         src.loop=true;src.loopStart=Math.round(boostIntro*rate)/rate;src.loopEnd=src.buffer.duration;
       }
       turbine={src,g,ctx,hero,loop:musical&&up,last:t}; src.onended=()=>{if(turbine?.src===src)turbine=null;};
