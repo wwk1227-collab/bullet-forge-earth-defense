@@ -182,11 +182,11 @@ function shieldKid(m,n,b){ const S=m.shield; if(!S||S.st==='open') return false;
   if((SIMT-(m.tinkT||0))>.06){ m.tinkT=SIMT; burst(b?b.p:m.p,S.hide?'#ffd27a':'#eef6ff',S.hide?3:2,.35); if(typeof onArmor==='function') onArmor(m); }   /* 튕긴 자리 불꽃 */
   return true; }
 function shieldMother(m){ const S=m.shield; if(!S||S.st!=='up') return; S.n+=KSHIELD.mother; S.fl=1; if(S.n>S.thr) shieldBreak(m); }
-const _white=new THREE.Color('#ffffff'), _heatC=new THREE.Color('#ff8a2a');
+const _white=new THREE.Color('#ffffff'), _heatC=new THREE.Color(KSHIELD.heatC||'#ff8a2a');
 function shieldStep(m,dt){ const S=m.shield; if(!S) return; if(S.st==='open'&&SIMT>=S.t) shieldRegen(m); if(S.st==='regen'&&SIMT>=S.t){ S.st='up'; S.n=0; }
   S.fl=Math.max(0,S.fl-dt*6); const heat=S.st==='up'?Math.min(1,S.n/S.thr):0, k=S.st==='regen'?1-(S.t-SIMT)/KSHIELD.regen:1;
   if(S.fire) m.fireAmp=S.st==='up'?1:S.st==='regen'?Math.max(.05,k):0;   /* 불꽃 = 막: 살아 있으면 활활, 깨지면 꺼짐, 재생 중 커짐 */
-  if(S.hide){ const mt=m.o.material; if(mt.emissive){ if(!S.e0) S.e0=mt.emissive.clone(); mt.emissive.copy(S.e0).lerp(_heatC,Math.min(1,heat*.9+S.fl*.3)); if(!(m.flash>0)) mt.emissiveIntensity=METLOOK.glow+heat*1.2; } return; }   /* 막 없이: 맞을수록 운석이 주황으로 달아오름, 맞은 순간 번쩍 */
+  if(S.hide){ const mt=m.o.material; if(mt.emissive){ if(!S.e0) S.e0=mt.emissive.clone(); mt.emissive.copy(S.e0).lerp(_heatC,Math.min(1,heat*.9+S.fl*.3)); if(!(m.flash>0)) mt.emissiveIntensity=METLOOK.glow+heat*(KSHIELD.heatI??1.2); } return; }   /* 막 없이: 맞을수록 운석이 주황으로 달아오름, 맞은 순간 번쩍 */
   S.o.scale.set(1,S.st==='regen'?Math.max(.05,k):1,1); S.o.position.y=S.st==='regen'?-1.32*(1-k):0;   /* 재생: 아래에서부터 차오름 */
   S.o.material.color.copy(S.base).lerp(_white,heat*.8); S.o.material.opacity=(S.st==='regen'?.1:.14)+heat*.3+S.fl*.25; }   /* 맞을수록 하얗게 달아오름, 맞은 순간 번쩍 */
 
