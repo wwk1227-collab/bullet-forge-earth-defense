@@ -34,3 +34,6 @@ Woori's existing lab own normal/large contacts, child contact and child birth 3/
 
 ## SFX-WOORI-GUGAK-002 (2026-12-28)
 Woori own Gugak parent normal/large contact, booster strike and finishing impact use matching low Ajaeng-style cached waveform in SoundLab and TEST candidate cdbeb398e2975c745a21c37c9e01031deda3f440. Existing launch, child, create/dismiss and other heroes are unchanged. The four raw buffers are sample-identical at 24/44.1/48 kHz. Device listening is pending.
+
+## SFX-GUGAK-UNIFY-001 (2026-12-28)
+The eight shared Gugak child-contact and movement cues and the unified parent/booster contact family are embedded in the general SoundLab and TEST candidate a75a4dbebd8d8b164b74eb88a6224ed3116290c2. Movement reuses the original natural wind PCM, not a pitch sweep. Legacy rupture auditions no longer emit a sound in Gugak A; the dedicated Sia natural B comparison is preserved. Four accepted booster strike sources/mixes are unchanged; other four are aligned to their reference. Parent impacts use the same strike buffer with a shorter, softer envelope. Scope excludes unrequested cues and full replay equivalence. Verify device playback before final approval.
