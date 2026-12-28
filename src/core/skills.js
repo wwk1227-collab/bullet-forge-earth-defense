@@ -351,7 +351,9 @@ function ccApply(m,lvl,dx,dz,t=sel){   /* 12-27 22:48 디렉터: 모탄 효과�
   else if(t===7&&m.kick){ const f=CC.launchK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.launch++; }   /* 우리 날리기 (약하게) */
   else if(t===6){ for(const o of M){ if(o.dead||o===m||o.bladeOnly||!o.kick) continue; const ex=m.p.x-o.p.x, ez=m.p.z-o.p.z, d=Math.hypot(ex,ez); if(d<CC.pullR&&d>.5){ const f=CC.pullK*k/Math.max(.5,bladeMass(o)); o.kick.x+=ex/d*f; o.kick.z+=ez/d*f; } } CCSTAT.pull++; } }   /* 태을: 맞은 운석 쪽으로 주변을 잠깐 당김 (내 몸 쪽 아님) */
 function ccHit(m){ if(CUR!==player||!m||m.dead) return; const b=HITB;
-  if(b&&!b.kid){ ccApply(m,1,b.v?b.v.x:m.p.x-PL.x,b.v?b.v.z:m.p.z-PL.z,b.t); return; }   /* 모탄 착탄 = 맛보기, 맞힌 탄 모양의 효과 (부착 탄도 자기 효과) */
+  if(b&&!b.kid){ const vx=b.v?b.v.x:m.p.x-PL.x, vz=b.v?b.v.z:m.p.z-PL.z; ccApply(m,1,vx,vz,b.t);
+    if(b.mix&&MIXFX.on&&MIXFX.cc){ const C=b.mix.cnt, S=C.reduce((x,y)=>x+y,0); for(let u=0;u<8;u++){ if(u===b.t||u===4||!C[u]) continue; if(Math.random()<Math.sqrt(C[u]/S)){ ccApply(m,1,vx,vz,u); CCSTAT.mix=(CCSTAT.mix||0)+1; } } }   /* 12-29 02:21 디렉터: 나만의 복합탄 — 섞은 종류의 모탄 효과(아라 슬로우·여울 경직·유노 밀치기·태을 끌기·우리 날리기)도 확률 √섞은 비율로 */
+    return; }   /* 모탄 착탄 = 맛보기, 맞힌 탄 모양의 효과 (부착 탄도 자기 효과) */
   if(b&&b.kid&&b.turCC){ ccApply(m,b.turCC,b.v.x,b.v.z); CCSTAT.turCC++; return; }   /* 터렛 자탄 = 본편 */
   if(!b&&!KIDHIT&&!HNIN&&(sel===0||sel===1)) ccApply(m,2,m.p.x-PL.x,m.p.z-PL.z); }   /* 은아·여울 특수기 (검·실드·가드·공) = 본편 */
 /* 유노 가드 (12-25 22:25 디렉터): 둘레 가드 최대 4명. 4명 다 찬 뒤 또 게이지를 채우면 강화가 적은 무사부터 차례로 강화 (최대 powMax).
