@@ -57,7 +57,7 @@ const METLOOK2=(()=>{
       s.translate(0,h/2+.55,0); s.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir)));
       paint(s,(c)=>mix(C('#6c4a62'),C('#b8c7d0'),(c.length()-.6)/1.3)); parts.push(s); });
     L.spikeStar=merge(parts); }
-  const mat=()=>new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.92,metalness:0,emissive:METLOOK.glowC,emissiveIntensity:METLOOK.glow});
+  const mat=()=>new THREE.MeshStandardMaterial({color:new THREE.Color().setScalar(METCORE.mul||1),vertexColors:true,flatShading:true,roughness:.92,metalness:0,emissive:METLOOK.glowC,emissiveIntensity:METLOOK.glow});
   /* 운석 하나에 입히기: 몸 모양을 바꾸고, 예전 덧붙임(금속 원뿔·가시·껍질·분홍 코 말고)을 새 모양으로 */
   function body(m,geo){ m.o.geometry=geo; const old=m.o.material; m.o.material=mat(); old.dispose(); if(m.crust){ m.o.remove(m.crust); m.crust=null; } }
   function strip(m,keep){ for(const c of [...m.o.children]) if(!keep||!keep(c)) m.o.remove(c); }
