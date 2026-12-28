@@ -2,7 +2,7 @@
 
 - 테스트: https://wwk1227-collab.github.io/bullet-forge-earth-defense/test/
 - 정식: https://wwk1227-collab.github.io/bullet-forge-earth-defense/play.html
-- 현재 시험 기준: combo/claude-on-snd002 fe7754b (GPT audio/opt-snd-002 7ec1149 + Claude 다인 말 중복 없음·BG-001 배경 깊이층). 다음 후보는 이 소스 위에 병합.
+- 현재 시험 기준: audio/opt-snd-003 cb368b2 (Claude BG-001 충돌 해결 fe7754b + GPT OPT-SND-001/002 + 국악 3음 부착 화음). 다음 후보는 이 소스 위에 병합.
 - 직전 기준: audio/opt-snd-002 7ec1149.
 - 후보 소스는 각 작업 브랜치에서 유지하고, 승인된 시험 스냅샷만 이 경로에 반영. 정식 플레이본 및 게임 소스는 시험본 게시 과정에서 수정하지 않는다.
 - GPT / Claude / Codex 공통: TASKS.md에 시험 담당·기준 커밋·작업 범위 기록 후 갱신. 기존 담당자와 중복 작업 금지. 테스트 자체는 정식 적용 승인이 아님.
@@ -58,3 +58,7 @@
 
 ## OPT-SND-002 음악 연속성
 음악은 플레이어와 지구 거리 무관하게 예약 및 설정 음량 유지. 행성 환경음은 이전 거리 감쇠 + 최소 상대 게인 20% 시험(앰비언트 볼륨0·정지는 예외로 완전 정지). 전투 효과음 거리 감쇠 불변. 🔥 오디오 조건 '전체' 또는 `?sndmode=all` 선택; 사용자가 0으로 둔 볼륨은 올려야 들린다. 자세한 자체 모의검증은 [TASKS](../TASKS.md)와 [결과](opt-snd-002-results.json). 아이폰 실청·발열 검증 대기.
+
+
+## OPT-SND-003 국악 부착 화음
+국악 팔레트·음악 ON에서 본인 부착 위치별 최대 3음 재생. 🔥 '부착 화음' 국악/꺼짐/기존. 링크 `?sndmode=all`, `?sndmode=all&sndharm=0`, `?sndmode=all&sndharm=legacy`. 기존 네 번째 부착 카드의 전투 기능은 그대로다. 악기별 1개 PCM 재사용, 35% 레이어 게인 시험값. [원자료](opt-snd-003-results.json). 실기 청취·발열 확인 대기.

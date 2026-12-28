@@ -1,0 +1,407 @@
+{
+  "source": "cb368b2112b7153afaa74d03e9404afab9d2a01e",
+  "baseline": "1bf9034e5e765517aaa3fbf360500fe0e4d387b9",
+  "method": "Node VM mock WebAudio, 300 seconds fixed maximum attachment and full real game logic with fixed max attachment audio overlay; no browser DSP or phone temperature measurement.",
+  "comparisons": [
+    {
+      "harmony": "legacy",
+      "players": 8,
+      "seconds": 300,
+      "attachSources": 12492,
+      "peakSounding": 35,
+      "created": {
+        "score": 22744,
+        "amb": 1571,
+        "fx": 2060
+      },
+      "cache": 0,
+      "late": 0,
+      "last60Attach": 2741,
+      "cpuMs": 2318.14,
+      "scoreLast60": 5025
+    },
+    {
+      "harmony": "off",
+      "players": 8,
+      "seconds": 300,
+      "attachSources": 0,
+      "peakSounding": 0,
+      "created": {
+        "score": 10246,
+        "amb": 1571,
+        "fx": 2060
+      },
+      "cache": 0,
+      "late": 0,
+      "last60Attach": 0,
+      "cpuMs": 971.945,
+      "scoreLast60": 2322
+    },
+    {
+      "harmony": "gugak",
+      "players": 8,
+      "seconds": 300,
+      "attachSources": 2883,
+      "peakSounding": 3,
+      "created": {
+        "score": 13129,
+        "amb": 1571,
+        "fx": 2060
+      },
+      "cache": 8,
+      "late": 0,
+      "last60Attach": 633,
+      "cpuMs": 1123.227,
+      "scoreLast60": 2946,
+      "samples": [
+        {
+          "hero": 0,
+          "peak": 0.3799999952316284,
+          "rms": 0.09369763335718069,
+          "duration": 0.42,
+          "bytes": 40320
+        },
+        {
+          "hero": 2,
+          "peak": 0.3799999952316284,
+          "rms": 0.0944036638908943,
+          "duration": 0.42,
+          "bytes": 40320
+        },
+        {
+          "hero": 1,
+          "peak": 0.3058253526687622,
+          "rms": 0.11999999996321117,
+          "duration": 0.42,
+          "bytes": 40320
+        },
+        {
+          "hero": 3,
+          "peak": 0.28209343552589417,
+          "rms": 0.11999999990550564,
+          "duration": 0.42,
+          "bytes": 40320
+        },
+        {
+          "hero": 4,
+          "peak": 0.3800000250339508,
+          "rms": 0.10285260381773509,
+          "duration": 0.42,
+          "bytes": 40320
+        },
+        {
+          "hero": 5,
+          "peak": 0.3799999952316284,
+          "rms": 0.07923028208587843,
+          "duration": 0.42,
+          "bytes": 40320
+        },
+        {
+          "hero": 6,
+          "peak": 0.3800000250339508,
+          "rms": 0.10672137892249013,
+          "duration": 0.42,
+          "bytes": 40320
+        },
+        {
+          "hero": 7,
+          "peak": 0.33005815744400024,
+          "rms": 0.1199999999681244,
+          "duration": 0.42,
+          "bytes": 40320
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "hero": 0,
+      "notes": 291,
+      "equal1vs8": true,
+      "zeroNoAttachments": true,
+      "peakSounding": 3
+    },
+    {
+      "hero": 1,
+      "notes": 291,
+      "equal1vs8": true,
+      "zeroNoAttachments": true,
+      "peakSounding": 3
+    },
+    {
+      "hero": 2,
+      "notes": 291,
+      "equal1vs8": true,
+      "zeroNoAttachments": true,
+      "peakSounding": 3
+    },
+    {
+      "hero": 3,
+      "notes": 291,
+      "equal1vs8": true,
+      "zeroNoAttachments": true,
+      "peakSounding": 3
+    },
+    {
+      "hero": 4,
+      "notes": 291,
+      "equal1vs8": true,
+      "zeroNoAttachments": true,
+      "peakSounding": 3
+    },
+    {
+      "hero": 5,
+      "notes": 291,
+      "equal1vs8": true,
+      "zeroNoAttachments": true,
+      "peakSounding": 3
+    },
+    {
+      "hero": 6,
+      "notes": 291,
+      "equal1vs8": true,
+      "zeroNoAttachments": true,
+      "peakSounding": 3
+    },
+    {
+      "hero": 7,
+      "notes": 291,
+      "equal1vs8": true,
+      "zeroNoAttachments": true,
+      "peakSounding": 3
+    }
+  ],
+  "combat": [
+    {
+      "harmony": "legacy",
+      "alive": 300,
+      "traces": [
+        {
+          "t": 60,
+          "score": 223,
+          "shield": 100,
+          "lv": 6,
+          "ai": 8,
+          "meteors": 17,
+          "bullets": 223,
+          "scoreSources": 3657,
+          "attach": 0,
+          "late": 0
+        },
+        {
+          "t": 120,
+          "score": 573,
+          "shield": 100,
+          "lv": 8,
+          "ai": 8,
+          "meteors": 20,
+          "bullets": 309,
+          "scoreSources": 7392,
+          "attach": 0,
+          "late": 0
+        },
+        {
+          "t": 180,
+          "score": 913,
+          "shield": 100,
+          "lv": 10,
+          "ai": 8,
+          "meteors": 24,
+          "bullets": 335,
+          "scoreSources": 11623,
+          "attach": 0,
+          "late": 0
+        },
+        {
+          "t": 240,
+          "score": 1262,
+          "shield": 94.5,
+          "lv": 11,
+          "ai": 8,
+          "meteors": 28,
+          "bullets": 395,
+          "scoreSources": 15992,
+          "attach": 0,
+          "late": 0
+        },
+        {
+          "t": 300,
+          "score": 1691,
+          "shield": 91,
+          "lv": 12,
+          "ai": 8,
+          "meteors": 32,
+          "bullets": 492,
+          "scoreSources": 20611,
+          "attach": 0,
+          "late": 0
+        }
+      ],
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 0.2,
+        "scoreRange": 1,
+        "ambienceRange": 0.2,
+        "late": 0,
+        "maxGap": 33,
+        "active": {
+          "score": 118,
+          "amb": 8,
+          "fx": 5
+        },
+        "peaks": {
+          "score": 160,
+          "amb": 26,
+          "fx": 11
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 52
+        },
+        "analysis": false,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 20611,
+          "amb": 1426,
+          "fx": 2358
+        },
+        "harmony": {
+          "mode": "legacy",
+          "notes": 0,
+          "buffers": 0,
+          "peakChord": 0,
+          "active": 0
+        }
+      },
+      "nodes": {
+        "created": 24395,
+        "ended": 24264,
+        "active": 131
+      },
+      "elapsed": 16517.907374
+    },
+    {
+      "harmony": "gugak",
+      "alive": 300,
+      "traces": [
+        {
+          "t": 60,
+          "score": 269,
+          "shield": 100,
+          "lv": 4,
+          "ai": 8,
+          "meteors": 17,
+          "bullets": 327,
+          "scoreSources": 2025,
+          "attach": 489,
+          "late": 0
+        },
+        {
+          "t": 120,
+          "score": 605,
+          "shield": 97,
+          "lv": 6,
+          "ai": 8,
+          "meteors": 20,
+          "bullets": 410,
+          "scoreSources": 4121,
+          "attach": 981,
+          "late": 0
+        },
+        {
+          "t": 180,
+          "score": 916,
+          "shield": 97,
+          "lv": 7,
+          "ai": 8,
+          "meteors": 22,
+          "bullets": 457,
+          "scoreSources": 6596,
+          "attach": 1509,
+          "late": 0
+        },
+        {
+          "t": 240,
+          "score": 1280,
+          "shield": 97,
+          "lv": 9,
+          "ai": 8,
+          "meteors": 26,
+          "bullets": 565,
+          "scoreSources": 9110,
+          "attach": 2064,
+          "late": 0
+        },
+        {
+          "t": 300,
+          "score": 1721,
+          "shield": 93,
+          "lv": 10,
+          "ai": 8,
+          "meteors": 31,
+          "bullets": 460,
+          "scoreSources": 11804,
+          "attach": 2640,
+          "late": 0
+        }
+      ],
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 0.2,
+        "scoreRange": 1,
+        "ambienceRange": 0.2,
+        "late": 0,
+        "maxGap": 33,
+        "active": {
+          "score": 70,
+          "amb": 7,
+          "fx": 5
+        },
+        "peaks": {
+          "score": 106,
+          "amb": 26,
+          "fx": 10
+        },
+        "buffers": {
+          "score": 8,
+          "amb": 0,
+          "fx": 45
+        },
+        "analysis": false,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 11804,
+          "amb": 1426,
+          "fx": 2375
+        },
+        "harmony": {
+          "mode": "gugak",
+          "notes": 2640,
+          "buffers": 8,
+          "peakChord": 3,
+          "active": 9
+        }
+      },
+      "nodes": {
+        "created": 15605,
+        "ended": 15523,
+        "active": 82
+      },
+      "elapsed": 17982.975885
+    }
+  ],
+  "regression": "PASS 96 important cue comparisons, zero-volume stop/resume, sources and timers\n",
+  "zeroGate": "PASS zero-gate, per-channel scheduling, restore, global mute",
+  "gugakMix": "PASS; MOVE_OPT [], MOVE_LEGACY 1 loop"
+}
