@@ -6508,6 +6508,14 @@ const SFXPHYS=(function(){
     if(key==='empty')level*=.52;
     if(engine)level*=up?.82:.42;
     if(key==='child')level*=.72;
+    // Gugak A contact-priority mix. Preserve all waveform caches and other palettes.
+    const contactMix=style==='gugak'&&!siaEnabled();
+    if(contactMix){
+      if(engine)level*=.70;
+      else if(key==='hit')level*=voice==='kid'?1.08:1.12;
+      else if(key==='break')level*=voice==='special'?1.04:1.12;
+      else if(key==='cut'||key==='cleave')level*=1.08;
+    }
     const out=(key==='fire'||key==='spread')?shotOutput(ctx):bus;
     if(engine){
       if(up){
@@ -6520,7 +6528,7 @@ const SFXPHYS=(function(){
       fadeEngine(t);
       const g=ctx.createGain(); g.gain.value=level; src.connect(g); g.connect(bus);
       if(musical&&up){
-        g.gain.setValueAtTime(level,t+boostIntro*.8);g.gain.linearRampToValueAtTime(level*.52,t+boostIntro+.09);
+        g.gain.setValueAtTime(level,t+boostIntro*.8);g.gain.linearRampToValueAtTime(level*.52*(contactMix?.60/.70:1),t+boostIntro+.09);
         src.loop=true;src.loopStart=Math.round(boostIntro*rate)/rate;src.loopEnd=src.buffer.duration;
       }
       turbine={src,g,ctx,hero,loop:musical&&up,last:t}; src.onended=()=>{if(turbine?.src===src)turbine=null;};
@@ -6793,7 +6801,7 @@ const SFXPHYS=(function(){
     // Keep skill auditions separate from weapon contact and handling.
     const handling=draw;
     const weight=burst?(hero===6?.79:.68):support?(hero===0?1:.62):handling?(edge?.65:.9):!impact?.42:1;
-    const level=SFXWindow.gain(pos)*amp*weight*(impact?1.55:1)*(child||action==='strike'?C().imp/.7:hold?C().boost/.35:C().launch/.35);
+    const level=SFXWindow.gain(pos)*amp*weight*(impact?1.55:1)*(child||action==='strike'?C().imp/.7:hold?C().boost/.35:C().launch/.35)*(impact&&!siaEnabled()?1.08:1);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+(ringDraw?.075:handling?.032:.004));
     if(draw||burst||impact)g.gain.setValueAtTime(level,t+dur*(support?.21:.48));
     g.gain.linearRampToValueAtTime(0,t+dur);src.connect(g);g.connect(bus);
