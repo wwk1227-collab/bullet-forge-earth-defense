@@ -5,6 +5,7 @@
 //  모든 말(AI 동료 포함) 같은 규칙, 멀면 작고 흐리게. 짧은 창(win) 안에 몰린 소리는 에너지가 제일 큰 것 하나만 대표로 → 8인이어도 동시 소리 수가 일정
 //  바탕은 행성 바탕음 하나만 (우주 바탕·악보·부착음 쉼). 숫자는 balance.js PHYSFX
 const SFXPHYS=(function(){
+  const opt=k=>typeof OPTSND!=='undefined'&&OPTSND.has(k);
   const C=()=>PHYSFX, cand={launch:null,imp:null,kill:null}; let ctxRef=null, bus=null, noiseBuf=null, voices=[], fly=null, boostV=null, boostWas=false;
   const on=()=>typeof PERF!=='undefined'&&PERF.sfxPhys;
   const audioActive=()=>typeof MUSIC!=='undefined'&&(MUSIC.effectsActive?MUSIC.effectsActive():(typeof SFXCFG==='undefined'||SFXCFG.vol>0));
@@ -645,7 +646,7 @@ const SFXPHYS=(function(){
     g.gain.setTargetAtTime(0,t,.035);try{src.stop(t+.15)}catch(_){}
   }
   function gugakMovementTick(speed,active){
-    if(!active||theme()!=='gugak'||speed<1.8||(C().mute||'').includes('motion')){
+    if((opt('move')&&!siaEnabled())||!active||theme()!=='gugak'||speed<1.8||(C().mute||'').includes('motion')){
       stopGugakMove();return;
     }
     const o=io();if(!o){stopGugakMove();return;}
@@ -869,6 +870,7 @@ const SFXPHYS=(function(){
     if(o)energy(o,o.ctx.currentTime+(open?.003:.075),open?'draw':'fold',sel);
   }
   function allyCue(unit,key,kind,pos){
+    if(opt('ally')&&(key==='fire'||key==='spread'))return;
     if(!audioActive())return;
     if(!PERF.allySound||!unit||typeof PL==='undefined'||!unit.position||!GAME.on||GAME.over)return;
     const p=pos||unit.position;
@@ -1226,7 +1228,7 @@ const SFXPHYS=(function(){
   }
   function resetCore(){ stopGugakMove();rangeBatch=null;wooriBirths=null; siaNatural.reset(); SFXWindow.reset(); chargeState=null; stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
     if(turbine) fadeEngine(ctxRef.currentTime);
-    dry=false; prevBoost=false; cand.launch=cand.imp=cand.kill=null; splitM.clear();
+    dry=false; prevBoost=false; cand.launch=cand.imp=cand.kill=null; splitM.clear();voices=[];
     if(boostV&&ctxRef){
       const {h,h2,hg}=boostV, t=ctxRef.currentTime;
       hg.gain.cancelScheduledValues(t); hg.gain.setTargetAtTime(0,t,.01);
@@ -1362,7 +1364,7 @@ const SFXPHYS=(function(){
       g.gain.value=0; src.connect(g);
       if(p){g.connect(p);p.connect(bus);}else g.connect(bus);
       src.start(t);
-      const color=style?windSource(ctx,style,p||bus,t,rate):null;
+      const color=style&&!opt('spin')?windSource(ctx,style,p||bus,t,rate):null;
       spinVoice={src,g,p,ctx,color,style};
     }
     const {src,g,p,color}=spinVoice;
@@ -1444,10 +1446,11 @@ const SFXPHYS=(function(){
     const span=.03+.012*n; hold(span+.08);
     for(let i=0;i<n;i++){ const t=t0+span*(i/n)+(Math.random()-.5)*.006, f=C().splitHz*(1-C().splitDrop*(i/n))*jit(); sine(o,gg,t,f,f*.82,.06,.32*(1-.4*i/n),.002); } }   /* 위에서 아래로 흩어지는 톡톡톡 */
   /* 창(win)마다 모인 후보 중 대표 하나씩 */
-  setInterval(()=>{ if(!audioActive()){stopGugakMove();return;} siaTick();
+  let pollTimer=null;function poll(){ if(!audioActive()){stopGugakMove();return;} siaTick();
     gugakMovementTick(typeof pSpd==='number'?pSpd:0,PERF.coreSix&&on()&&GAME.on&&!GAME.over&&!document.hidden&&!BOOSTVIS&&!siaEnabled());
     boostGuard(); orbitGuard(); turnGuard(); if(PERF.coreSix){spinUpdate();chargeSounds();return;} spinStop(); if(!on()){ if(fly&&ctxRef) fly.g.gain.setTargetAtTime(0,ctxRef.currentTime,.1); return; } if(!(C().mute||'').includes('motion')) motion(); if(C().gaugeOn&&!(C().mute||'').includes('gauge')) gauges();
-    const mu=C().mute||''; if(cand.launch){ if(!mu.includes('launch')) launch(cand.launch); cand.launch=null; } if(cand.imp){ if(!mu.includes('imp')) impact(cand.imp); cand.imp=null; } if(cand.kill){ if(!mu.includes('kill')) kill(cand.kill); cand.kill=null; } if(splitM.size){ let best=null; for(const g of splitM.values()) if(!best||g.n*(g.mine?2:1)>best.n*(best.mine?2:1)) best=g; splitM.clear(); if(best&&best.n>=2&&!mu.includes('split')) split(best); } },50);   /* mute: 점검용으로 소리 종류 끄기 */
+    const mu=C().mute||''; if(cand.launch){ if(!mu.includes('launch')) launch(cand.launch); cand.launch=null; } if(cand.imp){ if(!mu.includes('imp')) impact(cand.imp); cand.imp=null; } if(cand.kill){ if(!mu.includes('kill')) kill(cand.kill); cand.kill=null; } if(splitM.size){ let best=null; for(const g of splitM.values()) if(!best||g.n*(g.mine?2:1)>best.n*(best.mine?2:1)) best=g; splitM.clear(); if(best&&best.n>=2&&!mu.includes('split')) split(best); } }
+  function setPolling(on){if(on&&pollTimer===null)pollTimer=setInterval(poll,50);else if(!on&&pollTimer!==null){clearInterval(pollTimer);pollTimer=null;}}   /* mute: 점검용으로 소리 종류 끄기 */
   function wrap(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ const r=f.apply(this,arguments); try{ if(on()&&audioActive()) fn(r,arguments); }catch(e){} return r; }; }
   function wrapB(name,fn){ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ if(on()&&audioActive()) fn(arguments); }catch(e){} return f.apply(this,arguments); }; }
   setTimeout(()=>{
@@ -1497,5 +1500,5 @@ const SFXPHYS=(function(){
     if(key==='kid'||key==='light'||key==='heavy')impact({kid:key==='kid',w:key==='heavy'?2:1,sr:1,m:1,p:PL});
     if(key==='motor')motion();
   }
-  return {gugakMovementTick,siaTick,siaStats:()=>({...siaNatural.stats}),variation,on,audition,magnetSound,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
+  return {setPolling,gugakMovementTick,siaTick,siaStats:()=>({...siaNatural.stats}),variation,on,audition,magnetSound,coreCue,allyCue,turnGuard,spinUpdate,split,bladeEdge,bladeTurn,ammoCheck,boostChange,resetCore};
 })();

@@ -114,10 +114,11 @@ const SFX=(function(){
   wrap('explode',null,(p,a)=>onBoom(a[0],mineNow())); wrap('kidBoom',null,(p,a)=>onBoom(a[0],mineNow()));
   wrap('gameTake',null,()=>onTake()); wrap('gameHit',null,()=>onHurt()); wrap('gameEnd',null,(p,a)=>onEnd(!!a[0]));
   /* 레벨업(고를 카드 생김)·지구 맞음은 상태를 보고 잡음 */
-  let pk=0, eh=0, am=-1, bf=0, dr=false; setInterval(()=>{ if(!active()||PERF.coreSix||typeof GAME==='undefined') return; if(GAME.on&&GAME.picks>pk) onLvUp(); pk=GAME.picks;
+  let pk=0, eh=0, am=-1, bf=0, dr=false, pollTimer=null; function poll(){ if(!active()||PERF.coreSix||typeof GAME==='undefined') return; if(GAME.on&&GAME.picks>pk) onLvUp(); pk=GAME.picks;
     const mg=player.userData.mag; if(GAME.on&&mg&&typeof mainAmmo==='function'){ const mx=mainAmmo(); if(am>=0&&am<mx&&mg.ammo>=mx) onReload(); am=mg.ammo; }   /* 탄창 가득 */
     if(typeof btFill==='function'){ const f=btFill(); if(GAME.on&&bf<1&&f>=1) onBtFull(); bf=f; }   /* 부스터 탄 가득 */
     if(typeof drawn!=='undefined'&&drawn!==dr){ dr=drawn; onBlade(dr&&GAME.on); }   /* 검 뽑음·넣음 */
-    const n=typeof EHITS!=='undefined'?EHITS.length:0; if(GAME.on&&n>eh) onEarth(); eh=n; },50);
-  return {stopHum:()=>{if(hum)onBlade(false)},imp:onImpact,split:onSplit,reload:onReload,btFull:onBtFull,btShot:onBtShot,blade:onBlade,fire:onFire,hit:onHit,kill:onKill,boom:onBoom,earth:onEarth,lvup:onLvUp,take:onTake,hurt:onHurt,end:onEnd};
+    const n=typeof EHITS!=='undefined'?EHITS.length:0; if(GAME.on&&n>eh) onEarth(); eh=n; }
+  function setPolling(on){if(on&&pollTimer===null)pollTimer=setInterval(poll,50);else if(!on&&pollTimer!==null){clearInterval(pollTimer);pollTimer=null;}}
+  return {setPolling,stopHum:()=>{if(hum)onBlade(false)},imp:onImpact,split:onSplit,reload:onReload,btFull:onBtFull,btShot:onBtShot,blade:onBlade,fire:onFire,hit:onHit,kill:onKill,boom:onBoom,earth:onEarth,lvup:onLvUp,take:onTake,hurt:onHurt,end:onEnd};
 })();
