@@ -28,6 +28,7 @@ function hitRingAt(x,z,kind,c,n){ if(!HITRING.on||STRESS) return;
   const kid=kind==='kid', sp=kind==='sp', k=1;   /* 12-27 12:26 디렉터: 대중소로 심플하게 — 자탄 소 · 모탄 중 · 특수기 대, 무게 따라 안 바뀜 */
   o.g='k'; o.col.set(c||'#fff');   /* 12-27 12:26 디렉터: 한 번에 그림 (인스턴스 하나) */
   o.r0=kid?HITRING.kid0:sp?HITRING.sp0:HITRING.mot0; o.r1=kid?HITRING.kidR*k:sp?HITRING.spR:HITRING.motR*k; o.max=o.life=kid?HITRING.kidT:sp?HITRING.spT:HITRING.motT; o.a=kid?HITRING.kidA:HITRING.motA;
+  if(kind==='pull'){ o.r0=CC.pullR*PULLFX.r0k; o.r1=CC.pullR; o.max=o.life=PULLFX.T; o.a=PULLFX.a; }   /* 12-29 03:13 디렉터: 태을 당김 범위 표시 */
   o.x=x; o.z=z; o.on=true; }
 const hitEdge=(m,fx,fz)=>{ let dx=fx-m.p.x, dz=fz-m.p.z; const d=Math.hypot(dx,dz)||1; return [m.p.x+dx/d*m.r*.9, m.p.z+dz/d*m.r*.9]; };   /* 운석 겉면, 맞은 쪽 */
 function hitRing(b,m){ const e=hitEdge(m,b.p.x,b.p.z), kid=!!b.kid, n=kid?(b.n||1):(b.kn||b.g||1);

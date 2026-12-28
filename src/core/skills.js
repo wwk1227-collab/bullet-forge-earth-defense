@@ -349,7 +349,8 @@ function ccApply(m,lvl,dx,dz,t=sel){   /* 12-27 22:48 디렉터: 모탄 효과�
   else if(t===4){ if(lvl>1) vulAdd(m,vulAmt()*CC.spK); }   /* 윤슬 터렛: 반짝이 세게 (모탄·특수기는 vulAdd 따로) */
   else if(t===5&&m.kick){ const f=CC.pushK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.push++; }   /* 유노 밀치기 */
   else if(t===7&&m.kick){ const f=CC.launchK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.launch++; }   /* 우리 날리기 (약하게) */
-  else if(t===6){ for(const o of M){ if(o.dead||o===m||o.bladeOnly||!o.kick) continue; const ex=m.p.x-o.p.x, ez=m.p.z-o.p.z, d=Math.hypot(ex,ez); if(d<CC.pullR&&d>.5){ const f=CC.pullK*k/Math.max(.5,bladeMass(o)); o.kick.x+=ex/d*f; o.kick.z+=ez/d*f; } } CCSTAT.pull++; } }   /* 태을: 맞은 운석 쪽으로 주변을 잠깐 당김 (내 몸 쪽 아님) */
+  else if(t===6){ if(PULLFX.on&&typeof hitRingAt==='function'&&SIMT-(m.pullRT||-9)>PULLFX.cd){ m.pullRT=SIMT; hitRingAt(m.p.x,m.p.z,'pull',TYPES[6].c,1); }   /* 당김 범위 원 (운석마다 PULLFX.cd초에 한 번) */
+    for(const o of M){ if(o.dead||o===m||o.bladeOnly||!o.kick) continue; const ex=m.p.x-o.p.x, ez=m.p.z-o.p.z, d=Math.hypot(ex,ez); if(d<CC.pullR&&d>.5){ const f=CC.pullK*k/Math.max(.5,bladeMass(o)); o.kick.x+=ex/d*f; o.kick.z+=ez/d*f; } } CCSTAT.pull++; } }   /* 태을: 맞은 운석 쪽으로 주변을 잠깐 당김 (내 몸 쪽 아님) */
 function ccHit(m){ if(CUR!==player||!m||m.dead) return; const b=HITB;
   if(b&&!b.kid){ const vx=b.v?b.v.x:m.p.x-PL.x, vz=b.v?b.v.z:m.p.z-PL.z; ccApply(m,1,vx,vz,b.t);
     if(b.mix&&MIXFX.on&&MIXFX.cc){ const C=b.mix.cnt, S=C.reduce((x,y)=>x+y,0); for(let u=0;u<8;u++){ if(u===b.t||u===4||!C[u]) continue; if(Math.random()<Math.sqrt(C[u]/S)){ ccApply(m,1,vx,vz,u); CCSTAT.mix=(CCSTAT.mix||0)+1; } } }   /* 12-29 02:21 디렉터: 나만의 복합탄 — 섞은 종류의 모탄 효과(아라 슬로우·여울 경직·유노 밀치기·태을 끌기·우리 날리기)도 확률 √섞은 비율로 */
