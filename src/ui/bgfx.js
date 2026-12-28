@@ -43,10 +43,10 @@ const BGFX=(()=>{
     { const cv=document.createElement('canvas'); cv.width=256; cv.height=8; const x=cv.getContext('2d'), g=x.createLinearGradient(0,0,256,0); g.addColorStop(0,'rgba(255,240,250,0)'); g.addColorStop(.85,'rgba(255,240,250,.9)'); g.addColorStop(1,'rgba(255,255,255,1)'); x.fillStyle=g; x.fillRect(0,0,256,8);
       shoot=new THREE.Mesh(flat(1,1),mat(new THREE.CanvasTexture(cv),0)); shoot.position.y=YTOP+.03; shoot.renderOrder=-1; shoot.visible=false; scene.add(shoot); shoot.userData={t:0}; } }
   function setTheme(t){ const old=nebTex; nebTex=new THREE.CanvasTexture(nebulaCanvas(C.theme[t]||C.theme[1])); nebTex.wrapS=nebTex.wrapT=THREE.MirroredRepeatWrapping; NEBU.nebT.value=nebTex; if(old) old.dispose(); themeT=t; }
-  function step(dt){ if(!C.on){ NEBU.nebK.value=0; NEBU.nebCon.value=1; if(built){ planets.forEach(o=>o.visible=false); stars.forEach(s=>s.o.visible=false); shoot.visible=false; } return; }
+  function step(dt){ if(!C.on){ NEBU.nebK.value=0; NEBU.nebCon.value=1; NEBU.nebG.value=1; if(built){ planets.forEach(o=>o.visible=false); stars.forEach(s=>s.o.visible=false); shoot.visible=false; } return; }
     if(!built) build(); if(themeT!==sel) setTheme(sel);
     const fx=FOC.x, fz=FOC.z;
-    NEBU.nebK.value=C.nebOp; NEBU.nebCon.value=C.nebCon; NEBU.nebTC.value=C.nebTC; NEBU.nebKn.value=C.nebKnee; NEBU.nebKs.value=C.nebKneeS; NEBU.nebC.value.set(fx*(1-C.pNeb),fz*(1-C.pNeb)); NEBU.nebO.value.x+=dt*C.nebDrift; NEBU.nebO.value.y+=dt*C.nebDrift*.6;   /* 패럴랙스 + 천천히 흐름 */
+    NEBU.nebK.value=C.nebOp; NEBU.nebCon.value=C.nebCon; NEBU.nebTC.value=C.nebTC; NEBU.nebKn.value=C.nebKnee; NEBU.nebKs.value=C.nebKneeS; NEBU.nebG.value=C.floorGain; NEBU.nebC.value.set(fx*(1-C.pNeb),fz*(1-C.pNeb)); NEBU.nebO.value.x+=dt*C.nebDrift; NEBU.nebO.value.y+=dt*C.nebDrift*.6;   /* 패럴랙스 + 천천히 흐름 */
     for(const o of planets) o.visible=C.planetOn;   /* 작은 행성은 바깥 판 위에 고정 (판 따라 움직임) */
     for(const s of stars){ s.o.visible=true; s.U.stC.value.set(fx,fz); }   /* p = 바닥 대비 화면에서 흐르는 속도 (0=화면 고정, 1=바닥과 같이, 1보다 크면 바닥보다 빨리), 방향은 말 이동 반대 */
     /* 별똥별: 가끔, 어둡게 */
