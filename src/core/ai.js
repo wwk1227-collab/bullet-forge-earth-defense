@@ -40,8 +40,9 @@ function botResultHtml(){
 }
 function aiStart(n){ AI.forEach((a,i)=>{ const on=i<n-1; a.o.visible=on; a.game=on; if(!on) return;
   const ang=(i+1)*Math.PI*2/8+Math.atan2(PL.z,PL.x);
-  Object.assign(a,{t:AITYPE[i],lv:0,xp:0,gains:[],kills:0,mode:(i+botRound)%BOT_MODES.length,
-    home:ang,inv:1,cd:Math.random()*.5,vx:undefined});
+  const pool=AITYPE.concat([3]).filter(t=>t!==sel);   /* 12-28 20:19 디렉터: 다인 플레이 때 내 말과 같은 말 안 나오게 (8종에서 내 말 빼고 차례로) */
+  Object.assign(a,{t:pool[i],lv:0,xp:0,gains:[],kills:0,mode:(i+botRound)%BOT_MODES.length,
+    home:ang,inv:1,cd:Math.random()*.5,vx:undefined}); if(typeof aiArt==='function') aiArt(a,a.t);
   a.o.userData.tank=null;
   a.o.position.set(Math.cos(ang)*AICFG.homeR,1.2,Math.sin(ang)*AICFG.homeR);
   aiGrow(a); }); botRound++; }

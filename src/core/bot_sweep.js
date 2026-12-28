@@ -15,7 +15,7 @@ function sweepSetup(){
   if(SWEEP.self){ setSel(job.t); Object.assign(AUTO,{on:true,mode:job.mode,hold:0}); boostKey=false; fuel=1; exhausted=false;
     player.userData.tank=null; applyGains(); traitsReset(); return; }
   const a=AI[0]; if(!a) return;
-  Object.assign(a,{t:job.t,mode:job.mode,solo:true,gains:[],lv:0,xp:0,kills:0}); a.o.userData.tank=null; aiGrow(a);
+  Object.assign(a,{t:job.t,mode:job.mode,solo:true,gains:[],lv:0,xp:0,kills:0}); if(typeof aiArt==="function") aiArt(a,a.t); a.o.userData.tank=null; aiGrow(a);
   player.visible=false; rangeRing.visible=false;
 }
 function sweepRecord(){
