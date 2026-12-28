@@ -1,0 +1,2483 @@
+{
+  "source": "7ec11497dc709d0c3edf24cabf4eef249efb4778",
+  "baseline": "4ed6d36c92c4f60a78e857870b96d6ae706d0a0a",
+  "method": "Mock WebAudio VM with deterministic seed and source scheduling instrumentation; no actual DSP or temperature measurement.",
+  "heroes": [
+    {
+      "hero": 0,
+      "crossing": 8,
+      "oldSilent": 8,
+      "newOutside": 450,
+      "scoreTotal": 1312,
+      "controlTotal": 1312,
+      "eventSignatures": 1312,
+      "rows": [
+        {
+          "d": 15,
+          "oldN": 49,
+          "newN": 49,
+          "controlN": 49,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 22,
+          "newN": 22,
+          "controlN": 22,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 22,
+          "controlN": 22,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 33,
+          "controlN": 33,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 22,
+          "newN": 22,
+          "controlN": 22,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 63,
+          "newN": 63,
+          "controlN": 63,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 45,
+          "newN": 46,
+          "controlN": 46,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 61,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 53,
+          "controlN": 53,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 49,
+          "newN": 49,
+          "controlN": 49,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 61,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 46,
+          "newN": 46,
+          "controlN": 46,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 51,
+          "newN": 51,
+          "controlN": 51,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 77,
+          "controlN": 77,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 60,
+          "newN": 55,
+          "controlN": 55,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 73,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 90,
+          "newN": 82,
+          "controlN": 82,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 62,
+          "newN": 54,
+          "controlN": 54,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 80,
+          "controlN": 80,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 83,
+          "newN": 76,
+          "controlN": 76,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 70,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        }
+      ]
+    },
+    {
+      "hero": 1,
+      "crossing": 8,
+      "oldSilent": 8,
+      "newOutside": 470,
+      "scoreTotal": 1364,
+      "controlTotal": 1364,
+      "eventSignatures": 1364,
+      "rows": [
+        {
+          "d": 15,
+          "oldN": 65,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 30,
+          "newN": 30,
+          "controlN": 30,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 32,
+          "controlN": 32,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 45,
+          "controlN": 45,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 32,
+          "newN": 32,
+          "controlN": 32,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 63,
+          "newN": 62,
+          "controlN": 62,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 45,
+          "newN": 45,
+          "controlN": 45,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 62,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 52,
+          "controlN": 52,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 50,
+          "newN": 49,
+          "controlN": 49,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 61,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 47,
+          "newN": 46,
+          "controlN": 46,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 52,
+          "newN": 51,
+          "controlN": 51,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 59,
+          "controlN": 59,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 77,
+          "controlN": 77,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 60,
+          "newN": 55,
+          "controlN": 55,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 74,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 92,
+          "newN": 82,
+          "controlN": 82,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 62,
+          "newN": 54,
+          "controlN": 54,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 80,
+          "controlN": 80,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 83,
+          "newN": 76,
+          "controlN": 76,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 71,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        }
+      ]
+    },
+    {
+      "hero": 2,
+      "crossing": 8,
+      "oldSilent": 8,
+      "newOutside": 449,
+      "scoreTotal": 1310,
+      "controlTotal": 1310,
+      "eventSignatures": 1310,
+      "rows": [
+        {
+          "d": 15,
+          "oldN": 49,
+          "newN": 49,
+          "controlN": 49,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 22,
+          "newN": 22,
+          "controlN": 22,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 22,
+          "controlN": 22,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 33,
+          "controlN": 33,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 22,
+          "newN": 22,
+          "controlN": 22,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 63,
+          "newN": 62,
+          "controlN": 62,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 45,
+          "newN": 44,
+          "controlN": 44,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 61,
+          "newN": 62,
+          "controlN": 62,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 52,
+          "controlN": 52,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 49,
+          "newN": 50,
+          "controlN": 50,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 61,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 47,
+          "newN": 46,
+          "controlN": 46,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 49,
+          "newN": 50,
+          "controlN": 50,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 77,
+          "controlN": 77,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 60,
+          "newN": 55,
+          "controlN": 55,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 74,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 90,
+          "newN": 82,
+          "controlN": 82,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 63,
+          "newN": 54,
+          "controlN": 54,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 80,
+          "controlN": 80,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 85,
+          "newN": 76,
+          "controlN": 76,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 70,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        }
+      ]
+    },
+    {
+      "hero": 3,
+      "crossing": 8,
+      "oldSilent": 8,
+      "newOutside": 485,
+      "scoreTotal": 1419,
+      "controlTotal": 1419,
+      "eventSignatures": 1419,
+      "rows": [
+        {
+          "d": 15,
+          "oldN": 67,
+          "newN": 67,
+          "controlN": 67,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 22,
+          "newN": 22,
+          "controlN": 22,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 31,
+          "controlN": 31,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 42,
+          "controlN": 42,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 22,
+          "newN": 22,
+          "controlN": 22,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 72,
+          "newN": 71,
+          "controlN": 71,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 53,
+          "newN": 55,
+          "controlN": 55,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 71,
+          "newN": 71,
+          "controlN": 71,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 53,
+          "controlN": 53,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 68,
+          "controlN": 68,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 58,
+          "newN": 57,
+          "controlN": 57,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 70,
+          "newN": 69,
+          "controlN": 69,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 47,
+          "newN": 47,
+          "controlN": 47,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 60,
+          "newN": 59,
+          "controlN": 59,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 69,
+          "controlN": 69,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 77,
+          "controlN": 77,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 60,
+          "newN": 55,
+          "controlN": 55,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 75,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 90,
+          "newN": 82,
+          "controlN": 82,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 64,
+          "newN": 54,
+          "controlN": 54,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 80,
+          "controlN": 80,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 83,
+          "newN": 76,
+          "controlN": 76,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 70,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        }
+      ]
+    },
+    {
+      "hero": 4,
+      "crossing": 8,
+      "oldSilent": 8,
+      "newOutside": 553,
+      "scoreTotal": 1600,
+      "controlTotal": 1600,
+      "eventSignatures": 1600,
+      "rows": [
+        {
+          "d": 15,
+          "oldN": 77,
+          "newN": 77,
+          "controlN": 77,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 38,
+          "newN": 38,
+          "controlN": 38,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 38,
+          "controlN": 38,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 53,
+          "controlN": 53,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 38,
+          "newN": 38,
+          "controlN": 38,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 82,
+          "newN": 83,
+          "controlN": 83,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 61,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 76,
+          "newN": 76,
+          "controlN": 76,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 72,
+          "controlN": 72,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 75,
+          "controlN": 75,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 64,
+          "newN": 66,
+          "controlN": 66,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 81,
+          "newN": 81,
+          "controlN": 81,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 66,
+          "newN": 66,
+          "controlN": 66,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 68,
+          "newN": 67,
+          "controlN": 67,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 76,
+          "controlN": 76,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 94,
+          "controlN": 94,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 60,
+          "newN": 56,
+          "controlN": 56,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 73,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 90,
+          "newN": 82,
+          "controlN": 82,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 63,
+          "newN": 54,
+          "controlN": 54,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 80,
+          "controlN": 80,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 84,
+          "newN": 76,
+          "controlN": 76,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 70,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        }
+      ]
+    },
+    {
+      "hero": 5,
+      "crossing": 8,
+      "oldSilent": 8,
+      "newOutside": 481,
+      "scoreTotal": 1425,
+      "controlTotal": 1425,
+      "eventSignatures": 1425,
+      "rows": [
+        {
+          "d": 15,
+          "oldN": 62,
+          "newN": 62,
+          "controlN": 62,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 32,
+          "newN": 32,
+          "controlN": 32,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 28,
+          "controlN": 28,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 42,
+          "controlN": 42,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 33,
+          "newN": 33,
+          "controlN": 33,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 62,
+          "newN": 63,
+          "controlN": 63,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 44,
+          "newN": 45,
+          "controlN": 45,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 61,
+          "newN": 62,
+          "controlN": 62,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 52,
+          "controlN": 52,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 59,
+          "controlN": 59,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 48,
+          "newN": 51,
+          "controlN": 51,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 62,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 46,
+          "newN": 46,
+          "controlN": 46,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 50,
+          "newN": 50,
+          "controlN": 50,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 77,
+          "controlN": 77,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 60,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 72,
+          "newN": 73,
+          "controlN": 73,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 89,
+          "newN": 89,
+          "controlN": 89,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 63,
+          "newN": 62,
+          "controlN": 62,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 89,
+          "controlN": 89,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 74,
+          "controlN": 74,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 84,
+          "newN": 84,
+          "controlN": 84,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 71,
+          "newN": 70,
+          "controlN": 70,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        }
+      ]
+    },
+    {
+      "hero": 6,
+      "crossing": 8,
+      "oldSilent": 8,
+      "newOutside": 447,
+      "scoreTotal": 1310,
+      "controlTotal": 1310,
+      "eventSignatures": 1310,
+      "rows": [
+        {
+          "d": 15,
+          "oldN": 49,
+          "newN": 49,
+          "controlN": 49,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 22,
+          "newN": 22,
+          "controlN": 22,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 22,
+          "controlN": 22,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 33,
+          "controlN": 33,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 22,
+          "newN": 22,
+          "controlN": 22,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 62,
+          "newN": 62,
+          "controlN": 62,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 46,
+          "newN": 46,
+          "controlN": 46,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 60,
+          "newN": 61,
+          "controlN": 61,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 52,
+          "controlN": 52,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 59,
+          "controlN": 59,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 49,
+          "newN": 50,
+          "controlN": 50,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 62,
+          "newN": 61,
+          "controlN": 61,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 46,
+          "newN": 46,
+          "controlN": 46,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 50,
+          "newN": 50,
+          "controlN": 50,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 59,
+          "controlN": 59,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 77,
+          "controlN": 77,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 60,
+          "newN": 55,
+          "controlN": 55,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 72,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 91,
+          "newN": 82,
+          "controlN": 82,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 63,
+          "newN": 54,
+          "controlN": 54,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 80,
+          "controlN": 80,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 83,
+          "newN": 76,
+          "controlN": 76,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 71,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        }
+      ]
+    },
+    {
+      "hero": 7,
+      "crossing": 8,
+      "oldSilent": 8,
+      "newOutside": 453,
+      "scoreTotal": 1326,
+      "controlTotal": 1326,
+      "eventSignatures": 1326,
+      "rows": [
+        {
+          "d": 15,
+          "oldN": 55,
+          "newN": 55,
+          "controlN": 55,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 26,
+          "newN": 26,
+          "controlN": 26,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 24,
+          "controlN": 24,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 37,
+          "controlN": 37,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 24,
+          "newN": 24,
+          "controlN": 24,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 63,
+          "newN": 63,
+          "controlN": 63,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 46,
+          "newN": 45,
+          "controlN": 45,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 63,
+          "newN": 61,
+          "controlN": 61,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 52,
+          "controlN": 52,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 50,
+          "newN": 48,
+          "controlN": 48,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 60,
+          "newN": 61,
+          "controlN": 61,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 46,
+          "newN": 47,
+          "controlN": 47,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 50,
+          "newN": 49,
+          "controlN": 49,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 59,
+          "controlN": 59,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 76,
+          "controlN": 76,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 60,
+          "newN": 55,
+          "controlN": 55,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 72,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 90,
+          "newN": 82,
+          "controlN": 82,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 63,
+          "newN": 54,
+          "controlN": 54,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 22,
+          "oldN": 0,
+          "newN": 80,
+          "controlN": 80,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 25,
+          "oldN": 0,
+          "newN": 65,
+          "controlN": 65,
+          "raw": 0,
+          "oldSpatial": 0,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 20,
+          "oldN": 84,
+          "newN": 76,
+          "controlN": 76,
+          "raw": 0.17355371900826455,
+          "oldSpatial": 0.17355371900826455,
+          "ambient": 0.2,
+          "score": 0.7,
+          "late": 0
+        },
+        {
+          "d": 15,
+          "oldN": 71,
+          "newN": 60,
+          "controlN": 60,
+          "raw": 0.5351239669421488,
+          "oldSpatial": 0.5351239669421488,
+          "ambient": 0.5351239669421488,
+          "score": 0.7,
+          "late": 0
+        }
+      ]
+    }
+  ],
+  "effects": [
+    {
+      "hero": 0,
+      "volumes": [
+        {
+          "d": 0,
+          "gain": 1,
+          "sources": 1
+        },
+        {
+          "d": 15,
+          "gain": 0.5351239669421488,
+          "sources": 1
+        },
+        {
+          "d": 20,
+          "gain": 0.17355371900826455,
+          "sources": 1
+        },
+        {
+          "d": 22,
+          "gain": 0,
+          "sources": 0
+        },
+        {
+          "d": 25,
+          "gain": 0,
+          "sources": 0
+        }
+      ]
+    },
+    {
+      "hero": 1,
+      "volumes": [
+        {
+          "d": 0,
+          "gain": 1,
+          "sources": 1
+        },
+        {
+          "d": 15,
+          "gain": 0.5351239669421488,
+          "sources": 1
+        },
+        {
+          "d": 20,
+          "gain": 0.17355371900826455,
+          "sources": 1
+        },
+        {
+          "d": 22,
+          "gain": 0,
+          "sources": 0
+        },
+        {
+          "d": 25,
+          "gain": 0,
+          "sources": 0
+        }
+      ]
+    },
+    {
+      "hero": 2,
+      "volumes": [
+        {
+          "d": 0,
+          "gain": 1,
+          "sources": 1
+        },
+        {
+          "d": 15,
+          "gain": 0.5351239669421488,
+          "sources": 1
+        },
+        {
+          "d": 20,
+          "gain": 0.17355371900826455,
+          "sources": 1
+        },
+        {
+          "d": 22,
+          "gain": 0,
+          "sources": 0
+        },
+        {
+          "d": 25,
+          "gain": 0,
+          "sources": 0
+        }
+      ]
+    },
+    {
+      "hero": 3,
+      "volumes": [
+        {
+          "d": 0,
+          "gain": 1,
+          "sources": 1
+        },
+        {
+          "d": 15,
+          "gain": 0.5351239669421488,
+          "sources": 1
+        },
+        {
+          "d": 20,
+          "gain": 0.17355371900826455,
+          "sources": 1
+        },
+        {
+          "d": 22,
+          "gain": 0,
+          "sources": 0
+        },
+        {
+          "d": 25,
+          "gain": 0,
+          "sources": 0
+        }
+      ]
+    },
+    {
+      "hero": 4,
+      "volumes": [
+        {
+          "d": 0,
+          "gain": 1,
+          "sources": 1
+        },
+        {
+          "d": 15,
+          "gain": 0.5351239669421488,
+          "sources": 1
+        },
+        {
+          "d": 20,
+          "gain": 0.17355371900826455,
+          "sources": 1
+        },
+        {
+          "d": 22,
+          "gain": 0,
+          "sources": 0
+        },
+        {
+          "d": 25,
+          "gain": 0,
+          "sources": 0
+        }
+      ]
+    },
+    {
+      "hero": 5,
+      "volumes": [
+        {
+          "d": 0,
+          "gain": 1,
+          "sources": 1
+        },
+        {
+          "d": 15,
+          "gain": 0.5351239669421488,
+          "sources": 1
+        },
+        {
+          "d": 20,
+          "gain": 0.17355371900826455,
+          "sources": 1
+        },
+        {
+          "d": 22,
+          "gain": 0,
+          "sources": 0
+        },
+        {
+          "d": 25,
+          "gain": 0,
+          "sources": 0
+        }
+      ]
+    },
+    {
+      "hero": 6,
+      "volumes": [
+        {
+          "d": 0,
+          "gain": 1,
+          "sources": 1
+        },
+        {
+          "d": 15,
+          "gain": 0.5351239669421488,
+          "sources": 1
+        },
+        {
+          "d": 20,
+          "gain": 0.17355371900826455,
+          "sources": 1
+        },
+        {
+          "d": 22,
+          "gain": 0,
+          "sources": 0
+        },
+        {
+          "d": 25,
+          "gain": 0,
+          "sources": 0
+        }
+      ]
+    },
+    {
+      "hero": 7,
+      "volumes": [
+        {
+          "d": 0,
+          "gain": 1,
+          "sources": 1
+        },
+        {
+          "d": 15,
+          "gain": 0.5351239669421488,
+          "sources": 1
+        },
+        {
+          "d": 20,
+          "gain": 0.17355371900826455,
+          "sources": 1
+        },
+        {
+          "d": 22,
+          "gain": 0,
+          "sources": 0
+        },
+        {
+          "d": 25,
+          "gain": 0,
+          "sources": 0
+        }
+      ]
+    }
+  ],
+  "mute": [
+    {
+      "hero": 0,
+      "pass": true
+    },
+    {
+      "hero": 1,
+      "pass": true
+    },
+    {
+      "hero": 2,
+      "pass": true
+    },
+    {
+      "hero": 3,
+      "pass": true
+    },
+    {
+      "hero": 4,
+      "pass": true
+    },
+    {
+      "hero": 5,
+      "pass": true
+    },
+    {
+      "hero": 6,
+      "pass": true
+    },
+    {
+      "hero": 7,
+      "pass": true
+    }
+  ]
+}

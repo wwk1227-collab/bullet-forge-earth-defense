@@ -2,7 +2,7 @@
 
 - 테스트: https://wwk1227-collab.github.io/bullet-forge-earth-defense/test/
 - 정식: https://wwk1227-collab.github.io/bullet-forge-earth-defense/play.html
-- 현재 시험 기준: audio/opt-snd-001 0b1f323 (Claude OPT-VIS-001 88a3c95 + GPT 국악 오디오 최적화). 다음 후보는 이 소스 기준으로 병합하여 두 작업을 유지.
+- 현재 시험 기준: audio/opt-snd-002 7ec1149 (OPT-SND-001 0b1f323 + Claude OPT-VIS-001 88a3c95 + BGM 연속성). 다음 후보는 이 소스 위에 병합.
 - 직전 기준: audio/gugak-v1-quiet-booster 5698c4a (GPT 국악 부스터).
 - 후보 소스는 각 작업 브랜치에서 유지하고, 승인된 시험 스냅샷만 이 경로에 반영. 정식 플레이본 및 게임 소스는 시험본 게시 과정에서 수정하지 않는다.
 - GPT / Claude / Codex 공통: TASKS.md에 시험 담당·기준 커밋·작업 범위 기록 후 갱신. 기존 담당자와 중복 작업 금지. 테스트 자체는 정식 적용 승인이 아님.
@@ -54,3 +54,7 @@
 
 ## OPT-SND-001 오디오 절감 비교
 🔥 메뉴의 '오디오 조건'으로 자동/전체/음악/효과음/정지, '오디오 절감'으로 이전/절감 비교. 자동은 핵심음 모드 기존 설정을 보존하므로 합주 비교 때는 전체를 명시적으로 선택. 소스 누적·활성 수를 패널에서 확인할 수 있다. URL `?sndmode=all`, `?sndmode=all&sndopt=0`, `?sndmode=all&sndenv=1` (환경 캐시 추가 실험). 단독 실험 `sndtrial=gates,star,pad,move,spin,ally,env` 선택 조합. [TASKS](../TASKS.md) 계측 및 [raw data](opt-snd-001-results.json) 참조. 음량 0/비활성에서는 해당 오디오 경로 소스 예약·생성 중단. 실제 기기 발열·청취 미검증; 정식판 미반영.
+
+
+## OPT-SND-002 음악 연속성
+음악은 플레이어와 지구 거리 무관하게 예약 및 설정 음량 유지. 행성 환경음은 이전 거리 감쇠 + 최소 상대 게인 20% 시험(앰비언트 볼륨0·정지는 예외로 완전 정지). 전투 효과음 거리 감쇠 불변. 🔥 오디오 조건 '전체' 또는 `?sndmode=all` 선택; 사용자가 0으로 둔 볼륨은 올려야 들린다. 자세한 자체 모의검증은 [TASKS](../TASKS.md)와 [결과](opt-snd-002-results.json). 아이폰 실청·발열 검증 대기.
