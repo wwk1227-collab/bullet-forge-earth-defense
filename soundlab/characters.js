@@ -50,6 +50,9 @@ const heroEntries=CHARNAME.map((name,hero)=>{
      create:cue(skill+'-create','부스터기 생성 · '+label,[event('create',skill)],1.15,['launch'])
    };
  }
+ if([3,4,6].includes(hero))entries.instrumentSword=cue('instrument-sword-compare','검 타격 비교 · 배트 → 악기',
+   [[0,'strike','sword',0,0,0,null],[45,'strikeInstrument','sword',0,0,0,null]],2.8,['imp'],
+   {melee:true,info:'앞: 적용된 배트형 · 뒤: 더 굵게 울리는 국악기 후보(청취용)'});
  if(hero===3){
    const parent=isolated('spiral',hero),storm=isolated('storm',hero);
    entries.parentSpin=cue('parent-spin','모탄 회전음',parent.events.filter(e=>e[1]==='spin'),
@@ -89,7 +92,8 @@ function renderHeroRows(){
    ['부스터 유지',e.hold],
    ['부스터 종료',e.stop],
    ['부스터·타격 믹스',e.mixReview,'연속 비교'],
-   ['부스터기 타격음',s.strike,heroSkill==='sword'&&[3,4,6].includes(heroIndex)?'배트형 타격':''],
+   ['부스터기 타격음',s.strike,heroSkill==='sword'&&[3,4,6].includes(heroIndex)?'배트형 타격':heroSkill==='escort'&&heroIndex===2?'볼륨 보정':''],
+   ...(e.instrumentSword&&heroSkill==='sword'?[['검 음색 비교',e.instrumentSword,'배트형 → 악기형 후보']]:[]),
    ['부스터기 생성음',s.create],
    ['부스터기 강화음',null,'독립 효과음 미배정'],
    ['부스터기 강화된 타격음',null,'독립 효과음 미배정'],
