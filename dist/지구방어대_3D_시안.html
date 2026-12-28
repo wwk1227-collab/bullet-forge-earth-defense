@@ -6706,6 +6706,7 @@ const SFXPHYS=(function(){
     const ctx=o.ctx,hero=sel;
     const weapon=skill==='sword'||skill==='shield';
     if(action==='dismiss'&&!siaEnabled())return;
+    if(action==='bounce'&&!siaEnabled()){coreCue('hit','kid',pos);return;}
     const draw=weapon&&action==='create',burst=action==='dismiss';
     const edge=draw&&hero===4;
     const ringDraw=draw&&hero===1;
@@ -7100,7 +7101,12 @@ const SFXPHYS=(function(){
     wrap('spawnBullet',(b)=>{ if(PERF.coreSix){ if(b?.kid&&b.owner===player)coreCue('child',0,b.p);return; } if(b&&b.kid){ const ow=b.owner||'x', g=splitM.get(ow)||{n:0,p:b.p.clone?b.p.clone():b.p,mine:b.owner===(typeof player!=='undefined'?player:null)}; g.n++; splitM.set(ow,g); return; } if(!b) return; const w=wt(b), s=sp(b), E=w*w*w*s*s; if(!cand.launch||E>cand.launch.E) cand.launch={E,w,s,p:b.p.clone?b.p.clone():b.p}; });
     wrapB('onHit',(a)=>{ if(PERF.coreSix){ return; } const b=a[0], m=a[1]; if(!b||!m) return; const w=wt(b), s=sp(b), E=(b.kid?.3:w*w*w)*Math.max(1,s*s)*mt(m); const sr=typeof spdR==='function'?spdR(b):1;
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
-    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ if(!audioActive())return f.apply(this,arguments); const alive=m&&!m.dead, hp=m?.hp, unit=CUR; const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&siaEnabled()&&PERF.bladeSound&&WPNCTX&&cycleStrike())siaNatural.cue('skill',m.p);else if(unit===player&&siaEnabled()&&typeof HITB!=='undefined'&&HITB?.owner===player)siaNatural.cue(HITB.kid?'rain':'hit',m.p);else if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'&&key!=='break'?variation('strike',skillOf(),m.p,true):coreCue(key==='break'?'cleave':'cut',sel,m.p)); else {
+    { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ if(!audioActive())return f.apply(this,arguments); const alive=m&&!m.dead,hp=m?.hp,unit=CUR;
+      const childContact=!!((typeof HITB!=='undefined'&&HITB?.kid)||(typeof KIDHIT!=='undefined'&&KIDHIT));
+      const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&siaEnabled()&&PERF.bladeSound&&WPNCTX&&cycleStrike())siaNatural.cue('skill',m.p);else if(unit===player&&siaEnabled()&&typeof HITB!=='undefined'&&HITB?.owner===player)siaNatural.cue(HITB.kid?'rain':'hit',m.p);else if(theme()==='gugak'&&childContact&&!(unit===player&&siaEnabled())){
+      // A child contact stays a child cue even when the meteor is destroyed or the damage is an area hit.
+      if(unit===player)coreCue('hit','kid',m.p);else allyCue(unit,'hit','kid',m.p);
+      }else if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'&&key!=='break'?variation('strike',skillOf(),m.p,true):coreCue(key==='break'?'cleave':'cut',sel,m.p)); else {
       const detail=key==='break'?(m.mx||m.r>=3?'special':0):
         (typeof HITB!=='undefined'&&HITB?.kid?'kid':m.r>=3?'large':0);
       if(unit===player)coreCue(key,detail,m.p);else allyCue(unit,key,detail,m.p);
