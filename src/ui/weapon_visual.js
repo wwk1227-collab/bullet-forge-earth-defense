@@ -43,6 +43,7 @@ function strokePixelWorld(x,z,nx,nz){
 function strokeSpread(type,f){
   if(type===2) return 1-f;
   if(type===4) return Math.min(1,(1-f)/WPNVIS.starTip);
+  if(type===7&&URIBLADE.on){ const a=1-URIBLADE.hexL; return f<=a?1:1-(1-URIBLADE.hexW)*(f-a)/URIBLADE.hexL; }   /* 12-28: 우리 검 끝을 육각형 모서리처럼 비스듬히 깎음 (끝 폭 hexW) */
   return 1;
 }
 function strokeActive(type,count){
