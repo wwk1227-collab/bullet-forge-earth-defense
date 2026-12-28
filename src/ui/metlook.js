@@ -23,8 +23,10 @@ const METLOOK2=(()=>{
   const mix=(a,b,t)=>a.clone().lerp(b,Math.max(0,Math.min(1,t)));
   const COOL=C('#6f7fa6'), COOLK=.18;   /* 디렉터 2026-12-22: 고기처럼 보임 → 모든 색을 바닥 남색 쪽으로 살짝 (쿨톤) */
   const L={};
+  /* 12-28 22:11 디렉터: 특수운석 4종(탱고·스파이럴·스파이크·드릴)의 몸통·핵은 보통 운석과 같은 살구→장밋빛 보라 (따로 놀지 않게) */
+  const NA=C(METCORE.top), NB=C(METCORE.bot), NORM=(t)=>mix(NA,NB,t);
   /* 탱고 반쪽: 안쪽(−x)은 납작한 주황 단면, 바깥은 회청색 + 작은 육면체 돌기 */
-  { const blue=C('#8293b6'), blueD=C('#5a6a8e'), org=C('#c98466'), orgD=C('#7e5566');
+  { const blue=C('#8293b6'), blueD=C('#5a6a8e'), org=NA, orgD=NB;   /* 12-28: 탱고 반쪽 안쪽 단면도 보통 운석 색 (주황 → 살구·장밋빛) */
     const g=rock(2.3,1,.16,[crater(.8,.3,.4,.32,.18),crater(.6,-.5,-.3,.22,.12)]), a=g.attributes.position, v=V();
     for(let i=0;i<a.count;i++){ v.fromBufferAttribute(a,i); if(v.x<0) v.x*=.22; v.y*=1.18; v.z*=.95; a.setXYZ(i,v.x,v.y,v.z); }
     paint(g,(c)=>{ const edge=c.x+.12*Math.sin(c.y*7+c.z*5); return edge<.18?mix(org,orgD,-c.y*.5+.3):mix(blue,blueD,.5-c.y*.4); });
@@ -32,15 +34,15 @@ const METLOOK2=(()=>{
       const b=new THREE.BoxGeometry(.17,.17,.17).toNonIndexed(); b.rotateX(i); b.rotateY(i*1.3); b.translate(d.x*1.02,d.y*1.15,d.z*.95); paint(b,()=>mix(blue,blueD,.3)); studs.push(b); }
     L.tangoHalf=merge([g,...studs]); }
   /* 탱고 핵: 크레이터 많은 주황 공 */
-  L.tangoCore=paint(rock(5.1,2,.06,[crater(1,.4,.6,.38,.2),crater(-.4,.6,.7,.25,.12),crater(.2,-.7,-.5,.22,.1)]),(c)=>mix(C('#d39a6c'),C('#3f3a54'),.45-c.y*.55+.25*c.x));
+  L.tangoCore=paint(rock(5.1,2,.06,[crater(1,.4,.6,.38,.2),crater(-.4,.6,.7,.25,.12),crater(.2,-.7,-.5,.22,.1)]),(c)=>NORM(.45-c.y*.55+.25*c.x));
   /* 스파이럴 조각: 화살촉 (+x 쪽이 뾰족), 뒤는 붉은 갈색, 앞은 베이지 */
   { const g=rock(7.7,1,.14,[crater(.3,.9,.1,.3,.14)]), a=g.attributes.position, v=V();
     for(let i=0;i<a.count;i++){ v.fromBufferAttribute(a,i); v.x*=1.9; const t=Math.max(0,(v.x+.4)/2.3); v.y*=(1-.82*t)*.75; v.z*=(1-.82*t)*.85; a.setXYZ(i,v.x,v.y,v.z); }
     L.arrow=paint(g,(c)=>mix(C('#5c4652'),C('#c4c3c6'),(c.x+.9)/1.9+.1*Math.sin(c.z*9))); }
   /* 스파이럴 핵: 보라→주황 노을빛 공 */
-  L.spiralCore=paint(rock(3.3,2,.04,[crater(.9,.3,.3,.3,.1)]),(c)=>mix(C('#6a5c9c'),C('#d8a27e'),(-c.y*.9+.5)+.15*Math.sin(c.x*6)));
+  L.spiralCore=paint(rock(3.3,2,.04,[crater(.9,.3,.3,.3,.1)]),(c)=>NORM(.5+c.y*.9-.15*Math.sin(c.x*6)));
   /* 드릴 머리: 붉은 바위 */
-  L.drillBase=paint(rock(9.1,1,.17,[crater(-.2,.8,.4,.34,.2),crater(-.6,-.3,.7,.22,.12)]),(c)=>mix(C('#ad6a60'),C('#4c3a4c'),.4-c.y*.5));
+  L.drillBase=paint(rock(9.1,1,.17,[crater(-.2,.8,.4,.34,.2),crater(-.6,-.3,.7,.22,.12)]),(c)=>NORM(.4-c.y*.5));
   /* 드릴 날: 꼬인 홈이 파인 원뿔 (밑면 x=0 → 끝 x=2.3), 붉은 → 보라 → 옅은 청록 */
   { const H=2.3, g=new THREE.ConeGeometry(.82,H,9,10).toNonIndexed(), a=g.attributes.position, v=V();
     for(let i=0;i<a.count;i++){ v.fromBufferAttribute(a,i); const h=(v.y+H/2)/H, th=Math.atan2(v.z,v.x)+h*Math.PI*1.7, rr=Math.hypot(v.x,v.z)*(1-.2*Math.max(0,Math.sin(3*(Math.atan2(v.z,v.x))+h*Math.PI*5.1)));
@@ -48,7 +50,7 @@ const METLOOK2=(()=>{
     g.rotateZ(-Math.PI/2); g.translate(H/2,0,0);
     L.drillCone=paint(g,(c)=>{ const h=c.x/H; return h<.55?mix(C('#8c5862'),C('#5f5c84'),h/.55):mix(C('#5f5c84'),C('#bccfdc'),(h-.55)/.45); }); }
   /* 스파이크: 붉은 보라 속 + 가시 8개 (밑은 붉고 끝은 회청색) */
-  { const core=paint(rock(4.4,1,.2),()=>C('#4c3d5e')), parts=[core];
+  { const core=paint(rock(4.4,1,.2),(c)=>NORM(.45-c.y*.5)), parts=[core];
     const dirs=[[1,.1,0],[.5,.15,.86],[-.5,.05,.86],[-1,.12,0],[-.5,.1,-.86],[.5,.05,-.86],[.15,1,.1],[-.2,-.35,-.9]];   /* 마지막 가시: 바로 밑(-y)이면 바닥을 뚫어서 비스듬히 옆으로 (디렉터 12-23, 위에서는 원래 안 보이던 가시) */
     dirs.forEach((d,i)=>{ const dir=new THREE.Vector3(...d).normalize(), h=1.55+.25*hash(i,3,1), s=new THREE.ConeGeometry(.36,h,5,2).toNonIndexed(), sa=s.attributes.position, v=V();
       for(let k=0;k<sa.count;k++){ v.fromBufferAttribute(sa,k); v.x+=(hash(v.y,i,k%3)-.5)*.08; v.z+=(hash(i,v.y,1)-.5)*.08; sa.setXYZ(k,v.x,v.y,v.z); }

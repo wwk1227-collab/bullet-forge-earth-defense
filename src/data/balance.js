@@ -463,3 +463,5 @@ const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:5, nebA:.45, nebOp:.32
   planets:{ 0:{a:'#3d5aa8',b:'#1c2b66'}, 1:{a:'#b8b6c8',b:'#5a5872'}, 2:{a:'#8fc9cf',b:'#3f6f86',ring:'#b8e3e6',ringTilt:1.3,ringFlat:.3},
     3:{a:'#9c8f8a',b:'#4a4252'}, 4:{a:'#d8c79a',b:'#8a6a5a'}, 5:{a:'#c9a27e',b:'#6e4a46',bands:6,spot:'#b8604f'},
     6:{a:'#d2bf92',b:'#7a6650',ring:'#e0d2ad',ringTilt:.35,ringFlat:.32,bands:4}, 7:{a:'#b5624e',b:'#5a2a3a'} } };   /* 행성: 0 해왕성(아라) 1 달(여울은 지구가 가운데라 달) 2 천왕성 3 수성 4 금성 5 목성 6 토성 7 화성 */
+/* 12-28 22:11 디렉터: METCORE 보통 운석 몸 색 (위 살구 → 아래 장밋빛 보라). 특수운석 4종 핵·몸통·스파이럴 코도 이 색으로 */
+const METCORE={ top:'#ecd6c4', bot:'#c08a9c' };
