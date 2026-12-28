@@ -138,6 +138,7 @@ function init(){
   supG=ctx.createGain();supG.gain.value=0;supF=ctx.createBiquadFilter();supF.type='lowpass';supF.frequency.value=5200;supG.connect(supF).connect(softenTop(bus));applyMix();
   if(!OPTSND.has('gates')){meter=ctx.createAnalyser();meter.fftSize=2048;masterTap.connect(meter);supMeter=ctx.createAnalyser();supMeter.fftSize=2048;supF.connect(supMeter);bedMeter=ctx.createAnalyser();bedMeter.fftSize=2048;lay[8].f.connect(bedMeter);}
   ({bed,bWind,petals,bassV,BASS,SUP,SUPG}=createMusicVoices({ctx:musicCtx,noise,at,env,hz,mark,note,nz,osc,out}));
+  gugakHarmony=createGugakHarmony(musicCtx,hz);
   /* 비브라폰 떨림 */
   {const d=ctx.createGain();d.gain.value=.28;modTargets.push([d,4.2]);const vg=ctx.createGain();vg.gain.value=.72;d.connect(vg.gain);vg.connect(lay[4].g);lay[4].in=vg;}
   /* 로즈 로터리 떨림 */
@@ -186,7 +187,11 @@ function sched(s,t){
     if(on[7]&&ME===7){duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.8,t);duck.gain.linearRampToValueAtTime(1,t+.26);}mark(7,t);}
   if(lb%8===7&&st===12&&P_.sec.lay.includes(7)){const o=ownSource('createOscillator');o.frequency.setValueAtTime(hz(38),t);o.frequency.exponentialRampToValueAtTime(hz(31),t+.9);const g=env(t,.004,1.3,.7);o.connect(g).connect(out(7));o.start(t);o.stop(t+1.5);mark(7,t);}
 }
-let bed,bWind,petals,bassV,BASS,SUP,SUPG;
+let bed,bWind,petals,bassV,BASS,SUP,SUPG,gugakHarmony;
+function harmonyMode(){
+  const isGugak=typeof PHYSFX!=='undefined'&&['gugak','saeng'].includes(PHYSFX.theme);
+  return isGugak?OPTSND.harmony:'legacy';
+}
 /* 원 도탄 세 소리 역할: 주 = 핑거 베이스, 보조(부착) = 마림바, 주입 PLUCK0 번부터 뮤트 플럭이 한 옥타브 위로 겹침 (12번 더 주입하면 최대) */
 const PLUCK0=4;
 /* 겹침 소리: 내 말을 본체에 PLUCK0 번 넘게 주입하면 주 악기 위에 점점 커지며 겹침 (원은 위 pluck2) */
@@ -213,7 +218,11 @@ const SUPBOOST=4.5, MAINBOOST=1.6;
 function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=Math.min(1,(INJ+1)/GROWN);
   lay.forEach((x,i)=>{const band=i<8&&SONG[SEC].lay.includes(i)?BAND:0,w=i===ME?Math.max(band,MAINBOOST*(.45+.55*mw)*grow):(i<8?BAND:1);x.g.gain.setTargetAtTime(on[i]?w:0,ctx.currentTime,.08);});
   lay[ME].f.frequency.setTargetAtTime(CUT[ME]*(.6+.9*Math.min(1,INJ/6)),ctx.currentTime,.1);
-  supG.gain.setTargetAtTime(sw?SUPBOOST*(.5+.5*sw):0,ctx.currentTime,.08);}
+  const mode=harmonyMode();
+  const band=SONG[SEC].lay.includes(ME)?BAND:0;
+  const mainWeight=Math.max(band,MAINBOOST*(.45+.55*mw)*grow);
+  const level=mode==='off'?0:mode==='gugak'?GUGAK_HARMONY.level*mainWeight:SUPBOOST*(.5+.5*sw);
+  supG.gain.setTargetAtTime(sw?level:0,ctx.currentTime,.08);}
 /* 방향(박)마다 시작 음: 1층 기준이 위로 갔다 내려오는 물결 (예전엔 방향 번호만큼 계속 올라가 3·4박부터 너무 높았음) */
 const DIRT=[0,1,2,1,0,1,2,1];
 /* ── 내 빌드 선율: 본체에 넣은 카드 순서(ORD)가 그대로 짧은 선율이 됨 ──
@@ -225,6 +234,16 @@ function ordSched(s,t){ if(!ORD.length||s%32!==8) return; const ch=at(s).ch, L=O
   L.forEach((u,i)=>{ if(u===ME) return;   /* 내 말 = 쉼표: 순서(박자 자리)만 만들고 소리는 안 냄 → 삐이익 리코더 없음 */ const ix=(u*3+i*2)%ch.t.length, m=ch.t[ix]+(i%4===3?12:0)-12, gg=ctx.createGain(); gg.gain.value=SUPG[u]*.6; gg.connect(g); SUP[u](m,t+i*S16*2,gg,1); });
   setTimeout(()=>{try{g.disconnect();}catch(e){}},(t-ctx.currentTime+L.length*S16*2+2)*1000); }
 function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=ATT[k8];if(!st.length)return;
+  const mode=harmonyMode();
+  if(mode==='off'){markS(k8,t);return;}
+  if(mode==='gugak'){
+    const notes=st.slice(0,GUGAK_HARMONY.max).map((u,f)=>{
+      const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12;
+      return [u,m];
+    });
+    gugakHarmony.play(notes,t,Math.max(.04,S16*2-.016),supG);
+    markS(k8,t);return;
+  }
   const p=ctx.createStereoPanner();p.pan.value=Math.sin(k8*Math.PI/4)*.2;   /* 좌우는 살짝만 (한쪽만 나오는 헤드셋·폰 스피커에서도 다 들리게) */p.connect(supG);
   /* 층마다 자기 음: 1층 = 그 방향 기본 음, 2·3·4층 = 화음에서 한 칸씩 위 음 → 한 방향을 다 채우면 4음 화음 */
   /* 같은 카드가 이어 쌓이면 동시에 치지 않고 32분음표로 '디리다당' (그 캐릭터 솔로), 다른 카드끼리는 거의 동시에 화음.
@@ -381,7 +400,7 @@ function sync(){
   if((ingame&&!wasIn)||(!build&&!PREV&&sel!==lastSel)){ step=0; nextT=ctx.currentTime+.06; SEC=0; }   /* 판 시작·말 바꿈 → 곡 처음(인트로)부터 */ wasIn=ingame; lastSel=sel;
   for(let i=0;i<8;i++) on[i]=i===ME||SONG[SEC].lay.includes(i);
   const b=FB!==null?FB:(typeof BOOSTVIS!=='undefined'&&BOOSTVIS);
-  const ns=SEC+'|'+ME+'|'+INJ+'|'+ATT.map(x=>x.join('.')).join('/')+'|'+on.join('');
+  const ns=SEC+'|'+ME+'|'+INJ+'|'+ATT.map(x=>x.join('.')).join('/')+'|'+on.join('')+'|'+harmonyMode();
   if(scoreLive&&ns!==sig){ sig=ns; applyMix(); }
   if(scoreLive&&b!==boosting){ boosting=b; bSweep(b); lay.forEach((x,i)=>{ if(i!==3&&i<8) x.f.frequency.setTargetAtTime(b?Math.min(18000,CUT[i]*3.5):CUT[i],ctx.currentTime,b?.08:.35); }); }
 }
@@ -402,7 +421,7 @@ function stop(){
   if(!playing)return;
   playing=false;clearInterval(timer);timer=null;lastTick=0;
   scoreLive=ambLive=fxLive=false;ambienceRange=undefined;setRoutes(false,false,false);
-  muteEffects();releaseSources('score');releaseSources('amb');scoreMods(false);clearTimeout(sectionTimer);sectionTimer=null;
+  muteEffects();gugakHarmony?.stop();releaseSources('score');releaseSources('amb');scoreMods(false);clearTimeout(sectionTimer);sectionTimer=null;
   if(unlockEl)unlockEl.pause();
   if(ctx&&ctx.state!=='closed')ctx.suspend().catch(()=>{});
 }
@@ -417,7 +436,7 @@ function refresh(){
     playing=true;step=0;nextT=ctx.currentTime+.08;resetPassage();
     wasIn=false;lastSel=-1;lastPrev=null;sig='';lastTick=0;
   }
-  if(scoreLive&&!s){releaseSources('score');scoreMods(false);boosting=false;clearTimeout(sectionTimer);sectionTimer=null;}
+  if(scoreLive&&!s){gugakHarmony?.stop();releaseSources('score');scoreMods(false);boosting=false;clearTimeout(sectionTimer);sectionTimer=null;}
   if(ambLive&&!a)releaseSources('amb');
   if(fxLive&&!f)muteEffects();
   if(s&&!scoreLive){sig='';scoreMods(true);resetPassage();}
@@ -468,7 +487,8 @@ function audioStats(){
     ambienceRange:ambLive?ambienceRange:0,late:counts.late,maxGap:counts.maxGap,
     active:{score:sourceSets.score.size,amb:sourceSets.amb.size,fx:sourceSets.fx.size},
     peaks:{...peaks},buffers:{...buffers},analysis:!!meter,mode:OPTSND.mode,optimized:OPTSND.on,
-    created:{score:counts.score,amb:counts.amb,fx:counts.fx}};
+    created:{score:counts.score,amb:counts.amb,fx:counts.fx},
+    harmony:{mode:harmonyMode(),...(gugakHarmony?.stats()||{notes:0,buffers:0,peakChord:0,active:0})}};
 }
 function hitS(k){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MSK[k]) if(t<=now&&t>b) b=t; return b; }
 function pulseS(k,kk=7){ const b=hitS(k); return b<0?0:Math.exp(-(ctx.currentTime-b)*kk); }
@@ -477,5 +497,9 @@ const SPA={};
 function spec(i){ if(!ctx||!playing||!lay[i]) return null; touchAnalysis();let a=SPA[i]; if(!a){ const an=ctx.createAnalyser(); an.fftSize=256; an.smoothingTimeConstant=.82; lay[i].f.connect(an); a=SPA[i]={an,d:new Uint8Array(an.frequencyBinCount)}; } a.an.getByteFrequencyData(a.d); return a.d; }
 function hitOf(i){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MK[i]) if(t<=now&&t>b) b=t; return b; }
 function pulse(i,k=8){ const b=hitOf(i); if(b<0||!lay[i]) return 0; return Math.exp(-(ctx.currentTime-b)*k)*Math.min(1,lay[i].g.gain.value*1.5); }   /* 0~1: 방금 쳤으면 1, 점점 0 (그 악기가 안 들리면 0) */
-return {clearTail,song:()=>({cur:CURS,pend:PENDS,n:SONGS[CURS].n,bpm:BPM}),setSong:k=>{ PENDS=k; },setAmb:v=>{SFXCFG.ambVol=v;refresh();},setVol:v=>{SFXCFG.musicVol=v;refresh();},setEffects:v=>{SFXCFG.vol=v;refresh();},effectsActive,audioStats,refresh,start,stop,toggle,pulse,hitOf,pulseS,spec,notesSince,now:()=>ctx?ctx.currentTime:0,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,ord:(b.ord||[]).slice(),att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>{touchAnalysis();return {rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting}}};
+function setHarmony(mode){
+  if(!['gugak','off','legacy'].includes(mode))return;
+  gugakHarmony?.stop();OPTSND.harmony=mode;sig='';if(scoreLive)applyMix();
+}
+return {clearTail,setHarmony,song:()=>({cur:CURS,pend:PENDS,n:SONGS[CURS].n,bpm:BPM}),setSong:k=>{ PENDS=k; },setAmb:v=>{SFXCFG.ambVol=v;refresh();},setVol:v=>{SFXCFG.musicVol=v;refresh();},setEffects:v=>{SFXCFG.vol=v;refresh();},effectsActive,audioStats,refresh,start,stop,toggle,pulse,hitOf,pulseS,spec,notesSince,now:()=>ctx?ctx.currentTime:0,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,ord:(b.ord||[]).slice(),att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>{touchAnalysis();return {rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting}}};
 })();

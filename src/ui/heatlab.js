@@ -34,24 +34,26 @@ let LABSTAT={fps:0,upd:0,ren:0};
   document.head.appendChild(st);
   const b=document.createElement('button'); b.id='hlB'; b.textContent='🔥'; b.title='발열 실험';
   const p=document.createElement('div'); p.id='hlP';
-  const rows=[['sndMode','오디오 조건'],['sndOpt','오디오 절감'],['metAtk','운석이 말 공격'],['hitRing','타격 원'],['hitFlash','타격 번쩍'],['hitSquash','타격 찌그러짐·흔들림'],['coreSix','핵심음 모드'],['siaNaturalTrial','시아 자연음 (A/B)'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['trailShadow','잔상 그림자'],['trailLong','모탄 잔상 길게(32/16)'],['judgeRing','묶음 자탄 바닥 원'],['bgDeep','배경 깊이층'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
+  const rows=[['sndMode','오디오 조건'],['sndOpt','오디오 절감'],['sndHarmony','부착 화음'],['metAtk','운석이 말 공격'],['hitRing','타격 원'],['hitFlash','타격 번쩍'],['hitSquash','타격 찌그러짐·흔들림'],['coreSix','핵심음 모드'],['siaNaturalTrial','시아 자연음 (A/B)'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['trailShadow','잔상 그림자'],['trailLong','모탄 잔상 길게(32/16)'],['judgeRing','묶음 자탄 바닥 원'],['bgDeep','배경 깊이층'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
   p.innerHTML='<div id="hlM">측정 중…</div>'+rows.map(([k,n])=>`<div class="r"><span>${n}</span><button data-k="${k}"></button></div>`).join('')+'<div id="hlN" style="color:#ffd08a;margin-top:4px"></div><div style="opacity:.7;margin-top:6px">하나씩 바꾸고 3~4분 해보며 비교</div>';
   document.body.append(b,p);
   const lab=()=>p.querySelectorAll('button').forEach(x=>{ const k=x.dataset.k, v=S[k];
     if(k==='sndMode'){x.textContent=({auto:'기존',all:'전체',music:'음악만',effects:'효과음만',off:'정지'})[OPTSND.mode];x.classList.toggle('on',OPTSND.mode!=='off');return;}
     if(k==='sndOpt'){x.textContent=OPTSND.on?'절감':'기존';x.classList.toggle('on',OPTSND.on);return;}
+    if(k==='sndHarmony'){x.textContent=({gugak:'국악',off:'꺼짐',legacy:'기존'})[OPTSND.harmony];x.classList.toggle('on',OPTSND.harmony!=='off');return;}
     x.disabled=S.coreSix&&['sfxOnly','sfxPhys','moveTone','gaugeOn'].includes(k);
     if(x.disabled){x.textContent='자동';x.classList.remove('on');return;}
     x.textContent=k==='pr'?v+'배':k==='fps'?v+'fps':(v?'켜짐':'꺼짐'); x.classList.toggle('on',k==='pr'?v>=PERF.pr:k==='fps'?v>=60:!!v); });
   p.addEventListener('click',e=>{ const x=e.target.closest('button'); if(!x) return; const k=x.dataset.k;
     if(k==='sndMode'){const modes=['auto','all','music','effects','off'];OPTSND.mode=modes[(modes.indexOf(OPTSND.mode)+1)%modes.length];MUSIC.refresh();lab();return;}
     if(k==='sndOpt'){OPTSND.on=!OPTSND.on;SFXPHYS.resetCore();MUSIC.refresh();lab();return;}
+    if(k==='sndHarmony'){const modes=['gugak','off','legacy'];MUSIC.setHarmony(modes[(modes.indexOf(OPTSND.harmony)+1)%modes.length]);lab();return;}
     if(k==='pr') S.pr=S.pr>=2?1.5:S.pr>=1.5?1:2; else if(k==='fps') S.fps=S.fps>=60?30:60; else S[k]=!S[k];
     save(); apply(); lab(); if(k==='lite3'&&MUSIC.now&&MUSIC.now()>0){ const n=p.querySelector('#hlN'); n.textContent='음악 가볍게: 새로고침하면 적용'; } });
   b.addEventListener('click',()=>p.classList.toggle('open'));
   ['touchstart','pointerdown'].forEach(ev=>{ b.addEventListener(ev,e=>e.stopPropagation()); p.addEventListener(ev,e=>e.stopPropagation()); });
   setInterval(()=>{ if(!p.classList.contains('open')) return; const kids=B.filter(x=>!x.dead&&x.kid).length;
     const au=MUSIC.audioStats();
-    p.querySelector('#hlM').innerHTML=`<b>${LABSTAT.fps} fps</b> · 계산 <b>${LABSTAT.upd.toFixed(1)}</b>ms · 그리기 <b>${LABSTAT.ren.toFixed(1)}</b>ms<br>탄 ${B.length} (자탄 ${kids}) · 운석 ${M.length} · ${GAME.players||1}인<br>오디오 ${au.context} · 음악 ${au.score?'ON':'OFF'} / 바탕 ${au.amb?'ON':'OFF'} / 효과 ${au.fx?'ON':'OFF'}<br>활성 음원 ${au.active.score}/${au.active.amb}/${au.active.fx} · 생성 ${au.created.score}/${au.created.amb}/${au.created.fx} · 늦은 박 ${au.late} · 최대 간격 ${au.maxGap}ms`; },500);
+    p.querySelector('#hlM').innerHTML=`<b>${LABSTAT.fps} fps</b> · 계산 <b>${LABSTAT.upd.toFixed(1)}</b>ms · 그리기 <b>${LABSTAT.ren.toFixed(1)}</b>ms<br>탄 ${B.length} (자탄 ${kids}) · 운석 ${M.length} · ${GAME.players||1}인<br>오디오 ${au.context} · 음악 ${au.score?'ON':'OFF'} / 바탕 ${au.amb?'ON':'OFF'} / 효과 ${au.fx?'ON':'OFF'}<br>활성 음원 ${au.active.score}/${au.active.amb}/${au.active.fx} · 생성 ${au.created.score}/${au.created.amb}/${au.created.fx} · 늦은 박 ${au.late} · 최대 간격 ${au.maxGap}ms<br>부착 화음 ${au.harmony.mode} · 재생 ${au.harmony.notes} · 캐시 ${au.harmony.buffers}/8`; },500);
   setTimeout(()=>{ apply(); lab(); },300);
 })();

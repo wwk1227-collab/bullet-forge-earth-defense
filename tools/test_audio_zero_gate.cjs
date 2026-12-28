@@ -14,7 +14,7 @@ class AC{
 }
 for(const k of ['Gain','DynamicsCompressor','BiquadFilter','Analyser','Delay','Convolver','StereoPanner'])AC.prototype['create'+k]=function(){return new Node(this)}
 const audio={paused:true,setAttribute(){},play(){this.paused=false;return Promise.resolve()},pause(){this.paused=true}};
-const sandbox={console,AudioContext:AC,document:{hidden:false,createElement:()=>audio,addEventListener(){}},navigator:{},localStorage:{getItem(){return null},setItem(){}},URL:{createObjectURL(){return''}},Blob,addEventListener(){},setInterval(fn){const id=++seq;intervals.set(id,fn);return id},clearInterval(id){intervals.delete(id)},setTimeout(){},performance:{now:()=>ac?.currentTime*1000||0},innerWidth:1000,sel:2,GAME:{on:false,over:false,gains:[],picks:0},PL:{x:0,z:0},player:{userData:{}},createSiaNatural:()=>({tick(){},reset(){},stats:{},cue(){}})};
+const sandbox={console,URLSearchParams,AudioContext:AC,document:{hidden:false,createElement:()=>audio,addEventListener(){}},navigator:{},localStorage:{getItem(){return null},setItem(){}},URL:{createObjectURL(){return''}},Blob,addEventListener(){},setInterval(fn){const id=++seq;intervals.set(id,fn);return id},clearInterval(id){intervals.delete(id)},setTimeout(){},clearTimeout(){},performance:{now:()=>ac?.currentTime*1000||0},innerWidth:1000,sel:2,GAME:{on:false,over:false,gains:[],picks:0},PL:{x:0,z:0},player:{userData:{}},createSiaNatural:()=>({tick(){},reset(){},stats:{},cue(){}})};
 sandbox.window=sandbox;vm.createContext(sandbox);const run=s=>vm.runInContext(s,sandbox);
 for(const p of ['balance.js','music_score.js','music_voices.js','music.js','sfx.js','sfx_phys.js'])run(fs.readFileSync(path.join(root,p==='balance.js'?'src/data':'src/ui',p),'utf8'));
 const stats=()=>run('MUSIC.audioStats()');

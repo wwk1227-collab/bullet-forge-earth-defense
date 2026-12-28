@@ -1,10 +1,11 @@
 // OPT-SND-001 · test-only. Each trial can be separately activated with ?sndtrial=... .
 const OPTSND=(()=>{
-  const q=new URLSearchParams(typeof location==='undefined'?'':location.search);
+  const q=typeof URLSearchParams==='function'?new URLSearchParams(typeof location==='undefined'?'':location.search):{has:()=>false,get:()=>null};
   const valid=['auto','all','music','effects','off'];
   const trials=['gates','star','pad','move','spin','ally','env'];
   const selected=q.has('sndtrial')?q.get('sndtrial').split(','):q.get('sndenv')==='1'?trials:trials.filter(k=>k!=='env');
   return {on:q.get('sndopt')!=='0',mode:valid.includes(q.get('sndmode'))?q.get('sndmode'):'auto',
+    harmony:q.get('sndharm')==='0'?'off':q.get('sndharm')==='legacy'?'legacy':'gugak',
     has(k){return this.on&&selected.includes(k)},trials:selected};
 })();
 
@@ -209,4 +210,87 @@ const SUPN=['신비 벨','마림바','맑은 리드','고토 튕김','잔물결'
 /* 보조 악기 크기 맞춤 (따로 녹음해 잰 크기가 30배까지 달라 몇 개만 들렸음 → 비슷한 크기로) */
 const SUPG=[1.1,.8,2.4,1.6,1.5,2.5,1.2,.5];   /* 보조 크기 맞춤 (따로 녹음해 재서, 0.5초 RMS 약 0.028 로) */
   return {bed,bWind,petals,bassV,BASS,SUP,SUPG};
+}
+
+// Cached, single-source Gugak accompaniment. Registers and timbres follow the
+// eight approved character voices; pitch classes are still the original score.
+const GUGAK_HARMONY={max:3,level:.35,register:[62,59,50,74,65,48,57,45]};
+function createGugakHarmony(ctx,hz){
+  const bank=new Map(),active=new Set();
+  const info={notes:0,buffers:0,peakChord:0};
+  function sample(hero){
+    if(bank.has(hero))return bank.get(hero);
+    const sr=ctx.sampleRate,dur=.42,f=hz(GUGAK_HARMONY.register[hero]),tau=2*Math.PI;
+    const buf=ctx.createBuffer(1,Math.round(sr*dur),sr);
+    const data=buf.getChannelData(0);
+    let seed=312+hero,noise=0,low=0,energy=0,peak=0;
+    const bowed=hero===1||hero===7,wind=hero===3;
+    const attack=bowed?.024:wind?.018:.004;
+    const decay=hero===5?.10:hero===4?.19:bowed||wind?.38:hero===6?.21:.16;
+    const cutoff=[2800,2200,1700,3300,2800,1500,2300,1200][hero];
+    const alpha=1-Math.exp(-tau*cutoff/sr);
+    for(let i=0;i<data.length;i++){
+      const t=i/sr,p=tau*f*t,edge=1-Math.exp(-t/.018),hit=Math.exp(-t/.023);
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      noise+=.32*(seed/2147483648-1-noise);
+      let v=0;
+      if(bowed){
+        const q=p-(hero===7?2.7:1.6)*edge+.075*Math.sin(38*t);
+        v=.78*Math.sin(q)+.38*Math.sin(2*q)+.23*Math.sin(3*q)+.11*Math.sin(5*q)+.09*noise;
+        if(hero===7)v+=.16*Math.sin(4*q);
+      }else if(wind){
+        const q=p-.7*edge+.04*Math.sin(34*t);
+        v=.9*Math.sin(q)+.18*Math.sin(2*q)+.07*Math.sin(3*q)+.11*noise;
+      }else if(hero===6){
+        v=.74*Math.sin(p)+.16*Math.sin(1.009*p)+.18*Math.sin(2.36*p)*Math.exp(-t/.09);
+      }else if(hero===4){
+        v=.78*Math.sin(p)+.26*Math.sin(1.006*p)+.26*Math.sin(2.008*p)+.17*Math.sin(3.04*p)*hit;
+      }else if(hero===5){
+        const q=p+tau*1.6*edge;
+        v=Math.sin(q)+.34*Math.sin(1.61*q)+.14*Math.sin(2.37*q)+.45*hit*noise;
+      }else{
+        const q=p+(hero===2?1.4:.35)*edge;
+        v=.9*Math.sin(q)+.48*Math.sin(2*q)+.20*Math.sin(3.02*q)+.25*hit*noise;
+        if(hero===2)v+=.12*Math.sin(4*q);
+      }
+      const a=Math.max(0,Math.min(1,t/attack,(dur-t)/.024))*Math.exp(-t/decay);
+      low+=alpha*(v-low);
+      const x=low*a;
+      data[i]=x;energy+=x*x;peak=Math.max(peak,Math.abs(x));
+    }
+    // Equal nominal RMS; keep transient peaks soft enough for a three-note chord.
+    const norm=Math.min(.12/Math.sqrt(energy/data.length||1),.38/(peak||1));
+    for(let i=0;i<data.length;i++)data[i]*=norm;
+    bank.set(hero,buf);info.buffers++;
+    return buf;
+  }
+  function play(notes,t,span,dest){
+    const n=Math.min(GUGAK_HARMONY.max,notes.length);
+    if(!n)return;
+    info.peakChord=Math.max(info.peakChord,n);
+    for(let i=0;i<n;i++){
+      const [hero,m]=notes[i],ref=GUGAK_HARMONY.register[hero];
+      if(ref===undefined)continue;
+      let pitch=m;
+      while(pitch<ref-6)pitch+=12;
+      while(pitch>ref+6)pitch-=12;
+      const b=sample(hero),rate=Math.pow(2,(pitch-ref)/12);
+      const len=Math.min(b.duration/rate,span,.20);
+      const src=ctx.createBufferSource(),g=ctx.createGain();
+      src.buffer=b;src.playbackRate.value=rate;
+      const level=1/Math.sqrt(n);
+      g.gain.setValueAtTime(level,t);
+      g.gain.setValueAtTime(level,t+Math.max(0,len-.024));
+      g.gain.linearRampToValueAtTime(0,t+len);
+      src.connect(g).connect(dest);
+      active.add(src);info.notes++;
+      src.addEventListener('ended',()=>{active.delete(src);try{src.disconnect();g.disconnect()}catch(_){}},{once:true});
+      src.start(t);src.stop(t+len);
+    }
+  }
+  function stop(){
+    for(const s of active){try{s.stop();s.disconnect()}catch(_){}}
+    active.clear();
+  }
+  return {play,stop,stats:()=>({...info,active:active.size})};
 }

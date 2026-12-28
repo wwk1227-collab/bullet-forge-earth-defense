@@ -29,7 +29,11 @@ for(let h=0;h<8;h++){
  }
 setSel(7);setTime(80);SFXPHYS.resetCore();sampleCue();
 SFXPHYS.gugakMovementTick(10,true);SFXPHYS.gugakMovementTick(11,true);
-const move=sampleCue();console.log('MOVE '+JSON.stringify(move));if(move.length!==1||move[0].g<=0||move[0].g>.03201)throw Error('movement loop cap');
+const silentMove=sampleCue();console.log('MOVE_OPT '+JSON.stringify(silentMove));if(silentMove.length!==0)throw Error('optimized movement must be silent');
+const prevOpt=OPTSND.on;OPTSND.on=false;SFXPHYS.resetCore();sampleCue();
+SFXPHYS.gugakMovementTick(10,true);SFXPHYS.gugakMovementTick(11,true);
+const move=sampleCue();console.log('MOVE_LEGACY '+JSON.stringify(move));if(move.length!==1||move[0].g<=0||move[0].g>.03201)throw Error('movement loop cap');
+OPTSND.on=prevOpt;
 SFXPHYS.gugakMovementTick(0,false);SFXPHYS.resetCore();
 PHYSFX.siaNatural=true;setSel(2);setTime(90);SFXPHYS.resetCore();sampleCue();
 SFXPHYS.variation('dismiss','sword',null,true);console.log('B_DISMISS '+JSON.stringify(sampleCue()));
