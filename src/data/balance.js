@@ -451,3 +451,5 @@ const URIBLADE={ on:true, from:.6, K0:400, K1:60, K:14, ease:.7, hexL:.08, hexW:
 const HNBLADE={ on:true, from:.6, K0:400, K1:60, K:14, ease:.7, neckL:.08, neckW:.5, spikeAt:.13, spikeW:2.4, spikeBack:.05, tipL:.2 };   /* 가시가 말 몸에 가리지 않게 13% 지점 */
 /* 12-28 18:29 디렉터: TAEBLADE 태을 검 — 우리 검처럼 굵게(WPNVIS.width 6 = .15) 곧게(from 1 = 끝까지 안 휨). 끝을 팔각 반쪽 모양으로 파냄: 다섯 줄 중 가운데 줄은 길이의 notch만큼, 그 옆 줄은 notch×lane[1]만큼 일찍 끝나고 바깥 두 줄은 끝까지 (갈라진 끝) */
 const TAEBLADE={ on:true, from:1, K0:400, K1:400, K:400, ease:1, notch:.14, lane:[1,.55,0] };
+/* OPT-VIS-001 (12-28 19:04 디렉터): 2차 비교 스위치 — judge 묶음 자탄 바닥 판정 원 보이기, trN 모탄 잔상 길이(32 → 16 시험), trailShadow 모탄·부스터 잔상 그림자 (자탄 그림자는 PERF.kidShadow). 기본값 = 지금 모습 */
+const OPTVIS={ judge:true, trN:32, trailShadow:true };

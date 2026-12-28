@@ -52,7 +52,7 @@ function hitRingStep(dt){ const n={k:0};
   for(const o of HRPOOL){ if(!o.on) continue; o.life-=dt; if(o.life<=0){ o.on=false; continue; }
     const im=HRIM[o.g], i=n[o.g]++; if(i>=HRN) continue; const q=1-o.life/o.max, e=1-(1-q)*(1-q), r=o.r0+(o.r1-o.r0)*e;
     HRM.makeScale(r,1,r).setPosition(o.x,1.3,o.z); im.setMatrixAt(i,HRM); im.setColorAt(i,HRC.copy(o.col).multiplyScalar(o.a*(1-q))); }
-  for(const g of ['k']){ const im=HRIM[g]; im.count=Math.min(HRN,n[g]); if(im.count){ im.instanceMatrix.needsUpdate=true; im.instanceColor.needsUpdate=true; } } }
+  for(const g of ['k']){ const im=HRIM[g]; im.count=Math.min(HRN,n[g]); if(im.count){ gpuUp(im.instanceMatrix,im.count,16); gpuUp(im.instanceColor,im.count,3); } } }
 function explode(p,g=G(),F=1){ const R=R25_BOOM*Math.pow(g/7.25,RANGE_EXP); ringFx(p,'#F28B82',R,.45+R*.01,'boom'); for(const m of M){ const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ const dir=new THREE.Vector3(m.p.x-p.x,0,m.p.z-p.z).normalize(); m.kick.addScaledVector(dir,30*F*Math.max(0,1-d/(R+m.r))); m.kickBy=CUR; /* 밀어내는 힘: 중심에서 셀수록 약해짐 */ hitMeteor(m); } } }
 // 자탄도 모탄 능력을 한 번 씀: 폭발 자탄은 작게 한 번 터지고, 나선 자탄은 작게 한 번 빨아들임 (효과 그림 없이 가볍게)
 function kidBoom(p,n=1){ const R=R25_BOOM*Math.pow(1/7.25,RANGE_EXP)*Math.cbrt(n); for(const m of M){ if(m.dead) continue; const d=Math.hypot(m.p.x-p.x,m.p.z-p.z); if(d<R+m.r){ KIDHIT=true; hitMeteor(m); KIDHIT=false; } } burst(p,'#F28B82',3,.5); }

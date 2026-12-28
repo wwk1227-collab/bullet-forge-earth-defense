@@ -152,8 +152,8 @@ function simStep(dt,t,now){ checks=0;
       continue; }
     const i=cnt[b.t]; if(i>=ICAP) continue; cnt[b.t]++;
     dummy.position.copy(b.p); dummy.rotation.set(b.rot*.6,b.rot,0); dummy.scale.setScalar(1); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
-  INSTM.forEach((m,i)=>{ m.count=cnt[i]; m.instanceMatrix.needsUpdate=true; });
-  INSTP.forEach((m,i)=>{ m.count=pc[i]; m.instanceMatrix.needsUpdate=true; }); INSTJ.forEach((m,i)=>{ m.count=pc[i]; m.instanceMatrix.needsUpdate=true; });
+  INSTM.forEach((m,i)=>{ m.count=cnt[i]; gpuUp(m.instanceMatrix,cnt[i],16); });   /* OPT-VIS-001: 쓰는 만큼만 GPU로 */
+  INSTP.forEach((m,i)=>{ m.count=pc[i]; gpuUp(m.instanceMatrix,pc[i],16); }); INSTJ.forEach((m,i)=>{ m.count=OPTVIS.judge?pc[i]:0; if(OPTVIS.judge) gpuUp(m.instanceMatrix,pc[i],16); });
 
 }
 const hud=$('#hud'), hg=hud.getContext('2d'), EHITS=[];
