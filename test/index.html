@@ -189,7 +189,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 #clearBox .ccard>div{margin-top:30px}
 #clearBox .cX{pointer-events:auto;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer}
 </style>
-<meta name="uju-test-source" content="5516e755c380adb021c0348421f21b0de285b57c">
+<meta name="uju-test-source" content="894ebb4d26bbe6b90c823687e5f9e138bfa6fa3a">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -870,7 +870,7 @@ const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:9, nebA:.78, nebOp:.72
 /* 12-28 22:11 디렉터: METCORE 보통 운석 몸 색 (위 살구 → 아래 장밋빛 보라). 특수운석 4종 핵·몸통·스파이럴 코도 이 색으로 */
 const GAUGE2={ on:true, gap:7, w:4, gapDeg:5 };   /* 12-29 03:24 디렉터: 목표원 게이지 4줄 → 2줄. 1줄(R+7) = 테두리 3등분: 위 탄(노랑) · 왼쪽 부스터 탄(보라) · 오른쪽 부스터(주황), 2줄(+gap) = 위 반원 경험치(청록). gapDeg 칸 사이 틈. on:false면 예전 4줄 */
 const PULLFX={ on:true, r0k:.8, T:.4, a:.5, cd:.4 };   /* 12-29 03:13 디렉터: 태을 당김 범위(CC.pullR) 표시 — 당김이 들어갈 때 맞은 운석 자리에 태을색 원이 pullR×.8 → pullR로 .4초 퍼짐, 운석마다 .4초에 한 번 */
-const MIXFX={ on:true, bandMin:.35, cc:true, att:true };   /* att (12-29 08:33): 내 말과 같은 종류 부착 총도 복합탄 */   /* cc (12-29 02:21): 섞은 종류의 군중제어 효과도 확률 √비율로 */   /* 12-29 02:09 디렉터: 주입으로 섞은 종류의 모탄 효과도 복합 모탄에 — 세모 섞임 → 와류(굵기 √비율, 최소 .35), 별 섞임 → 맞힐 때 반짝이(확률 √비율). on:false면 예전처럼 본체 탄 종류만 */
+const MIXFX={ on:true, bandMin:.35, cc:true, att:true };   /* att (12-29 08:46): 부착 총도 복합탄 — 주입 순서에서 자기보다 뒤에 들어온 효과만 (본체 종류=맨 앞이라 전부, 주입 안 한 종류는 그냥 탄) */   /* cc (12-29 02:21): 섞은 종류의 군중제어 효과도 확률 √비율로 */   /* 12-29 02:09 디렉터: 주입으로 섞은 종류의 모탄 효과도 복합 모탄에 — 세모 섞임 → 와류(굵기 √비율, 최소 .35), 별 섞임 → 맞힐 때 반짝이(확률 √비율). on:false면 예전처럼 본체 탄 종류만 */
 const METCORE={ top:'#ecd6c4', bot:'#c08a9c', mul:1 };   /* 12-29 01:01: 재질을 보통 운석과 같게 바꿔서 색도 보통 운석 핵 색 그대로 (그 전 00:25엔 #c4a0b2→#6e5478 ×.62로 눌렀었음) */   /* 12-29 00:25 디렉터: 특수운석 핵이 하얗게 떠 보임 → 보통 운석 겉껍질 색(살짝 밝은 장밋빛 → 진한 자주)으로, 보통 운석처럼 ×.82로 눌러줌 */
 </script>
 <script>
@@ -2368,7 +2368,7 @@ function fireAtt(u,x){ x.mesh.getWorldPosition(_wp); u.getWorldPosition(_up); co
   const from=_wp.clone().addScaledVector(dir,.6); CUR=u;
   const ud=u.userData; ud.kv=(ud.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(4,REC*x.vol));
   if(x.t===5){ const N=Math.max(1,Math.floor(x.vol)), bb=sgBundles(N), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
-  else { const mi=(MIXFX.on&&MIXFX.att&&u===player&&x.t===sel)?mixInfo():null; spawnBullet(x.t,from,dir,mi?{att:true,vol:x.vol,mix:mi}:{att:true,vol:x.vol}); } }   /* 12-29 08:33 디렉터: 내 말과 같은 종류로 부착한 말에도 주입(섞기)이 들어감 — 육각에 세모 주입 → 부착 육각도 와류·세모 자탄 */
+  else { const mi=(MIXFX.on&&MIXFX.att&&u===player&&GAME.on)?mixInfoAtt(x.t):null; spawnBullet(x.t,from,dir,mi?{att:true,vol:x.vol,mix:mi}:{att:true,vol:x.vol}); } }   /* 12-29 08:46 디렉터: 부착 말은 주입 순서에서 자기 뒤에 들어온 효과만 받는 복합탄 (mixInfoAtt) */
 function unitHalos(){ for(const u of [player,...AI.map(a=>a.o)]){ if(u.userData.halo){ u.remove(u.userData.halo); u.userData.halo=null; } if(haloGeo){ const h=new THREE.Mesh(haloGeo,unitHaloMat); h.scale.setScalar(1.9); h.position.y=-.06;   /* 말 바로 밑에 붙임 (낮으면 비스듬한 카메라에서 아래로 밀려 보임) */ u.add(h); u.userData.halo=h; } } }
 function spawnBullet(t,p,dir,o={}){
   if(o.kid && KJIT>0 && !o.noJit){ dir=rotY(dir,(Math.random()-.5)*12); if(o.sp) o.sp*=.8+Math.random()*.4; }
@@ -2482,6 +2482,9 @@ function bulletStretch(b,dt){ const o=b.o, dx=o.position.x-(b.lpx??o.position.x)
 // 파편 몫이 있으면 맞은 운석이 파편화돼서 움직일 때마다 조금씩 떨어져 나감
 // 부딪힘: 섞은 순서대로 관통→도탄→파편 중 확률 체크, 실패하면 다음 것, 다 실패하면 효과 없이 남은 자탄 토해내고 끝
 // 사거리 끝: 폭발 몫 펑(밀어냄) → 잠시 뒤 나선 몫 흡입(천천히 끌어옴)
+/* 12-29 08:46 디렉터: 부착 말 복합탄 = 주입 순서에서 자기보다 뒤에 들어온 효과만 받음. 본체 종류가 맨 앞(전부 받음), 주입 순서에 없는 종류는 그냥 그 탄, 같은 종류 여러 번이면 처음 자리 기준 (뒤에 또 들어온 건 몫으로 셈) */
+function mixInfoAtt(x){ if(!SEQ.length) return null; const seq=[sel].concat(SEQ), pos=seq.indexOf(x); if(pos<0) return null; const after=seq.slice(pos+1); if(!after.length) return null;
+  const cnt=new Array(8).fill(0), ord=[x]; cnt[x]++; for(const t of after){ cnt[t]++; if(!ord.includes(t)) ord.push(t); } return ord.length>1?{cnt,ord}:null; }
 function mixInfo(){ if(!SEQ.length) return null; if(!GAME.on&&(!STRESS||MIXMODE==='same')) return null; const cnt=new Array(8).fill(0), ord=[sel]; cnt[sel]++; for(const t of SEQ){ cnt[t]++; if(!ord.includes(t)) ord.push(t); } return ord.length>1?{cnt,ord}:null; }
 function makeMix(b,kn,mi){ const sum=mi.cnt.reduce((a,c)=>a+c,0), bud=mi.cnt.map(c=>Math.floor(kn*c/sum)); let left=kn-bud.reduce((a,c)=>a+c,0); for(const t of mi.ord){ if(left<=0) break; if(mi.cnt[t]){ bud[t]++; left--; } }
   b.mix={cnt:mi.cnt.slice(),bud,ord:mi.ord.slice(),hitOrd:mi.ord.filter(t=>t===2||t===1||t===4),gauge:new Array(8).fill(0),seg:0,dist:0,drop:0,nextQ:null,veer:1}; b.budget=0; b.groups=0; }
