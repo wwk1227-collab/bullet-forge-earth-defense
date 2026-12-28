@@ -866,6 +866,7 @@ const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:9, nebA:.78, nebOp:.72
   shootT:1.1, shootLen:9, shootOp:.45, shootGap:[8,16],
   theme:{0:['#2650b0','#2f9cbc','#5a4aa8'],1:['#2650b0','#2fa0b8','#3e62b8','#7a4a9a'],2:['#2fa0c0','#2a7a9a','#4a5ab8'],3:['#2650b0','#7a3e8e','#a04a7a'],4:['#7a3e8e','#5a46a8','#b05a82'],5:['#5a46a8','#8e4a7a','#c0705a'],6:['#2650b0','#5a46a8','#2f8fae'],7:['#7a3e8e','#44309a','#b0506a']} };   /* 12-28 22:45 디렉터: 밑층 더 화려하게 — 색 하나씩 더, 진하게, 성운 속 작은 별점 */
 /* 12-28 22:11 디렉터: METCORE 보통 운석 몸 색 (위 살구 → 아래 장밋빛 보라). 특수운석 4종 핵·몸통·스파이럴 코도 이 색으로 */
+const MIXFX={ on:true, bandMin:.35 };   /* 12-29 02:09 디렉터: 주입으로 섞은 종류의 모탄 효과도 복합 모탄에 — 세모 섞임 → 와류(굵기 √비율, 최소 .35), 별 섞임 → 맞힐 때 반짝이(확률 √비율). on:false면 예전처럼 본체 탄 종류만 */
 const METCORE={ top:'#ecd6c4', bot:'#c08a9c', mul:1 };   /* 12-29 01:01: 재질을 보통 운석과 같게 바꿔서 색도 보통 운석 핵 색 그대로 (그 전 00:25엔 #c4a0b2→#6e5478 ×.62로 눌렀었음) */   /* 12-29 00:25 디렉터: 특수운석 핵이 하얗게 떠 보임 → 보통 운석 겉껍질 색(살짝 밝은 장밋빛 → 진한 자주)으로, 보통 운석처럼 ×.82로 눌러줌 */
 </script>
 <script>
@@ -1505,7 +1506,7 @@ function hitMeteor(m,damage=1){
   if(!HITB&&!KIDHIT&&typeof hitRingSpecial==='function') hitRingSpecial(m);   /* 12-26: 특수기에 맞은 자리 원 (모탄 크기) */
   let mul=typeof metXDmg==='function'?metXDmg(m):1;
   const vul=typeof vulOf==='function'?vulOf(m):0;   /* 윤슬 반짝이: 누가 때려도 더 아픔, 특수 운석은 껍질도 약해짐 */
-  if(CUR===player&&!((HITB&&HITB.kid)||KIDHIT)&&(HITB?HITB.t===4:sel===4)&&typeof vulAdd==='function') vulAdd(m);   /* 12-27: 반짝이 = 별(파열) 모탄이 맞힐 때 (부착 별 탄도), 특수기는 윤슬일 때 */
+  if(CUR===player&&!((HITB&&HITB.kid)||KIDHIT)&&(HITB?(HITB.t===4||(MIXFX.on&&HITB.mix&&HITB.mix.cnt[4]>0&&Math.random()<Math.sqrt(HITB.mix.cnt[4]/HITB.mix.cnt.reduce((x,y)=>x+y,0)))):sel===4)&&typeof vulAdd==='function') vulAdd(m);   /* 12-29 02:09 디렉터: 별을 섞은 복합 모탄도 반짝이 (확률 = √섞은 비율) */   /* 12-27: 반짝이 = 별(파열) 모탄이 맞힐 때 (부착 별 탄도), 특수기는 윤슬일 때 */
   if(typeof ccHit==='function') ccHit(m);   /* 8단계: 모탄 효과·특수기·터렛 CC */
   /* 윤슬 모탄·검·가드·터렛 (자탄 제외) */
   if(m.armor&&typeof KARMOR!=='undefined'&&KARMOR.on){ const A=KARMOR, kid=!!((HITB&&HITB.kid)||KIDHIT), front=typeof metXFront==='function'&&metXFront(m);   /* 자탄 방탄 (MON-002) */
@@ -2386,7 +2387,8 @@ function spawnBullet(t,p,dir,o={}){
     const mul=1+CTRL.inheritK*(mo.s/10)*Math.min(2,pSpd/top)*fw; if(mul>1.001){ b.max/=mul; b.s*=mul; b.v.multiplyScalar(mul); } }
   if(o.mix && !o.kid) makeMix(b,Math.max(0,VN-1),o.mix);   // 복합탄: 자탄 몫을 종류별로 나눔
   if(o.turCC) b.turCC=o.turCC;   /* 터렛 자탄: 맞히면 CC 본편 */
-  if(!o.kid&&owner===player){ player.userData.kn=kn; if(t===2&&typeof bandNew==='function'){   /* 12-27 22:30 디렉터: 와류(날개 두 줄)는 세모 탄만 — 시아에 붙인 다른 탄은 자기 꼬리, 다른 말에 붙인 세모 탄은 와류 */ soon(()=>{ if(b.dead) return; const q=bandNew(SIA.bandW*.6); q.src=b; q.life=CC.siaMom; b.hasBand=true; },0); } }   /* 시아 모탄: 지나간 길에 짧은 와류 (.6초) */   /* 윤슬 반짝이 세기 = √(지금 모탄 자탄 수) */
+  if(!o.kid&&owner===player){ player.userData.kn=kn; const mf2=(t!==2&&b.mix&&MIXFX.on)?b.mix.cnt[2]/b.mix.cnt.reduce((x,y)=>x+y,0):0;   /* 12-29 02:09 디렉터: 세모를 섞은 복합 모탄에도 와류 (섞은 비율만큼 가늘게) */
+    if((t===2||mf2>0)&&typeof bandNew==='function'){   /* 12-27 22:30 디렉터: 와류(날개 두 줄)는 세모 탄만 — 시아에 붙인 다른 탄은 자기 꼬리, 다른 말에 붙인 세모 탄은 와류 */ soon(()=>{ if(b.dead) return; const q=bandNew(SIA.bandW*.6*(t===2?1:Math.max(MIXFX.bandMin,Math.sqrt(mf2)))); q.src=b; q.life=CC.siaMom; b.hasBand=t===2; },0); } }   /* 시아 모탄: 지나간 길에 짧은 와류 (.6초) */   /* 윤슬 반짝이 세기 = √(지금 모탄 자탄 수) */
   B.push(b); return b;
 }
 // 모탄은 자탄을 하나 내보낼 때마다 구슬 하나만큼 작아짐. 다 내보내면 자탄 크기(구슬 1개)가 됨
