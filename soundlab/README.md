@@ -37,3 +37,5 @@ Woori own Gugak parent normal/large contact, booster strike and finishing impact
 
 ## SFX-GUGAK-UNIFY-001 (2026-12-28)
 The eight shared Gugak child-contact and movement cues and the unified parent/booster contact family are embedded in the general SoundLab and TEST candidate a75a4dbebd8d8b164b74eb88a6224ed3116290c2. Movement reuses the original natural wind PCM, not a pitch sweep. Legacy rupture auditions no longer emit a sound in Gugak A; the dedicated Sia natural B comparison is preserved. Four accepted booster strike sources/mixes are unchanged; other four are aligned to their reference. Parent impacts use the same strike buffer with a shorter, softer envelope. Scope excludes unrequested cues and full replay equivalence. Verify device playback before final approval.
+
+- SFX-GUGAK-UNIFY-002 (4eec75f, 2026-12-28): 국악 A 자탄 타격을 8종 공용 시아 부드러운 매트음으로 통일. 직접/격파/범위 피해(KIDHIT)/범위 격파/도탄 경로 및 SoundLab 전투 리플레이의 자탄 격파 연결 수정. 캐릭터별 자탄 타격 버튼은 동일 공용 씬을 사용. SoundLab SW v2 네트워크 no-store 및 구 캐시 제거. 8종×5 유형의 오디오 라우팅 모의 테스트 통과(동일 샘플 피크 .464, 0.140초), 일반 모탄 격파음 유지; 300초 모의 플레이/음소거 회귀 통과. B 후보/다른 팔레트·전투/밸런스/BGM/정식판 유지. 실제 모바일 청취 승인 대기.

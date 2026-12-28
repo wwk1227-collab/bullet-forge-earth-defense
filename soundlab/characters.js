@@ -1,7 +1,10 @@
 const heroShapes=['오각','원','삼각','수리검','별','사각','팔각','육각'];
 const skillNames={sword:'검',shield:'실드',escort:'호위무사',turret:'터렛'};
 const preferredSkills=['escort','shield','sword','sword','sword','turret','turret','sword'];
-const characterScenes=[];
+const commonKidScene={id:'shared-child-pad-v2',key:'character',characterReview:true,hero:0,group:2,
+ label:'8종 공용 · 자탄 타격',info:'시아의 부드러운 매트 타격음 · 모든 캐릭터 동일',fps:30,wind:'saeng',
+ events:[[0,'hit','kid',0,0,0,null]],duration:.85,mix:['imp']};
+const characterScenes=[commonKidScene];
 const heroEntries=CHARNAME.map((name,hero)=>{
  const event=(key,value=0)=>[0,key,value,0,0,0,null];
  const cue=(id,label,events,duration,mix,extra={})=>{
@@ -23,7 +26,7 @@ const heroEntries=CHARNAME.map((name,hero)=>{
    birth:cue('birth','자탄 생성 · 3발 → 6발',birthPairs[hero].events,2,['launch'],{
      info:'국악 · 기존 3발·6발 시연'
    }),
-   kid:cue('kid','자탄 타격',[event('hit','kid')],.85,['imp'],{info:'국악 · 8종 공용 부드러운 매트 타격음'}),
+   kid:commonKidScene,
    move:from('move','move','이동음',['vol'],{info:'자연 바람 · 실제 전투 이동에 연결'}),
    start:boost('start','부스터 발동',0,.24),
    hold:boost('hold','부스터 유지',.3,1.8),
