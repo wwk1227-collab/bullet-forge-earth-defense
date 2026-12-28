@@ -189,7 +189,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 #clearBox .ccard>div{margin-top:30px}
 #clearBox .cX{pointer-events:auto;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer}
 </style>
-<meta name="uju-test-source" content="d2cc32e15ebaed94b41accf1b6225acfacded4b8">
+<meta name="uju-test-source" content="5d63f00609e5b23854fbec6b2588a34fdf730a5d">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -845,7 +845,7 @@ const HITFEEL={ on:true, kid:{sq:.06,white:.2,shake:.06,T:.14}, mot:{sq:.1,white
 const PITCHCFG={ on:true, deg:75, smooth:10, lift:.6, pilot:1.15 };
 const BSTRETCH={ on:true, long:1.6, side:.7, full:20, turn:18 };   /* 12-27 22:10: 실제 움직인 길 따라 방향(turn = 방향 따라가는 빠르기), 초당 full 이상 움직이면 다 늘림, 느리면 덜, 멈추면 안 늘림 */
 /* 12-28 18:05 디렉터: URIBLADE 우리 육각검 — from(60%)까지는 곧게(K0), 그 뒤로 끝까지 따라오는 빠르기를 K까지 서서히 낮춰 샴시르처럼 자연스럽게 휨. 끝 hexL 길이 비율 동안 폭을 hexW까지 비스듬히 줄여 육각 모서리 */
-const URIBLADE={ on:true, from:.6, K0:400, K1:60, K:14, ease:.7, hexL:.1, hexW:.5 };   /* 60% 지점부터 K1에서 K까지 (ease<1 = 초반부터 서서히 휨) */
+const URIBLADE={ on:true, from:.6, K0:400, K1:60, K:14, ease:.7, hexL:.08, hexW:.5, flareL:.1, flareW:1.9, flareEase:2.2 };   /* 60% 지점부터 K1에서 K까지 (ease<1 = 초반부터 서서히 휨). 12-28 18:42: 끝 쪽 좌우 가시 — flareL 동안 폭이 flareW배까지 휘듯 퍼졌다가(flareEase) hexL 동안 hexW로 깎임 */
 /* 12-28 18:20 디렉터: HNBLADE 하늬 검 — 휨은 우리 검과 같은 방식(from부터 서서히). 폭: 손잡이 쪽 neckL 동안 neckW, spikeAt에서 spikeW로 십자 가시, spikeBack 동안 1로 돌아옴, 끝 tipL 동안 뾰족하게 */
 const HNBLADE={ on:true, from:.6, K0:400, K1:60, K:14, ease:.7, neckL:.08, neckW:.5, spikeAt:.13, spikeW:2.4, spikeBack:.05, tipL:.2 };   /* 가시가 말 몸에 가리지 않게 13% 지점 */
 /* 12-28 18:29 디렉터: TAEBLADE 태을 검 — 우리 검처럼 굵게(WPNVIS.width 6 = .15) 곧게(from 1 = 끝까지 안 휨). 끝을 팔각 반쪽 모양으로 파냄: 다섯 줄 중 가운데 줄은 길이의 notch만큼, 그 옆 줄은 notch×lane[1]만큼 일찍 끝나고 바깥 두 줄은 끝까지 (갈라진 끝) */
@@ -3572,7 +3572,8 @@ function strokeSpread(type,f){
     if(f<B.spikeAt) return B.neckW+(B.spikeW-B.neckW)*(f-B.neckL)/(B.spikeAt-B.neckL);
     if(f<B.spikeAt+B.spikeBack) return B.spikeW+(1-B.spikeW)*(f-B.spikeAt)/B.spikeBack;
     if(f<1-B.tipL) return 1; return Math.max(0,(1-f)/B.tipL); }
-  if(type===7&&URIBLADE.on){ const a=1-URIBLADE.hexL; return f<=a?1:1-(1-URIBLADE.hexW)*(f-a)/URIBLADE.hexL; }   /* 12-28: 우리 검 끝을 육각형 모서리처럼 비스듬히 깎음 (끝 폭 hexW) */
+  if(type===7&&URIBLADE.on){ const B=URIBLADE, a=1-B.hexL, s0=a-B.flareL;   /* 12-28 18:42 디렉터: 끝부분 좌우로 튀어나온 가시 — 곧은 날 → 가시 끝(flareW) → 육각 모서리로 깎여 끝 폭 hexW */
+    if(f<=s0) return 1; if(f<=a) return 1+(B.flareW-1)*Math.pow((f-s0)/B.flareL,B.flareEase); return B.flareW-(B.flareW-B.hexW)*(f-a)/B.hexL; }   /* 12-28: 우리 검 끝을 육각형 모서리처럼 비스듬히 깎음 (끝 폭 hexW) */
   return 1;
 }
 function strokeActive(type,count){
