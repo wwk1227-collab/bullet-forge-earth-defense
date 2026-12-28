@@ -23,12 +23,12 @@ function ribbon(pts,w0,c,k,off=0,y=.5){ const n=pts.length; if(n<2) return;
 function trailsStep(dt){
   if(ART!=='dream'){ trMesh.visible=false; return; } trMesh.visible=true; trQ=0;
   for(const b of B){ if(b.dead||b.kid||b.hasBand) continue;   /* 12-26 22:12 디렉터: 시아 날개 두 줄이 있는 탄은 가운데 줄 뺌. 22:27: 타이틀도 같게 */
-    (b.tr||(b.tr=[])).unshift({x:b.p.x,z:b.p.z}); if(b.tr.length>TR_N) b.tr.pop();
+    const tr=b.tr||(b.tr=[]), q=tr.length>=OPTVIS.trN?tr.pop():{x:0,z:0}; q.x=b.p.x; q.z=b.p.z; tr.unshift(q); while(tr.length>OPTVIS.trN) tr.pop();   /* OPT-VIS-001: 점 객체 재사용 (매 프레임 새로 안 만듦), 길이는 OPTVIS.trN (기본 32) */
     ribbon(b.tr,.06,TYPES[b.t].c,1.1); }
   if(BOOSTVIS||(typeof SIDEB!=='undefined'&&SIDEB)) boostPts.unshift({x:player.position.x,z:player.position.z});   /* 말이 실제로 그려진 자리 (반동 포함) */ else if(boostPts.length) boostPts.pop();
   if(boostPts.length>BOOST_N) boostPts.pop();
   if(boostPts.length>1) ribbon(boostPts,.08,'#5EEAD4',1.1,0,.3);   /* 가운데 청록 = 부스터 중에만. 좌우 분홍은 통로 벽 (core/corridor.js) */
   if(typeof SWTR!=='undefined'&&SWTR.length>1) ribbon(SWTR,.22,TYPES[sel].c,1.0,0,1.25);   /* 검 끝 궤적 */
   if(typeof corridorDraw==='function') corridorDraw();
-  trGeo.setDrawRange(0,trQ*6); trGeo.attributes.position.needsUpdate=true; trGeo.attributes.color.needsUpdate=true;
+  trGeo.setDrawRange(0,trQ*6); gpuUp(trGeo.attributes.position,trQ*6,3); gpuUp(trGeo.attributes.color,trQ*6,3);   /* OPT-VIS-001: 쓰는 만큼만 */
 }

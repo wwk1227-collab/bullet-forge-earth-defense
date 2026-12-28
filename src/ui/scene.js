@@ -1,3 +1,5 @@
+/* OPT-VIS-001 (12-28 19:04 디렉터): GPU로 보내는 데이터를 실제 쓰는 앞부분(n개 × 한 개 크기)만. 0개면 안 보냄. (예전엔 버퍼 전체 ≈ 9.3MB를 매 프레임 보냄) */
+function gpuUp(attr,n,size){ if(!attr) return; if(n<=0) return; attr.updateRange.offset=0; attr.updateRange.count=Math.min(attr.array.length,n*size); attr.needsUpdate=true; }
 // 3D 장면: 렌더러, 조명, 바닥, 지구, 말, 탄 모양, 입자
 // 배치 규칙은 AGENTS.md
 const stage = $('#stage');
