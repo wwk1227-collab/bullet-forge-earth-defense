@@ -4,7 +4,13 @@ const preferredSkills=['escort','shield','sword','sword','sword','turret','turre
 const commonKidScene={id:'shared-child-pad-v2',key:'character',characterReview:true,hero:0,group:2,
  label:'8종 공용 · 자탄 타격',info:'시아의 부드러운 매트 타격음 · 모든 캐릭터 동일',fps:30,wind:'saeng',
  events:[[0,'hit','kid',0,0,0,null]],duration:.85,mix:['imp']};
-const characterScenes=[commonKidScene];
+const smallBreakScene={id:'shared-mat-break-v1',key:'character',characterReview:true,hero:0,group:2,
+ label:'8종 공용 · 작은 운석 격파',info:'승인된 매트음에서 파생한 묵직한 타격',fps:30,wind:'saeng',
+ events:[[0,'break',0,0,0,0,null]],duration:.85,mix:['kill']};
+const largeBreakScene={id:'shared-large-break-review',key:'character',characterReview:true,hero:0,group:2,
+ label:'8종 공용 · 큰 운석 격파',info:'기존 격파음 · 수정 전 확인용',fps:30,wind:'saeng',
+ events:[[0,'break','special',0,0,0,null]],duration:1.3,mix:['kill']};
+const characterScenes=[commonKidScene,smallBreakScene,largeBreakScene];
 const heroEntries=CHARNAME.map((name,hero)=>{
  const event=(key,value=0)=>[0,key,value,0,0,0,null];
  const cue=(id,label,events,duration,mix,extra={})=>{
@@ -27,6 +33,7 @@ const heroEntries=CHARNAME.map((name,hero)=>{
      info:'국악 · 기존 3발·6발 시연'
    }),
    kid:commonKidScene,
+   smallBreak:smallBreakScene,largeBreak:largeBreakScene,
    move:from('move','move','이동음',['vol'],{info:'자연 바람 · 실제 전투 이동에 연결'}),
    start:boost('start','부스터 발동',0,.24),
    hold:boost('hold','부스터 유지',.3,1.8),
@@ -45,7 +52,7 @@ const heroEntries=CHARNAME.map((name,hero)=>{
  if(hero===3){
    const parent=isolated('spiral',hero),storm=isolated('storm',hero);
    entries.parentSpin=cue('parent-spin','모탄 회전음',parent.events.filter(e=>e[1]==='spin'),
-     parent.duration,['vol'],{info:'국악 · 대금 회전만 청취'});
+     parent.duration,['vol'],{info:'국악 · 굵은 대금 바람 회전만 청취'});
    entries.skillSpin=cue('skill-spin','부스터기 회전음',storm.events.filter(e=>e[1]==='spin'),
      storm.duration,['vol'],{info:'국악 · 폭풍 회전만 청취'});
  }
@@ -73,6 +80,8 @@ function renderHeroRows(){
    ...(e.parentSpin?[['모탄 회전음',e.parentSpin]]:[]),
    ['자탄 생성',e.birth,'3발 · 6발'],
    ['자탄 타격',e.kid,'공용 부드러운 매트'],
+   ['작은 운석 격파음',e.smallBreak,'공용 매트'],
+   ['큰 운석 격파음',e.largeBreak,'기존 · 확인용'],
    ['이동음',e.move,'공용 자연 바람'],
    ['부스터 발동',e.start],
    ['부스터 유지',e.hold],

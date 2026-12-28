@@ -382,6 +382,22 @@ const SFXPHYS=(function(){
   // One reusable mono sample per instrument and pitch. Never consume gameplay RNG.
   const themes=['original','gugak','rock','classic','retro'];
   function theme(){return C().theme==='saeng'?'gugak':themes.includes(C().theme)?C().theme:'original'}
+  // Small meteor destruction: the approved soft mat, slightly heavier than a child hit.
+  // Large/special meteors keep their existing destruction cue for the director's review.
+  function gugakMatBreak(ctx){
+    const rate=ctx.sampleRate,source=siaSoftChildContact(ctx).getChannelData(0);
+    const speed=.78,duration=.19;
+    const buffer=ctx.createBuffer(1,Math.ceil(rate*duration),rate),out=buffer.getChannelData(0);
+    let peak=0;
+    for(let i=0;i<out.length;i++){
+      const j=i*speed,k=Math.floor(j),x=j-k;
+      out[i]=((source[k]||0)*(1-x)+(source[k+1]||0)*x)*Math.min(1,(out.length-i)/(.012*rate));
+      peak=Math.max(peak,Math.abs(out[i]));
+    }
+    const gain=.40/Math.max(.001,peak);
+    for(let i=0;i<out.length;i++)out[i]*=gain;
+    return buffer;
+  }
   function themeBuffer(ctx,style,voice,kind){
     const rate=ctx.sampleRate, tau=2*Math.PI;
     const duration=voice==='bladeContact'?.46:style==='gugak'&&voice==='large'?.54:voice==='ajaengHit'?.95:voice==='yangEdge'?1.04:style==='gugak'&&voice==='empty'?.31:style==='gugak'&&voice==='hit'?.46:style==='gugak'&&voice==='fire'?.49:({fire:.32,giant:.47,child:.18,kid:.12,hit:.21,large:.29,break:.42,special:.83,start:.69,stop:.36,earth:.56,hurt:.32,empty:.24})[voice];
@@ -832,15 +848,17 @@ const SFXPHYS=(function(){
     const birth=style==='gugak'&&key==='child'?Math.min(2,Math.ceil((kind||3)/3)):0;
     if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=ally??sel;
     const gugakContact=style==='gugak'&&key==='hit';
+    const matBreak=style==='gugak'&&key==='break'&&voice!=='special';
     const contactHero=kind>=0&&kind<8?kind:0;
     const siaPad=style==='gugak'&&key==='hit'&&voice==='kid'&&ally===null&&kind===2;
     const finish=style==='gugak'&&key==='cleave';
     const musical=engine&&style==='gugak',hero=musical?sel:0;
     const contactId=style==='gugak'&&key==='hit'&&ally===null?(voice==='kid'?'padKid':'ownContact'+voice+kind):null;
-    const id=gugakContact?(voice==='kid'?'unifiedPad':'unifiedParent'+contactHero+voice):siaPad?'siaSoftKid':contactId?contactId:birth?'birth'+kind+'-'+birth:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
+    const id=matBreak?'gugakMatBreak':gugakContact?(voice==='kid'?'unifiedPad':'unifiedParent'+contactHero+voice):siaPad?'siaSoftKid':contactId?contactId:birth?'birth'+kind+'-'+birth:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
+    if(matBreak&&!bank[id])bank[id]=gugakMatBreak(ctx);
     if(gugakContact&&!bank[id])bank[id]=voice==='kid'?siaSoftChildContact(ctx):gugakParentImpact(ctx,bank,contactHero,voice);
     if(siaPad&&!bank[id])bank[id]=siaSoftChildContact(ctx);
     if(finish&&[0,1,2,7].includes(kind)&&!bank[id])bank[id]=gugakSkillImpact(ctx,bank,kind);
@@ -1336,10 +1354,16 @@ const SFXPHYS=(function(){
     for(let i=0;i<a.length;i++){
       const t=2*Math.PI*i/a.length;
       if(id==='spiralDaegeum'){
-        // Fixed D4, integer cycles across the two-second seam. Only breath intensity turns.
-        const q=587*t,breath=.5+.5*Math.cos(6*t+.16*Math.sin(2*t));
-        const bore=Math.sin(q)+.24*Math.sin(2*q+.17)+.085*Math.sin(3*q)+.026*Math.sin(4*q);
-        a[i]=(.083+.105*breath)*bore;
+        // Wide, low Daegeum-like breath: rounded 196 Hz bore, broad airflow.
+        // All partials complete integer cycles over two seconds for a seamless loop.
+        const swell=.5+.5*Math.cos(6*t+.19*Math.sin(2*t));
+        const q=392*t+.075*Math.sin(6*t);
+        const bore=Math.sin(q)+.29*Math.sin(2*q+.21)+.088*Math.sin(3*q+.49);
+        const air=.22*Math.sin(337*t+.61)+.18*Math.sin(509*t+1.73)
+          +.15*Math.sin(739*t+2.31)+.105*Math.sin(1007*t+.47)
+          +.075*Math.sin(1373*t+2.76)+.05*Math.sin(1847*t+1.12);
+        const breath=.68+.32*Math.sin(11*t+.37)*Math.sin(17*t+1.9);
+        a[i]=(.086+.125*swell)*bore+(.14+.19*swell)*air*breath;
       }
       if(id==='bamboo'){
         // Air circles the listener, but the pitch stays in the flute register.
@@ -2023,7 +2047,13 @@ const preferredSkills=['escort','shield','sword','sword','sword','turret','turre
 const commonKidScene={id:'shared-child-pad-v2',key:'character',characterReview:true,hero:0,group:2,
  label:'8종 공용 · 자탄 타격',info:'시아의 부드러운 매트 타격음 · 모든 캐릭터 동일',fps:30,wind:'saeng',
  events:[[0,'hit','kid',0,0,0,null]],duration:.85,mix:['imp']};
-const characterScenes=[commonKidScene];
+const smallBreakScene={id:'shared-mat-break-v1',key:'character',characterReview:true,hero:0,group:2,
+ label:'8종 공용 · 작은 운석 격파',info:'승인된 매트음에서 파생한 묵직한 타격',fps:30,wind:'saeng',
+ events:[[0,'break',0,0,0,0,null]],duration:.85,mix:['kill']};
+const largeBreakScene={id:'shared-large-break-review',key:'character',characterReview:true,hero:0,group:2,
+ label:'8종 공용 · 큰 운석 격파',info:'기존 격파음 · 수정 전 확인용',fps:30,wind:'saeng',
+ events:[[0,'break','special',0,0,0,null]],duration:1.3,mix:['kill']};
+const characterScenes=[commonKidScene,smallBreakScene,largeBreakScene];
 const heroEntries=CHARNAME.map((name,hero)=>{
  const event=(key,value=0)=>[0,key,value,0,0,0,null];
  const cue=(id,label,events,duration,mix,extra={})=>{
@@ -2046,6 +2076,7 @@ const heroEntries=CHARNAME.map((name,hero)=>{
      info:'국악 · 기존 3발·6발 시연'
    }),
    kid:commonKidScene,
+   smallBreak:smallBreakScene,largeBreak:largeBreakScene,
    move:from('move','move','이동음',['vol'],{info:'자연 바람 · 실제 전투 이동에 연결'}),
    start:boost('start','부스터 발동',0,.24),
    hold:boost('hold','부스터 유지',.3,1.8),
@@ -2064,7 +2095,7 @@ const heroEntries=CHARNAME.map((name,hero)=>{
  if(hero===3){
    const parent=isolated('spiral',hero),storm=isolated('storm',hero);
    entries.parentSpin=cue('parent-spin','모탄 회전음',parent.events.filter(e=>e[1]==='spin'),
-     parent.duration,['vol'],{info:'국악 · 대금 회전만 청취'});
+     parent.duration,['vol'],{info:'국악 · 굵은 대금 바람 회전만 청취'});
    entries.skillSpin=cue('skill-spin','부스터기 회전음',storm.events.filter(e=>e[1]==='spin'),
      storm.duration,['vol'],{info:'국악 · 폭풍 회전만 청취'});
  }
@@ -2092,6 +2123,8 @@ function renderHeroRows(){
    ...(e.parentSpin?[['모탄 회전음',e.parentSpin]]:[]),
    ['자탄 생성',e.birth,'3발 · 6발'],
    ['자탄 타격',e.kid,'공용 부드러운 매트'],
+   ['작은 운석 격파음',e.smallBreak,'공용 매트'],
+   ['큰 운석 격파음',e.largeBreak,'기존 · 확인용'],
    ['이동음',e.move,'공용 자연 바람'],
    ['부스터 발동',e.start],
    ['부스터 유지',e.hold],
