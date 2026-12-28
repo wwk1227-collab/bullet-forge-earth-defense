@@ -453,3 +453,13 @@ const HNBLADE={ on:true, from:.6, K0:400, K1:60, K:14, ease:.7, neckL:.08, neckW
 const TAEBLADE={ on:true, from:1, K0:400, K1:400, K:400, ease:1, notch:.14, lane:[1,.55,0] };
 /* OPT-VIS-001 (12-28 19:04 디렉터): 2차 비교 스위치 — judge 묶음 자탄 바닥 판정 원 보이기, trN 모탄 잔상 길이(32 → 16 시험), trailShadow 모탄·부스터 잔상 그림자 (자탄 그림자는 PERF.kidShadow). 기본값 = 지금 모습 */
 const OPTVIS={ judge:true, trN:32, trailShadow:true };
+/* BG-001 (12-28 21:35 디렉터): 배경 깊이층 — 남청색 바탕, 말마다 성운 색(저채도 군청·청록·보라·저자주), 고른 말의 행성 하나를 화면 가장자리에 크게, 별 2층, 가끔 어두운 별똥별.
+   p* = 바닥과 같이 움직이는 정도(작을수록 멀어 보임): 성운 < 행성 < 먼 별 < 가까운 별. 그림은 처음 한 번만 그리고 위치만 옮김 (발열). 🔥 '배경 깊이층'으로 끄기 */
+const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:5, nebA:.45, nebOp:.32, nebDrift:.0015, pNeb:.1,
+  planetOn:true, planetSize:32, planetOp:.5, planetAt:[-25,-38], pPlanet:.2,
+  starSpan:160, starLayers:[{n:500,size:.18,op:.5,c:'#9fb8ff',p:.35},{n:220,size:.34,op:.7,c:'#dfe8ff',p:.6}],
+  shootT:1.1, shootLen:9, shootOp:.45, shootGap:[8,16],
+  theme:{0:['#24489a','#2f8fa8'],1:['#24489a','#2f8fa8','#3a5aa0'],2:['#2f8fa8','#2a6f8a'],3:['#24489a','#6a3a7a'],4:['#6a3a7a','#4a3a8a'],5:['#4a3a8a','#7a4a6a'],6:['#24489a','#4a3a8a'],7:['#6a3a7a','#3a2a6a']},
+  planets:{ 0:{a:'#3d5aa8',b:'#1c2b66'}, 1:{a:'#b8b6c8',b:'#5a5872'}, 2:{a:'#8fc9cf',b:'#3f6f86',ring:'#b8e3e6',ringTilt:1.3,ringFlat:.3},
+    3:{a:'#9c8f8a',b:'#4a4252'}, 4:{a:'#d8c79a',b:'#8a6a5a'}, 5:{a:'#c9a27e',b:'#6e4a46',bands:6,spot:'#b8604f'},
+    6:{a:'#d2bf92',b:'#7a6650',ring:'#e0d2ad',ringTilt:.35,ringFlat:.32,bands:4}, 7:{a:'#b5624e',b:'#5a2a3a'} } };   /* 행성: 0 해왕성(아라) 1 달(여울은 지구가 가운데라 달) 2 천왕성 3 수성 4 금성 5 목성 6 토성 7 화성 */

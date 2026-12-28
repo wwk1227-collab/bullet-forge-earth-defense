@@ -850,6 +850,16 @@ const HNBLADE={ on:true, from:.6, K0:400, K1:60, K:14, ease:.7, neckL:.08, neckW
 const TAEBLADE={ on:true, from:1, K0:400, K1:400, K:400, ease:1, notch:.14, lane:[1,.55,0] };
 /* OPT-VIS-001 (12-28 19:04 디렉터): 2차 비교 스위치 — judge 묶음 자탄 바닥 판정 원 보이기, trN 모탄 잔상 길이(32 → 16 시험), trailShadow 모탄·부스터 잔상 그림자 (자탄 그림자는 PERF.kidShadow). 기본값 = 지금 모습 */
 const OPTVIS={ judge:true, trN:32, trailShadow:true };
+/* BG-001 (12-28 21:35 디렉터): 배경 깊이층 — 남청색 바탕, 말마다 성운 색(저채도 군청·청록·보라·저자주), 고른 말의 행성 하나를 화면 가장자리에 크게, 별 2층, 가끔 어두운 별똥별.
+   p* = 바닥과 같이 움직이는 정도(작을수록 멀어 보임): 성운 < 행성 < 먼 별 < 가까운 별. 그림은 처음 한 번만 그리고 위치만 옮김 (발열). 🔥 '배경 깊이층'으로 끄기 */
+const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:5, nebA:.45, nebOp:.32, nebDrift:.0015, pNeb:.1,
+  planetOn:true, planetSize:32, planetOp:.5, planetAt:[-25,-38], pPlanet:.2,
+  starSpan:160, starLayers:[{n:500,size:.18,op:.5,c:'#9fb8ff',p:.35},{n:220,size:.34,op:.7,c:'#dfe8ff',p:.6}],
+  shootT:1.1, shootLen:9, shootOp:.45, shootGap:[8,16],
+  theme:{0:['#24489a','#2f8fa8'],1:['#24489a','#2f8fa8','#3a5aa0'],2:['#2f8fa8','#2a6f8a'],3:['#24489a','#6a3a7a'],4:['#6a3a7a','#4a3a8a'],5:['#4a3a8a','#7a4a6a'],6:['#24489a','#4a3a8a'],7:['#6a3a7a','#3a2a6a']},
+  planets:{ 0:{a:'#3d5aa8',b:'#1c2b66'}, 1:{a:'#b8b6c8',b:'#5a5872'}, 2:{a:'#8fc9cf',b:'#3f6f86',ring:'#b8e3e6',ringTilt:1.3,ringFlat:.3},
+    3:{a:'#9c8f8a',b:'#4a4252'}, 4:{a:'#d8c79a',b:'#8a6a5a'}, 5:{a:'#c9a27e',b:'#6e4a46',bands:6,spot:'#b8604f'},
+    6:{a:'#d2bf92',b:'#7a6650',ring:'#e0d2ad',ringTilt:.35,ringFlat:.32,bands:4}, 7:{a:'#b5624e',b:'#5a2a3a'} } };   /* 행성: 0 해왕성(아라) 1 달(여울은 지구가 가운데라 달) 2 천왕성 3 수성 4 금성 5 목성 6 토성 7 화성 */
 </script>
 <script>
 // WPN-006 공통 5선. 길이/굵기/탄성은 테스트 값.
@@ -2907,6 +2917,63 @@ function followCam(dt){ const AP=typeof aimPoint==='function'?aimPoint():null; l
   FOC.x+=(fx-FOC.x)*a; FOC.z+=(fz-FOC.z)*a; camera.position.set(FOC.x,60*CAMK*ZM,FOC.z+30*CAMK*ZM); camera.lookAt(FOC.x,0,FOC.z+3*ZM); sun.target.position.set(FOC.x,0,FOC.z); sun.position.copy(LW).multiplyScalar(90).add(sun.target.position); }
 const ro=new ResizeObserver(resize); ro.observe(stage); resize();
 
+</script>
+<script>
+// BG-001 (12-28 21:35 디렉터): 남청색 우주 배경에 깊이층 — 성운 · 먼 행성(고른 말의 행성) · 별 2층 · 가끔 별똥별.
+// 그림은 처음에 한 번만 캔버스로 그리고, 매 프레임은 위치만 옮김 (발열). 바닥(y≈-3.5) 바로 위에 깔아 전투 물체보다 항상 아래.
+// 패럴랙스: p = 바닥과 같이 움직이는 정도 (0 = 화면에 붙음/아주 멂, 1 = 바닥과 같음). 성운 < 행성 < 먼 별 < 가까운 별.
+const BGFX=(()=>{
+  const C=BGCFG, Y=-(FLOOR.drop)+.03;
+  const R=(a,b)=>a+Math.random()*(b-a);
+  const hex=(h,a)=>{ const c=new THREE.Color(h); return `rgba(${c.r*255|0},${c.g*255|0},${c.b*255|0},${a})`; };
+  /* 성운: 큰 색면 + 부드러운 그라데이션 (회화풍). 말마다 색 두 개 (THEME) */
+  function nebulaCanvas(cols){ const S=C.nebRes, cv=document.createElement('canvas'); cv.width=cv.height=S; const x=cv.getContext('2d');
+    x.clearRect(0,0,S,S);
+    const blob=(cx,cy,r,col,a)=>{ const g=x.createRadialGradient(cx,cy,0,cx,cy,r); g.addColorStop(0,hex(col,a)); g.addColorStop(.55,hex(col,a*.45)); g.addColorStop(1,hex(col,0)); x.fillStyle=g; x.beginPath(); x.arc(cx,cy,r,0,7); x.fill(); };
+    for(let k=0;k<C.nebBlobs;k++){ const col=cols[k%cols.length]; const cx=R(.1,.9)*S, cy=R(.1,.9)*S;
+      for(let j=0;j<5;j++) blob(cx+R(-.12,.12)*S,cy+R(-.08,.08)*S,R(.12,.26)*S,col,C.nebA*R(.6,1)); }   /* 덩어리마다 원 여러 개를 겹쳐 구름 결 */
+    /* 가장자리는 투명하게 (판 경계 안 보이게) */
+    x.globalCompositeOperation='destination-in'; const e=x.createRadialGradient(S/2,S/2,S*.25,S/2,S/2,S*.5); e.addColorStop(0,'rgba(0,0,0,1)'); e.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=e; x.fillRect(0,0,S,S);
+    return cv; }
+  /* 먼 행성: 단색 원 + 아래쪽 그늘 + 띠·고리 (말마다) */
+  function planetCanvas(t){ const P=C.planets[t], S=512, cv=document.createElement('canvas'); cv.width=cv.height=S; const x=cv.getContext('2d'), c=S/2, r=S*.3;
+    const ring=(back)=>{ if(!P.ring) return; x.save(); x.translate(c,c); x.rotate(P.ringTilt); x.scale(1,P.ringFlat); x.lineWidth=S*.035; x.strokeStyle=hex(P.ring,.55);
+      x.beginPath(); x.arc(0,0,r*1.55,back?Math.PI:0,back?Math.PI*2:Math.PI); x.stroke(); x.lineWidth=S*.012; x.strokeStyle=hex(P.ring,.35); x.beginPath(); x.arc(0,0,r*1.78,back?Math.PI:0,back?Math.PI*2:Math.PI); x.stroke(); x.restore(); };
+    ring(true);
+    x.save(); x.beginPath(); x.arc(c,c,r,0,7); x.clip();
+    const g=x.createLinearGradient(c-r,c-r,c+r,c+r); g.addColorStop(0,P.a); g.addColorStop(1,P.b); x.fillStyle=g; x.fillRect(0,0,S,S);
+    if(P.bands) for(let i=0;i<P.bands;i++){ x.fillStyle=hex(i%2?P.a:P.b,.28); x.fillRect(0,c-r+(i+.3)*2*r/P.bands,S,2*r/P.bands*.45); }
+    if(P.spot){ x.fillStyle=hex(P.spot,.55); x.beginPath(); x.ellipse(c+r*.3,c+r*.25,r*.2,r*.11,0,0,7); x.fill(); }
+    const sh=x.createRadialGradient(c-r*.45,c-r*.45,r*.2,c,c,r*1.15); sh.addColorStop(0,'rgba(255,255,255,0.08)'); sh.addColorStop(.6,'rgba(0,0,0,0)'); sh.addColorStop(1,'rgba(4,8,30,0.75)'); x.fillStyle=sh; x.fillRect(0,0,S,S);
+    x.restore(); ring(false);
+    return cv; }
+  const flat=(w,h)=>new THREE.PlaneGeometry(w,h).rotateX(-Math.PI/2);
+  const mat=(tex,op)=>new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:op,depthWrite:false,fog:false});
+  let neb=null, nebTex=null, planet=null, planetT=-1, stars=[], shoot=null, shootT=R(4,9), themeT=-1;
+  function build(){
+    nebTex=new THREE.CanvasTexture(nebulaCanvas(C.theme[sel]||C.theme[1])); nebTex.wrapS=nebTex.wrapT=THREE.MirroredRepeatWrapping;
+    neb=new THREE.Mesh(flat(C.nebSize,C.nebSize),mat(nebTex,C.nebOp)); neb.position.y=Y; neb.renderOrder=-5; scene.add(neb); themeT=sel;
+    planet=new THREE.Mesh(flat(C.planetSize,C.planetSize),mat(null,C.planetOp)); planet.position.y=Y+.01; planet.renderOrder=-4; scene.add(planet);
+    for(const L of C.starLayers){ const n=L.n, p=new Float32Array(n*3); for(let i=0;i<n;i++){ p[i*3]=R(-1,1)*C.starSpan; p[i*3+1]=0; p[i*3+2]=R(-1,1)*C.starSpan; }
+      const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(p,3));
+      const o=new THREE.Points(g,new THREE.PointsMaterial({color:L.c,size:L.size,transparent:true,opacity:L.op,depthWrite:false,sizeAttenuation:true}));
+      o.position.y=Y+.02; o.renderOrder=-3; scene.add(o); stars.push({o,p:L.p}); }
+    { const cv=document.createElement('canvas'); cv.width=256; cv.height=8; const x=cv.getContext('2d'), g=x.createLinearGradient(0,0,256,0); g.addColorStop(0,'rgba(255,240,250,0)'); g.addColorStop(.85,'rgba(255,240,250,.9)'); g.addColorStop(1,'rgba(255,255,255,1)'); x.fillStyle=g; x.fillRect(0,0,256,8);
+      shoot=new THREE.Mesh(flat(1,1),mat(new THREE.CanvasTexture(cv),0)); shoot.position.y=Y+.03; shoot.renderOrder=-2; shoot.visible=false; scene.add(shoot); shoot.userData={t:0}; } }
+  function setPlanet(t){ planetT=t; if(planet.material.map) planet.material.map.dispose(); planet.material.map=new THREE.CanvasTexture(planetCanvas(t)); planet.material.needsUpdate=true;
+    if(themeT!==t){ const old=nebTex; nebTex=new THREE.CanvasTexture(nebulaCanvas(C.theme[t]||C.theme[1])); nebTex.wrapS=nebTex.wrapT=THREE.MirroredRepeatWrapping; neb.material.map=nebTex; neb.material.needsUpdate=true; if(old) old.dispose(); themeT=t; } }
+  function step(dt){ if(!C.on){ if(neb){ neb.visible=planet.visible=false; stars.forEach(s=>s.o.visible=false); shoot.visible=false; } return; }
+    if(!neb) build(); if(planetT!==sel) setPlanet(sel);
+    const fx=FOC.x, fz=FOC.z;
+    neb.visible=true; neb.position.x=fx*(1-C.pNeb); neb.position.z=fz*(1-C.pNeb); nebTex.offset.x+=dt*C.nebDrift; nebTex.offset.y+=dt*C.nebDrift*.6;
+    const P=C.planets[sel]; planet.visible=!!P&&C.planetOn; planet.position.x=fx*(1-C.pPlanet)+C.planetAt[0]; planet.position.z=fz*(1-C.pPlanet)+C.planetAt[1];
+    for(const s of stars){ s.o.visible=true; s.o.position.x=fx*(1-s.p); s.o.position.z=fz*(1-s.p); }
+    /* 별똥별: 가끔, 어둡게 */
+    const u=shoot.userData; if(u.t>0){ u.t-=dt; const q=1-u.t/C.shootT; shoot.position.x=u.x+u.dx*q*C.shootLen*2; shoot.position.z=u.z+u.dz*q*C.shootLen*2; shoot.material.opacity=C.shootOp*Math.sin(Math.PI*q); if(u.t<=0) shoot.visible=false; }
+    else if((shootT-=dt)<=0){ shootT=R(C.shootGap[0],C.shootGap[1]); const a=R(-.5,.5)+Math.PI*.8; u.dx=Math.cos(a); u.dz=Math.sin(a); u.x=fx+R(-22,22)-u.dx*C.shootLen; u.z=fz+R(-26,4)-u.dz*C.shootLen; u.t=C.shootT;
+      shoot.scale.set(C.shootLen,1,.18); shoot.rotation.y=-a; shoot.visible=true; } }
+  return {step};
+})();
 </script>
 <script>
 // 부스터 통로: 부스터 쓰는 동안만 말 좌우 날개 끝에서 분홍 벽 두 줄이 그려짐 (놓으면 멈춤). 설치된 벽은 부스터 탄을 upkeep/초 먹으며 버티다 탄이 바닥나면 부서지고, 벽에 닿아 있던 시간 × dmgK 만큼 운석에 피해
@@ -7437,7 +7504,11 @@ let LABSTAT={fps:0,upd:0,ren:0};
 (function(){
   const on=/TEST/.test(document.title)||(()=>{ try{ return localStorage.getItem('heatlab')==='1'; }catch(_){ return false; } })();
   if(!on) return;
+<<<<<<< HEAD
   let S={siaNaturalTrial:false,coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,fxShadow:PERF.fxShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true,metAtk:true,hitRing:true,hitFlash:true,hitSquash:true,trailShadow:true,trailLong:true,judgeRing:true};
+=======
+  let S={coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,fxShadow:PERF.fxShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true,metAtk:true,hitRing:true,hitFlash:true,hitSquash:true,trailShadow:true,trailLong:true,judgeRing:true,bgDeep:true};
+>>>>>>> mov/mov-001-stance
   try{ Object.assign(S,JSON.parse(localStorage.getItem('heatlab_cfg')||'{}')); }catch(_){}
   // The natural-sound candidate is opt-in. Old trial preference must not reactivate it.
   delete S.siaNatural;
@@ -7446,7 +7517,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
   function apply(){
     sun.castShadow=S.shadow; if(typeof catcher!=='undefined') catcher.visible=S.shadow; renderer.shadowMap.needsUpdate=true;
     [...INSTM,...INSTP].forEach(m=>m.castShadow=S.kidShadow);
-    PERF.fxShadow=S.fxShadow; trMesh.castShadow=S.fxShadow&&S.trailShadow; if(typeof OPTVIS!=='undefined'){ OPTVIS.trailShadow=S.trailShadow; OPTVIS.trN=S.trailLong?32:16; OPTVIS.judge=S.judgeRing; }   /* OPT-VIS-001 2차 비교: 잔상 그림자 / 잔상 길이 32·16 / 묶음 자탄 바닥 원 */ Object.values(weaponStrokes).forEach(w=>w.group.children.forEach(m=>m.castShadow=S.fxShadow));   /* 이펙트 그림자 (새로 생기는 터렛·가드·수리검은 PERF.fxShadow 를 봄) */
+    PERF.fxShadow=S.fxShadow; trMesh.castShadow=S.fxShadow&&S.trailShadow; if(typeof OPTVIS!=='undefined'){ OPTVIS.trailShadow=S.trailShadow; OPTVIS.trN=S.trailLong?32:16; OPTVIS.judge=S.judgeRing; } if(typeof BGCFG!=='undefined') BGCFG.on=!!S.bgDeep;   /* BG-001 배경 깊이층 */   /* OPT-VIS-001 2차 비교: 잔상 그림자 / 잔상 길이 32·16 / 묶음 자탄 바닥 원 */ Object.values(weaponStrokes).forEach(w=>w.group.children.forEach(m=>m.castShadow=S.fxShadow));   /* 이펙트 그림자 (새로 생기는 터렛·가드·수리검은 PERF.fxShadow 를 봄) */
     PERF.pr=S.pr; PERF.fps=S.fps; if(typeof resize==='function') resize();
     if(typeof PULSE!=='undefined') PULSE.on=S.fx;
     if(PERF.coreSix!==S.coreSix){ SFXPHYS.resetCore(); if(S.coreSix) SFX.stopHum(); }
@@ -7466,7 +7537,11 @@ let LABSTAT={fps:0,upd:0,ren:0};
   document.head.appendChild(st);
   const b=document.createElement('button'); b.id='hlB'; b.textContent='🔥'; b.title='발열 실험';
   const p=document.createElement('div'); p.id='hlP';
+<<<<<<< HEAD
   const rows=[['sndMode','오디오 조건'],['sndOpt','오디오 절감'],['metAtk','운석이 말 공격'],['hitRing','타격 원'],['hitFlash','타격 번쩍'],['hitSquash','타격 찌그러짐·흔들림'],['coreSix','핵심음 모드'],['siaNaturalTrial','시아 자연음 (A/B)'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['trailShadow','잔상 그림자'],['trailLong','모탄 잔상 길게(32/16)'],['judgeRing','묶음 자탄 바닥 원'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
+=======
+  const rows=[['metAtk','운석이 말 공격'],['hitRing','타격 원'],['hitFlash','타격 번쩍'],['hitSquash','타격 찌그러짐·흔들림'],['coreSix','핵심음 모드'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['trailShadow','잔상 그림자'],['trailLong','모탄 잔상 길게(32/16)'],['judgeRing','묶음 자탄 바닥 원'],['bgDeep','배경 깊이층'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
+>>>>>>> mov/mov-001-stance
   p.innerHTML='<div id="hlM">측정 중…</div>'+rows.map(([k,n])=>`<div class="r"><span>${n}</span><button data-k="${k}"></button></div>`).join('')+'<div id="hlN" style="color:#ffd08a;margin-top:4px"></div><div style="opacity:.7;margin-top:6px">하나씩 바꾸고 3~4분 해보며 비교</div>';
   document.body.append(b,p);
   const lab=()=>p.querySelectorAll('button').forEach(x=>{ const k=x.dataset.k, v=S[k];
@@ -7716,7 +7791,7 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   hg.restore();
 }
 function post(t0,dt,kids){
-  drawHud(dt); trailsStep(dt); if(typeof artStep==='function') artStep(dt);
+  drawHud(dt); trailsStep(dt); if(typeof BGFX!=='undefined') BGFX.step(dt);   /* BG-001 배경 깊이층 */ if(typeof artStep==='function') artStep(dt);
   for(const q of P){ if(q.life<=0) continue; q.life-=dt; q.m.position.addScaledVector(q.v,dt); q.v.y-=14*dt; q.m.rotation.x+=dt*7; q.m.scale.setScalar(Math.max(.01,q.life/.75)*q.s); if(q.life<=0) q.m.visible=false; }
 
   const t1=performance.now();

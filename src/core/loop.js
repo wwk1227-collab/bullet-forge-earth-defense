@@ -225,7 +225,7 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
   hg.restore();
 }
 function post(t0,dt,kids){
-  drawHud(dt); trailsStep(dt); if(typeof artStep==='function') artStep(dt);
+  drawHud(dt); trailsStep(dt); if(typeof BGFX!=='undefined') BGFX.step(dt);   /* BG-001 배경 깊이층 */ if(typeof artStep==='function') artStep(dt);
   for(const q of P){ if(q.life<=0) continue; q.life-=dt; q.m.position.addScaledVector(q.v,dt); q.v.y-=14*dt; q.m.rotation.x+=dt*7; q.m.scale.setScalar(Math.max(.01,q.life/.75)*q.s); if(q.life<=0) q.m.visible=false; }
 
   const t1=performance.now();
