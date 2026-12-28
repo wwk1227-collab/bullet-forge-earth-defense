@@ -46,7 +46,7 @@ const BGFX=(()=>{
   function step(dt){ if(!C.on){ NEBU.nebK.value=0; NEBU.nebCon.value=1; NEBU.nebG.value=1; if(built){ planets.forEach(o=>o.visible=false); stars.forEach(s=>s.o.visible=false); shoot.visible=false; } return; }
     if(!built) build(); if(themeT!==sel) setTheme(sel);
     const fx=FOC.x, fz=FOC.z;
-    NEBU.nebK.value=C.nebOp; NEBU.nebCon.value=C.nebCon; NEBU.nebTC.value=C.nebTC; NEBU.nebKn.value=C.nebKnee; NEBU.nebKs.value=C.nebKneeS; NEBU.nebG.value=C.floorGain; NEBU.nebC.value.set(fx*(1-C.pNeb),fz*(1-C.pNeb)); NEBU.nebO.value.x+=dt*C.nebDrift; NEBU.nebO.value.y+=dt*C.nebDrift*.6;   /* 패럴랙스 + 천천히 흐름 */
+    NEBU.nebK.value=C.nebOp; NEBU.nebCon.value=C.nebCon; NEBU.nebTC.value=C.nebTC; NEBU.nebKn.value=C.nebKnee; NEBU.nebKs.value=C.nebKneeS; NEBU.nebG.value=C.floorGain; NEBU.eK.value=EARTHF.on?EARTHF.dark:0; NEBU.eR.value=EARTHF.r; NEBU.nebC.value.set(fx*(1-C.pNeb),fz*(1-C.pNeb)); NEBU.nebO.value.x+=dt*C.nebDrift; NEBU.nebO.value.y+=dt*C.nebDrift*.6;   /* 패럴랙스 + 천천히 흐름 */
     for(const o of planets) o.visible=C.planetOn;   /* 작은 행성은 바깥 판 위에 고정 (판 따라 움직임) */
     for(const s of stars){ s.o.visible=true; s.U.stC.value.set(fx,fz); }   /* p = 바닥 대비 화면에서 흐르는 속도 (0=화면 고정, 1=바닥과 같이, 1보다 크면 바닥보다 빨리), 방향은 말 이동 반대 */
     /* 별똥별: 가끔, 어둡게 */
