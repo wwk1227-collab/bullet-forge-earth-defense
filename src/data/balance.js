@@ -447,3 +447,5 @@ const PITCHCFG={ on:true, deg:75, smooth:10, lift:.6, pilot:1.15 };
 const BSTRETCH={ on:true, long:1.6, side:.7, full:20, turn:18 };   /* 12-27 22:10: 실제 움직인 길 따라 방향(turn = 방향 따라가는 빠르기), 초당 full 이상 움직이면 다 늘림, 느리면 덜, 멈추면 안 늘림 */
 /* 12-28 18:05 디렉터: URIBLADE 우리 육각검 — from(60%)까지는 곧게(K0), 그 뒤로 끝까지 따라오는 빠르기를 K까지 서서히 낮춰 샴시르처럼 자연스럽게 휨. 끝 hexL 길이 비율 동안 폭을 hexW까지 비스듬히 줄여 육각 모서리 */
 const URIBLADE={ on:true, from:.6, K0:400, K1:60, K:14, ease:.7, hexL:.1, hexW:.5 };   /* 60% 지점부터 K1에서 K까지 (ease<1 = 초반부터 서서히 휨) */
+/* 12-28 18:20 디렉터: HNBLADE 하늬 검 — 휨은 우리 검과 같은 방식(from부터 서서히). 폭: 손잡이 쪽 neckL 동안 neckW, spikeAt에서 spikeW로 십자 가시, spikeBack 동안 1로 돌아옴, 끝 tipL 동안 뾰족하게 */
+const HNBLADE={ on:true, from:.6, K0:400, K1:60, K:14, ease:.7, neckL:.08, neckW:.5, spikeAt:.13, spikeW:2.4, spikeBack:.05, tipL:.2 };   /* 가시가 말 몸에 가리지 않게 13% 지점 */

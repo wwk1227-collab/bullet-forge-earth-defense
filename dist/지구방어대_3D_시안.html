@@ -838,6 +838,8 @@ const PITCHCFG={ on:true, deg:75, smooth:10, lift:.6, pilot:1.15 };
 const BSTRETCH={ on:true, long:1.6, side:.7, full:20, turn:18 };   /* 12-27 22:10: 실제 움직인 길 따라 방향(turn = 방향 따라가는 빠르기), 초당 full 이상 움직이면 다 늘림, 느리면 덜, 멈추면 안 늘림 */
 /* 12-28 18:05 디렉터: URIBLADE 우리 육각검 — from(60%)까지는 곧게(K0), 그 뒤로 끝까지 따라오는 빠르기를 K까지 서서히 낮춰 샴시르처럼 자연스럽게 휨. 끝 hexL 길이 비율 동안 폭을 hexW까지 비스듬히 줄여 육각 모서리 */
 const URIBLADE={ on:true, from:.6, K0:400, K1:60, K:14, ease:.7, hexL:.1, hexW:.5 };   /* 60% 지점부터 K1에서 K까지 (ease<1 = 초반부터 서서히 휨) */
+/* 12-28 18:20 디렉터: HNBLADE 하늬 검 — 휨은 우리 검과 같은 방식(from부터 서서히). 폭: 손잡이 쪽 neckL 동안 neckW, spikeAt에서 spikeW로 십자 가시, spikeBack 동안 1로 돌아옴, 끝 tipL 동안 뾰족하게 */
+const HNBLADE={ on:true, from:.6, K0:400, K1:60, K:14, ease:.7, neckL:.08, neckW:.5, spikeAt:.13, spikeW:2.4, spikeBack:.05, tipL:.2 };   /* 가시가 말 몸에 가리지 않게 13% 지점 */
 </script>
 <script>
 // WPN-006 공통 5선. 길이/굵기/탄성은 테스트 값.
@@ -3298,9 +3300,9 @@ function manualTailAngles(base,dt){
   const N=TRAIT.bendN, SW=TRAIT.star;
   if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
   BA[0]=base;
-  const U=sel===7&&URIBLADE.on;   /* 12-28 18:05 디렉터: 우리 육각검은 60% 지점부터 샴시르처럼 자연스럽게 휨 (끝만 꺾이지 않게 빠르기를 서서히 바꿈) */
+  const UB=sel===7?URIBLADE:sel===3?HNBLADE:null, U=!!(UB&&UB.on);   /* 12-28 18:05·18:20 디렉터: 우리 육각검·하늬 검은 60% 지점부터 샴시르처럼 자연스럽게 휨 (끝만 꺾이지 않게 빠르기를 서서히 바꿈) */
   for(let k=1;k<=N;k++){
-    const f=k/N, K=U?(f<URIBLADE.from?URIBLADE.K0:URIBLADE.K1*Math.pow(URIBLADE.K/URIBLADE.K1,Math.pow((f-URIBLADE.from)/(1-URIBLADE.from),URIBLADE.ease))):(f<SW.from?SW.K0:SW.K);
+    const f=k/N, K=U?(f<UB.from?UB.K0:UB.K1*Math.pow(UB.K/UB.K1,Math.pow((f-UB.from)/(1-UB.from),UB.ease))):(f<SW.from?SW.K0:SW.K);
     BA[k]+=wrapWpn(BA[k-1]-BA[k])*(1-Math.exp(-dt*K));
   }
 }
@@ -3555,6 +3557,11 @@ function strokePixelWorld(x,z,nx,nz){
 function strokeSpread(type,f){
   if(type===2) return 1-f;
   if(type===4) return Math.min(1,(1-f)/WPNVIS.starTip);
+  if(type===3&&HNBLADE.on){ const B=HNBLADE;   /* 12-28 18:20 디렉터: 하늬 검 — 손잡이 쪽 좁은 목, 조금 내려와 양옆으로 십자 가시, 곧은 날, 끝은 뾰족 */
+    if(f<B.neckL) return B.neckW;
+    if(f<B.spikeAt) return B.neckW+(B.spikeW-B.neckW)*(f-B.neckL)/(B.spikeAt-B.neckL);
+    if(f<B.spikeAt+B.spikeBack) return B.spikeW+(1-B.spikeW)*(f-B.spikeAt)/B.spikeBack;
+    if(f<1-B.tipL) return 1; return Math.max(0,(1-f)/B.tipL); }
   if(type===7&&URIBLADE.on){ const a=1-URIBLADE.hexL; return f<=a?1:1-(1-URIBLADE.hexW)*(f-a)/URIBLADE.hexL; }   /* 12-28: 우리 검 끝을 육각형 모서리처럼 비스듬히 깎음 (끝 폭 hexW) */
   return 1;
 }
