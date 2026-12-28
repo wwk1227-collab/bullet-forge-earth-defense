@@ -862,7 +862,7 @@ const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:9, nebA:.78, nebOp:.72
 /* 12-28 22:11 디렉터: METCORE 보통 운석 몸 색 (위 살구 → 아래 장밋빛 보라). 특수운석 4종 핵·몸통·스파이럴 코도 이 색으로 */
 const GAUGE2={ on:true, gap:7, w:4, gapDeg:5 };   /* 12-29 03:24 디렉터: 목표원 게이지 4줄 → 2줄. 1줄(R+7) = 테두리 3등분: 위 탄(노랑) · 왼쪽 부스터 탄(보라) · 오른쪽 부스터(주황), 2줄(+gap) = 위 반원 경험치(청록). gapDeg 칸 사이 틈. on:false면 예전 4줄 */
 const PULLFX={ on:true, r0k:.8, T:.4, a:.5, cd:.4 };   /* 12-29 03:13 디렉터: 태을 당김 범위(CC.pullR) 표시 — 당김이 들어갈 때 맞은 운석 자리에 태을색 원이 pullR×.8 → pullR로 .4초 퍼짐, 운석마다 .4초에 한 번 */
-const MIXFX={ on:true, bandMin:.35, cc:true };   /* cc (12-29 02:21): 섞은 종류의 군중제어 효과도 확률 √비율로 */   /* 12-29 02:09 디렉터: 주입으로 섞은 종류의 모탄 효과도 복합 모탄에 — 세모 섞임 → 와류(굵기 √비율, 최소 .35), 별 섞임 → 맞힐 때 반짝이(확률 √비율). on:false면 예전처럼 본체 탄 종류만 */
+const MIXFX={ on:true, bandMin:.35, cc:true, att:true };   /* att (12-29 08:33): 내 말과 같은 종류 부착 총도 복합탄 */   /* cc (12-29 02:21): 섞은 종류의 군중제어 효과도 확률 √비율로 */   /* 12-29 02:09 디렉터: 주입으로 섞은 종류의 모탄 효과도 복합 모탄에 — 세모 섞임 → 와류(굵기 √비율, 최소 .35), 별 섞임 → 맞힐 때 반짝이(확률 √비율). on:false면 예전처럼 본체 탄 종류만 */
 const METCORE={ top:'#ecd6c4', bot:'#c08a9c', mul:1 };   /* 12-29 01:01: 재질을 보통 운석과 같게 바꿔서 색도 보통 운석 핵 색 그대로 (그 전 00:25엔 #c4a0b2→#6e5478 ×.62로 눌렀었음) */   /* 12-29 00:25 디렉터: 특수운석 핵이 하얗게 떠 보임 → 보통 운석 겉껍질 색(살짝 밝은 장밋빛 → 진한 자주)으로, 보통 운석처럼 ×.82로 눌러줌 */
 </script>
 <script>
@@ -2360,7 +2360,7 @@ function fireAtt(u,x){ x.mesh.getWorldPosition(_wp); u.getWorldPosition(_up); co
   const from=_wp.clone().addScaledVector(dir,.6); CUR=u;
   const ud=u.userData; ud.kv=(ud.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(4,REC*x.vol));
   if(x.t===5){ const N=Math.max(1,Math.floor(x.vol)), bb=sgBundles(N), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
-  else spawnBullet(x.t,from,dir,{att:true,vol:x.vol}); }
+  else { const mi=(MIXFX.on&&MIXFX.att&&u===player&&x.t===sel)?mixInfo():null; spawnBullet(x.t,from,dir,mi?{att:true,vol:x.vol,mix:mi}:{att:true,vol:x.vol}); } }   /* 12-29 08:33 디렉터: 내 말과 같은 종류로 부착한 말에도 주입(섞기)이 들어감 — 육각에 세모 주입 → 부착 육각도 와류·세모 자탄 */
 function unitHalos(){ for(const u of [player,...AI.map(a=>a.o)]){ if(u.userData.halo){ u.remove(u.userData.halo); u.userData.halo=null; } if(haloGeo){ const h=new THREE.Mesh(haloGeo,unitHaloMat); h.scale.setScalar(1.9); h.position.y=-.06;   /* 말 바로 밑에 붙임 (낮으면 비스듬한 카메라에서 아래로 밀려 보임) */ u.add(h); u.userData.halo=h; } } }
 function spawnBullet(t,p,dir,o={}){
   if(o.kid && KJIT>0 && !o.noJit){ dir=rotY(dir,(Math.random()-.5)*12); if(o.sp) o.sp*=.8+Math.random()*.4; }
