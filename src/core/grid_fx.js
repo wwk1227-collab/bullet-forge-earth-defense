@@ -20,7 +20,7 @@ function ringFx(p,c,R,life,kind){ const o=new THREE.Mesh(ringGeo,new THREE.MeshB
 /* 12-27 09:23 디렉터: 타격 원이 폰 열 범인 → 원마다 따로 그리던 것을 종류별 한 번에(인스턴스 2개 = 그리기 2번), 더하기 섞기로 밝기만 줄여 사라짐 */
 const HRPOOL=[], HRN=HITRING.pool, HRIM={}; let HRi=0, HRframe=-1, HRkids=0, HRall=0;
 { const mat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,vertexColors:false});
-  for(const [k,w,seg] of [['k',HITRING.ringW,40]]){ const im=new THREE.InstancedMesh(new THREE.RingGeometry(1-w,1,seg).rotateX(-Math.PI/2),mat,HRN); im.count=0; im.frustumCulled=false; im.renderOrder=6; im.setColorAt(0,new THREE.Color(0)); scene.add(im); HRIM[k]=im; } }
+  for(const [k,w,seg] of [['k',HITRING.ringW,40]]){ const im=new THREE.InstancedMesh(new THREE.RingGeometry(1-w,1,seg).rotateX(-Math.PI/2),mat,HRN); im.setColorAt(0,new THREE.Color(0)); im.count=0; im.frustumCulled=false; im.renderOrder=6;   /* 12-28 고침: 색 버퍼는 count가 0 되기 전에 만들어야 함 (예전엔 크기 0 버퍼라 원이 안 보였음) */ scene.add(im); HRIM[k]=im; } }
 /* 12-26 20:42 디렉터: 자탄 = 작은 원(예전 모탄 크기), 모탄 = 더 크게, 특수기(근접·방패·장판 등)에 맞음 = 모탄 크기. 맞은 자리에 났다 사라짐 */
 function hitRingAt(x,z,kind,c,n){ if(!HITRING.on||STRESS) return;
   if(HRframe!==SIMT){ HRframe=SIMT; HRkids=0; HRall=0; } if(++HRall>HITRING.frameMax) return; if(kind==='kid'&&++HRkids>HITRING.kidMax) return;
