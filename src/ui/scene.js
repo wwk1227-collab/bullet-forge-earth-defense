@@ -51,8 +51,8 @@ const OUTER_R=150;
 const disc=new THREE.Mesh(bend(new THREE.RingGeometry(0,BOARD_R,128,64).rotateX(-Math.PI/2),true), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
 disc.position.y=-.05; scene.add(disc); const FLOORMESH=[];
 /* BG-001 (12-28 22:21): 성운을 바닥 그림 안에 섞어 그림 (판 이음매에서 잘려 보이지 않게, 바닥은 그대로 불투명 = 겹침 없음). bgfx.js가 값 채움 */
-const NEBU={nebT:{value:null},nebC:{value:new THREE.Vector2()},nebS:{value:320},nebK:{value:0},nebO:{value:new THREE.Vector2()}};
-const NEBGLSL='uniform sampler2D nebT; uniform vec2 nebC,nebO; uniform float nebS,nebK;\nvec3 nebMix(vec3 c,vec2 w){ if(nebK<=0.) return c; vec4 n=texture2D(nebT,(w-nebC)/nebS+.5+nebO); return mix(c,n.rgb,n.a*nebK); }\n';
+const NEBU={nebT:{value:null},nebC:{value:new THREE.Vector2()},nebS:{value:320},nebK:{value:0},nebO:{value:new THREE.Vector2()},nebCon:{value:1}};
+const NEBGLSL='uniform sampler2D nebT; uniform vec2 nebC,nebO; uniform float nebS,nebK,nebCon;\nvec3 nebMix(vec3 c,vec2 w){ if(nebK<=0.) return c; vec4 n=texture2D(nebT,(w-nebC)/nebS+.5+nebO); vec3 r=mix(c,n.rgb,n.a*nebK); return max(vec3(0.),(r-vec3(.1,.12,.25))*nebCon+vec3(.1,.12,.25)); }\n';   /* 12-28 22:53: 콘트라스트 (남색 기준으로 벌림) */
 const catcher=new THREE.Mesh(bend(new THREE.RingGeometry(0,OUTER_R,128,110).rotateX(-Math.PI/2)), new THREE.ShadowMaterial({opacity:FLOOR.shadow}));
 catcher.receiveShadow=true; scene.add(catcher);
 [12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(bend(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2)), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });

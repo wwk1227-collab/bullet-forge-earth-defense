@@ -9,9 +9,9 @@ const BGFX=(()=>{
   /* 성운: 큰 색면 + 부드러운 그라데이션 (회화풍). 말마다 색 (THEME) */
   function nebulaCanvas(cols){ const S=C.nebRes, cv=document.createElement('canvas'); cv.width=cv.height=S; const x=cv.getContext('2d');
     const blob=(cx,cy,r,col,a)=>{ const g=x.createRadialGradient(cx,cy,0,cx,cy,r); g.addColorStop(0,hex(col,a)); g.addColorStop(.55,hex(col,a*.45)); g.addColorStop(1,hex(col,0)); x.fillStyle=g; x.beginPath(); x.arc(cx,cy,r,0,7); x.fill(); };
-    for(let k=0;k<C.nebBlobs;k++){ const col=cols[k%cols.length]; const cx=R(.1,.9)*S, cy=R(.1,.9)*S;
+    for(let k=0;k<C.nebBlobs;k++){ const col='#'+new THREE.Color(cols[k%cols.length]).multiplyScalar(C.nebDark).getHexString();   /* 12-28 22:53 디렉터: 구름만 어둡게 (뿌옇게 뜨지 않게), 별점은 그대로 밝게 */ const cx=R(.1,.9)*S, cy=R(.1,.9)*S;
       for(let j=0;j<5;j++) blob(cx+R(-.12,.12)*S,cy+R(-.08,.08)*S,R(.12,.26)*S,col,C.nebA*R(.6,1)); }   /* 덩어리마다 원 여러 개를 겹쳐 구름 결 */
-    for(let k=0;k<(C.nebDots||0);k++){ const r=Math.random()<.12?R(2,3.4):R(.8,1.8); x.fillStyle=`rgba(235,244,255,${R(.55,1)})`; x.beginPath(); x.arc(R(0,S),R(0,S),r,0,7); x.fill(); }   /* 성운 속 작은 별점 (12-28 22:45 더 화려하게) */
+    for(let k=0;k<(C.nebDots||0);k++){ const r=Math.random()<.08?R(1.4,2.2):R(.5,1.1); x.fillStyle=`rgba(235,244,255,${R(.55,1)})`; x.beginPath(); x.arc(R(0,S),R(0,S),r,0,7); x.fill(); }   /* 성운 속 작은 별점 (12-28 22:45 더 화려하게) */
     x.globalCompositeOperation='destination-in'; const e=x.createRadialGradient(S/2,S/2,S*.25,S/2,S/2,S*.5); e.addColorStop(0,'rgba(0,0,0,1)'); e.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=e; x.fillRect(0,0,S,S);
     return cv; }
   /* 작은 행성: 납작한 단색 + 각진 면 두세 개(플랫·패시티드) + 고리는 선 하나. 지구보다 작게 */
@@ -39,10 +39,10 @@ const BGFX=(()=>{
     { const cv=document.createElement('canvas'); cv.width=256; cv.height=8; const x=cv.getContext('2d'), g=x.createLinearGradient(0,0,256,0); g.addColorStop(0,'rgba(255,240,250,0)'); g.addColorStop(.85,'rgba(255,240,250,.9)'); g.addColorStop(1,'rgba(255,255,255,1)'); x.fillStyle=g; x.fillRect(0,0,256,8);
       shoot=new THREE.Mesh(flat(1,1),mat(new THREE.CanvasTexture(cv),0)); shoot.position.y=YTOP+.03; shoot.renderOrder=-1; shoot.visible=false; scene.add(shoot); shoot.userData={t:0}; } }
   function setTheme(t){ const old=nebTex; nebTex=new THREE.CanvasTexture(nebulaCanvas(C.theme[t]||C.theme[1])); nebTex.wrapS=nebTex.wrapT=THREE.MirroredRepeatWrapping; NEBU.nebT.value=nebTex; if(old) old.dispose(); themeT=t; }
-  function step(dt){ if(!C.on){ NEBU.nebK.value=0; if(built){ planets.forEach(o=>o.visible=false); stars.forEach(s=>s.o.visible=false); shoot.visible=false; } return; }
+  function step(dt){ if(!C.on){ NEBU.nebK.value=0; NEBU.nebCon.value=1; if(built){ planets.forEach(o=>o.visible=false); stars.forEach(s=>s.o.visible=false); shoot.visible=false; } return; }
     if(!built) build(); if(themeT!==sel) setTheme(sel);
     const fx=FOC.x, fz=FOC.z;
-    NEBU.nebK.value=C.nebOp; NEBU.nebC.value.set(fx*(1-C.pNeb),fz*(1-C.pNeb)); NEBU.nebO.value.x+=dt*C.nebDrift; NEBU.nebO.value.y+=dt*C.nebDrift*.6;   /* 패럴랙스 + 천천히 흐름 */
+    NEBU.nebK.value=C.nebOp; NEBU.nebCon.value=C.nebCon; NEBU.nebC.value.set(fx*(1-C.pNeb),fz*(1-C.pNeb)); NEBU.nebO.value.x+=dt*C.nebDrift; NEBU.nebO.value.y+=dt*C.nebDrift*.6;   /* 패럴랙스 + 천천히 흐름 */
     for(const o of planets) o.visible=C.planetOn;   /* 작은 행성은 바깥 판 위에 고정 (판 따라 움직임) */
     for(const s of stars){ s.o.visible=true; s.o.position.x=fx*(1-s.p); s.o.position.z=fz*(1-s.p); }
     /* 별똥별: 가끔, 어둡게 */
