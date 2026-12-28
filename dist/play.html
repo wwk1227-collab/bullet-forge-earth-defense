@@ -1894,7 +1894,7 @@ const METLOOK2=(()=>{
 <script>
 // 화풍: 'dream' = 몽환 우주 (남색 + 노이즈 결 + 파스텔 그라데이션 + 빛 번짐 + 동심원) · 'base' = 예전 그대로
 // 게임 세계만 바꿈. UI(카드·HUD)는 납작한 포스터 스타일로 따로 감. ⚙ 의 '화풍' 버튼으로 전환 (새로고침)
-let ART='dream', artStep=null, artSel=null; try{ ART=localStorage.getItem('art')||'dream'; }catch(_){}
+let ART='dream', artStep=null, artSel=null, aiArt=null; try{ ART=localStorage.getItem('art')||'dream'; }catch(_){}
 const FACE_FIX=ART==='dream';
 function grainCanvas(W,H,base,amt){ const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); base(x,W,H);
   const im=x.getImageData(0,0,W,H), d=im.data; for(let i=0;i<d.length;i+=4){ const n=(Math.random()-.5)*amt; d[i]+=n; d[i+1]+=n; d[i+2]+=n; } x.putImageData(im,0,0); return c; }
@@ -1990,6 +1990,9 @@ if(ART==='dream'){
   artSel=t=>{ const b=player.userData.body; if(!b) return; b.geometry=HOLED[t]; b.material.color.copy(soft(TYPES[t].c)).multiplyScalar(.86); b.material.emissive.copy(soft(TYPES[t].c)); setDome(player,TYPES[t].c); }; artSel(sel);
   const AG=[holed(3,1.3,.55,.45,.12),holed(5,1.35,.5,.45,0,0,.62,true),flatDia(1.35),ufo(1.2),holed(5,1.08,.6,.45),holed(6,1.12,.6,.45),holed(8,1.08,.6,.45)];
   AI.forEach((a,i)=>{ const m=a.o.material.clone(); m.visible=true; rig(a.o,AG[i],m,AIDEF[i][1]); });
+  /* 12-28 20:19 디렉터: 다인 플레이 때 말 중복 없게 — 동료 몸통을 맡은 탄 모양·색으로 바꿈 (하늬 수리검 모양도 추가) */
+  const AGT={2:AG[0],4:AG[1],5:AG[2],1:AG[3],0:AG[4],7:AG[5],6:AG[6],3:holed(4,1.2,.45,.45,0,0,.42,true)};
+  aiArt=(a,t)=>{ const b=a.o.userData.body; if(!b||!AGT[t]) return; b.geometry=AGT[t]; b.material.color.copy(soft(TYPES[t].c)).multiplyScalar(.86); if(b.material.emissive) b.material.emissive.copy(soft(TYPES[t].c)); if(typeof setDome==='function') setDome(a.o,TYPES[t].c); };
   /* 컵 놀이기구 회전은 끝: 몸통은 안 돎 (말 전체가 목표원 쪽을 봄) */
   artStep=null;
   const shurG=gem(4,1.05,.3,.3);
@@ -3749,8 +3752,9 @@ function botResultHtml(){
 }
 function aiStart(n){ AI.forEach((a,i)=>{ const on=i<n-1; a.o.visible=on; a.game=on; if(!on) return;
   const ang=(i+1)*Math.PI*2/8+Math.atan2(PL.z,PL.x);
-  Object.assign(a,{t:AITYPE[i],lv:0,xp:0,gains:[],kills:0,mode:(i+botRound)%BOT_MODES.length,
-    home:ang,inv:1,cd:Math.random()*.5,vx:undefined});
+  const pool=AITYPE.concat([3]).filter(t=>t!==sel);   /* 12-28 20:19 디렉터: 다인 플레이 때 내 말과 같은 말 안 나오게 (8종에서 내 말 빼고 차례로) */
+  Object.assign(a,{t:pool[i],lv:0,xp:0,gains:[],kills:0,mode:(i+botRound)%BOT_MODES.length,
+    home:ang,inv:1,cd:Math.random()*.5,vx:undefined}); if(typeof aiArt==='function') aiArt(a,a.t);
   a.o.userData.tank=null;
   a.o.position.set(Math.cos(ang)*AICFG.homeR,1.2,Math.sin(ang)*AICFG.homeR);
   aiGrow(a); }); botRound++; }
@@ -3893,7 +3897,7 @@ function sweepSetup(){
   if(SWEEP.self){ setSel(job.t); Object.assign(AUTO,{on:true,mode:job.mode,hold:0}); boostKey=false; fuel=1; exhausted=false;
     player.userData.tank=null; applyGains(); traitsReset(); return; }
   const a=AI[0]; if(!a) return;
-  Object.assign(a,{t:job.t,mode:job.mode,solo:true,gains:[],lv:0,xp:0,kills:0}); a.o.userData.tank=null; aiGrow(a);
+  Object.assign(a,{t:job.t,mode:job.mode,solo:true,gains:[],lv:0,xp:0,kills:0}); if(typeof aiArt==="function") aiArt(a,a.t); a.o.userData.tank=null; aiGrow(a);
   player.visible=false; rangeRing.visible=false;
 }
 function sweepRecord(){
