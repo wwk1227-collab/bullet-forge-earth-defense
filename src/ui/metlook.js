@@ -57,7 +57,13 @@ const METLOOK2=(()=>{
       s.translate(0,h/2+.55,0); s.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir)));
       paint(s,(c)=>mix(C('#6c4a62'),C('#b8c7d0'),(c.length()-.6)/1.3)); parts.push(s); });
     L.spikeStar=merge(parts); }
-  const mat=()=>new THREE.MeshStandardMaterial({color:new THREE.Color().setScalar(METCORE.mul||1),vertexColors:true,flatShading:true,roughness:.92,metalness:0,emissive:METLOOK.glowC,emissiveIntensity:METLOOK.glow});
+  /* 12-29 01:01 디렉터: 특수운석도 보통 운석과 같은 재질 (매끈한 음영 · 거칠기 1 · 같은 결 그림 · 같은 은은한 발광). 예전: 각진 면 + 결 없음 → 혼자 밝고 반짝 */
+  const sphUV=(g)=>{ if(g.attributes.uv) return g; const a=g.attributes.position, uv=new Float32Array(a.count*2), v=V(); for(let i=0;i<a.count;i++){ v.fromBufferAttribute(a,i).normalize(); uv[i*2]=.5+Math.atan2(v.z,v.x)/(2*Math.PI); uv[i*2+1]=.5+Math.asin(Math.max(-1,Math.min(1,v.y)))/Math.PI; } g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); return g; };
+  Object.values(L).forEach(sphUV);
+  /* 보통 운석(CORES)은 면 방향이 안쪽을 향해 있어 아래 하늘빛(남색)만 받아 어둡고 차분하게 보임 → 특수운석도 면 방향을 뒤집어 똑같이 비춤 */
+  const flipN=(m)=>{ m.onBeforeCompile=sh=>{ sh.vertexShader=sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n objectNormal=-objectNormal;'); }; m.customProgramCacheKey=()=>'metflip'; return m; };
+  const mat=()=>METLOOK.same!==false?flipN(new THREE.MeshStandardMaterial({color:new THREE.Color().setScalar(METCORE.mul||1),vertexColors:true,flatShading:false,roughness:1,metalness:0,map:(typeof METEOR_MAP!=='undefined'?METEOR_MAP:null),emissive:METLOOK.glowC,emissiveIntensity:METLOOK.glow}))
+    :new THREE.MeshStandardMaterial({color:new THREE.Color().setScalar(METCORE.mul||1),vertexColors:true,flatShading:true,roughness:.92,metalness:0,emissive:METLOOK.glowC,emissiveIntensity:METLOOK.glow});
   /* 운석 하나에 입히기: 몸 모양을 바꾸고, 예전 덧붙임(금속 원뿔·가시·껍질·분홍 코 말고)을 새 모양으로 */
   function body(m,geo){ m.o.geometry=geo; const old=m.o.material; m.o.material=mat(); old.dispose(); if(m.crust){ m.o.remove(m.crust); m.crust=null; } }
   function strip(m,keep){ for(const c of [...m.o.children]) if(!keep||!keep(c)) m.o.remove(c); }

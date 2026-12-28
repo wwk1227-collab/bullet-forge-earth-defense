@@ -132,7 +132,7 @@ const DIFFX={ easy:{hp:1,sp:1,edmg:1}, normal:{hp:1,sp:1,edmg:1}, hard:{hp:1,sp:
 // 달 (ui/moon.js, 장식): 지구 중심에서 orbit 거리를 period 초에 한 바퀴, 높이 y (말 1.2 보다 살짝 위), 반지름 r, 궤도 기울기 tilt
 const MOON={ orbit:10.5, y:3.2, r:.95, period:40, tilt:.06, color:'#e6e0d2', glow:.05 };
 // 운석 밝기: 스스로 빛나는 정도 glow (색 glowC). 카이퍼 벨트 조각보다 운석이 밝아 눈에 띄게
-const METLOOK={ glow:.06, glowC:'#d9cfe6' };
+const METLOOK={ glow:.06, glowC:'#d9cfe6', same:true };   /* same: 특수운석도 보통 운석 재질 (false면 예전 각진 재질) */
 // 카이퍼 벨트 (ui/kuiper.js, 장식): 말 활동 반경(maxR 78) 바깥 r0~r1 에 조각 count 개 (groups 무리로 나눠 각자 돎).
 // 크기 sMin~sMax (sPow 클수록 작은 게 많음), 높이 y0 + 0~yJit. 초당 spin 라디안 (무리마다 spinVar 씩 다름). 옅은 먼지 띠 dust·dustOp
 const KUIPER={ r0:84, r1:122, count:1500, groups:3, sMin:.12, sMax:1.0, sPow:2.6, y0:.2, yJit:2.2,
@@ -469,4 +469,4 @@ const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:9, nebA:.78, nebOp:.72
   shootT:1.1, shootLen:9, shootOp:.45, shootGap:[8,16],
   theme:{0:['#2650b0','#2f9cbc','#5a4aa8'],1:['#2650b0','#2fa0b8','#3e62b8','#7a4a9a'],2:['#2fa0c0','#2a7a9a','#4a5ab8'],3:['#2650b0','#7a3e8e','#a04a7a'],4:['#7a3e8e','#5a46a8','#b05a82'],5:['#5a46a8','#8e4a7a','#c0705a'],6:['#2650b0','#5a46a8','#2f8fae'],7:['#7a3e8e','#44309a','#b0506a']} };   /* 12-28 22:45 디렉터: 밑층 더 화려하게 — 색 하나씩 더, 진하게, 성운 속 작은 별점 */
 /* 12-28 22:11 디렉터: METCORE 보통 운석 몸 색 (위 살구 → 아래 장밋빛 보라). 특수운석 4종 핵·몸통·스파이럴 코도 이 색으로 */
-const METCORE={ top:'#c4a0b2', bot:'#6e5478', mul:.62 };   /* 12-29 00:25 디렉터: 특수운석 핵이 하얗게 떠 보임 → 보통 운석 겉껍질 색(살짝 밝은 장밋빛 → 진한 자주)으로, 보통 운석처럼 ×.82로 눌러줌 */
+const METCORE={ top:'#ecd6c4', bot:'#c08a9c', mul:1 };   /* 12-29 01:01: 재질을 보통 운석과 같게 바꿔서 색도 보통 운석 핵 색 그대로 (그 전 00:25엔 #c4a0b2→#6e5478 ×.62로 눌렀었음) */   /* 12-29 00:25 디렉터: 특수운석 핵이 하얗게 떠 보임 → 보통 운석 겉껍질 색(살짝 밝은 장밋빛 → 진한 자주)으로, 보통 운석처럼 ×.82로 눌러줌 */
