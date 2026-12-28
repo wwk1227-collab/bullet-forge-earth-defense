@@ -157,6 +157,13 @@ function simStep(dt,t,now){ checks=0;
 
 }
 const hud=$('#hud'), hg=hud.getContext('2d'), EHITS=[];
+/* 말 기호(작게): 0 오각 · 1 원 · 2 세모 · 3 수리검(4갈래) · 4 별 · 5 네모 · 6 팔각 · 7 육각 */
+function symShape(g,t,x,y,s,col){ g.save(); g.translate(x,y); g.fillStyle=col; g.strokeStyle='rgba(11,20,40,.7)'; g.lineWidth=1; g.beginPath();
+  const poly=(n,r,rot)=>{ for(let k=0;k<n;k++){ const a=rot+k*2*Math.PI/n; k?g.lineTo(Math.cos(a)*r,Math.sin(a)*r):g.moveTo(Math.cos(a)*r,Math.sin(a)*r); } g.closePath(); };
+  const star=(n,r1,r2,rot)=>{ for(let k=0;k<n*2;k++){ const a=rot+k*Math.PI/n, r=k%2?r2:r1; k?g.lineTo(Math.cos(a)*r,Math.sin(a)*r):g.moveTo(Math.cos(a)*r,Math.sin(a)*r); } g.closePath(); };
+  const r=s*.6, up=-Math.PI/2;
+  if(t===0) poly(5,r,up); else if(t===1) g.arc(0,0,r*.9,0,6.29); else if(t===2) poly(3,r*1.1,up); else if(t===3) star(4,r*1.1,r*.35,Math.PI/4); else if(t===4) star(5,r*1.1,r*.45,up); else if(t===5) poly(4,r*1.05,Math.PI/4); else if(t===6) poly(8,r,Math.PI/8); else poly(6,r,up);
+  g.fill(); g.stroke(); g.restore(); }
 function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight; if(hud.width!==W*dpr||hud.height!==H*dpr){ hud.width=W*dpr; hud.height=H*dpr; }
   hg.setTransform(dpr,0,0,dpr,0,0); hg.clearRect(0,0,W,H);
   /* 지구 보호막 수치: 조준원 안에 있던 걸 지구로 옮김 — 지구 둘레 가는 고리(남은 만큼 파랑) + 위에 % */
@@ -209,9 +216,14 @@ function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=in
       seg(arcs[0][0],arcs[0][1],arcs[0][2],-30*D+g,90*D-g,true);     /* 오른쪽: 부스터 (아래→위) */
       const [f,col,on]=arcs[3]; hg.globalAlpha=fade*.25; hg.strokeStyle='#f3e6d4'; hg.lineWidth=1; hg.beginPath(); hg.arc(c.x,c.y,r2,Math.PI,Math.PI*2); hg.stroke();
       if(f>0){ hg.globalAlpha=fade*(on?1:.75); hg.strokeStyle=col; hg.lineWidth=GAUGE2.w; hg.beginPath(); hg.arc(c.x,c.y,r2,Math.PI,Math.PI+Math.PI*f); hg.stroke(); }
+      if(GAUGE2.order&&GAME.on&&SEQ.length){   /* 12-29 08:54 디렉터: 경험치 바 위에 주입 순서 기호 (왼쪽부터, 본체 먼저, 종류마다 처음 들어온 자리, 여러 번이면 작은 숫자) — 부착 말은 자기 기호 오른쪽 효과를 받음 */
+        const seq=[sel].concat(SEQ), ord=[], cn=new Array(8).fill(0); for(const t of SEQ) cn[t]++; for(const t of seq) if(!ord.includes(t)) ord.push(t);
+        const r3=r2+GAUGE2.iconOff, sz=GAUGE2.icon; hg.globalAlpha=fade*.95;
+        ord.forEach((t,i)=>{ const an=Math.PI+(i+.5)*Math.PI/8, x=c.x+Math.cos(an)*r3, y=c.y+Math.sin(an)*r3; symShape(hg,t,x,y,sz,TYPES[t].c);
+          if(cn[t]>1){ hg.fillStyle='rgba(243,230,212,.9)'; hg.font='600 8px Jost,sans-serif'; hg.textAlign='left'; hg.fillText(cn[t],x+sz*.55,y-sz*.45); } }); }
     } else arcs.forEach(([f,col,on],i)=>{ const r=R+7+i*6; hg.globalAlpha=fade*.25; hg.strokeStyle='#f3e6d4'; hg.lineWidth=1; hg.beginPath(); hg.arc(c.x,c.y,r,Math.PI,Math.PI*2); hg.stroke();
       if(f>0){ hg.globalAlpha=fade*(on?1:.75); hg.strokeStyle=col; hg.lineWidth=4; hg.beginPath(); hg.arc(c.x,c.y,r,Math.PI,Math.PI+Math.PI*f); hg.stroke(); } });
-    const NL=GAUGE2.on?1:3, ST=GAUGE2.on?GAUGE2.gap:6; hg.globalAlpha=fade; const top=c.y-R-7-NL*ST;
+    const NL=GAUGE2.on?1:3, ST=GAUGE2.on?GAUGE2.gap:6; hg.globalAlpha=fade; const top=c.y-R-7-NL*ST-(GAUGE2.on&&GAUGE2.order&&GAME.on&&SEQ.length?GAUGE2.iconOff+GAUGE2.icon:0);
     if(GAME.on){ const bx=c.x+R+7+NL*ST+2, by=c.y+3; hg.fillStyle=GAME.picks>0?'#5eead4':'rgba(243,230,212,.85)'; hg.beginPath(); hg.roundRect?hg.roundRect(bx-1,by-8,15,14,4):hg.rect(bx-1,by-8,15,14); hg.fill(); hg.fillStyle='#0b1428'; hg.font='600 10px Jost,sans-serif'; hg.textAlign='center'; hg.fillText(GAME.lv,bx+6.5,by+3); }
     hg.fillStyle='rgba(243,230,212,.9)'; hg.textAlign='center'; hg.font='300 13px Jost,sans-serif'; hg.fillText(pSpd.toFixed(1),c.x,top-10);
     /* 남은 시간은 지구 위로 옮김 */ }
