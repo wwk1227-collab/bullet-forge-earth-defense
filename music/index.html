@@ -382,7 +382,11 @@ const SUPN=['신비 벨','마림바','맑은 리드','고토 튕김','잔물결'
 const SUPG=[1.1,.8,2.4,1.6,1.5,2.5,1.2,.5];   /* 보조 크기 맞춤 (따로 녹음해 재서, 0.5초 RMS 약 0.028 로) */
 const CARDS=24;   /* 만렙 25 = 카드 24장 (주입 + 부착 합쳐서) */
 let ME=6,CARD=1,INJ=0;const ATT=[[],[],[],[],[],[],[],[]];
-function mixW(){const a=ATT.reduce((s,x)=>s+x.length,0),T=INJ+a;return {a,T,mw:T?INJ/T:.5,sw:T?a/T:0,dirs:ATT.filter(x=>x.length).length};}
+// SFX-ATT-004: keep all four game slots; identical four-card stacks sound like three.
+function heardStack(st){
+  return st.length===4&&st[0]===st[1]&&st[1]===st[2]&&st[2]===st[3]?st.slice(0,3):st;
+}
+function mixW(){const a=ATT.reduce((s,x)=>s+heardStack(x).length,0),T=INJ+a;return {a,T,mw:T?INJ/T:.5,sw:T?a/T:0,dirs:ATT.filter(x=>x.length).length};}
 /* 내 말 주 악기: 주입 0이면 안 들리고, 주입할수록 점점 커짐 (GROWN 번이면 다 큼) */
 const GROWN=8;
 /* 붙인 카드 보조 악기 크기 (바탕보다 앞에 들리게) */
@@ -395,9 +399,9 @@ function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=Math.min(1,INJ/GROW
   supG.gain.setTargetAtTime(sw?SUPBOOST*(.5+.5*sw):0,ctx.currentTime,.08);}
 /* 방향(박)마다 시작 음: 1층 기준이 위로 갔다 내려오는 물결 (예전엔 방향 번호만큼 계속 올라가 3·4박부터 너무 높았음) */
 const DIRT=[0,1,2,1,0,1,2,1];
-function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=ATT[k8];if(!st.length)return;
+function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=heardStack(ATT[k8]);if(!st.length)return;
   const p=ctx.createStereoPanner();p.pan.value=Math.sin(k8*Math.PI/4)*.2;   /* 좌우는 살짝만 (한쪽만 나오는 헤드셋·폰 스피커에서도 다 들리게) */p.connect(supG);
-  /* 층마다 자기 음: 1층 = 그 방향 기본 음, 2·3·4층 = 화음에서 한 칸씩 위 음 → 한 방향을 다 채우면 4음 화음 */
+  /* 층마다 자기 음: 1층 = 그 방향 기본 음, 2·3·4층 = 화음에서 한 칸씩 위 음 (동일 말 4개는 3층까지만) */
   /* 같은 카드가 이어 쌓이면 동시에 치지 않고 32분음표로 '디리다당' (그 캐릭터 솔로), 다른 카드끼리는 거의 동시에 화음.
      크기는 한꺼번에 울리는 음 수(= 이어진 묶음 수)로 줄임 */
   let ri=0,runs=0; const off=st.map((u,f)=>{ if(f>0&&u===st[f-1]) ri++; else { ri=0; runs++; } return ri; });
