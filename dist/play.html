@@ -760,7 +760,7 @@ const LAYERS={ on:true, gap:1.5, perMass:.8, tangoB:{hp:8}, drill:{hp:8}, spiral
    장갑 한 겹이 깨지면 바로 재생으로(한 번 깰 때 최대 한 겹). 스파이럴 정면은 막 무시. 예전 충격식 방탄(KARMOR)은 막이 있는 운석엔 안 씀 */
 const KSHIELD={ on:true, show:false,   /* 디렉터 2026-12-22: 불꽃은 분열 무적(돌진)에만. 보호막은 막 모양 없이 튕긴 자리 불꽃 + 운석이 주황으로 달아오름. 자탄 튕김은 그대로 */ thr:{tangoB:20,drill:20,spiral:20,spike:8,mini:8}, open:.5, regen:1.5, mother:5, spread:.45,
   color:{tangoB:'#7fc8ff',drill:'#ffad5c',spiral:'#ff8fc0',spike:'#d9e2ee',mini:'#cfe3ff'},
-  heatI:.4, heatC:'#d0642a' };   /* 12-29 00:43 디렉터: 맞을수록 달아오르는 빛이 너무 세서 탱고 핵 등이 하얗게 뜸 (예전 1.2, '#ff8a2a') → 은은한 주황 */
+  heatI:.3, heatC:'#8a6a92' };   /* 12-29 00:48 디렉터: 달아오름도 주황 말고 보통 운석 색(장밋빛 자주)으로, 은은하게 (예전 1.2, '#ff8a2a') */
 const SURGE={ on:true, from:240, every:12, dirs:[2,3], n:3, perP:.5, band:'mid', innerR:[16,20] };   /* band 'inner' = 말들이 지키는 고리 안쪽(innerR, 지구에서 16~20)에 분홍 경고 뒤 나옴 */
 const XRUSH={ sp:1.35, direct:true };
 const EDMG={ tangoB:5, drill:5, spiral:5, spike:4 };   /* MON-003: 운반선이 지구 가까이 오게 되면서 10→5 */   /* 보호막·장갑으로 지구 가까이 오게 되면서 20→10 (자동 조종 8인 세모에서 드릴 3개가 60% 깎음) */
