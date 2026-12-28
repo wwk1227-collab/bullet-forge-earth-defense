@@ -393,10 +393,11 @@ const GROWN=8;
 /* 곡 악기(밴드)는 빌드 소리가 묻히지 않게 조금 작게 */
 const BAND=.55;
 const SUPBOOST=4.5, MAINBOOST=1.6;
-function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=Math.min(1,INJ/GROWN);
+function applyMix(){if(!ctx)return;const {a,mw}=mixW(),grow=Math.min(1,INJ/GROWN);
   lay.forEach((x,i)=>{const band=i<8&&SONG[SEC].lay.includes(i)?BAND:0,w=i===ME?Math.max(band,MAINBOOST*(.45+.55*mw)*grow):(i<8?BAND:1);x.g.gain.setTargetAtTime(on[i]?w:0,ctx.currentTime,.08);});
   lay[ME].f.frequency.setTargetAtTime(CUT[ME]*(.6+.9*Math.min(1,INJ/6)),ctx.currentTime,.1);
-  supG.gain.setTargetAtTime(sw?SUPBOOST*(.5+.5*sw):0,ctx.currentTime,.08);}
+  // Attached instruments have their own fixed mix, even before the first injection.
+  supG.gain.setTargetAtTime(a?SUPBOOST*.75:0,ctx.currentTime,.08);}
 /* 방향(박)마다 시작 음: 1층 기준이 위로 갔다 내려오는 물결 (예전엔 방향 번호만큼 계속 올라가 3·4박부터 너무 높았음) */
 const DIRT=[0,1,2,1,0,1,2,1];
 function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=heardStack(ATT[k8]);if(!st.length)return;

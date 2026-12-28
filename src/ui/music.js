@@ -219,14 +219,13 @@ const GROWN=8;
 const BAND=.55;
 const SUPBOOST=4.5, MAINBOOST=1.6;
 /* 게임은 레벨 1(내 말 1장)부터 시작하니까 처음부터 작게 들리고 주입할수록 커짐 */
-function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=Math.min(1,(INJ+1)/GROWN);
+function applyMix(){if(!ctx)return;const {a,mw}=mixW(),grow=Math.min(1,(INJ+1)/GROWN);
   lay.forEach((x,i)=>{const band=i<8&&SONG[SEC].lay.includes(i)?BAND:0,w=i===ME?Math.max(band,MAINBOOST*(.45+.55*mw)*grow):(i<8?BAND:1);x.g.gain.setTargetAtTime(on[i]?w:0,ctx.currentTime,.08);});
   lay[ME].f.frequency.setTargetAtTime(CUT[ME]*(.6+.9*Math.min(1,INJ/6)),ctx.currentTime,.1);
   const mode=harmonyMode();
-  const band=SONG[SEC].lay.includes(ME)?BAND:0;
-  const mainWeight=Math.max(band,MAINBOOST*(.45+.55*mw)*grow);
-  const level=mode==='off'?0:mode==='gugak'?GUGAK_HARMONY.level*mainWeight:SUPBOOST*(.5+.5*sw);
-  supG.gain.setTargetAtTime(sw?level:0,ctx.currentTime,.08);}
+  // SFX-ATT-005: an attached note uses a fixed mix, not main-voice growth or song section.
+  const level=mode==='off'?0:mode==='gugak'?GUGAK_HARMONY.level*BAND:SUPBOOST*.75;
+  supG.gain.setTargetAtTime(a?level:0,ctx.currentTime,.08);}
 /* 방향(박)마다 시작 음: 1층 기준이 위로 갔다 내려오는 물결 (예전엔 방향 번호만큼 계속 올라가 3·4박부터 너무 높았음) */
 const DIRT=[0,1,2,1,0,1,2,1];
 /* ── 내 빌드 선율: 본체에 넣은 카드 순서(ORD)가 그대로 짧은 선율이 됨 ──
