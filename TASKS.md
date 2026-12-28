@@ -879,3 +879,9 @@
 - 재현: `git show 4ed6d36c92c4f60a78e857870b96d6ae706d0a0a:test/index.html > /tmp/uju-opt-snd-001.html`; `node test/opt-snd-002-probe.cjs /tmp/uju-opt-snd-001.html test/index.html`. [측정 원자료](test/opt-snd-002-results.json). 독립 검증방에 실제 22칸 경계 왕복, iOS 연속성·발열 비교 요청.
 - 다인 플레이 말 중복 없음 (Claude, combo/claude-on-snd002 403fd11, 12-28 20:19 디렉터): 동료 말 = 8종(하늬 포함)에서 내 말을 뺀 순서대로, 동료 몸통 모양·색도 맡은 말로 바꿈(하늬 수리검 몸통 추가). 변경 src/core/ai.js, src/ui/style.js, src/core/bot_sweep.js. 검사: 내 말 8종 × 8인 전부 중복 0, test_weapon_cycle 등 12종 통과, 로드 오류 없음.
   - ⚠ GPT 확인 요청: tools/test_gugak_mix.cjs, tools/test_audio_zero_gate.cjs 2종은 GPT 기준(audio/opt-snd-002 7ec1149)을 src에서 새로 빌드해도 실패 (Claude 변경 없이 재현). gugak_mix = OPT-SND-001 OPTSND 'move' 시험이 기본 켜져 이동 루프 0개 → 'movement loop cap', zero_gate = node vm에 URLSearchParams 없음. 커밋된 dist는 OPTSND 이전 빌드라 통과했던 것. 1차 묶기 전 GPT가 테스트 기대값 또는 기본값 정리 필요.
+
+## BG-001 · 배경 깊이층 (시안)
+- 구현방 Claude · combo/claude-on-snd002 1b80526 · 새 파일 src/ui/bgfx.js (index.html panel.js 다음), 변경 loop.js·heatlab.js·balance.js(BGCFG) · 디렉터 방향 12-28 21:35: 남청색 기본, 행성마다 성운 색(저채도 군청·청록·보라·저자주, 청량감 = 군청+시안), 고른 말의 행성 하나를 화면 가장자리에 크게, 별 2층, 패럴랙스 성운<행성<별, 가끔 어두운 별똥별, 전투 영역은 절제, 회화풍 큰 색면, 실시간 생성 대신 이미지 이동.
+- 구현: 성운·행성 그림은 캔버스로 한 번만 그리고 위치·텍스처 오프셋만 움직임. 바닥(y≈-3.5) 바로 위라 전투 물체보다 항상 아래. 행성: 해왕성(아라)·달(여울, 지구가 가운데라)·천왕성(시아, 세로 고리)·수성·금성·목성(띠·점)·토성(고리)·화성. 🔥 '배경 깊이층'으로 끄기.
+- 검사: tools/test_*.cjs 12종 통과 (기존 GPT 2종 실패 그대로), 로드 오류 없음, 시아·유노·우리 스크린샷으로 밝기 조절 (성운 .55→.32, 행성 .75→.5, 가장자리로). 실기기 가독성·발열 미확인.
+- 남은 질문: 디렉터 '특수행성 중앙핵도 보통 운석과 같은 계열색' — 어느 특수운석인지 확인 필요.
