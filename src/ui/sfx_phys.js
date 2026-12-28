@@ -118,7 +118,6 @@ const SFXPHYS=(function(){
   const themes=['original','gugak','rock','classic','retro'];
   function theme(){return C().theme==='saeng'?'gugak':themes.includes(C().theme)?C().theme:'original'}
   // Small meteor destruction: the approved soft mat, slightly heavier than a child hit.
-  // Large/special meteors keep their existing destruction cue for the director's review.
   function gugakMatBreak(ctx){
     const rate=ctx.sampleRate,source=siaSoftChildContact(ctx).getChannelData(0);
     const speed=.78,duration=.19;
@@ -130,6 +129,36 @@ const SFXPHYS=(function(){
       peak=Math.max(peak,Math.abs(out[i]));
     }
     const gain=.40/Math.max(.001,peak);
+    for(let i=0;i<out.length;i++)out[i]*=gain;
+    return buffer;
+  }
+  // Heavy bag punch: brief leather snap, padded compression and low-mid body.
+  // Synthetic, cached once; no recording, ringing metal or gunshot tail.
+  function gugakHeavyBagBreak(ctx){
+    const rate=ctx.sampleRate,tau=2*Math.PI,duration=.27;
+    const buffer=ctx.createBuffer(1,Math.ceil(rate*duration),rate),out=buffer.getChannelData(0);
+    const mat=siaSoftChildContact(ctx).getChannelData(0);
+    const fastRate=1-Math.exp(-tau*2600/rate),midRate=1-Math.exp(-tau*770/rate);
+    const bodyRate=1-Math.exp(-tau*220/rate);
+    let seed=38179,fast=0,mid=0,body=0,peak=0,sum=0;
+    for(let i=0;i<out.length;i++){
+      const t=i/rate;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      fast+=fastRate*(seed/2147483648-1-fast);
+      mid+=midRate*(fast-mid);body+=bodyRate*(mid-body);
+      const j=i*.86,k=Math.floor(j),x=j-k;
+      const pad=((mat[k]||0)*(1-x)+(mat[k+1]||0)*x)/.21;
+      const attack=Math.min(1,t/.0015);
+      const snap=(fast-mid)*1.65*Math.exp(-t/.0075);
+      const crush=(mid-body)*.98*Math.exp(-t/.028);
+      const phase=tau*(145*t+.48*(1-Math.exp(-t/.012)));
+      const weight=(.68*Math.sin(phase)+.48*Math.sin(tau*235*t+.19)
+        +.24*Math.sin(tau*348*t+.36))*Math.exp(-t/.052);
+      const thud=attack*(snap+crush+.82*weight+.58*pad+.58*body*Math.exp(-t/.076));
+      out[i]=Math.tanh(thud)*Math.min(1,(duration-t)/.024);
+      peak=Math.max(peak,Math.abs(out[i]));sum+=out[i]*out[i];
+    }
+    const gain=Math.min(.62/Math.max(.001,peak),Math.sqrt(rate*.0035/Math.max(.001,sum)));
     for(let i=0;i<out.length;i++)out[i]*=gain;
     return buffer;
   }
@@ -586,7 +615,7 @@ const SFXPHYS=(function(){
     g.gain.linearRampToValueAtTime(0,t+1.8);src.connect(g);g.connect(bus);
     src.start(t);src.stop(t+1.81);
   }
-  function energy(o,t,key,kind=0,level=1,ally=null,pos){
+  function energy(o,t,key,kind=0,level=1,ally=null,pos,rangeTap=false){
     if(!SFXWindow.take(o.ctx,pos,ally===null?key:'ally')){if(key==='stop')fadeEngine(t);return false;}
     const engine=key==='start'||key==='stop', up=key==='start';
     const pitch=[294,247,330,220,370,174,196,147][kind]||294;
@@ -597,18 +626,18 @@ const SFXPHYS=(function(){
     const wooriBirth=style==='gugak'&&key==='child'&&ally===null&&sel===7?Math.min(2,Math.ceil((kind||3)/3)):0;
     if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=ally??sel;
     const gugakContact=style==='gugak'&&key==='hit';
-    const matBreak=style==='gugak'&&key==='break'&&voice!=='special'&&!siaEnabled();
+    const matBreak=style==='gugak'&&key==='break'&&!siaEnabled();
     const contactHero=kind>=0&&kind<8?kind:0;
     const wooriContact=style==='gugak'&&key==='hit'&&ally===null&&kind===7;
     const siaPad=style==='gugak'&&key==='hit'&&voice==='kid'&&ally===null&&kind===2;
     const siaParent=style==='gugak'&&key==='hit'&&voice!=='kid'&&ally===null&&kind===2;
     const finish=style==='gugak'&&key==='cleave';
     const musical=engine&&style==='gugak',hero=musical?sel:0;
-    const id=matBreak?'gugakMatBreak':gugakContact?(voice==='kid'?'unifiedPad':'unifiedParent'+contactHero+voice):wooriContact?'wooriContact'+voice:wooriBirth?'wooriBirth'+wooriBirth:siaPad?'siaSoftKid':siaParent?'siaParent'+voice:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
+    const id=matBreak?(voice==='special'?'gugakHeavyBagBreak':'gugakMatBreak'):gugakContact?(voice==='kid'?'unifiedPad':'unifiedParent'+contactHero+voice):wooriContact?'wooriContact'+voice:wooriBirth?'wooriBirth'+wooriBirth:siaPad?'siaSoftKid':siaParent?'siaParent'+voice:finish?'finish'+kind:musical?'boost'+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
-    if(matBreak&&!bank[id])bank[id]=gugakMatBreak(ctx);
+    if(matBreak&&!bank[id])bank[id]=voice==='special'?gugakHeavyBagBreak(ctx):gugakMatBreak(ctx);
     if(gugakContact&&!bank[id])bank[id]=voice==='kid'?siaSoftChildContact(ctx):gugakParentImpact(ctx,bank,contactHero,voice);
     if(wooriContact&&!bank[id])bank[id]=voice==='kid'?wooriContactBuffer(ctx,bank,kind,voice):wooriAjaengImpact(ctx,bank,voice);
     if(wooriBirth&&!bank[id])bank[id]=wooriBirthBuffer(ctx,bank,kind,wooriBirth);
@@ -721,6 +750,7 @@ const SFXPHYS=(function(){
       bank[id]=buf;
     }
     const src=ctx.createBufferSource(); src.buffer=bank[id];
+    if(rangeTap)src.playbackRate.value=1.20;
     // Shorter, darker ally contact, including mirror matches.
     if(ally!==null&&key==='hit'){
       src.playbackRate.value=.81;
@@ -1048,6 +1078,22 @@ const SFXPHYS=(function(){
     if(voice==='giant'&&hero===2)return tradBuffer(ctx,'taeulMain');
     return themeBuffer(ctx,'gugak',voice,hero);
   }
+  function bigMeteor(m){return !!(m&&(m.mx||m.r>=3));}
+  let rangeBatch=null;
+  function collectRangeTap(pos){
+    if(!rangeBatch){
+      rangeBatch={pos:{x:pos.x,z:pos.z}};
+      const batch=rangeBatch;
+      queueMicrotask(()=>{
+        if(rangeBatch!==batch)return;
+        rangeBatch=null;
+        if(audioActive()&&PERF.coreSix&&GAME.on&&!GAME.over&&sel===3&&theme()==='gugak')
+          coreCue('rangeTick',0,batch.pos);
+      });
+    }else if(SFXWindow.gain(pos)>SFXWindow.gain(rangeBatch.pos)){
+      rangeBatch.pos={x:pos.x,z:pos.z};
+    }
+  }
   function coreCue(key,kind=0,pos){
     if(!audioActive())return;
     if(!SFXWindow.near(pos))return;
@@ -1078,12 +1124,22 @@ const SFXPHYS=(function(){
       case 'roll':ornament(key,t,C().split*SFXWindow.gain(pos));break;
       case 'flight':ornament(key,t,C().launch*.76);break;
       case 'tail':ornament(key,t,C().launch*.85);break;
+      case 'rangeTick':
+        if(theme()!=='gugak'||siaEnabled())break;
+        if(o.ctx.currentTime-Math.max(last.break??-Infinity,last.bigBreak??-Infinity)<.15)break;
+        if(gapOk('rangeTick',.24)&&gapOk('hit',.18))energy(o,t,'hit','kid',.70,null,pos,true);
+        break;
       case 'hit': if(gapOk(key,.18)) energy(o,t,key,kind,1,null,pos); break;
       case 'cut': case 'cleave': if(gapOk(key,.12)) energy(o,t,key,sel,1,null,pos); break;
       case 'cardPick': play(523,587,.135,.12);sine(o,bus,t+.047,784,784,.21,.067);break;
       case 'cardUse': play(330,392,.18,.114);sine(o,bus,t+.042,494,494,.25,.088);sine(o,bus,t+.085,659,660,.37,.076);break;
       case 'hurt': if(theme()!=='original'){energy(o,t,key);break;} play(245,65,.34,C().hurt); break;
-      case 'break': if(gapOk(key,.23)) energy(o,t,key,kind,1,null,pos); break;
+      case 'break':
+        if(theme()==='gugak'&&!siaEnabled()&&kind==='special'){
+          // Large destruction is audible even if a small rock broke just before.
+          if(gapOk('bigBreak',.28)){last.break=o.ctx.currentTime;energy(o,t,key,kind,1,null,pos);}
+        }else if(gapOk(key,.23))energy(o,t,key,kind,1,null,pos);
+        break;
       case 'spread': case 'fire': if(gapOk(key,.24)){if(energy(o,t,key,kind))ornament('tail',t+.041,C().launch*.85*(theme()==='gugak'&&key==='fire'&&kind===sel ? (kind===2 ? .5 : kind===7 ? .75 : 1) : 1));} break;
       case 'empty':
         if(theme()!=='original'){energy(o,t,key);break;}
@@ -1111,7 +1167,7 @@ const SFXPHYS=(function(){
     }
     prevBoost=active;coreCue(active?'start':'stop');
   }
-  function resetCore(){ stopGugakMove();wooriBirths=null; siaNatural.reset(); SFXWindow.reset(); chargeState=null; stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
+  function resetCore(){ stopGugakMove();rangeBatch=null;wooriBirths=null; siaNatural.reset(); SFXWindow.reset(); chargeState=null; stopWind(flute);flute=null;stopOrbit(); stopTurn(); spinStop();
     if(turbine) fadeEngine(ctxRef.currentTime);
     dry=false; prevBoost=false; cand.launch=cand.imp=cand.kill=null; splitM.clear();
     if(boostV&&ctxRef){
@@ -1343,7 +1399,7 @@ const SFXPHYS=(function(){
     wrapB('turVolley',a=>variation(a[3]&&siaEnabled()?'dismiss':'strike','turret',a[0]));
     wrapB('escBreak',a=>variation('dismiss','escort',a[0].o.position));
     wrapB('cloneBreak',a=>variation('dismiss','turret',a[0].o.position));
-    wrap('onHit',(r,a)=>{const b=a[0];if(r&&b?.kid&&b.owner===player&&b.life===0&&b.max===.9)variation('bounce','',b.p)});
+    wrap('onHit',(r,a)=>{const b=a[0];if(r&&b?.kid&&b.owner===player&&b.life===0&&b.max===.9&&!(theme()==='gugak'&&!siaEnabled()&&a[1]?.dead&&bigMeteor(a[1])))variation('bounce','',b.p)});
     function shotSound(unit,kind){
       if(!PERF.coreSix)return;
       const key=kind===5?'spread':'fire';
@@ -1358,8 +1414,14 @@ const SFXPHYS=(function(){
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
     { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ if(!audioActive())return f.apply(this,arguments); const alive=m&&!m.dead,hp=m?.hp,unit=CUR;
       const childContact=!!((typeof HITB!=='undefined'&&HITB?.kid)||(typeof KIDHIT!=='undefined'&&KIDHIT));
-      const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&siaEnabled()&&PERF.bladeSound&&WPNCTX&&cycleStrike())siaNatural.cue('skill',m.p);else if(unit===player&&siaEnabled()&&typeof HITB!=='undefined'&&HITB?.owner===player)siaNatural.cue(HITB.kid?'rain':'hit',m.p);else if(theme()==='gugak'&&childContact&&!(unit===player&&siaEnabled())){
-      // A child contact stays a child cue even when the meteor is destroyed or the damage is an area hit.
+      const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&siaEnabled()&&PERF.bladeSound&&WPNCTX&&cycleStrike())siaNatural.cue('skill',m.p);else if(unit===player&&siaEnabled()&&typeof HITB!=='undefined'&&HITB?.owner===player)siaNatural.cue(HITB.kid?'rain':'hit',m.p);else if(theme()==='gugak'&&!siaEnabled()&&key==='break'&&bigMeteor(m)){
+      // All actual large/special kills, including child/area/melee, use one destruction cue.
+      if(unit===player)coreCue('break','special',m.p);else allyCue(unit,'break','special',m.p);
+      }else if(theme()==='gugak'&&sel===3&&unit===player&&key==='hit'&&typeof HNIN!=='undefined'&&HNIN>0){
+      // The vortex budget may call hitMeteor many times. Batch only successful nonlethal contact.
+      collectRangeTap(m.p);
+      }else if(theme()==='gugak'&&childContact&&!(unit===player&&siaEnabled())){
+      // A child contact stays a child cue for small meteor destruction or area damage.
       if(unit===player)coreCue('hit','kid',m.p);else allyCue(unit,'hit','kid',m.p);
       }else if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'&&key!=='break'?variation('strike',skillOf(),m.p,true):coreCue(key==='break'?'cleave':'cut',sel,m.p)); else {
       const detail=key==='break'?(m.mx||m.r>=3?'special':0):
