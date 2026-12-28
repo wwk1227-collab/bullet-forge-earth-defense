@@ -5,6 +5,9 @@
 // 파편 몫이 있으면 맞은 운석이 파편화돼서 움직일 때마다 조금씩 떨어져 나감
 // 부딪힘: 섞은 순서대로 관통→도탄→파편 중 확률 체크, 실패하면 다음 것, 다 실패하면 효과 없이 남은 자탄 토해내고 끝
 // 사거리 끝: 폭발 몫 펑(밀어냄) → 잠시 뒤 나선 몫 흡입(천천히 끌어옴)
+/* 12-29 08:46 디렉터: 부착 말 복합탄 = 주입 순서에서 자기보다 뒤에 들어온 효과만 받음. 본체 종류가 맨 앞(전부 받음), 주입 순서에 없는 종류는 그냥 그 탄, 같은 종류 여러 번이면 처음 자리 기준 (뒤에 또 들어온 건 몫으로 셈) */
+function mixInfoAtt(x){ if(!SEQ.length) return null; const seq=[sel].concat(SEQ), pos=seq.indexOf(x); if(pos<0) return null; const after=seq.slice(pos+1); if(!after.length) return null;
+  const cnt=new Array(8).fill(0), ord=[x]; cnt[x]++; for(const t of after){ cnt[t]++; if(!ord.includes(t)) ord.push(t); } return ord.length>1?{cnt,ord}:null; }
 function mixInfo(){ if(!SEQ.length) return null; if(!GAME.on&&(!STRESS||MIXMODE==='same')) return null; const cnt=new Array(8).fill(0), ord=[sel]; cnt[sel]++; for(const t of SEQ){ cnt[t]++; if(!ord.includes(t)) ord.push(t); } return ord.length>1?{cnt,ord}:null; }
 function makeMix(b,kn,mi){ const sum=mi.cnt.reduce((a,c)=>a+c,0), bud=mi.cnt.map(c=>Math.floor(kn*c/sum)); let left=kn-bud.reduce((a,c)=>a+c,0); for(const t of mi.ord){ if(left<=0) break; if(mi.cnt[t]){ bud[t]++; left--; } }
   b.mix={cnt:mi.cnt.slice(),bud,ord:mi.ord.slice(),hitOrd:mi.ord.filter(t=>t===2||t===1||t===4),gauge:new Array(8).fill(0),seg:0,dist:0,drop:0,nextQ:null,veer:1}; b.budget=0; b.groups=0; }
