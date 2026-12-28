@@ -33,10 +33,13 @@ const BGFX=(()=>{
     nebTex=new THREE.CanvasTexture(nebulaCanvas(C.theme[sel]||C.theme[1])); nebTex.wrapS=nebTex.wrapT=THREE.MirroredRepeatWrapping; NEBU.nebT.value=nebTex; NEBU.nebS.value=C.nebSize; themeT=sel; built=true;
     for(const P of C.planetList){ const o=new THREE.Mesh(flat(P.s,P.s),mat(new THREE.CanvasTexture(planetCanvas(P)),C.planetOp)); o.position.set(P.at[0],YF+.02,P.at[1]); o.renderOrder=-1; scene.add(o); planets.push(o); }
     const dotTex=(()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=64; const x=cv.getContext('2d'), g=x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.25,'rgba(255,255,255,.85)'); g.addColorStop(.6,'rgba(255,255,255,.2)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(cv); })();   /* 12-28 23:08 디렉터: 네모 알갱이 → 둥글고 부드러운 별 */
-    for(const L of C.starLayers){ const n=L.n, p=new Float32Array(n*3); for(let i=0;i<n;i++){ p[i*3]=R(-1,1)*C.starSpan; p[i*3+1]=0; p[i*3+2]=R(-1,1)*C.starSpan; }
-      const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(p,3));
-      const o=new THREE.Points(g,new THREE.PointsMaterial({map:dotTex,alphaTest:.01,color:L.c,size:L.size,transparent:true,opacity:L.op,depthWrite:false,sizeAttenuation:true}));
-      o.position.y=YTOP+.02; o.renderOrder=-1; scene.add(o); stars.push({o,p:L.p}); }
+    for(const L of C.starLayers){ const n=L.n, S=C.starSpan, p=new Float32Array(n*3), col=new Float32Array(n*3), c0=new THREE.Color(L.c), c1=new THREE.Color(L.c2||L.c);
+      for(let i=0;i<n;i++){ p[i*3]=R(-1,1)*S; p[i*3+1]=0; p[i*3+2]=R(-1,1)*S; const b=Math.pow(Math.random(),L.pow||2.2)*(1-L.bMin)+L.bMin, c=c0.clone().lerp(c1,Math.random()).multiplyScalar(b); col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; }   /* 12-28 23:24: 별마다 밝기 다르게 (대부분 어둡고 몇 개만 밝게) */
+      const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(p,3)); g.setAttribute('color',new THREE.BufferAttribute(col,3));
+      const U={stC:{value:new THREE.Vector2()},stP:{value:L.p},stS:{value:S}};
+      const m=new THREE.PointsMaterial({map:dotTex,alphaTest:.01,vertexColors:true,size:L.size,transparent:true,opacity:L.op,depthWrite:false,sizeAttenuation:true,blending:THREE.AdditiveBlending});
+      m.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U); sh.vertexShader='uniform vec2 stC; uniform float stP,stS;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.xz=mod(position.xz-stP*stC+stS,2.*stS)-stS+stC;'); };   /* 화면 따라 감싸기: 빠른 앞층도 끝없이 */
+      const o=new THREE.Points(g,m); o.frustumCulled=false; o.position.y=YTOP+.02+(L.y||0); o.renderOrder=-1; scene.add(o); stars.push({o,U}); }
     { const cv=document.createElement('canvas'); cv.width=256; cv.height=8; const x=cv.getContext('2d'), g=x.createLinearGradient(0,0,256,0); g.addColorStop(0,'rgba(255,240,250,0)'); g.addColorStop(.85,'rgba(255,240,250,.9)'); g.addColorStop(1,'rgba(255,255,255,1)'); x.fillStyle=g; x.fillRect(0,0,256,8);
       shoot=new THREE.Mesh(flat(1,1),mat(new THREE.CanvasTexture(cv),0)); shoot.position.y=YTOP+.03; shoot.renderOrder=-1; shoot.visible=false; scene.add(shoot); shoot.userData={t:0}; } }
   function setTheme(t){ const old=nebTex; nebTex=new THREE.CanvasTexture(nebulaCanvas(C.theme[t]||C.theme[1])); nebTex.wrapS=nebTex.wrapT=THREE.MirroredRepeatWrapping; NEBU.nebT.value=nebTex; if(old) old.dispose(); themeT=t; }
@@ -45,7 +48,7 @@ const BGFX=(()=>{
     const fx=FOC.x, fz=FOC.z;
     NEBU.nebK.value=C.nebOp; NEBU.nebCon.value=C.nebCon; NEBU.nebTC.value=C.nebTC; NEBU.nebKn.value=C.nebKnee; NEBU.nebKs.value=C.nebKneeS; NEBU.nebC.value.set(fx*(1-C.pNeb),fz*(1-C.pNeb)); NEBU.nebO.value.x+=dt*C.nebDrift; NEBU.nebO.value.y+=dt*C.nebDrift*.6;   /* 패럴랙스 + 천천히 흐름 */
     for(const o of planets) o.visible=C.planetOn;   /* 작은 행성은 바깥 판 위에 고정 (판 따라 움직임) */
-    for(const s of stars){ s.o.visible=true; s.o.position.x=fx*(1-s.p); s.o.position.z=fz*(1-s.p); }
+    for(const s of stars){ s.o.visible=true; s.U.stC.value.set(fx,fz); }   /* p: 1=화면 고정, 0=바닥과 같이, 음수=바닥보다 빨리 지나감(앞층) */
     /* 별똥별: 가끔, 어둡게 */
     const u=shoot.userData; if(u.t>0){ u.t-=dt; const q=1-u.t/C.shootT; shoot.position.x=u.x+u.dx*q*C.shootLen*2; shoot.position.z=u.z+u.dz*q*C.shootLen*2; shoot.material.opacity=C.shootOp*Math.sin(Math.PI*q); if(u.t<=0) shoot.visible=false; }
     else if((shootT-=dt)<=0){ shootT=R(C.shootGap[0],C.shootGap[1]); const a=R(-.5,.5)+Math.PI*.8; u.dx=Math.cos(a); u.dz=Math.sin(a); u.x=fx+R(-22,22)-u.dx*C.shootLen; u.z=fz+R(-26,4)-u.dz*C.shootLen; u.t=C.shootT;
