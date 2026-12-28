@@ -32,9 +32,10 @@ const BGFX=(()=>{
   function build(){
     nebTex=new THREE.CanvasTexture(nebulaCanvas(C.theme[sel]||C.theme[1])); nebTex.wrapS=nebTex.wrapT=THREE.MirroredRepeatWrapping; NEBU.nebT.value=nebTex; NEBU.nebS.value=C.nebSize; themeT=sel; built=true;
     for(const P of C.planetList){ const o=new THREE.Mesh(flat(P.s,P.s),mat(new THREE.CanvasTexture(planetCanvas(P)),C.planetOp)); o.position.set(P.at[0],YF+.02,P.at[1]); o.renderOrder=-1; scene.add(o); planets.push(o); }
+    const dotTex=(()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=64; const x=cv.getContext('2d'), g=x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.25,'rgba(255,255,255,.85)'); g.addColorStop(.6,'rgba(255,255,255,.2)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); return new THREE.CanvasTexture(cv); })();   /* 12-28 23:08 디렉터: 네모 알갱이 → 둥글고 부드러운 별 */
     for(const L of C.starLayers){ const n=L.n, p=new Float32Array(n*3); for(let i=0;i<n;i++){ p[i*3]=R(-1,1)*C.starSpan; p[i*3+1]=0; p[i*3+2]=R(-1,1)*C.starSpan; }
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(p,3));
-      const o=new THREE.Points(g,new THREE.PointsMaterial({color:L.c,size:L.size,transparent:true,opacity:L.op,depthWrite:false,sizeAttenuation:true}));
+      const o=new THREE.Points(g,new THREE.PointsMaterial({map:dotTex,alphaTest:.01,color:L.c,size:L.size,transparent:true,opacity:L.op,depthWrite:false,sizeAttenuation:true}));
       o.position.y=YTOP+.02; o.renderOrder=-1; scene.add(o); stars.push({o,p:L.p}); }
     { const cv=document.createElement('canvas'); cv.width=256; cv.height=8; const x=cv.getContext('2d'), g=x.createLinearGradient(0,0,256,0); g.addColorStop(0,'rgba(255,240,250,0)'); g.addColorStop(.85,'rgba(255,240,250,.9)'); g.addColorStop(1,'rgba(255,255,255,1)'); x.fillStyle=g; x.fillRect(0,0,256,8);
       shoot=new THREE.Mesh(flat(1,1),mat(new THREE.CanvasTexture(cv),0)); shoot.position.y=YTOP+.03; shoot.renderOrder=-1; shoot.visible=false; scene.add(shoot); shoot.userData={t:0}; } }
