@@ -122,7 +122,7 @@ function metXPlanStep(){ if(!GAME.on||GAME.over||STRESS||BENCH||typeof METPLAN==
   return al.all*(C.weight-1); }   /* 살아 있는 특수 운석 하나를 보통 운석 weight 개로 침 (이미 1개로 세어지니 weight−1 더함) */
 
 /* ── 새 스파이럴(하나짜리, 디렉터 2026-12-20): 핵 + 둘레를 감싸 도는 조각. 겉 자탄 방탄, 정면 약점. 깨지면 조각 → 잔돌 3단 ── */
-const wrapGeoX=new THREE.DodecahedronGeometry(.42,0), noseMat=new THREE.MeshBasicMaterial({color:'#ff6b9a',transparent:true,opacity:.85});
+const wrapGeoX=new THREE.DodecahedronGeometry(.42,0), noseMat=new THREE.MeshBasicMaterial({color:METCORE.bot,transparent:true,opacity:.85});   /* 12-28: 스파이럴 코도 보통 운석 색 (빨강 → 장밋빛 보라) */
 function addWraps(m,n,R){ const w=new THREE.Object3D(); for(let i=0;i<n;i++){ const a=i*Math.PI*2/n, c=new THREE.Mesh(wrapGeoX,metalMat); c.position.set(0,Math.cos(a)*R,Math.sin(a)*R); c.scale.set(1.5,.8,.8); w.add(c); } m.o.add(w); m.wrapO=w; m.spin.set(0,0,0); return w; }
 function metXSpiral(opt){ const K=METX.spiralBig, m=baseX('spiral',K,opt); m.armor=true; m.weak=K.weak; m.frontCos=K.frontCos; addWraps(m,K.wraps,K.wrapR);
   const nose=new THREE.Mesh(new THREE.SphereGeometry(.32,10,8),noseMat); nose.position.x=1.02; m.o.add(nose); if(typeof METLOOK2!=='undefined'&&METLOOK2) METLOOK2.apply(m,'spiral'); return m; }   /* 분홍 코 = 정면 약점 */
