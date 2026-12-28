@@ -852,14 +852,14 @@ const TAEBLADE={ on:true, from:1, K0:400, K1:400, K:400, ease:1, notch:.14, lane
 const OPTVIS={ judge:true, trN:32, trailShadow:true };
 /* BG-001 (12-28 21:35 디렉터): 배경 깊이층 — 남청색 바탕, 말마다 성운 색(저채도 군청·청록·보라·저자주), 고른 말의 행성 하나를 화면 가장자리에 크게, 별 2층, 가끔 어두운 별똥별.
    p* = 바닥과 같이 움직이는 정도(작을수록 멀어 보임): 성운 < 행성 < 먼 별 < 가까운 별. 그림은 처음 한 번만 그리고 위치만 옮김 (발열). 🔥 '배경 깊이층'으로 끄기 */
-const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:5, nebA:.45, nebOp:.32, nebDrift:.0015, pNeb:.1,
-  planetOn:true, planetSize:32, planetOp:.5, planetAt:[-25,-38], pPlanet:.2,
+const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:6, nebA:.6, nebOp:.55, nebDrift:.006, pNeb:.1,   /* 12-28 22:21 디렉터: 밑층 가스 구름이 더 잘 보이게 — 바닥 그림에 성운을 nebOp만큼 섞음 (바닥을 투명하게 하면 판 이음매가 띠로 보여서), 성운 흐름 4배 빠르게 */
+  planetOn:true, planetOp:.85,   /* 12-28 22:21: 큰 사실적 행성 빼고, 바깥 판(반지름 62~90) 위에 고정해서 지구보다 작은 납작한(플랫·각진 면) 행성 여러 개 (달은 지구 옆에 이미 있어서 뺌) */
+  planetList:[ {s:4.6,a:'#c9a27e',b:'#8e6a5c',band:'#e0c39c',at:[-64,-40]}, {s:3.8,a:'#d2bf92',b:'#9a8566',ring:'#e6d8b2',ringTilt:.35,ringFlat:.3,at:[60,-48]},
+    {s:2.6,a:'#8fc9cf',b:'#5a8ea0',ring:'#bfe6e8',ringTilt:1.3,ringFlat:.3,at:[78,-8]}, {s:2.4,a:'#5a78c0',b:'#33468a',at:[-80,10]},
+    {s:1.6,a:'#b5624e',b:'#7a3a3a',at:[-22,-74]}, {s:1.8,a:'#d8c79a',b:'#a08a6a',at:[30,-66]}, {s:1.2,a:'#a39b98',b:'#6a6270',at:[-58,56]} ],   /* 목성·토성·천왕성·해왕성·화성·금성·수성 */
   starSpan:160, starLayers:[{n:500,size:.18,op:.5,c:'#9fb8ff',p:.35},{n:220,size:.34,op:.7,c:'#dfe8ff',p:.6}],
   shootT:1.1, shootLen:9, shootOp:.45, shootGap:[8,16],
-  theme:{0:['#24489a','#2f8fa8'],1:['#24489a','#2f8fa8','#3a5aa0'],2:['#2f8fa8','#2a6f8a'],3:['#24489a','#6a3a7a'],4:['#6a3a7a','#4a3a8a'],5:['#4a3a8a','#7a4a6a'],6:['#24489a','#4a3a8a'],7:['#6a3a7a','#3a2a6a']},
-  planets:{ 0:{a:'#3d5aa8',b:'#1c2b66'}, 1:{a:'#b8b6c8',b:'#5a5872'}, 2:{a:'#8fc9cf',b:'#3f6f86',ring:'#b8e3e6',ringTilt:1.3,ringFlat:.3},
-    3:{a:'#9c8f8a',b:'#4a4252'}, 4:{a:'#d8c79a',b:'#8a6a5a'}, 5:{a:'#c9a27e',b:'#6e4a46',bands:6,spot:'#b8604f'},
-    6:{a:'#d2bf92',b:'#7a6650',ring:'#e0d2ad',ringTilt:.35,ringFlat:.32,bands:4}, 7:{a:'#b5624e',b:'#5a2a3a'} } };   /* 행성: 0 해왕성(아라) 1 달(여울은 지구가 가운데라 달) 2 천왕성 3 수성 4 금성 5 목성 6 토성 7 화성 */
+  theme:{0:['#24489a','#2f8fa8'],1:['#24489a','#2f8fa8','#3a5aa0'],2:['#2f8fa8','#2a6f8a'],3:['#24489a','#6a3a7a'],4:['#6a3a7a','#4a3a8a'],5:['#4a3a8a','#7a4a6a'],6:['#24489a','#4a3a8a'],7:['#6a3a7a','#3a2a6a']} };
 /* 12-28 22:11 디렉터: METCORE 보통 운석 몸 색 (위 살구 → 아래 장밋빛 보라). 특수운석 4종 핵·몸통·스파이럴 코도 이 색으로 */
 const METCORE={ top:'#ecd6c4', bot:'#c08a9c' };
 </script>
@@ -1315,7 +1315,10 @@ function bend(g,lit){ const a=g.attributes.position, n=a.count, col=lit?new Floa
 /* 바깥 판: 판 밖에도 같은 결을 타일로 깔아 움직임이 보이게, 끝(OUTER_R)으로 갈수록 투명. 그림자도 여기까지 받음 */
 const OUTER_R=150;
 const disc=new THREE.Mesh(bend(new THREE.RingGeometry(0,BOARD_R,128,64).rotateX(-Math.PI/2),true), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
-disc.position.y=-.05; scene.add(disc);
+disc.position.y=-.05; scene.add(disc); const FLOORMESH=[];
+/* BG-001 (12-28 22:21): 성운을 바닥 그림 안에 섞어 그림 (판 이음매에서 잘려 보이지 않게, 바닥은 그대로 불투명 = 겹침 없음). bgfx.js가 값 채움 */
+const NEBU={nebT:{value:null},nebC:{value:new THREE.Vector2()},nebS:{value:320},nebK:{value:0},nebO:{value:new THREE.Vector2()}};
+const NEBGLSL='uniform sampler2D nebT; uniform vec2 nebC,nebO; uniform float nebS,nebK;\nvec3 nebMix(vec3 c,vec2 w){ if(nebK<=0.) return c; vec4 n=texture2D(nebT,(w-nebC)/nebS+.5+nebO); return mix(c,n.rgb,n.a*nebK); }\n';
 const catcher=new THREE.Mesh(bend(new THREE.RingGeometry(0,OUTER_R,128,110).rotateX(-Math.PI/2)), new THREE.ShadowMaterial({opacity:FLOOR.shadow}));
 catcher.receiveShadow=true; scene.add(catcher);
 [12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(bend(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2)), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });
@@ -1922,19 +1925,20 @@ if(ART==='dream'){
   scene.background=new THREE.CanvasTexture(bg);
   /* 바닥: 결 있는 남색 판 (끝은 배경으로 스르륵 사라져 경계가 안 보임), 동심원 더 많이 · 가늘게 */
   const fl=grainCanvas(512,512,(x,W,H)=>{ const g=x.createRadialGradient(W/2,H/2,0,W/2,H/2,W/2); g.addColorStop(0,'#1d3f86'); g.addColorStop(.25,'#152f6e'); g.addColorStop(1,'#0b1a4a'); x.fillStyle=g; x.fillRect(0,0,W,H); },22);
-  disc.material=new THREE.MeshBasicMaterial({vertexColors:true,map:new THREE.CanvasTexture(fl)}); disc.material.color.setScalar(FLOOR.bright*FLOOR.discMul);   /* PRF-001 바닥 합치기: 불투명 (예전 투명도 .92 → 밝기로 대신), 맨 먼저 칠해져 위의 투명한 것(하늬 장판 등)을 덮지 않음 */   /* 바닥 살짝 밝게 → 그림자가 또렷 */
+  disc.material=new THREE.MeshBasicMaterial({vertexColors:true,map:new THREE.CanvasTexture(fl)}); disc.material.color.setScalar(FLOOR.bright*FLOOR.discMul);
+  disc.material.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,NEBU); sh.vertexShader='varying vec2 vNW;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vNW=(modelMatrix*vec4(transformed,1.)).xz;'); sh.fragmentShader='varying vec2 vNW;\n'+NEBGLSL+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=nebMix(diffuseColor.rgb,vNW);'); };   /* BG-001: 안쪽 판에도 성운 */   /* PRF-001 바닥 합치기: 불투명 (예전 투명도 .92 → 밝기로 대신), 맨 먼저 칠해져 위의 투명한 것(하늬 장판 등)을 덮지 않음 */   /* 바닥 살짝 밝게 → 그림자가 또렷 */
   /* 바깥 판 (BOARD_R → OUTER_R): 결 그림을 늘리지 않고 타일로 반복 (해상도 그대로), 안쪽 판과 이어지고 바깥 끝으로 갈수록 투명 */
   { const tile=new THREE.CanvasTexture(grainCanvas(256,256,(x,W,H)=>{ x.fillStyle='#808080'; x.fillRect(0,0,W,H); },60)); tile.wrapS=tile.wrapT=THREE.RepeatWrapping;
-    const omOf=(opaque)=>new THREE.ShaderMaterial({transparent:!opaque,depthWrite:opaque,uniforms:{tile:{value:tile},r0:{value:BOARD_R},r1:{value:OUTER_R}},
+    const omOf=(opaque)=>new THREE.ShaderMaterial({transparent:!opaque,depthWrite:opaque,uniforms:Object.assign({tile:{value:tile},r0:{value:BOARD_R},r1:{value:OUTER_R},fa:{value:1}},NEBU),
       vertexShader:'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-      fragmentShader:`uniform sampler2D tile; uniform float r0,r1; varying vec3 vW;
+      fragmentShader:NEBGLSL+`uniform sampler2D tile; uniform float r0,r1; varying vec3 vW;
         void main(){ float r=length(vW.xz); float g=texture2D(tile,vW.xz/56.).r-.5;
-          vec3 c=(mix(vec3(.043,.102,.29),vec3(.035,.075,.22),smoothstep(r0,r1,r))+g*.36)*${FLOOR.bright.toFixed(3)};
-          float a=smoothstep(r0-6.,r0+2.,r)*(1.-smoothstep(r1*.62,r1,r))*.92; gl_FragColor=vec4(c*${opaque?FLOOR.discMul.toFixed(3):'1.'},${opaque?'1.':'a'}); }`});
+          vec3 c=(mix(vec3(.043,.102,.29),vec3(.035,.075,.22),smoothstep(r0,r1,r))+g*.36)*${FLOOR.bright.toFixed(3)}; c=nebMix(c,vW.xz);
+          float a=smoothstep(r0-6.,r0+2.,r)*(1.-smoothstep(r1*.62,r1,r))*.92; gl_FragColor=vec4(c*${opaque?FLOOR.discMul.toFixed(3):'1.'},${opaque?'fa':'a'}); }`});
     /* PRF-001 바닥 합치기: 바깥 판을 세 장으로 — 안쪽 판과 섞이는 얇은 띠(투명) · 가운데 넓은 부분(불투명, 투명 겹침 없음) · 바깥 끝 배경으로 사라지는 띠(투명) */
     const rA=BOARD_R+2, rB=OUTER_R*.62;
     const band=new THREE.Mesh(new THREE.RingGeometry(BOARD_R-6,rA,96,1).rotateX(-Math.PI/2),omOf(false)); band.position.y=-.04-FLOOR.drop; band.renderOrder=-2; scene.add(band);
-    const mid=new THREE.Mesh(new THREE.RingGeometry(rA,rB,96,1).rotateX(-Math.PI/2),omOf(true)); mid.position.y=-.06-FLOOR.drop; scene.add(mid);
+    const mid=new THREE.Mesh(new THREE.RingGeometry(rA,rB,96,1).rotateX(-Math.PI/2),omOf(true)); mid.position.y=-.06-FLOOR.drop; scene.add(mid); FLOORMESH.push(disc,mid);   /* BG-001: 배경 깊이층 켜면 이 둘을 살짝 투명하게 (밑층 성운이 비치게) */
     const outer=new THREE.Mesh(new THREE.RingGeometry(rB,OUTER_R,96,1).rotateX(-Math.PI/2),omOf(false)); outer.position.y=-.06-FLOOR.drop;   /* 바깥 판 3장도 FLOOR.drop 만큼 같이 내림 (디렉터 12-23: 바깥쪽에서 스파이크 가시 끝이 판에 박힘) */ outer.renderOrder=-2; scene.add(outer);
     /* 바깥 판의 작은 별·자갈 점: 바닥에 붙어 있어서 말이 움직이면 같이 흘러가 보임 */
     const N=900, pp=new Float32Array(N*3); for(let i=0;i<N;i++){ const a=Math.random()*Math.PI*2, r=BOARD_R*.6+Math.sqrt(Math.random())*(OUTER_R*.95-BOARD_R*.6); pp[i*3]=Math.cos(a)*r; pp[i*3+1]=.03; pp[i*3+2]=Math.sin(a)*r; }
@@ -2923,54 +2927,51 @@ const ro=new ResizeObserver(resize); ro.observe(stage); resize();
 
 </script>
 <script>
-// BG-001 (12-28 21:35 디렉터): 남청색 우주 배경에 깊이층 — 성운 · 먼 행성(고른 말의 행성) · 별 2층 · 가끔 별똥별.
-// 그림은 처음에 한 번만 캔버스로 그리고, 매 프레임은 위치만 옮김 (발열). 바닥(y≈-3.5) 바로 위에 깔아 전투 물체보다 항상 아래.
-// 패럴랙스: p = 바닥과 같이 움직이는 정도 (0 = 화면에 붙음/아주 멂, 1 = 바닥과 같음). 성운 < 행성 < 먼 별 < 가까운 별.
+// BG-001 (12-28 21:35 · 22:21 디렉터): 남청색 우주 배경에 깊이층.
+// 성운(가스 구름)은 바닥 그림 안에 섞어 그림 (판 이음매에서 잘리지 않고, 바닥은 불투명 그대로 = 겹침 없음). 작은 납작한 행성들은 바깥 판 위, 별 2층은 바닥 위.
+// 그림은 처음 한 번만 캔버스로 그리고, 매 프레임은 위치·텍스처 오프셋만 (발열). 🔥 '배경 깊이층'으로 끄면 바닥도 다시 불투명.
+// 패럴랙스: p = 바닥과 같이 움직이는 정도 (0 = 화면에 붙음, 1 = 바닥과 같음). 성운 < 행성 < 먼 별 < 가까운 별.
 const BGFX=(()=>{
-  const C=BGCFG, Y=-(FLOOR.drop)+.03;
+  const C=BGCFG, YF=-(FLOOR.drop), YTOP=YF+.03;
   const R=(a,b)=>a+Math.random()*(b-a);
   const hex=(h,a)=>{ const c=new THREE.Color(h); return `rgba(${c.r*255|0},${c.g*255|0},${c.b*255|0},${a})`; };
-  /* 성운: 큰 색면 + 부드러운 그라데이션 (회화풍). 말마다 색 두 개 (THEME) */
+  /* 성운: 큰 색면 + 부드러운 그라데이션 (회화풍). 말마다 색 (THEME) */
   function nebulaCanvas(cols){ const S=C.nebRes, cv=document.createElement('canvas'); cv.width=cv.height=S; const x=cv.getContext('2d');
-    x.clearRect(0,0,S,S);
     const blob=(cx,cy,r,col,a)=>{ const g=x.createRadialGradient(cx,cy,0,cx,cy,r); g.addColorStop(0,hex(col,a)); g.addColorStop(.55,hex(col,a*.45)); g.addColorStop(1,hex(col,0)); x.fillStyle=g; x.beginPath(); x.arc(cx,cy,r,0,7); x.fill(); };
     for(let k=0;k<C.nebBlobs;k++){ const col=cols[k%cols.length]; const cx=R(.1,.9)*S, cy=R(.1,.9)*S;
       for(let j=0;j<5;j++) blob(cx+R(-.12,.12)*S,cy+R(-.08,.08)*S,R(.12,.26)*S,col,C.nebA*R(.6,1)); }   /* 덩어리마다 원 여러 개를 겹쳐 구름 결 */
-    /* 가장자리는 투명하게 (판 경계 안 보이게) */
     x.globalCompositeOperation='destination-in'; const e=x.createRadialGradient(S/2,S/2,S*.25,S/2,S/2,S*.5); e.addColorStop(0,'rgba(0,0,0,1)'); e.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=e; x.fillRect(0,0,S,S);
     return cv; }
-  /* 먼 행성: 단색 원 + 아래쪽 그늘 + 띠·고리 (말마다) */
-  function planetCanvas(t){ const P=C.planets[t], S=512, cv=document.createElement('canvas'); cv.width=cv.height=S; const x=cv.getContext('2d'), c=S/2, r=S*.3;
-    const ring=(back)=>{ if(!P.ring) return; x.save(); x.translate(c,c); x.rotate(P.ringTilt); x.scale(1,P.ringFlat); x.lineWidth=S*.035; x.strokeStyle=hex(P.ring,.55);
-      x.beginPath(); x.arc(0,0,r*1.55,back?Math.PI:0,back?Math.PI*2:Math.PI); x.stroke(); x.lineWidth=S*.012; x.strokeStyle=hex(P.ring,.35); x.beginPath(); x.arc(0,0,r*1.78,back?Math.PI:0,back?Math.PI*2:Math.PI); x.stroke(); x.restore(); };
+  /* 작은 행성: 납작한 단색 + 각진 면 두세 개(플랫·패시티드) + 고리는 선 하나. 지구보다 작게 */
+  function planetCanvas(P){ const S=128, cv=document.createElement('canvas'); cv.width=cv.height=S; const x=cv.getContext('2d'), c=S/2, r=S*.3;
+    const ring=(back)=>{ if(!P.ring) return; x.save(); x.translate(c,c); x.rotate(P.ringTilt); x.scale(1,P.ringFlat); x.lineWidth=S*.045; x.strokeStyle=P.ring;
+      x.beginPath(); x.arc(0,0,r*1.6,back?Math.PI:0,back?Math.PI*2:Math.PI); x.stroke(); x.restore(); };
     ring(true);
-    x.save(); x.beginPath(); x.arc(c,c,r,0,7); x.clip();
-    const g=x.createLinearGradient(c-r,c-r,c+r,c+r); g.addColorStop(0,P.a); g.addColorStop(1,P.b); x.fillStyle=g; x.fillRect(0,0,S,S);
-    if(P.bands) for(let i=0;i<P.bands;i++){ x.fillStyle=hex(i%2?P.a:P.b,.28); x.fillRect(0,c-r+(i+.3)*2*r/P.bands,S,2*r/P.bands*.45); }
-    if(P.spot){ x.fillStyle=hex(P.spot,.55); x.beginPath(); x.ellipse(c+r*.3,c+r*.25,r*.2,r*.11,0,0,7); x.fill(); }
-    const sh=x.createRadialGradient(c-r*.45,c-r*.45,r*.2,c,c,r*1.15); sh.addColorStop(0,'rgba(255,255,255,0.08)'); sh.addColorStop(.6,'rgba(0,0,0,0)'); sh.addColorStop(1,'rgba(4,8,30,0.75)'); x.fillStyle=sh; x.fillRect(0,0,S,S);
+    x.save(); x.beginPath(); for(let i=0;i<10;i++){ const a=i/10*Math.PI*2; x.lineTo(c+Math.cos(a)*r,c+Math.sin(a)*r); } x.closePath(); x.clip();   /* 10각 실루엣 = 로우폴리 */
+    x.fillStyle=P.a; x.fillRect(0,0,S,S);
+    x.fillStyle=P.b; x.beginPath(); x.moveTo(c+r*.2,c-r*1.1); x.lineTo(c+r*1.2,c-r*.2); x.lineTo(c+r*1.2,c+r*1.2); x.lineTo(c-r*.9,c+r*1.2); x.lineTo(c-r*.2,c+r*.35); x.closePath(); x.fill();   /* 그늘 면 */
+    x.fillStyle=hex('#ffffff',.14); x.beginPath(); x.moveTo(c-r*1.1,c-r*.1); x.lineTo(c-r*.3,c-r*1.1); x.lineTo(c+r*.1,c-r*.5); x.lineTo(c-r*.55,c+r*.05); x.closePath(); x.fill();   /* 밝은 면 */
+    if(P.band){ x.fillStyle=hex(P.band,.5); x.fillRect(0,c-r*.18,S,r*.22); x.fillRect(0,c+r*.32,S,r*.12); }
     x.restore(); ring(false);
     return cv; }
   const flat=(w,h)=>new THREE.PlaneGeometry(w,h).rotateX(-Math.PI/2);
   const mat=(tex,op)=>new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:op,depthWrite:false,fog:false});
-  let neb=null, nebTex=null, planet=null, planetT=-1, stars=[], shoot=null, shootT=R(4,9), themeT=-1;
+  let built=false, nebTex=null, planets=[], stars=[], shoot=null, shootT=R(4,9), themeT=-1;
   function build(){
-    nebTex=new THREE.CanvasTexture(nebulaCanvas(C.theme[sel]||C.theme[1])); nebTex.wrapS=nebTex.wrapT=THREE.MirroredRepeatWrapping;
-    neb=new THREE.Mesh(flat(C.nebSize,C.nebSize),mat(nebTex,C.nebOp)); neb.position.y=Y; neb.renderOrder=-5; scene.add(neb); themeT=sel;
-    planet=new THREE.Mesh(flat(C.planetSize,C.planetSize),mat(null,C.planetOp)); planet.position.y=Y+.01; planet.renderOrder=-4; scene.add(planet);
+    nebTex=new THREE.CanvasTexture(nebulaCanvas(C.theme[sel]||C.theme[1])); nebTex.wrapS=nebTex.wrapT=THREE.MirroredRepeatWrapping; NEBU.nebT.value=nebTex; NEBU.nebS.value=C.nebSize; themeT=sel; built=true;
+    for(const P of C.planetList){ const o=new THREE.Mesh(flat(P.s,P.s),mat(new THREE.CanvasTexture(planetCanvas(P)),C.planetOp)); o.position.set(P.at[0],YF+.02,P.at[1]); o.renderOrder=-1; scene.add(o); planets.push(o); }
     for(const L of C.starLayers){ const n=L.n, p=new Float32Array(n*3); for(let i=0;i<n;i++){ p[i*3]=R(-1,1)*C.starSpan; p[i*3+1]=0; p[i*3+2]=R(-1,1)*C.starSpan; }
       const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(p,3));
       const o=new THREE.Points(g,new THREE.PointsMaterial({color:L.c,size:L.size,transparent:true,opacity:L.op,depthWrite:false,sizeAttenuation:true}));
-      o.position.y=Y+.02; o.renderOrder=-3; scene.add(o); stars.push({o,p:L.p}); }
+      o.position.y=YTOP+.02; o.renderOrder=-1; scene.add(o); stars.push({o,p:L.p}); }
     { const cv=document.createElement('canvas'); cv.width=256; cv.height=8; const x=cv.getContext('2d'), g=x.createLinearGradient(0,0,256,0); g.addColorStop(0,'rgba(255,240,250,0)'); g.addColorStop(.85,'rgba(255,240,250,.9)'); g.addColorStop(1,'rgba(255,255,255,1)'); x.fillStyle=g; x.fillRect(0,0,256,8);
-      shoot=new THREE.Mesh(flat(1,1),mat(new THREE.CanvasTexture(cv),0)); shoot.position.y=Y+.03; shoot.renderOrder=-2; shoot.visible=false; scene.add(shoot); shoot.userData={t:0}; } }
-  function setPlanet(t){ planetT=t; if(planet.material.map) planet.material.map.dispose(); planet.material.map=new THREE.CanvasTexture(planetCanvas(t)); planet.material.needsUpdate=true;
-    if(themeT!==t){ const old=nebTex; nebTex=new THREE.CanvasTexture(nebulaCanvas(C.theme[t]||C.theme[1])); nebTex.wrapS=nebTex.wrapT=THREE.MirroredRepeatWrapping; neb.material.map=nebTex; neb.material.needsUpdate=true; if(old) old.dispose(); themeT=t; } }
-  function step(dt){ if(!C.on){ if(neb){ neb.visible=planet.visible=false; stars.forEach(s=>s.o.visible=false); shoot.visible=false; } return; }
-    if(!neb) build(); if(planetT!==sel) setPlanet(sel);
+      shoot=new THREE.Mesh(flat(1,1),mat(new THREE.CanvasTexture(cv),0)); shoot.position.y=YTOP+.03; shoot.renderOrder=-1; shoot.visible=false; scene.add(shoot); shoot.userData={t:0}; } }
+  function setTheme(t){ const old=nebTex; nebTex=new THREE.CanvasTexture(nebulaCanvas(C.theme[t]||C.theme[1])); nebTex.wrapS=nebTex.wrapT=THREE.MirroredRepeatWrapping; NEBU.nebT.value=nebTex; if(old) old.dispose(); themeT=t; }
+  function step(dt){ if(!C.on){ NEBU.nebK.value=0; if(built){ planets.forEach(o=>o.visible=false); stars.forEach(s=>s.o.visible=false); shoot.visible=false; } return; }
+    if(!built) build(); if(themeT!==sel) setTheme(sel);
     const fx=FOC.x, fz=FOC.z;
-    neb.visible=true; neb.position.x=fx*(1-C.pNeb); neb.position.z=fz*(1-C.pNeb); nebTex.offset.x+=dt*C.nebDrift; nebTex.offset.y+=dt*C.nebDrift*.6;
-    const P=C.planets[sel]; planet.visible=!!P&&C.planetOn; planet.position.x=fx*(1-C.pPlanet)+C.planetAt[0]; planet.position.z=fz*(1-C.pPlanet)+C.planetAt[1];
+    NEBU.nebK.value=C.nebOp; NEBU.nebC.value.set(fx*(1-C.pNeb),fz*(1-C.pNeb)); NEBU.nebO.value.x+=dt*C.nebDrift; NEBU.nebO.value.y+=dt*C.nebDrift*.6;   /* 패럴랙스 + 천천히 흐름 */
+    for(const o of planets) o.visible=C.planetOn;   /* 작은 행성은 바깥 판 위에 고정 (판 따라 움직임) */
     for(const s of stars){ s.o.visible=true; s.o.position.x=fx*(1-s.p); s.o.position.z=fz*(1-s.p); }
     /* 별똥별: 가끔, 어둡게 */
     const u=shoot.userData; if(u.t>0){ u.t-=dt; const q=1-u.t/C.shootT; shoot.position.x=u.x+u.dx*q*C.shootLen*2; shoot.position.z=u.z+u.dz*q*C.shootLen*2; shoot.material.opacity=C.shootOp*Math.sin(Math.PI*q); if(u.t<=0) shoot.visible=false; }
@@ -3355,7 +3356,7 @@ const wrapWpn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function resetWeaponPath(){
   Object.assign(WC,{prev:null,prevRaw:null,origin:null,angle:null,length:0,earth:null});
   WC.contacts.clear(); BA.length=0; SWTR.length=0; drawn=false;
-  for(const t of [1,2,4,7]) hideWeaponStrokes(t);
+  for(const t of [1,2,3,4,6,7]) hideWeaponStrokes(t);
 }
 function cycleReset(){
   resetWeaponPath(); Object.assign(WC,{type:-1,cd:0,used:0});
@@ -3564,7 +3565,7 @@ function weaponOffsetPath(points,offset,closed){
 }
 function manualWeaponStep(dt,n){
   drawn=cycleSword()&&WPN.on; // 기존 검 SFX 동작은 보존.
-  if(!cycleStrike()||!WPN.on){ for(const t of [1,2,4,7]) hideWeaponStrokes(t); return; }
+  if(!cycleStrike()||!WPN.on){ for(const t of [1,2,3,4,6,7]) hideWeaponStrokes(t); return; }
   const ring=cycleRing(),max=ring?WPNCYCLE.ringR:sel===2?TRAIT.tri.L:sel===4?TRAIT.star.L:cycleHammer()?TRAIT2.hamL:WPNCYCLE.swordL;
   const grow=Math.min(1,Math.max(0,(SIMT-WPN.pop)/WPNCYCLE.grow+dt/WPNCYCLE.grow));
   WC.length=max*grow;

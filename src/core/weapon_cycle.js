@@ -12,7 +12,7 @@ const wrapWpn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function resetWeaponPath(){
   Object.assign(WC,{prev:null,prevRaw:null,origin:null,angle:null,length:0,earth:null});
   WC.contacts.clear(); BA.length=0; SWTR.length=0; drawn=false;
-  for(const t of [1,2,4,7]) hideWeaponStrokes(t);
+  for(const t of [1,2,3,4,6,7]) hideWeaponStrokes(t);
 }
 function cycleReset(){
   resetWeaponPath(); Object.assign(WC,{type:-1,cd:0,used:0});
@@ -221,7 +221,7 @@ function weaponOffsetPath(points,offset,closed){
 }
 function manualWeaponStep(dt,n){
   drawn=cycleSword()&&WPN.on; // 기존 검 SFX 동작은 보존.
-  if(!cycleStrike()||!WPN.on){ for(const t of [1,2,4,7]) hideWeaponStrokes(t); return; }
+  if(!cycleStrike()||!WPN.on){ for(const t of [1,2,3,4,6,7]) hideWeaponStrokes(t); return; }
   const ring=cycleRing(),max=ring?WPNCYCLE.ringR:sel===2?TRAIT.tri.L:sel===4?TRAIT.star.L:cycleHammer()?TRAIT2.hamL:WPNCYCLE.swordL;
   const grow=Math.min(1,Math.max(0,(SIMT-WPN.pop)/WPNCYCLE.grow+dt/WPNCYCLE.grow));
   WC.length=max*grow;
