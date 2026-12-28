@@ -1,0 +1,4665 @@
+{
+  "source": "0b1f323787f1ad584e9d8ee98d82cd9434596c8a",
+  "method": "Node VM mock WebAudio; not audio rendering or device temperature. 60 seconds per cold/warm window; peak includes scheduled sources.",
+  "four_modes": [
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "music",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 189.279,
+      "elapsedMs": 89.079714,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": false,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 63,
+          "amb": 40,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 93,
+          "amb": 54,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": true,
+        "mode": "music",
+        "optimized": false,
+        "created": {
+          "score": 2513,
+          "amb": 689,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 3202,
+        "filters": 1082,
+        "gains": 3317,
+        "analysers": 3,
+        "buffers": 1
+      },
+      "peak": 143,
+      "timers": 1,
+      "timerCalls": 2400
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "music",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 123.562,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": false,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 21,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 98,
+          "amb": 54,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": true,
+        "mode": "music",
+        "optimized": false,
+        "created": {
+          "score": 2541,
+          "amb": 673,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 3214,
+        "filters": 1082,
+        "gains": 3302,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 152,
+      "timers": 1,
+      "timerCalls": 2400
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "music",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 118.877,
+      "elapsedMs": 75.792698,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": false,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 66,
+          "amb": 65,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 92,
+          "amb": 86,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": true,
+        "mode": "music",
+        "optimized": false,
+        "created": {
+          "score": 2511,
+          "amb": 1256,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 3767,
+        "filters": 1603,
+        "gains": 3882,
+        "analysers": 3,
+        "buffers": 1
+      },
+      "peak": 174,
+      "timers": 1,
+      "timerCalls": 2400
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "music",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 91.489,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": false,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 35,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 100,
+          "amb": 86,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": true,
+        "mode": "music",
+        "optimized": false,
+        "created": {
+          "score": 2537,
+          "amb": 1201,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 3738,
+        "filters": 1561,
+        "gains": 3826,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 180,
+      "timers": 1,
+      "timerCalls": 2400
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "music",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 60.059,
+      "elapsedMs": 44.657597,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": false,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 66,
+          "amb": 57,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 93,
+          "amb": 98,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": true,
+        "mode": "music",
+        "optimized": false,
+        "created": {
+          "score": 2506,
+          "amb": 1210,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 3716,
+        "filters": 655,
+        "gains": 3831,
+        "analysers": 3,
+        "buffers": 1
+      },
+      "peak": 185,
+      "timers": 1,
+      "timerCalls": 2400
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "music",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 62.961,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": false,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 12,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 98,
+          "amb": 98,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": true,
+        "mode": "music",
+        "optimized": false,
+        "created": {
+          "score": 2539,
+          "amb": 1160,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 3699,
+        "filters": 661,
+        "gains": 3787,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 189,
+      "timers": 1,
+      "timerCalls": 2400
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "effects",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 905.596,
+      "elapsedMs": 711.369454,
+      "stat": {
+        "context": "running",
+        "score": false,
+        "amb": false,
+        "fx": true,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 10
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 19
+        },
+        "analysis": true,
+        "mode": "effects",
+        "optimized": false,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 486
+        }
+      },
+      "total": {
+        "sources": 486,
+        "filters": 14,
+        "gains": 511,
+        "analysers": 3,
+        "buffers": 20
+      },
+      "peak": 10,
+      "timers": 1,
+      "timerCalls": 1200
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "effects",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 22.187,
+      "stat": {
+        "context": "running",
+        "score": false,
+        "amb": false,
+        "fx": true,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 10
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 19
+        },
+        "analysis": true,
+        "mode": "effects",
+        "optimized": false,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 486
+        }
+      },
+      "total": {
+        "sources": 486,
+        "filters": 0,
+        "gains": 486,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 9,
+      "timers": 1,
+      "timerCalls": 1200
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "effects",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 844.056,
+      "elapsedMs": 628.727384,
+      "stat": {
+        "context": "running",
+        "score": false,
+        "amb": false,
+        "fx": true,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "effects",
+        "optimized": false,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 474,
+        "filters": 14,
+        "gains": 499,
+        "analysers": 3,
+        "buffers": 18
+      },
+      "peak": 8,
+      "timers": 1,
+      "timerCalls": 1200
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "effects",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 22.056,
+      "stat": {
+        "context": "running",
+        "score": false,
+        "amb": false,
+        "fx": true,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "effects",
+        "optimized": false,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 474,
+        "filters": 0,
+        "gains": 474,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 7,
+      "timers": 1,
+      "timerCalls": 1200
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "effects",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 867.014,
+      "elapsedMs": 685.89064,
+      "stat": {
+        "context": "running",
+        "score": false,
+        "amb": false,
+        "fx": true,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "effects",
+        "optimized": false,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 474,
+        "filters": 14,
+        "gains": 499,
+        "analysers": 3,
+        "buffers": 18
+      },
+      "peak": 8,
+      "timers": 1,
+      "timerCalls": 1200
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "effects",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 19.151,
+      "stat": {
+        "context": "running",
+        "score": false,
+        "amb": false,
+        "fx": true,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "effects",
+        "optimized": false,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 474,
+        "filters": 0,
+        "gains": 474,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 7,
+      "timers": 1,
+      "timerCalls": 1200
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 939.988,
+      "elapsedMs": 732.031644,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 63,
+          "amb": 40,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 54,
+          "fx": 10
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 19
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": false,
+        "created": {
+          "score": 2371,
+          "amb": 689,
+          "fx": 486
+        }
+      },
+      "total": {
+        "sources": 3546,
+        "filters": 1069,
+        "gains": 3661,
+        "analysers": 3,
+        "buffers": 20
+      },
+      "peak": 144,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 73.917,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 21,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 54,
+          "fx": 10
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 19
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": false,
+        "created": {
+          "score": 2397,
+          "amb": 673,
+          "fx": 486
+        }
+      },
+      "total": {
+        "sources": 3556,
+        "filters": 1070,
+        "gains": 3644,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 151,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 842.307,
+      "elapsedMs": 641.525319,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 66,
+          "amb": 65,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 86,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": false,
+        "created": {
+          "score": 2369,
+          "amb": 1256,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4099,
+        "filters": 1590,
+        "gains": 4214,
+        "analysers": 3,
+        "buffers": 18
+      },
+      "peak": 174,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 207.34,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 35,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 86,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": false,
+        "created": {
+          "score": 2393,
+          "amb": 1201,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4068,
+        "filters": 1549,
+        "gains": 4156,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 183,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 797.326,
+      "elapsedMs": 627.823158,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 66,
+          "amb": 57,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 98,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": false,
+        "created": {
+          "score": 2364,
+          "amb": 1210,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4048,
+        "filters": 642,
+        "gains": 4163,
+        "analysers": 3,
+        "buffers": 18
+      },
+      "peak": 186,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 64.23,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 12,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 98,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": false,
+        "created": {
+          "score": 2395,
+          "amb": 1160,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4029,
+        "filters": 649,
+        "gains": 4117,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 190,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "off",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 2.63,
+      "elapsedMs": 1.984751,
+      "stat": {
+        "context": "off",
+        "score": false,
+        "amb": false,
+        "fx": false,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "off",
+        "optimized": false,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 0,
+        "filters": 0,
+        "gains": 0,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 0,
+      "timers": 0,
+      "timerCalls": 0
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "off",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 1.603,
+      "stat": {
+        "context": "off",
+        "score": false,
+        "amb": false,
+        "fx": false,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "off",
+        "optimized": false,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 0,
+        "filters": 0,
+        "gains": 0,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 0,
+      "timers": 0,
+      "timerCalls": 0
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "off",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 3.346,
+      "elapsedMs": 2.146197,
+      "stat": {
+        "context": "off",
+        "score": false,
+        "amb": false,
+        "fx": false,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "off",
+        "optimized": false,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 0,
+        "filters": 0,
+        "gains": 0,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 0,
+      "timers": 0,
+      "timerCalls": 0
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "off",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 1.492,
+      "stat": {
+        "context": "off",
+        "score": false,
+        "amb": false,
+        "fx": false,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "off",
+        "optimized": false,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 0,
+        "filters": 0,
+        "gains": 0,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 0,
+      "timers": 0,
+      "timerCalls": 0
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "off",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 2.773,
+      "elapsedMs": 2.021253,
+      "stat": {
+        "context": "off",
+        "score": false,
+        "amb": false,
+        "fx": false,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "off",
+        "optimized": false,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 0,
+        "filters": 0,
+        "gains": 0,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 0,
+      "timers": 0,
+      "timerCalls": 0
+    },
+    {
+      "trial": "",
+      "opt": 0,
+      "mode": "off",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 5.202,
+      "stat": {
+        "context": "off",
+        "score": false,
+        "amb": false,
+        "fx": false,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "off",
+        "optimized": false,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 0,
+        "filters": 0,
+        "gains": 0,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 0,
+      "timers": 0,
+      "timerCalls": 0
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "music",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 46.438,
+      "elapsedMs": 37.230125,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": false,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 64,
+          "amb": 32,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 86,
+          "amb": 49,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "music",
+        "optimized": true,
+        "created": {
+          "score": 2007,
+          "amb": 643,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 2650,
+        "filters": 974,
+        "gains": 2765,
+        "analysers": 0,
+        "buffers": 1
+      },
+      "peak": 135,
+      "timers": 1,
+      "timerCalls": 2400
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "music",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 38.265,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": false,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 52,
+          "amb": 25,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 95,
+          "amb": 53,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "music",
+        "optimized": true,
+        "created": {
+          "score": 2020,
+          "amb": 639,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 2659,
+        "filters": 878,
+        "gains": 2747,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 141,
+      "timers": 1,
+      "timerCalls": 2400
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "music",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 52.09,
+      "elapsedMs": 42.278242,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": false,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 50,
+          "amb": 61,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 81,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "music",
+        "optimized": true,
+        "created": {
+          "score": 2172,
+          "amb": 1219,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 3391,
+        "filters": 1507,
+        "gains": 3506,
+        "analysers": 0,
+        "buffers": 1
+      },
+      "peak": 167,
+      "timers": 1,
+      "timerCalls": 2400
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "music",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 40.602,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": false,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 60,
+          "amb": 36,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 92,
+          "amb": 83,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "music",
+        "optimized": true,
+        "created": {
+          "score": 2088,
+          "amb": 1166,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 3254,
+        "filters": 1368,
+        "gains": 3342,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 175,
+      "timers": 1,
+      "timerCalls": 2400
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "music",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 50.665,
+      "elapsedMs": 40.879844,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": false,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 51,
+          "amb": 65,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 86,
+          "amb": 89,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "music",
+        "optimized": true,
+        "created": {
+          "score": 1881,
+          "amb": 1175,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 3056,
+        "filters": 561,
+        "gains": 3171,
+        "analysers": 0,
+        "buffers": 1
+      },
+      "peak": 167,
+      "timers": 1,
+      "timerCalls": 2400
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "music",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 34.245,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": false,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 43,
+          "amb": 20,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 91,
+          "amb": 99,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "music",
+        "optimized": true,
+        "created": {
+          "score": 1927,
+          "amb": 1127,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 3054,
+        "filters": 465,
+        "gains": 3142,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 166,
+      "timers": 1,
+      "timerCalls": 2400
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "effects",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 748.5,
+      "elapsedMs": 574.658935,
+      "stat": {
+        "context": "running",
+        "score": false,
+        "amb": false,
+        "fx": true,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 7
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 16
+        },
+        "analysis": false,
+        "mode": "effects",
+        "optimized": true,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 418
+        }
+      },
+      "total": {
+        "sources": 418,
+        "filters": 14,
+        "gains": 443,
+        "analysers": 0,
+        "buffers": 17
+      },
+      "peak": 7,
+      "timers": 1,
+      "timerCalls": 1200
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "effects",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 15.262,
+      "stat": {
+        "context": "running",
+        "score": false,
+        "amb": false,
+        "fx": true,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 7
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 16
+        },
+        "analysis": false,
+        "mode": "effects",
+        "optimized": true,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 418
+        }
+      },
+      "total": {
+        "sources": 418,
+        "filters": 0,
+        "gains": 418,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 7,
+      "timers": 1,
+      "timerCalls": 1200
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "effects",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 799.537,
+      "elapsedMs": 597.478784,
+      "stat": {
+        "context": "running",
+        "score": false,
+        "amb": false,
+        "fx": true,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 6
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 15
+        },
+        "analysis": false,
+        "mode": "effects",
+        "optimized": true,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 412
+        }
+      },
+      "total": {
+        "sources": 412,
+        "filters": 14,
+        "gains": 437,
+        "analysers": 0,
+        "buffers": 16
+      },
+      "peak": 6,
+      "timers": 1,
+      "timerCalls": 1200
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "effects",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 16.807,
+      "stat": {
+        "context": "running",
+        "score": false,
+        "amb": false,
+        "fx": true,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 6
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 15
+        },
+        "analysis": false,
+        "mode": "effects",
+        "optimized": true,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 412
+        }
+      },
+      "total": {
+        "sources": 412,
+        "filters": 0,
+        "gains": 412,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 6,
+      "timers": 1,
+      "timerCalls": 1200
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "effects",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 682.032,
+      "elapsedMs": 522.127609,
+      "stat": {
+        "context": "running",
+        "score": false,
+        "amb": false,
+        "fx": true,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 6
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 15
+        },
+        "analysis": false,
+        "mode": "effects",
+        "optimized": true,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 412
+        }
+      },
+      "total": {
+        "sources": 412,
+        "filters": 14,
+        "gains": 437,
+        "analysers": 0,
+        "buffers": 16
+      },
+      "peak": 6,
+      "timers": 1,
+      "timerCalls": 1200
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "effects",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 24.575,
+      "stat": {
+        "context": "running",
+        "score": false,
+        "amb": false,
+        "fx": true,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 6
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 15
+        },
+        "analysis": false,
+        "mode": "effects",
+        "optimized": true,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 412
+        }
+      },
+      "total": {
+        "sources": 412,
+        "filters": 0,
+        "gains": 412,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 6,
+      "timers": 1,
+      "timerCalls": 1200
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 869.265,
+      "elapsedMs": 664.027809,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 64,
+          "amb": 32,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 83,
+          "amb": 49,
+          "fx": 7
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 16
+        },
+        "analysis": false,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 1865,
+          "amb": 643,
+          "fx": 418
+        }
+      },
+      "total": {
+        "sources": 2926,
+        "filters": 961,
+        "gains": 3041,
+        "analysers": 0,
+        "buffers": 17
+      },
+      "peak": 133,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 55.36,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 52,
+          "amb": 25,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 86,
+          "amb": 53,
+          "fx": 7
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 16
+        },
+        "analysis": false,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 1876,
+          "amb": 639,
+          "fx": 418
+        }
+      },
+      "total": {
+        "sources": 2933,
+        "filters": 866,
+        "gains": 3021,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 137,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 791.118,
+      "elapsedMs": 601.875588,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 50,
+          "amb": 61,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 80,
+          "amb": 81,
+          "fx": 6
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 15
+        },
+        "analysis": false,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2030,
+          "amb": 1219,
+          "fx": 412
+        }
+      },
+      "total": {
+        "sources": 3661,
+        "filters": 1494,
+        "gains": 3776,
+        "analysers": 0,
+        "buffers": 16
+      },
+      "peak": 162,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 56.849,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 60,
+          "amb": 36,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 85,
+          "amb": 83,
+          "fx": 6
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 15
+        },
+        "analysis": false,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 1944,
+          "amb": 1166,
+          "fx": 412
+        }
+      },
+      "total": {
+        "sources": 3522,
+        "filters": 1356,
+        "gains": 3610,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 172,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 740.804,
+      "elapsedMs": 565.905732,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 51,
+          "amb": 65,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 79,
+          "amb": 89,
+          "fx": 6
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 15
+        },
+        "analysis": false,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 1739,
+          "amb": 1175,
+          "fx": 412
+        }
+      },
+      "total": {
+        "sources": 3326,
+        "filters": 548,
+        "gains": 3441,
+        "analysers": 0,
+        "buffers": 16
+      },
+      "peak": 169,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 52.788,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 43,
+          "amb": 20,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 84,
+          "amb": 99,
+          "fx": 6
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 15
+        },
+        "analysis": false,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 1783,
+          "amb": 1127,
+          "fx": 412
+        }
+      },
+      "total": {
+        "sources": 3322,
+        "filters": 453,
+        "gains": 3410,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 163,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "off",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 3.017,
+      "elapsedMs": 2.226165,
+      "stat": {
+        "context": "off",
+        "score": false,
+        "amb": false,
+        "fx": false,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "off",
+        "optimized": true,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 0,
+        "filters": 0,
+        "gains": 0,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 0,
+      "timers": 0,
+      "timerCalls": 0
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "off",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 1.774,
+      "stat": {
+        "context": "off",
+        "score": false,
+        "amb": false,
+        "fx": false,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "off",
+        "optimized": true,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 0,
+        "filters": 0,
+        "gains": 0,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 0,
+      "timers": 0,
+      "timerCalls": 0
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "off",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 2.586,
+      "elapsedMs": 1.822191,
+      "stat": {
+        "context": "off",
+        "score": false,
+        "amb": false,
+        "fx": false,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "off",
+        "optimized": true,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 0,
+        "filters": 0,
+        "gains": 0,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 0,
+      "timers": 0,
+      "timerCalls": 0
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "off",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 1.415,
+      "stat": {
+        "context": "off",
+        "score": false,
+        "amb": false,
+        "fx": false,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "off",
+        "optimized": true,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 0,
+        "filters": 0,
+        "gains": 0,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 0,
+      "timers": 0,
+      "timerCalls": 0
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "off",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 3.203,
+      "elapsedMs": 2.141961,
+      "stat": {
+        "context": "off",
+        "score": false,
+        "amb": false,
+        "fx": false,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "off",
+        "optimized": true,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 0,
+        "filters": 0,
+        "gains": 0,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 0,
+      "timers": 0,
+      "timerCalls": 0
+    },
+    {
+      "trial": "",
+      "opt": 1,
+      "mode": "off",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 1.497,
+      "stat": {
+        "context": "off",
+        "score": false,
+        "amb": false,
+        "fx": false,
+        "timer": false,
+        "late": 0,
+        "maxGap": 0,
+        "active": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "peaks": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        },
+        "analysis": false,
+        "mode": "off",
+        "optimized": true,
+        "created": {
+          "score": 0,
+          "amb": 0,
+          "fx": 0
+        }
+      },
+      "total": {
+        "sources": 0,
+        "filters": 0,
+        "gains": 0,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 0,
+      "timers": 0,
+      "timerCalls": 0
+    }
+  ],
+  "isolated_trials": [
+    {
+      "trial": "gates",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 1126.472,
+      "elapsedMs": 824.618867,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 65,
+          "amb": 42,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 84,
+          "amb": 56,
+          "fx": 10
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 19
+        },
+        "analysis": false,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 1863,
+          "amb": 697,
+          "fx": 486
+        }
+      },
+      "total": {
+        "sources": 3046,
+        "filters": 979,
+        "gains": 3161,
+        "analysers": 0,
+        "buffers": 20
+      },
+      "peak": 138,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "gates",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 114.135,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 52,
+          "amb": 26,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 86,
+          "amb": 58,
+          "fx": 10
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 19
+        },
+        "analysis": false,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 1873,
+          "amb": 669,
+          "fx": 486
+        }
+      },
+      "total": {
+        "sources": 3028,
+        "filters": 859,
+        "gains": 3116,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 143,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "gates",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 886.517,
+      "elapsedMs": 675.343057,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 50,
+          "amb": 65,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 80,
+          "amb": 82,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": false,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2026,
+          "amb": 1252,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 3752,
+        "filters": 1490,
+        "gains": 3867,
+        "analysers": 0,
+        "buffers": 18
+      },
+      "peak": 163,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "gates",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 96.811,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 60,
+          "amb": 29,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 83,
+          "amb": 86,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": false,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 1942,
+          "amb": 1195,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 3611,
+        "filters": 1354,
+        "gains": 3699,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 170,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "gates",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 796.135,
+      "elapsedMs": 605.858474,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 50,
+          "amb": 56,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 80,
+          "amb": 103,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": false,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 1741,
+          "amb": 1211,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 3426,
+        "filters": 550,
+        "gains": 3541,
+        "analysers": 0,
+        "buffers": 18
+      },
+      "peak": 167,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "gates",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 92.948,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 43,
+          "amb": 23,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 84,
+          "amb": 103,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": false,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 1784,
+          "amb": 1160,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 3418,
+        "filters": 454,
+        "gains": 3506,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 175,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "star",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 1004.298,
+      "elapsedMs": 801.750532,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 66,
+          "amb": 39,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 86,
+          "amb": 53,
+          "fx": 10
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 19
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2367,
+          "amb": 695,
+          "fx": 486
+        }
+      },
+      "total": {
+        "sources": 3548,
+        "filters": 1087,
+        "gains": 3663,
+        "analysers": 3,
+        "buffers": 20
+      },
+      "peak": 142,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "star",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 105.743,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 19,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 95,
+          "amb": 53,
+          "fx": 10
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 19
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2392,
+          "amb": 652,
+          "fx": 486
+        }
+      },
+      "total": {
+        "sources": 3530,
+        "filters": 1056,
+        "gains": 3618,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 145,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "star",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 837.17,
+      "elapsedMs": 635.465545,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 67,
+          "amb": 65,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 86,
+          "amb": 84,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2362,
+          "amb": 1242,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4078,
+        "filters": 1583,
+        "gains": 4193,
+        "analysers": 3,
+        "buffers": 18
+      },
+      "peak": 173,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "star",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 146.887,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 30,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 95,
+          "amb": 84,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2402,
+          "amb": 1188,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4064,
+        "filters": 1558,
+        "gains": 4152,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 183,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "star",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 880.007,
+      "elapsedMs": 668.413469,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 65,
+          "amb": 55,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 89,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2375,
+          "amb": 1198,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4047,
+        "filters": 653,
+        "gains": 4162,
+        "analysers": 3,
+        "buffers": 18
+      },
+      "peak": 177,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "star",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 66.078,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 22,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 89,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2394,
+          "amb": 1149,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4017,
+        "filters": 648,
+        "gains": 4105,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 184,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "pad",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 950.514,
+      "elapsedMs": 757.491848,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 65,
+          "amb": 40,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 86,
+          "amb": 53,
+          "fx": 10
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 19
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2363,
+          "amb": 665,
+          "fx": 486
+        }
+      },
+      "total": {
+        "sources": 3514,
+        "filters": 1067,
+        "gains": 3629,
+        "analysers": 3,
+        "buffers": 20
+      },
+      "peak": 142,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "pad",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 57.337,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 20,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 55,
+          "fx": 10
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 19
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2394,
+          "amb": 650,
+          "fx": 486
+        }
+      },
+      "total": {
+        "sources": 3530,
+        "filters": 1067,
+        "gains": 3618,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 150,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "pad",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 833.563,
+      "elapsedMs": 634.024276,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 64,
+          "amb": 66,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 83,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2364,
+          "amb": 1228,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4066,
+        "filters": 1585,
+        "gains": 4181,
+        "analysers": 3,
+        "buffers": 18
+      },
+      "peak": 172,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "pad",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 107.847,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 35,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 85,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2388,
+          "amb": 1178,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4040,
+        "filters": 1544,
+        "gains": 4128,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 176,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "pad",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 766.392,
+      "elapsedMs": 585.226193,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 67,
+          "amb": 64,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 88,
+          "amb": 100,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2371,
+          "amb": 1185,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4030,
+        "filters": 649,
+        "gains": 4145,
+        "analysers": 3,
+        "buffers": 18
+      },
+      "peak": 190,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "pad",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 69.317,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 35,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 100,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2396,
+          "amb": 1138,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4008,
+        "filters": 650,
+        "gains": 4096,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 187,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "move",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 917.572,
+      "elapsedMs": 739.272559,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 63,
+          "amb": 40,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 54,
+          "fx": 9
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 18
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2371,
+          "amb": 689,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 3534,
+        "filters": 1069,
+        "gains": 3649,
+        "analysers": 3,
+        "buffers": 19
+      },
+      "peak": 143,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "move",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 51.504,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 21,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 54,
+          "fx": 9
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 18
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2397,
+          "amb": 673,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 3544,
+        "filters": 1070,
+        "gains": 3632,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 151,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "move",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 751.108,
+      "elapsedMs": 571.347219,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 66,
+          "amb": 65,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 86,
+          "fx": 7
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 16
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2369,
+          "amb": 1256,
+          "fx": 462
+        }
+      },
+      "total": {
+        "sources": 4087,
+        "filters": 1590,
+        "gains": 4202,
+        "analysers": 3,
+        "buffers": 17
+      },
+      "peak": 173,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "move",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 80.098,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 35,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 86,
+          "fx": 7
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 16
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2393,
+          "amb": 1201,
+          "fx": 462
+        }
+      },
+      "total": {
+        "sources": 4056,
+        "filters": 1549,
+        "gains": 4144,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 182,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "move",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 756.296,
+      "elapsedMs": 567.644556,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 66,
+          "amb": 57,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 98,
+          "fx": 7
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 16
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2364,
+          "amb": 1210,
+          "fx": 462
+        }
+      },
+      "total": {
+        "sources": 4036,
+        "filters": 642,
+        "gains": 4151,
+        "analysers": 3,
+        "buffers": 17
+      },
+      "peak": 185,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "move",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 59.003,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 12,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 98,
+          "fx": 7
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 16
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2395,
+          "amb": 1160,
+          "fx": 462
+        }
+      },
+      "total": {
+        "sources": 4017,
+        "filters": 649,
+        "gains": 4105,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 189,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "spin",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 834.268,
+      "elapsedMs": 653.324739,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 63,
+          "amb": 40,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 54,
+          "fx": 9
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 18
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2371,
+          "amb": 689,
+          "fx": 480
+        }
+      },
+      "total": {
+        "sources": 3540,
+        "filters": 1069,
+        "gains": 3655,
+        "analysers": 3,
+        "buffers": 19
+      },
+      "peak": 143,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "spin",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 61.483,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 21,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 54,
+          "fx": 9
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 18
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2397,
+          "amb": 673,
+          "fx": 480
+        }
+      },
+      "total": {
+        "sources": 3550,
+        "filters": 1070,
+        "gains": 3638,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 150,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "spin",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 790.977,
+      "elapsedMs": 601.406434,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 66,
+          "amb": 65,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 86,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2369,
+          "amb": 1256,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4099,
+        "filters": 1590,
+        "gains": 4214,
+        "analysers": 3,
+        "buffers": 18
+      },
+      "peak": 174,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "spin",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 79.573,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 35,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 86,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2393,
+          "amb": 1201,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4068,
+        "filters": 1549,
+        "gains": 4156,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 183,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "spin",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 728.919,
+      "elapsedMs": 555.38526,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 66,
+          "amb": 57,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 98,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2364,
+          "amb": 1210,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4048,
+        "filters": 642,
+        "gains": 4163,
+        "analysers": 3,
+        "buffers": 18
+      },
+      "peak": 186,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "spin",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 58.542,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 12,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 98,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2395,
+          "amb": 1160,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 4029,
+        "filters": 649,
+        "gains": 4117,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 190,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "ally",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 887.992,
+      "elapsedMs": 698.900987,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 63,
+          "amb": 40,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 54,
+          "fx": 9
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 18
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2371,
+          "amb": 689,
+          "fx": 436
+        }
+      },
+      "total": {
+        "sources": 3496,
+        "filters": 1069,
+        "gains": 3611,
+        "analysers": 3,
+        "buffers": 19
+      },
+      "peak": 143,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "ally",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 55.7,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 21,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 54,
+          "fx": 9
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 18
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2397,
+          "amb": 673,
+          "fx": 436
+        }
+      },
+      "total": {
+        "sources": 3506,
+        "filters": 1070,
+        "gains": 3594,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 151,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "ally",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 699.919,
+      "elapsedMs": 529.886261,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 66,
+          "amb": 65,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 86,
+          "fx": 7
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 16
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2369,
+          "amb": 1256,
+          "fx": 424
+        }
+      },
+      "total": {
+        "sources": 4049,
+        "filters": 1590,
+        "gains": 4164,
+        "analysers": 3,
+        "buffers": 17
+      },
+      "peak": 174,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "ally",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 62.426,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 35,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 86,
+          "fx": 7
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 16
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2393,
+          "amb": 1201,
+          "fx": 424
+        }
+      },
+      "total": {
+        "sources": 4018,
+        "filters": 1549,
+        "gains": 4106,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 182,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "ally",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 721.88,
+      "elapsedMs": 538.395291,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 66,
+          "amb": 57,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 98,
+          "fx": 7
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 16
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2364,
+          "amb": 1210,
+          "fx": 424
+        }
+      },
+      "total": {
+        "sources": 3998,
+        "filters": 642,
+        "gains": 4113,
+        "analysers": 3,
+        "buffers": 17
+      },
+      "peak": 186,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "ally",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 48.002,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 12,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 98,
+          "fx": 7
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 16
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2395,
+          "amb": 1160,
+          "fx": 424
+        }
+      },
+      "total": {
+        "sources": 3979,
+        "filters": 649,
+        "gains": 4067,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 190,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "env",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "cpuMs": 1031.452,
+      "elapsedMs": 795.894401,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 63,
+          "amb": 40,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 54,
+          "fx": 10
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 19
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2371,
+          "amb": 689,
+          "fx": 486
+        }
+      },
+      "total": {
+        "sources": 3546,
+        "filters": 1069,
+        "gains": 3661,
+        "analysers": 3,
+        "buffers": 20
+      },
+      "peak": 144,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "env",
+      "opt": 1,
+      "mode": "all",
+      "h": 3,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 53.049,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 21,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 54,
+          "fx": 10
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 0,
+          "fx": 19
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2397,
+          "amb": 673,
+          "fx": 486
+        }
+      },
+      "total": {
+        "sources": 3556,
+        "filters": 1070,
+        "gains": 3644,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 151,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "env",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "cpuMs": 831.995,
+      "elapsedMs": 619.752382,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 64,
+          "amb": 19,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 22,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 4,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2366,
+          "amb": 241,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 3081,
+        "filters": 667,
+        "gains": 3173,
+        "analysers": 3,
+        "buffers": 22
+      },
+      "peak": 111,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "env",
+      "opt": 1,
+      "mode": "all",
+      "h": 4,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 52.77,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 10,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 95,
+          "amb": 22,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 4,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2396,
+          "amb": 232,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 3102,
+        "filters": 672,
+        "gains": 3168,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 121,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "env",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "cpuMs": 793.545,
+      "elapsedMs": 589.850001,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 65,
+          "amb": 21,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 87,
+          "amb": 33,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 4,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2371,
+          "amb": 409,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 3254,
+        "filters": 649,
+        "gains": 3346,
+        "analysers": 3,
+        "buffers": 22
+      },
+      "peak": 122,
+      "timers": 2,
+      "timerCalls": 3600
+    },
+    {
+      "trial": "env",
+      "opt": 1,
+      "mode": "all",
+      "h": 6,
+      "rep": 0,
+      "warm": true,
+      "cpuMs": 56.342,
+      "stat": {
+        "context": "running",
+        "score": true,
+        "amb": true,
+        "fx": true,
+        "timer": true,
+        "range": 1,
+        "late": 0,
+        "maxGap": 25,
+        "active": {
+          "score": 69,
+          "amb": 11,
+          "fx": 3
+        },
+        "peaks": {
+          "score": 94,
+          "amb": 33,
+          "fx": 8
+        },
+        "buffers": {
+          "score": 0,
+          "amb": 4,
+          "fx": 17
+        },
+        "analysis": true,
+        "mode": "all",
+        "optimized": true,
+        "created": {
+          "score": 2393,
+          "amb": 390,
+          "fx": 474
+        }
+      },
+      "total": {
+        "sources": 3257,
+        "filters": 647,
+        "gains": 3323,
+        "analysers": 0,
+        "buffers": 0
+      },
+      "peak": 128,
+      "timers": 2,
+      "timerCalls": 3600
+    }
+  ],
+  "regression": "PASS 96 important cue comparisons, zero-volume stop/resume, sources and timers\n"
+}

@@ -2,7 +2,7 @@
 
 - 테스트: https://wwk1227-collab.github.io/bullet-forge-earth-defense/test/
 - 정식: https://wwk1227-collab.github.io/bullet-forge-earth-defense/play.html
-- 현재 시험 기준: combo/claude-on-gugak 88a3c95 (GPT 국악 audio/gugak-v1-quiet-booster 5698c4a + Claude mov/mov-001-stance: 타격 원 고침·우리·하늬·태을 검·OPT-VIS-001). 다음 시험판은 이 브랜치 위에 올려야 둘 다 유지됨.
+- 현재 시험 기준: audio/opt-snd-001 0b1f323 (Claude OPT-VIS-001 88a3c95 + GPT 국악 오디오 최적화). 다음 후보는 이 소스 기준으로 병합하여 두 작업을 유지.
 - 직전 기준: audio/gugak-v1-quiet-booster 5698c4a (GPT 국악 부스터).
 - 후보 소스는 각 작업 브랜치에서 유지하고, 승인된 시험 스냅샷만 이 경로에 반영. 정식 플레이본 및 게임 소스는 시험본 게시 과정에서 수정하지 않는다.
 - GPT / Claude / Codex 공통: TASKS.md에 시험 담당·기준 커밋·작업 범위 기록 후 갱신. 기존 담당자와 중복 작업 금지. 테스트 자체는 정식 적용 승인이 아님.
@@ -50,3 +50,7 @@
 
 
 - SFX-GUGAK-UNIFY-008 (5698c4a, 2026-12-28): 국악 A 8종의 이동 부스터 발동/유지/종료만 별도 quietBoost 캐시로 낮고 부드럽게 조정. 고유 음색 및 반복 구조 유지, 캐릭터별 기음 .50~.90배/높은 음정 간격 65%, 1400Hz 저역 통과 혼합 및 종료 고음 배음 .17→.035. 시작 gain .40~.68배, 종료 .65배, 루프 추가 .78배. 기존 발동 순간 모탄 출력 .56배 덕킹 제거(국악 A만). 모의 PCM 검사에서 8종 발동 첫 180ms 피크가 해당 모탄 발사 피크의 62~76%, 유지 RMS .009~.016(기존 .025~.034), 종료 피크는 모탄보다 낮음. 비교한 48개 비부스터 큐 파형/길이/게인 동일; 196큐 타격 회귀 실행, 음소거/복구 검사 및 HTML 스크립트 구문 통과. 원래 부스터 음원 공유 캐시·B·다른 테마·공격/업글음·게임 전투/난이도/BGM/정식판 유지. SoundLab '부스터·발사·타격 믹스'에서 시작 전과 직후 발사 비교, SW v8. 실제 기기 청취 및 최종 승인 대기.
+
+
+## OPT-SND-001 오디오 절감 비교
+🔥 메뉴의 '오디오 조건'으로 자동/전체/음악/효과음/정지, '오디오 절감'으로 이전/절감 비교. 자동은 핵심음 모드 기존 설정을 보존하므로 합주 비교 때는 전체를 명시적으로 선택. 소스 누적·활성 수를 패널에서 확인할 수 있다. URL `?sndmode=all`, `?sndmode=all&sndopt=0`, `?sndmode=all&sndenv=1` (환경 캐시 추가 실험). 단독 실험 `sndtrial=gates,star,pad,move,spin,ally,env` 선택 조합. [TASKS](../TASKS.md) 계측 및 [raw data](opt-snd-001-results.json) 참조. 음량 0/비활성에서는 해당 오디오 경로 소스 예약·생성 중단. 실제 기기 발열·청취 미검증; 정식판 미반영.
