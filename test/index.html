@@ -189,7 +189,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 #clearBox .ccard>div{margin-top:30px}
 #clearBox .cX{pointer-events:auto;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer}
 </style>
-<meta name="uju-test-source" content="a0b3d53a64171353aff79b1df0f5a6c2f50deb7a">
+<meta name="uju-test-source" content="b2744da124470683f286613df35b469d4cd1dde6">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -868,6 +868,7 @@ const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:9, nebA:.78, nebOp:.72
   shootT:1.1, shootLen:9, shootOp:.45, shootGap:[8,16],
   theme:{0:['#2650b0','#2f9cbc','#5a4aa8'],1:['#2650b0','#2fa0b8','#3e62b8','#7a4a9a'],2:['#2fa0c0','#2a7a9a','#4a5ab8'],3:['#2650b0','#7a3e8e','#a04a7a'],4:['#7a3e8e','#5a46a8','#b05a82'],5:['#5a46a8','#8e4a7a','#c0705a'],6:['#2650b0','#5a46a8','#2f8fae'],7:['#7a3e8e','#44309a','#b0506a']} };   /* 12-28 22:45 디렉터: 밑층 더 화려하게 — 색 하나씩 더, 진하게, 성운 속 작은 별점 */
 /* 12-28 22:11 디렉터: METCORE 보통 운석 몸 색 (위 살구 → 아래 장밋빛 보라). 특수운석 4종 핵·몸통·스파이럴 코도 이 색으로 */
+const PULLFX={ on:true, r0k:.8, T:.4, a:.5, cd:.4 };   /* 12-29 03:13 디렉터: 태을 당김 범위(CC.pullR) 표시 — 당김이 들어갈 때 맞은 운석 자리에 태을색 원이 pullR×.8 → pullR로 .4초 퍼짐, 운석마다 .4초에 한 번 */
 const MIXFX={ on:true, bandMin:.35, cc:true };   /* cc (12-29 02:21): 섞은 종류의 군중제어 효과도 확률 √비율로 */   /* 12-29 02:09 디렉터: 주입으로 섞은 종류의 모탄 효과도 복합 모탄에 — 세모 섞임 → 와류(굵기 √비율, 최소 .35), 별 섞임 → 맞힐 때 반짝이(확률 √비율). on:false면 예전처럼 본체 탄 종류만 */
 const METCORE={ top:'#ecd6c4', bot:'#c08a9c', mul:1 };   /* 12-29 01:01: 재질을 보통 운석과 같게 바꿔서 색도 보통 운석 핵 색 그대로 (그 전 00:25엔 #c4a0b2→#6e5478 ×.62로 눌렀었음) */   /* 12-29 00:25 디렉터: 특수운석 핵이 하얗게 떠 보임 → 보통 운석 겉껍질 색(살짝 밝은 장밋빛 → 진한 자주)으로, 보통 운석처럼 ×.82로 눌러줌 */
 </script>
@@ -1255,7 +1256,8 @@ function ccApply(m,lvl,dx,dz,t=sel){   /* 12-27 22:48 디렉터: 모탄 효과�
   else if(t===4){ if(lvl>1) vulAdd(m,vulAmt()*CC.spK); }   /* 윤슬 터렛: 반짝이 세게 (모탄·특수기는 vulAdd 따로) */
   else if(t===5&&m.kick){ const f=CC.pushK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.push++; }   /* 유노 밀치기 */
   else if(t===7&&m.kick){ const f=CC.launchK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.launch++; }   /* 우리 날리기 (약하게) */
-  else if(t===6){ for(const o of M){ if(o.dead||o===m||o.bladeOnly||!o.kick) continue; const ex=m.p.x-o.p.x, ez=m.p.z-o.p.z, d=Math.hypot(ex,ez); if(d<CC.pullR&&d>.5){ const f=CC.pullK*k/Math.max(.5,bladeMass(o)); o.kick.x+=ex/d*f; o.kick.z+=ez/d*f; } } CCSTAT.pull++; } }   /* 태을: 맞은 운석 쪽으로 주변을 잠깐 당김 (내 몸 쪽 아님) */
+  else if(t===6){ if(PULLFX.on&&typeof hitRingAt==='function'&&SIMT-(m.pullRT||-9)>PULLFX.cd){ m.pullRT=SIMT; hitRingAt(m.p.x,m.p.z,'pull',TYPES[6].c,1); }   /* 당김 범위 원 (운석마다 PULLFX.cd초에 한 번) */
+    for(const o of M){ if(o.dead||o===m||o.bladeOnly||!o.kick) continue; const ex=m.p.x-o.p.x, ez=m.p.z-o.p.z, d=Math.hypot(ex,ez); if(d<CC.pullR&&d>.5){ const f=CC.pullK*k/Math.max(.5,bladeMass(o)); o.kick.x+=ex/d*f; o.kick.z+=ez/d*f; } } CCSTAT.pull++; } }   /* 태을: 맞은 운석 쪽으로 주변을 잠깐 당김 (내 몸 쪽 아님) */
 function ccHit(m){ if(CUR!==player||!m||m.dead) return; const b=HITB;
   if(b&&!b.kid){ const vx=b.v?b.v.x:m.p.x-PL.x, vz=b.v?b.v.z:m.p.z-PL.z; ccApply(m,1,vx,vz,b.t);
     if(b.mix&&MIXFX.on&&MIXFX.cc){ const C=b.mix.cnt, S=C.reduce((x,y)=>x+y,0); for(let u=0;u<8;u++){ if(u===b.t||u===4||!C[u]) continue; if(Math.random()<Math.sqrt(C[u]/S)){ ccApply(m,1,vx,vz,u); CCSTAT.mix=(CCSTAT.mix||0)+1; } } }   /* 12-29 02:21 디렉터: 나만의 복합탄 — 섞은 종류의 모탄 효과(아라 슬로우·여울 경직·유노 밀치기·태을 끌기·우리 날리기)도 확률 √섞은 비율로 */
@@ -2151,6 +2153,7 @@ function hitRingAt(x,z,kind,c,n){ if(!HITRING.on||STRESS) return;
   const kid=kind==='kid', sp=kind==='sp', k=1;   /* 12-27 12:26 디렉터: 대중소로 심플하게 — 자탄 소 · 모탄 중 · 특수기 대, 무게 따라 안 바뀜 */
   o.g='k'; o.col.set(c||'#fff');   /* 12-27 12:26 디렉터: 한 번에 그림 (인스턴스 하나) */
   o.r0=kid?HITRING.kid0:sp?HITRING.sp0:HITRING.mot0; o.r1=kid?HITRING.kidR*k:sp?HITRING.spR:HITRING.motR*k; o.max=o.life=kid?HITRING.kidT:sp?HITRING.spT:HITRING.motT; o.a=kid?HITRING.kidA:HITRING.motA;
+  if(kind==='pull'){ o.r0=CC.pullR*PULLFX.r0k; o.r1=CC.pullR; o.max=o.life=PULLFX.T; o.a=PULLFX.a; }   /* 12-29 03:13 디렉터: 태을 당김 범위 표시 */
   o.x=x; o.z=z; o.on=true; }
 const hitEdge=(m,fx,fz)=>{ let dx=fx-m.p.x, dz=fz-m.p.z; const d=Math.hypot(dx,dz)||1; return [m.p.x+dx/d*m.r*.9, m.p.z+dz/d*m.r*.9]; };   /* 운석 겉면, 맞은 쪽 */
 function hitRing(b,m){ const e=hitEdge(m,b.p.x,b.p.z), kid=!!b.kid, n=kid?(b.n||1):(b.kn||b.g||1);
