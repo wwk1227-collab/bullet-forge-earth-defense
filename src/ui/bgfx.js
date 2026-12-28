@@ -48,7 +48,7 @@ const BGFX=(()=>{
     const fx=FOC.x, fz=FOC.z;
     NEBU.nebK.value=C.nebOp; NEBU.nebCon.value=C.nebCon; NEBU.nebTC.value=C.nebTC; NEBU.nebKn.value=C.nebKnee; NEBU.nebKs.value=C.nebKneeS; NEBU.nebC.value.set(fx*(1-C.pNeb),fz*(1-C.pNeb)); NEBU.nebO.value.x+=dt*C.nebDrift; NEBU.nebO.value.y+=dt*C.nebDrift*.6;   /* 패럴랙스 + 천천히 흐름 */
     for(const o of planets) o.visible=C.planetOn;   /* 작은 행성은 바깥 판 위에 고정 (판 따라 움직임) */
-    for(const s of stars){ s.o.visible=true; s.U.stC.value.set(fx,fz); }   /* p: 1=화면 고정, 0=바닥과 같이, 음수=바닥보다 빨리 지나감(앞층) */
+    for(const s of stars){ s.o.visible=true; s.U.stC.value.set(fx,fz); }   /* p = 바닥 대비 화면에서 흐르는 속도 (0=화면 고정, 1=바닥과 같이, 1보다 크면 바닥보다 빨리), 방향은 말 이동 반대 */
     /* 별똥별: 가끔, 어둡게 */
     const u=shoot.userData; if(u.t>0){ u.t-=dt; const q=1-u.t/C.shootT; shoot.position.x=u.x+u.dx*q*C.shootLen*2; shoot.position.z=u.z+u.dz*q*C.shootLen*2; shoot.material.opacity=C.shootOp*Math.sin(Math.PI*q); if(u.t<=0) shoot.visible=false; }
     else if((shootT-=dt)<=0){ shootT=R(C.shootGap[0],C.shootGap[1]); const a=R(-.5,.5)+Math.PI*.8; u.dx=Math.cos(a); u.dz=Math.sin(a); u.x=fx+R(-22,22)-u.dx*C.shootLen; u.z=fz+R(-26,4)-u.dz*C.shootLen; u.t=C.shootT;
