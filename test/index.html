@@ -190,7 +190,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 #clearBox .ccard>div{margin-top:30px}
 #clearBox .cX{pointer-events:auto;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer}
 </style>
-<meta name="uju-test-source" content="a5b56480f2897db7b0294124411f08ae4961c6a4">
+<meta name="uju-test-source" content="624f9a29a3c632fd05e341cd536f8b4a9ef16964">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -6794,7 +6794,7 @@ const SFXPHYS=(function(){
     const blade=key==='draw'||key==='fold'||key==='cut'||key==='cleave';
     const style=theme(), themed=!blade&&style!=='original';
     const voice=key==='spread'||key==='fire'?(kind===2?'giant':'fire'):
-      key==='hit'&&(kind==='kid'||kind==='large')?kind:key==='break'&&kind==='special'?kind:key;
+      key==='hit'&&(kind==='kid'||kind==='large')?kind:key==='break'&&(kind==='special'||kind==='medium'&&style==='gugak'&&!siaEnabled())?kind:key;
     const wooriBirth=style==='gugak'&&key==='child'&&ally===null&&sel===7?Math.min(2,Math.ceil((kind||3)/3)):0;
     if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=ally??sel;
     const gugakContact=style==='gugak'&&key==='hit';
@@ -6926,6 +6926,7 @@ const SFXPHYS=(function(){
     }
     const src=ctx.createBufferSource(); src.buffer=bank[id];
     if(rangeTap)src.playbackRate.value=1.20;
+    if(matBreak&&voice==='medium')src.playbackRate.value=.90;
     // Shorter, darker ally contact, including mirror matches.
     if(ally!==null&&key==='hit'){
       src.playbackRate.value=.81;
@@ -6948,7 +6949,7 @@ const SFXPHYS=(function(){
     if(contactMix){
       if(engine)level*=.70;
       else if(key==='hit')level*=voice==='kid'?1.08:1.12;
-      else if(key==='break')level*=voice==='special'?1.04:1.12;
+      else if(key==='break')level*=voice==='special'?1.04:voice==='medium'?1.34:1.12;
       else if(key==='cut'||key==='cleave')level*=1.08;
     }
     const out=(key==='fire'||key==='spread')?shotOutput(ctx):bus;
@@ -7255,7 +7256,12 @@ const SFXPHYS=(function(){
     if(voice==='giant'&&hero===2)return tradBuffer(ctx,'taeulMain');
     return themeBuffer(ctx,'gugak',voice,hero);
   }
-  function bigMeteor(m){return !!(m&&(m.mx||m.r>=3));}
+  // Regular large/heavy rocks are smaller than radius 3 too.
+  function meteorBreakTier(m){
+    if(m.mx||m.kind==='large'||m.kind==='heavy'||m.r>=3)return 'special';
+    if(m.kind==='normal'||(!m.kind&&m.r>=1.5))return 'medium';
+    return 0;
+  }
   let rangeBatch=null;
   function collectRangeTap(pos){
     if(!rangeBatch){
@@ -7577,7 +7583,7 @@ const SFXPHYS=(function(){
     wrapB('turVolley',a=>variation(a[3]&&siaEnabled()?'dismiss':'strike','turret',a[0]));
     wrapB('escBreak',a=>variation('dismiss','escort',a[0].o.position));
     wrapB('cloneBreak',a=>variation('dismiss','turret',a[0].o.position));
-    wrap('onHit',(r,a)=>{const b=a[0];if(r&&b?.kid&&b.owner===player&&b.life===0&&b.max===.9&&!(theme()==='gugak'&&!siaEnabled()&&a[1]?.dead&&bigMeteor(a[1])))variation('bounce','',b.p)});
+    wrap('onHit',(r,a)=>{const b=a[0];if(r&&b?.kid&&b.owner===player&&b.life===0&&b.max===.9&&!(theme()==='gugak'&&!siaEnabled()&&a[1]?.dead&&(PERF.coreSix||a[1].mx||a[1].r>=3)))variation('bounce','',b.p)});
     function shotSound(unit,kind){
       if(!PERF.coreSix)return;
       const key=kind===5?'spread':'fire';
@@ -7592,14 +7598,15 @@ const SFXPHYS=(function(){
       if(!cand.imp||E>cand.imp.E) cand.imp={E,w,kid:!!b.kid,m:mt(m),sr,p:{x:m.p.x,z:m.p.z}}; });
     { const f=window.hitMeteor; if(typeof f==='function') window.hitMeteor=function(m){ if(!audioActive())return f.apply(this,arguments); const alive=m&&!m.dead,hp=m?.hp,unit=CUR;
       const childContact=!!((typeof HITB!=='undefined'&&HITB?.kid)||(typeof KIDHIT!=='undefined'&&KIDHIT));
-      const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&siaEnabled()&&PERF.bladeSound&&WPNCTX&&cycleStrike())siaNatural.cue('skill',m.p);else if(unit===player&&siaEnabled()&&typeof HITB!=='undefined'&&HITB?.owner===player)siaNatural.cue(HITB.kid?'rain':'hit',m.p);else if(theme()==='gugak'&&!siaEnabled()&&key==='break'&&bigMeteor(m)){
-      // All actual large/special kills, including child/area/melee, use one destruction cue.
-      if(unit===player)coreCue('break','special',m.p);else allyCue(unit,'break','special',m.p);
+      const r=f.apply(this,arguments); if(PERF.coreSix&&alive&&(m.hp<hp||m.dead)&&SFXWindow.near(m.p)){const key=m.dead||m.hp<=0?'break':'hit'; if(unit===player&&siaEnabled()&&PERF.bladeSound&&WPNCTX&&cycleStrike())siaNatural.cue('skill',m.p);else if(unit===player&&siaEnabled()&&typeof HITB!=='undefined'&&HITB?.owner===player)siaNatural.cue(HITB.kid?'rain':'hit',m.p);else if(theme()==='gugak'&&!siaEnabled()&&key==='break'){
+      // All actual kills use the size-based impact, before child/escort/blade contact cues.
+      const tier=meteorBreakTier(m);
+      if(unit===player)coreCue('break',tier,m.p);else allyCue(unit,'break',tier,m.p);
       }else if(theme()==='gugak'&&sel===3&&unit===player&&key==='hit'&&typeof HNIN!=='undefined'&&HNIN>0){
       // The vortex budget may call hitMeteor many times. Batch only successful nonlethal contact.
       collectRangeTap(m.p);
       }else if(theme()==='gugak'&&childContact&&!(unit===player&&siaEnabled())){
-      // A child contact stays a child cue for small meteor destruction or area damage.
+      // Nonlethal child contact retains the shared soft pad.
       if(unit===player)coreCue('hit','kid',m.p);else allyCue(unit,'hit','kid',m.p);
       }else if(unit===player&&theme()==='gugak'&&m.escT===SIMT+.3&&skillOf()==='escort')variation('strike','escort',m.p);else if(unit===player&&PERF.bladeSound&&WPNCTX&&cycleStrike())(theme()==='gugak'&&key!=='break'?variation('strike',skillOf(),m.p,true):coreCue(key==='break'?'cleave':'cut',sel,m.p)); else {
       const detail=key==='break'?(m.mx||m.r>=3?'special':0):

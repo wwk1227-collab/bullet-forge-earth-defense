@@ -2,8 +2,8 @@
 
 - 테스트: https://wwk1227-collab.github.io/bullet-forge-earth-defense/test/
 - 정식: https://wwk1227-collab.github.io/bullet-forge-earth-defense/play.html
-- 현재 시험 기준: combo/claude-on-snd003 a5b5648 (GPT audio/opt-snd-003 cb368b2 + Claude 특수운석 핵 색·BG-001·검 잔상 고침). 다음 후보는 이 소스 위에 병합.
-- 직전 기준: audio/opt-snd-003 cb368b2.
+- 현재 시험 기준: audio/sfx-meteor-003 624f9a2 (Claude BG-001 a5b5648 + GPT 운석 격파음). 다음 후보는 이 소스 위에 병합.
+- 직전 기준: combo/claude-on-snd003 a5b5648.
 - 후보 소스는 각 작업 브랜치에서 유지하고, 승인된 시험 스냅샷만 이 경로에 반영. 정식 플레이본 및 게임 소스는 시험본 게시 과정에서 수정하지 않는다.
 - GPT / Claude / Codex 공통: TASKS.md에 시험 담당·기준 커밋·작업 범위 기록 후 갱신. 기존 담당자와 중복 작업 금지. 테스트 자체는 정식 적용 승인이 아님.
 
@@ -62,3 +62,5 @@
 
 ## OPT-SND-003 국악 부착 화음
 국악 팔레트·음악 ON에서 본인 부착 위치별 최대 3음 재생. 🔥 '부착 화음' 국악/꺼짐/기존. 링크 `?sndmode=all`, `?sndmode=all&sndharm=0`, `?sndmode=all&sndharm=legacy`. 기존 네 번째 부착 카드의 전투 기능은 그대로다. 악기별 1개 PCM 재사용, 35% 레이어 게인 시험값. [원자료](opt-snd-003-results.json). 실기 청취·발열 확인 대기.
+
+- SFX-METEOR-003 (624f9a2, 2026-12-29): 국악 A 실제 격파 시 소형 매트, 중형 동일 매트 캐시(재생속도 .90, 상대 게인 1.34/1.12), 일반 대형·중량 및 특수 샌드백. 자탄·검·호위·동료 격파 경로 통일, 비격파 타격과 부착 화음 유지. 실기 청감 대기.
