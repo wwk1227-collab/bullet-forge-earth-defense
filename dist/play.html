@@ -4217,11 +4217,12 @@ const SONGSET={easy:[1,2,3],normal:[2,3,4],hard:[3,4,5]}, MENUSONG=2;
 <script>
 // OPT-SND-001 · test-only. Each trial can be separately activated with ?sndtrial=... .
 const OPTSND=(()=>{
-  const q=new URLSearchParams(typeof location==='undefined'?'':location.search);
+  const q=typeof URLSearchParams==='function'?new URLSearchParams(typeof location==='undefined'?'':location.search):{has:()=>false,get:()=>null};
   const valid=['auto','all','music','effects','off'];
   const trials=['gates','star','pad','move','spin','ally','env'];
   const selected=q.has('sndtrial')?q.get('sndtrial').split(','):q.get('sndenv')==='1'?trials:trials.filter(k=>k!=='env');
   return {on:q.get('sndopt')!=='0',mode:valid.includes(q.get('sndmode'))?q.get('sndmode'):'auto',
+    harmony:q.get('sndharm')==='0'?'off':q.get('sndharm')==='legacy'?'legacy':'gugak',
     has(k){return this.on&&selected.includes(k)},trials:selected};
 })();
 
@@ -4427,6 +4428,89 @@ const SUPN=['신비 벨','마림바','맑은 리드','고토 튕김','잔물결'
 const SUPG=[1.1,.8,2.4,1.6,1.5,2.5,1.2,.5];   /* 보조 크기 맞춤 (따로 녹음해 재서, 0.5초 RMS 약 0.028 로) */
   return {bed,bWind,petals,bassV,BASS,SUP,SUPG};
 }
+
+// Cached, single-source Gugak accompaniment. Registers and timbres follow the
+// eight approved character voices; pitch classes are still the original score.
+const GUGAK_HARMONY={max:3,level:.35,register:[62,59,50,74,65,48,57,45]};
+function createGugakHarmony(ctx,hz){
+  const bank=new Map(),active=new Set();
+  const info={notes:0,buffers:0,peakChord:0};
+  function sample(hero){
+    if(bank.has(hero))return bank.get(hero);
+    const sr=ctx.sampleRate,dur=.42,f=hz(GUGAK_HARMONY.register[hero]),tau=2*Math.PI;
+    const buf=ctx.createBuffer(1,Math.round(sr*dur),sr);
+    const data=buf.getChannelData(0);
+    let seed=312+hero,noise=0,low=0,energy=0,peak=0;
+    const bowed=hero===1||hero===7,wind=hero===3;
+    const attack=bowed?.024:wind?.018:.004;
+    const decay=hero===5?.10:hero===4?.19:bowed||wind?.38:hero===6?.21:.16;
+    const cutoff=[2800,2200,1700,3300,2800,1500,2300,1200][hero];
+    const alpha=1-Math.exp(-tau*cutoff/sr);
+    for(let i=0;i<data.length;i++){
+      const t=i/sr,p=tau*f*t,edge=1-Math.exp(-t/.018),hit=Math.exp(-t/.023);
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      noise+=.32*(seed/2147483648-1-noise);
+      let v=0;
+      if(bowed){
+        const q=p-(hero===7?2.7:1.6)*edge+.075*Math.sin(38*t);
+        v=.78*Math.sin(q)+.38*Math.sin(2*q)+.23*Math.sin(3*q)+.11*Math.sin(5*q)+.09*noise;
+        if(hero===7)v+=.16*Math.sin(4*q);
+      }else if(wind){
+        const q=p-.7*edge+.04*Math.sin(34*t);
+        v=.9*Math.sin(q)+.18*Math.sin(2*q)+.07*Math.sin(3*q)+.11*noise;
+      }else if(hero===6){
+        v=.74*Math.sin(p)+.16*Math.sin(1.009*p)+.18*Math.sin(2.36*p)*Math.exp(-t/.09);
+      }else if(hero===4){
+        v=.78*Math.sin(p)+.26*Math.sin(1.006*p)+.26*Math.sin(2.008*p)+.17*Math.sin(3.04*p)*hit;
+      }else if(hero===5){
+        const q=p+tau*1.6*edge;
+        v=Math.sin(q)+.34*Math.sin(1.61*q)+.14*Math.sin(2.37*q)+.45*hit*noise;
+      }else{
+        const q=p+(hero===2?1.4:.35)*edge;
+        v=.9*Math.sin(q)+.48*Math.sin(2*q)+.20*Math.sin(3.02*q)+.25*hit*noise;
+        if(hero===2)v+=.12*Math.sin(4*q);
+      }
+      const a=Math.max(0,Math.min(1,t/attack,(dur-t)/.024))*Math.exp(-t/decay);
+      low+=alpha*(v-low);
+      const x=low*a;
+      data[i]=x;energy+=x*x;peak=Math.max(peak,Math.abs(x));
+    }
+    // Equal nominal RMS; keep transient peaks soft enough for a three-note chord.
+    const norm=Math.min(.12/Math.sqrt(energy/data.length||1),.38/(peak||1));
+    for(let i=0;i<data.length;i++)data[i]*=norm;
+    bank.set(hero,buf);info.buffers++;
+    return buf;
+  }
+  function play(notes,t,span,dest){
+    const n=Math.min(GUGAK_HARMONY.max,notes.length);
+    if(!n)return;
+    info.peakChord=Math.max(info.peakChord,n);
+    for(let i=0;i<n;i++){
+      const [hero,m]=notes[i],ref=GUGAK_HARMONY.register[hero];
+      if(ref===undefined)continue;
+      let pitch=m;
+      while(pitch<ref-6)pitch+=12;
+      while(pitch>ref+6)pitch-=12;
+      const b=sample(hero),rate=Math.pow(2,(pitch-ref)/12);
+      const len=Math.min(b.duration/rate,span,.20);
+      const src=ctx.createBufferSource(),g=ctx.createGain();
+      src.buffer=b;src.playbackRate.value=rate;
+      const level=1/Math.sqrt(n);
+      g.gain.setValueAtTime(level,t);
+      g.gain.setValueAtTime(level,t+Math.max(0,len-.024));
+      g.gain.linearRampToValueAtTime(0,t+len);
+      src.connect(g).connect(dest);
+      active.add(src);info.notes++;
+      src.addEventListener('ended',()=>{active.delete(src);try{src.disconnect();g.disconnect()}catch(_){}},{once:true});
+      src.start(t);src.stop(t+len);
+    }
+  }
+  function stop(){
+    for(const s of active){try{s.stop();s.disconnect()}catch(_){}}
+    active.clear();
+  }
+  return {play,stop,stats:()=>({...info,active:active.size})};
+}
 </script>
 <script>
 // MUS-003 시험: 네 번째 음의 음정 클래스는 유지하면서 너무 높은 음만 한 옥타브 내린다.
@@ -4585,6 +4669,7 @@ function init(){
   supG=ctx.createGain();supG.gain.value=0;supF=ctx.createBiquadFilter();supF.type='lowpass';supF.frequency.value=5200;supG.connect(supF).connect(softenTop(bus));applyMix();
   if(!OPTSND.has('gates')){meter=ctx.createAnalyser();meter.fftSize=2048;masterTap.connect(meter);supMeter=ctx.createAnalyser();supMeter.fftSize=2048;supF.connect(supMeter);bedMeter=ctx.createAnalyser();bedMeter.fftSize=2048;lay[8].f.connect(bedMeter);}
   ({bed,bWind,petals,bassV,BASS,SUP,SUPG}=createMusicVoices({ctx:musicCtx,noise,at,env,hz,mark,note,nz,osc,out}));
+  gugakHarmony=createGugakHarmony(musicCtx,hz);
   /* 비브라폰 떨림 */
   {const d=ctx.createGain();d.gain.value=.28;modTargets.push([d,4.2]);const vg=ctx.createGain();vg.gain.value=.72;d.connect(vg.gain);vg.connect(lay[4].g);lay[4].in=vg;}
   /* 로즈 로터리 떨림 */
@@ -4633,7 +4718,11 @@ function sched(s,t){
     if(on[7]&&ME===7){duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.8,t);duck.gain.linearRampToValueAtTime(1,t+.26);}mark(7,t);}
   if(lb%8===7&&st===12&&P_.sec.lay.includes(7)){const o=ownSource('createOscillator');o.frequency.setValueAtTime(hz(38),t);o.frequency.exponentialRampToValueAtTime(hz(31),t+.9);const g=env(t,.004,1.3,.7);o.connect(g).connect(out(7));o.start(t);o.stop(t+1.5);mark(7,t);}
 }
-let bed,bWind,petals,bassV,BASS,SUP,SUPG;
+let bed,bWind,petals,bassV,BASS,SUP,SUPG,gugakHarmony;
+function harmonyMode(){
+  const isGugak=typeof PHYSFX!=='undefined'&&['gugak','saeng'].includes(PHYSFX.theme);
+  return isGugak?OPTSND.harmony:'legacy';
+}
 /* 원 도탄 세 소리 역할: 주 = 핑거 베이스, 보조(부착) = 마림바, 주입 PLUCK0 번부터 뮤트 플럭이 한 옥타브 위로 겹침 (12번 더 주입하면 최대) */
 const PLUCK0=4;
 /* 겹침 소리: 내 말을 본체에 PLUCK0 번 넘게 주입하면 주 악기 위에 점점 커지며 겹침 (원은 위 pluck2) */
@@ -4660,7 +4749,11 @@ const SUPBOOST=4.5, MAINBOOST=1.6;
 function applyMix(){if(!ctx)return;const {mw,sw}=mixW(),grow=Math.min(1,(INJ+1)/GROWN);
   lay.forEach((x,i)=>{const band=i<8&&SONG[SEC].lay.includes(i)?BAND:0,w=i===ME?Math.max(band,MAINBOOST*(.45+.55*mw)*grow):(i<8?BAND:1);x.g.gain.setTargetAtTime(on[i]?w:0,ctx.currentTime,.08);});
   lay[ME].f.frequency.setTargetAtTime(CUT[ME]*(.6+.9*Math.min(1,INJ/6)),ctx.currentTime,.1);
-  supG.gain.setTargetAtTime(sw?SUPBOOST*(.5+.5*sw):0,ctx.currentTime,.08);}
+  const mode=harmonyMode();
+  const band=SONG[SEC].lay.includes(ME)?BAND:0;
+  const mainWeight=Math.max(band,MAINBOOST*(.45+.55*mw)*grow);
+  const level=mode==='off'?0:mode==='gugak'?GUGAK_HARMONY.level*mainWeight:SUPBOOST*(.5+.5*sw);
+  supG.gain.setTargetAtTime(sw?level:0,ctx.currentTime,.08);}
 /* 방향(박)마다 시작 음: 1층 기준이 위로 갔다 내려오는 물결 (예전엔 방향 번호만큼 계속 올라가 3·4박부터 너무 높았음) */
 const DIRT=[0,1,2,1,0,1,2,1];
 /* ── 내 빌드 선율: 본체에 넣은 카드 순서(ORD)가 그대로 짧은 선율이 됨 ──
@@ -4672,6 +4765,16 @@ function ordSched(s,t){ if(!ORD.length||s%32!==8) return; const ch=at(s).ch, L=O
   L.forEach((u,i)=>{ if(u===ME) return;   /* 내 말 = 쉼표: 순서(박자 자리)만 만들고 소리는 안 냄 → 삐이익 리코더 없음 */ const ix=(u*3+i*2)%ch.t.length, m=ch.t[ix]+(i%4===3?12:0)-12, gg=ctx.createGain(); gg.gain.value=SUPG[u]*.6; gg.connect(g); SUP[u](m,t+i*S16*2,gg,1); });
   setTimeout(()=>{try{g.disconnect();}catch(e){}},(t-ctx.currentTime+L.length*S16*2+2)*1000); }
 function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=ATT[k8];if(!st.length)return;
+  const mode=harmonyMode();
+  if(mode==='off'){markS(k8,t);return;}
+  if(mode==='gugak'){
+    const notes=st.slice(0,GUGAK_HARMONY.max).map((u,f)=>{
+      const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12;
+      return [u,m];
+    });
+    gugakHarmony.play(notes,t,Math.max(.04,S16*2-.016),supG);
+    markS(k8,t);return;
+  }
   const p=ctx.createStereoPanner();p.pan.value=Math.sin(k8*Math.PI/4)*.2;   /* 좌우는 살짝만 (한쪽만 나오는 헤드셋·폰 스피커에서도 다 들리게) */p.connect(supG);
   /* 층마다 자기 음: 1층 = 그 방향 기본 음, 2·3·4층 = 화음에서 한 칸씩 위 음 → 한 방향을 다 채우면 4음 화음 */
   /* 같은 카드가 이어 쌓이면 동시에 치지 않고 32분음표로 '디리다당' (그 캐릭터 솔로), 다른 카드끼리는 거의 동시에 화음.
@@ -4828,7 +4931,7 @@ function sync(){
   if((ingame&&!wasIn)||(!build&&!PREV&&sel!==lastSel)){ step=0; nextT=ctx.currentTime+.06; SEC=0; }   /* 판 시작·말 바꿈 → 곡 처음(인트로)부터 */ wasIn=ingame; lastSel=sel;
   for(let i=0;i<8;i++) on[i]=i===ME||SONG[SEC].lay.includes(i);
   const b=FB!==null?FB:(typeof BOOSTVIS!=='undefined'&&BOOSTVIS);
-  const ns=SEC+'|'+ME+'|'+INJ+'|'+ATT.map(x=>x.join('.')).join('/')+'|'+on.join('');
+  const ns=SEC+'|'+ME+'|'+INJ+'|'+ATT.map(x=>x.join('.')).join('/')+'|'+on.join('')+'|'+harmonyMode();
   if(scoreLive&&ns!==sig){ sig=ns; applyMix(); }
   if(scoreLive&&b!==boosting){ boosting=b; bSweep(b); lay.forEach((x,i)=>{ if(i!==3&&i<8) x.f.frequency.setTargetAtTime(b?Math.min(18000,CUT[i]*3.5):CUT[i],ctx.currentTime,b?.08:.35); }); }
 }
@@ -4849,7 +4952,7 @@ function stop(){
   if(!playing)return;
   playing=false;clearInterval(timer);timer=null;lastTick=0;
   scoreLive=ambLive=fxLive=false;ambienceRange=undefined;setRoutes(false,false,false);
-  muteEffects();releaseSources('score');releaseSources('amb');scoreMods(false);clearTimeout(sectionTimer);sectionTimer=null;
+  muteEffects();gugakHarmony?.stop();releaseSources('score');releaseSources('amb');scoreMods(false);clearTimeout(sectionTimer);sectionTimer=null;
   if(unlockEl)unlockEl.pause();
   if(ctx&&ctx.state!=='closed')ctx.suspend().catch(()=>{});
 }
@@ -4864,7 +4967,7 @@ function refresh(){
     playing=true;step=0;nextT=ctx.currentTime+.08;resetPassage();
     wasIn=false;lastSel=-1;lastPrev=null;sig='';lastTick=0;
   }
-  if(scoreLive&&!s){releaseSources('score');scoreMods(false);boosting=false;clearTimeout(sectionTimer);sectionTimer=null;}
+  if(scoreLive&&!s){gugakHarmony?.stop();releaseSources('score');scoreMods(false);boosting=false;clearTimeout(sectionTimer);sectionTimer=null;}
   if(ambLive&&!a)releaseSources('amb');
   if(fxLive&&!f)muteEffects();
   if(s&&!scoreLive){sig='';scoreMods(true);resetPassage();}
@@ -4915,7 +5018,8 @@ function audioStats(){
     ambienceRange:ambLive?ambienceRange:0,late:counts.late,maxGap:counts.maxGap,
     active:{score:sourceSets.score.size,amb:sourceSets.amb.size,fx:sourceSets.fx.size},
     peaks:{...peaks},buffers:{...buffers},analysis:!!meter,mode:OPTSND.mode,optimized:OPTSND.on,
-    created:{score:counts.score,amb:counts.amb,fx:counts.fx}};
+    created:{score:counts.score,amb:counts.amb,fx:counts.fx},
+    harmony:{mode:harmonyMode(),...(gugakHarmony?.stats()||{notes:0,buffers:0,peakChord:0,active:0})}};
 }
 function hitS(k){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MSK[k]) if(t<=now&&t>b) b=t; return b; }
 function pulseS(k,kk=7){ const b=hitS(k); return b<0?0:Math.exp(-(ctx.currentTime-b)*kk); }
@@ -4924,7 +5028,11 @@ const SPA={};
 function spec(i){ if(!ctx||!playing||!lay[i]) return null; touchAnalysis();let a=SPA[i]; if(!a){ const an=ctx.createAnalyser(); an.fftSize=256; an.smoothingTimeConstant=.82; lay[i].f.connect(an); a=SPA[i]={an,d:new Uint8Array(an.frequencyBinCount)}; } a.an.getByteFrequencyData(a.d); return a.d; }
 function hitOf(i){ if(!ctx||!playing) return -1; const now=ctx.currentTime; let b=-1; for(const t of MK[i]) if(t<=now&&t>b) b=t; return b; }
 function pulse(i,k=8){ const b=hitOf(i); if(b<0||!lay[i]) return 0; return Math.exp(-(ctx.currentTime-b)*k)*Math.min(1,lay[i].g.gain.value*1.5); }   /* 0~1: 방금 쳤으면 1, 점점 0 (그 악기가 안 들리면 0) */
-return {clearTail,song:()=>({cur:CURS,pend:PENDS,n:SONGS[CURS].n,bpm:BPM}),setSong:k=>{ PENDS=k; },setAmb:v=>{SFXCFG.ambVol=v;refresh();},setVol:v=>{SFXCFG.musicVol=v;refresh();},setEffects:v=>{SFXCFG.vol=v;refresh();},effectsActive,audioStats,refresh,start,stop,toggle,pulse,hitOf,pulseS,spec,notesSince,now:()=>ctx?ctx.currentTime:0,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,ord:(b.ord||[]).slice(),att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>{touchAnalysis();return {rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting}}};
+function setHarmony(mode){
+  if(!['gugak','off','legacy'].includes(mode))return;
+  gugakHarmony?.stop();OPTSND.harmony=mode;sig='';if(scoreLive)applyMix();
+}
+return {clearTail,setHarmony,song:()=>({cur:CURS,pend:PENDS,n:SONGS[CURS].n,bpm:BPM}),setSong:k=>{ PENDS=k; },setAmb:v=>{SFXCFG.ambVol=v;refresh();},setVol:v=>{SFXCFG.musicVol=v;refresh();},setEffects:v=>{SFXCFG.vol=v;refresh();},effectsActive,audioStats,refresh,start,stop,toggle,pulse,hitOf,pulseS,spec,notesSince,now:()=>ctx?ctx.currentTime:0,setBGM,preview:b=>{PREV=b;},setBGMFor:(b)=>{BGM[b.sel]={inj:b.inj,ord:(b.ord||[]).slice(),att:b.att.map(x=>x.slice())};try{localStorage.setItem('uju_bgm',JSON.stringify(BGM));}catch(e){}},sfxIO,_boost:v=>{FB=v;},get on(){ return enabled; },state:()=>{touchAnalysis();return {rms:+rms(meter).toFixed(4),sup:+rms(supMeter).toFixed(4),bed:+rms(bedMeter).toFixed(4),ctx:ctx&&ctx.state,playing,ME,INJ,ATT:ATT.map(x=>x.slice()),on:on.slice(),boosting}}};
 })();
 </script>
 <script>
@@ -7537,25 +7645,27 @@ let LABSTAT={fps:0,upd:0,ren:0};
   document.head.appendChild(st);
   const b=document.createElement('button'); b.id='hlB'; b.textContent='🔥'; b.title='발열 실험';
   const p=document.createElement('div'); p.id='hlP';
-  const rows=[['sndMode','오디오 조건'],['sndOpt','오디오 절감'],['metAtk','운석이 말 공격'],['hitRing','타격 원'],['hitFlash','타격 번쩍'],['hitSquash','타격 찌그러짐·흔들림'],['coreSix','핵심음 모드'],['siaNaturalTrial','시아 자연음 (A/B)'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['trailShadow','잔상 그림자'],['trailLong','모탄 잔상 길게(32/16)'],['judgeRing','묶음 자탄 바닥 원'],['bgDeep','배경 깊이층'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
+  const rows=[['sndMode','오디오 조건'],['sndOpt','오디오 절감'],['sndHarmony','부착 화음'],['metAtk','운석이 말 공격'],['hitRing','타격 원'],['hitFlash','타격 번쩍'],['hitSquash','타격 찌그러짐·흔들림'],['coreSix','핵심음 모드'],['siaNaturalTrial','시아 자연음 (A/B)'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['trailShadow','잔상 그림자'],['trailLong','모탄 잔상 길게(32/16)'],['judgeRing','묶음 자탄 바닥 원'],['bgDeep','배경 깊이층'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
   p.innerHTML='<div id="hlM">측정 중…</div>'+rows.map(([k,n])=>`<div class="r"><span>${n}</span><button data-k="${k}"></button></div>`).join('')+'<div id="hlN" style="color:#ffd08a;margin-top:4px"></div><div style="opacity:.7;margin-top:6px">하나씩 바꾸고 3~4분 해보며 비교</div>';
   document.body.append(b,p);
   const lab=()=>p.querySelectorAll('button').forEach(x=>{ const k=x.dataset.k, v=S[k];
     if(k==='sndMode'){x.textContent=({auto:'기존',all:'전체',music:'음악만',effects:'효과음만',off:'정지'})[OPTSND.mode];x.classList.toggle('on',OPTSND.mode!=='off');return;}
     if(k==='sndOpt'){x.textContent=OPTSND.on?'절감':'기존';x.classList.toggle('on',OPTSND.on);return;}
+    if(k==='sndHarmony'){x.textContent=({gugak:'국악',off:'꺼짐',legacy:'기존'})[OPTSND.harmony];x.classList.toggle('on',OPTSND.harmony!=='off');return;}
     x.disabled=S.coreSix&&['sfxOnly','sfxPhys','moveTone','gaugeOn'].includes(k);
     if(x.disabled){x.textContent='자동';x.classList.remove('on');return;}
     x.textContent=k==='pr'?v+'배':k==='fps'?v+'fps':(v?'켜짐':'꺼짐'); x.classList.toggle('on',k==='pr'?v>=PERF.pr:k==='fps'?v>=60:!!v); });
   p.addEventListener('click',e=>{ const x=e.target.closest('button'); if(!x) return; const k=x.dataset.k;
     if(k==='sndMode'){const modes=['auto','all','music','effects','off'];OPTSND.mode=modes[(modes.indexOf(OPTSND.mode)+1)%modes.length];MUSIC.refresh();lab();return;}
     if(k==='sndOpt'){OPTSND.on=!OPTSND.on;SFXPHYS.resetCore();MUSIC.refresh();lab();return;}
+    if(k==='sndHarmony'){const modes=['gugak','off','legacy'];MUSIC.setHarmony(modes[(modes.indexOf(OPTSND.harmony)+1)%modes.length]);lab();return;}
     if(k==='pr') S.pr=S.pr>=2?1.5:S.pr>=1.5?1:2; else if(k==='fps') S.fps=S.fps>=60?30:60; else S[k]=!S[k];
     save(); apply(); lab(); if(k==='lite3'&&MUSIC.now&&MUSIC.now()>0){ const n=p.querySelector('#hlN'); n.textContent='음악 가볍게: 새로고침하면 적용'; } });
   b.addEventListener('click',()=>p.classList.toggle('open'));
   ['touchstart','pointerdown'].forEach(ev=>{ b.addEventListener(ev,e=>e.stopPropagation()); p.addEventListener(ev,e=>e.stopPropagation()); });
   setInterval(()=>{ if(!p.classList.contains('open')) return; const kids=B.filter(x=>!x.dead&&x.kid).length;
     const au=MUSIC.audioStats();
-    p.querySelector('#hlM').innerHTML=`<b>${LABSTAT.fps} fps</b> · 계산 <b>${LABSTAT.upd.toFixed(1)}</b>ms · 그리기 <b>${LABSTAT.ren.toFixed(1)}</b>ms<br>탄 ${B.length} (자탄 ${kids}) · 운석 ${M.length} · ${GAME.players||1}인<br>오디오 ${au.context} · 음악 ${au.score?'ON':'OFF'} / 바탕 ${au.amb?'ON':'OFF'} / 효과 ${au.fx?'ON':'OFF'}<br>활성 음원 ${au.active.score}/${au.active.amb}/${au.active.fx} · 생성 ${au.created.score}/${au.created.amb}/${au.created.fx} · 늦은 박 ${au.late} · 최대 간격 ${au.maxGap}ms`; },500);
+    p.querySelector('#hlM').innerHTML=`<b>${LABSTAT.fps} fps</b> · 계산 <b>${LABSTAT.upd.toFixed(1)}</b>ms · 그리기 <b>${LABSTAT.ren.toFixed(1)}</b>ms<br>탄 ${B.length} (자탄 ${kids}) · 운석 ${M.length} · ${GAME.players||1}인<br>오디오 ${au.context} · 음악 ${au.score?'ON':'OFF'} / 바탕 ${au.amb?'ON':'OFF'} / 효과 ${au.fx?'ON':'OFF'}<br>활성 음원 ${au.active.score}/${au.active.amb}/${au.active.fx} · 생성 ${au.created.score}/${au.created.amb}/${au.created.fx} · 늦은 박 ${au.late} · 최대 간격 ${au.maxGap}ms<br>부착 화음 ${au.harmony.mode} · 재생 ${au.harmony.notes} · 캐시 ${au.harmony.buffers}/8`; },500);
   setTimeout(()=>{ apply(); lab(); },300);
 })();
 </script>
