@@ -79,39 +79,43 @@ for(const t of [2,4,7]){
   console.log('manual swept contact and final fragments',t,'pass');
 }
 // 원은 정지 상태에서 운석을 막거나 데미지를 입히지 않는다.
-fresh(1);const stationary=rock(42,0);cycleDeposit(btMax());
+fresh(1);const stationary=rock(35+WPNCYCLE.ringR,0);cycleDeposit(btMax());
 for(let j=0;j<40;j++){SIMT+=1/60;traitStep(1/60);}
 near(stationary.hp,1000,'no creation wave or passive shield damage');
 assert(stationary.kick.length()===0&&manualRemaining()===5,'no shield push or charge cost');
+const ringDamage=[],ringCharges=[];
 for(let k=0;k<5;k++){
   for(const m of M)if(!m.dead)removeMeteor(m);M.length=0;
   PL.x=35;player.position.x=35;SIMT+=.5;traitStep(.25);
-  const rock1=rock(41-(k*.15),0,1000,'comet');
+  const rock1=rock(35+WPNCYCLE.ringR-1-(k*.15),0,1000,'comet');
   const before=WPN.c,b=B.length;
   player.position.x=34.4;PL.x=34.4;SIMT+=.1;traitStep(.1);
   assert(WPN.c<before&&rock1.hp<1000,'ring moving circumference contact '+k);
   near(WPN.c,btMax()*(4-k)/5,'ring fixed 1/5 cost');
+  ringDamage.push(1000-rock1.hp);ringCharges.push(WPN.c);
   assert(B.slice(b).length>0&&B.slice(b).every(q=>q.kid&&q.t===1&&q.kb===1),'ricochet every ring');
   assert(rock1.kick.length()===0,'ring no shield impulse');
   if(k<4){
-    const g=weaponStrokes[1].group;
-    assert(g.children.every((o,i)=>o.visible===(i>k)),'outer layers removed first');
+    const g=weaponStrokes["1:1"].group;
+    assert(g.children.slice(0,5).every((o,i)=>o.visible===(i>k))&&g.children.slice(5).every(o=>!o.visible),'outer layers removed first');
   }
   SIMT+=.03;traitStep(.03);assert(WC.used===k+1,'stationary no repeated hit');
 }
-assert(!WPN.on&&!weaponStrokes[1].group.visible&&WC.used===5,'ring final disappears');
+assert(!WPN.on&&!weaponStrokes["1:1"].group.visible&&WC.used===5,'ring final disappears');
 fresh(1);cycleDeposit(btMax()*.3);SIMT+=1;traitStep(.25);
-assert(manualRemaining()===2&&weaponStrokes[1].group.children.every((o,i)=>o.visible===(i>=3)),'partial ring inner layers');
+assert(manualRemaining()===2&&weaponStrokes["1:1"].group.children.slice(0,5).every((o,i)=>o.visible===(i>=3))&&weaponStrokes["1:1"].group.children.slice(5).every(o=>!o.visible),'partial ring inner layers');
 const inside=rock(35,0,1000,'comet');player.rotation.y+=.9;SIMT+=.1;traitStep(.1);
 near(inside.hp,1000,'ring is not an attacking disk');
 assert(manualRemaining()===2,'no 30 percent shatter');
-console.log('ring: five outer-first attacks, ricochet, no shield/pulse/disk pass');
+console.log('ring: five outer-first attacks, ricochet, no passive disk pass',ringDamage,ringCharges);
 // Real geometry, contact, recovery and coefficient tests for all four.
+// Report every clipping failure after the remaining independent checks have executed.
+const earthFailures=[];
 for(const t of [1,2,4,7]){
   fresh(t);cycleDeposit(btMax());
   for(let j=0;j<40;j++){SIMT+=1/60;traitStep(1/60);}
-  near(WC.length,t===1?7:t===2?16:t===4?14:13,'fixed maximum reach');
-  const st=weaponStrokes[t],g=st.group,count=()=>g.children.filter(o=>o.visible).length;
+  near(WC.length,t===1?WPNCYCLE.ringR:t===2?TRAIT.tri.L:t===4?TRAIT.star.L:TRAIT2.hamL,'configured maximum reach');
+  const st=weaponStrokes[t+":"+t],g=st.group,count=()=>g.children.filter(o=>o.visible).length;
   assert(count()===5,'five visible layers');
   WPN.c=btMax()*.8;traitStep(1/60);assert(count()===4,'one layer spent');
   WPN.c=btMax()*.2;traitStep(1/60);assert(count()===1&&g.children[t===1?4:2].visible,'last stroke');
@@ -119,7 +123,7 @@ for(const t of [1,2,4,7]){
   // Directly verify outline ratio, separation, and color from the actual geometry.
   camera.position.set(35,60,30);camera.lookAt(35,0,0);
   const N=t===1?WPNVIS.ringSegments:WPNVIS.segments;
-  const path=t===1?weaponRingPath(35,0,6.4):weaponSample([[35,0],[55,0]],N);
+  const path=t===1?weaponRingPath(35,0,WPNCYCLE.ringR-WPNVIS.ringSpan/2):weaponSample([[35,0],[55,0]],N);
   drawWeaponStrokes(t,path,5,1.4,1/60);
   const widths=(l,j)=>{const a=g.children[l].geometry.attributes.position;return Math.hypot(a.getX(j*2)-a.getX(j*2+1),a.getZ(j*2)-a.getZ(j*2+1));};
   const mid=(l,j)=>{const a=g.children[l].geometry.attributes.position;return [(a.getX(j*2)+a.getX(j*2+1))/2,(a.getZ(j*2)+a.getZ(j*2+1))/2]};
@@ -131,8 +135,9 @@ for(const t of [1,2,4,7]){
   }
   const root=dist(mid(0,0),mid(4,0)),tip=dist(mid(0,N),mid(4,N));
   assert(Math.abs(root-1.4)<1e-5,'full root span');
-  assert(t===1||t===7?Math.abs(tip-root)<1e-5:tip<1e-5,'shape tip');
-  for(const o of g.children){const c=o.geometry.attributes.color,e=N*2;assert(!o.material.transparent&&o.material.vertexColors,'opaque gradient');assert(c.getX(e)>=c.getX(0)&&c.getY(e)>=c.getY(0)&&c.getZ(e)>=c.getZ(0),'tip brighter or ring seam');}
+  const tipWidth=t===1?root:t===7?root*(URIBLADE.on?URIBLADE.hexW:1):0;
+  near(tip,tipWidth,'shape tip');
+  for(const o of g.children.slice(0,5)){const c=o.geometry.attributes.color,e=N*2;assert(o.material.opacity===1&&o.material.vertexColors,'full-opacity vertex gradient');assert(c.getX(e)>=c.getX(0)&&c.getY(e)>=c.getY(0)&&c.getZ(e)>=c.getZ(0),'tip brighter or ring seam');}
   if(t===1){
     const outer=g.children[0].geometry.attributes.color,inner=g.children[4].geometry.attributes.color;
     assert(outer.getX(0)>=inner.getX(0)&&outer.getY(0)>=inner.getY(0)&&outer.getZ(0)>=inner.getZ(0),'radial brightening');
@@ -145,25 +150,27 @@ for(const t of [1,2,4,7]){
   m.p.set(80,1,80);for(let j=0;j<60;j++)drawWeaponStrokes(t,path,5,1.4,1/60);
   assert(Math.max(...st.bend.map(Math.abs))<bend*.001,'meteor elastic recovery');
   // Earth path with a deliberately overlapping straight/round blade.
-  const eraw=t===1?weaponRingPath(9,0,6.4):weaponSample([[9,0],[-9,0]],N);
+  const eraw=t===1?weaponRingPath(9,0,WPNCYCLE.ringR-WPNVIS.ringSpan/2):weaponSample([[9,0],[9-(t===2?TRAIT.tri.L:t===4?TRAIT.star.L:TRAIT2.hamL),0]],N);
   const state={},ep=weaponEarthPath(eraw,1.4,1/60,state,t===1);
   drawWeaponStrokes(t,ep,5,1.4,1/60);
   let min=Infinity;
-  for(const o of g.children){const a=o.geometry.attributes.position;for(let j=0;j<a.count;j++)min=Math.min(min,Math.hypot(a.getX(j),a.getZ(j)));}
-  assert(min>=TRAIT2.earthR-.01,'earth surface '+min);
-  for(const o of g.children){const a=o.geometry.attributes.position;
+  for(const o of g.children.slice(0,5)){const a=o.geometry.attributes.position;for(let j=0;j<a.count;j++)min=Math.min(min,Math.hypot(a.getX(j),a.getZ(j)));}
+  if(min<TRAIT2.earthR-.01)earthFailures.push('earth surface '+t+' '+min.toFixed(4));
+  let minChord=Infinity;
+  for(const o of g.children.slice(0,5)){const a=o.geometry.attributes.position;
     for(let j=2;j<a.count;j++){
       const x=a.getX(j-2),z=a.getZ(j-2),dx=a.getX(j)-x,dz=a.getZ(j)-z;
       const f=Math.max(0,Math.min(1,-(x*dx+z*dz)/(dx*dx+dz*dz||1)));
-      assert(Math.hypot(x+f*dx,z+f*dz)>=TRAIT2.earthR-.01,'no chord through earth '+t);
+      minChord=Math.min(minChord,Math.hypot(x+f*dx,z+f*dz));
     }
   }
+  if(minChord<TRAIT2.earthR-.01)earthFailures.push('earth chord '+t+' '+minChord.toFixed(4));
   const shifted=eraw.map(p=>[p[0]+35,p[1]]);
   const start=weaponEarthPath(shifted,1.4,1/60,state,t===1);let end;
   for(let j=0;j<90;j++)end=weaponEarthPath(shifted,1.4,1/60,state,t===1);
   const err=arr=>Math.max(...arr.map((p,i)=>dist(p,shifted[i])));
   assert(err(start)>0&&err(end)<err(start)*.001,'earth recovery');
-  console.log('shape/ratio/elastic recovery',t,'min earth distance',min.toFixed(3));
+  console.log('shape/ratio/elastic recovery',t,'min earth distance',min.toFixed(3),min>=TRAIT2.earthR-.01&&minChord>=TRAIT2.earthR-.01?'pass':'EARTH CLIP');
 }
 // Body rotation, natural lag, no automatic swinging in the actual update.
 for(const t of [2,4,7]){
@@ -193,7 +200,7 @@ BOOSTVIS=true;boostKey=true;traitStep(1/60);assert(hanuiCount()===2,'second fixe
 traitsReset();assert(hanuiCount()===0,'vortex reset');
 console.log('Hanui fixed vortex, no follow/throw, multiple/reset pass');
 assert(GAMECFG.attMax===32&&hexOpen(3,{0:0,1:0,2:0}),'fourth slot stays open');
-assert(TRAIT.tri.L===16&&TRAIT.star.L===14&&TRAIT2.hamL===13&&WPNCYCLE.ringR===7,'requested reach');
+assert(TRAIT.tri.L===16&&TRAIT.star.L===14&&TRAIT2.hamL===13&&WPNCYCLE.ringR===12,'requested release reach');
 for(let u=0;u<8;u++) for(let n=45;n<85;n++) for(let l=0;l<4;l++){
  const m=attachmentPitch(u,n,l);
  assert(m===n||(l===3&&u!==5&&u!==7&&m===n-12),'only fourth pitch fold, chord pitch class retained');
@@ -211,3 +218,15 @@ for(const t of [2,4,1,7,0,3,5,6]){
  assert(n>0&&dist>0,'game loop moved '+t);
  console.log('20s loop',t,'frames',n,'distance',dist.toFixed(1),'score',score);
 }
+
+// Runtime reproduction: fully formed Uri blade pointing toward Earth from x=9.
+fresh(7);PL.x=9;player.position.set(9,1.2,0);cycleDeposit(btMax());
+for(let j=0;j<40;j++){SIMT+=1/60;traitStep(1/60);}
+let uriEarthMin=Infinity;
+for(const o of weaponStrokes["7:7"].group.children.slice(0,5)){
+  const a=o.geometry.attributes.position;
+  for(let j=0;j<a.count;j++)uriEarthMin=Math.min(uriEarthMin,Math.hypot(a.getX(j),a.getZ(j)));
+}
+if(uriEarthMin<TRAIT2.earthR-.01)
+  earthFailures.push('Uri live geometry '+uriEarthMin.toFixed(4));
+assert(!earthFailures.length,earthFailures.join('; '));
