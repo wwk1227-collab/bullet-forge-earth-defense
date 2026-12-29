@@ -17,6 +17,16 @@ const M=[]; let score=0, shield=100;
 let KIDHIT=false;   /* 자탄 폭발 등 탄 없이 자탄 피해를 줄 때 true (방탄 판정용) */
 function meteorMass(m){ return METMASS*(GAMECFG.diff[DIFF]||1)*(m&&m.mass||1); }   /* m 주면 운석 종류별 질량 배수까지 (MON-002) */
 function diffX(){ return (typeof DIFFX!=='undefined'&&DIFFX[DIFF])||{hp:1,sp:1}; }   /* 난이도별 운석 체력·속도 배수 (MON-002, 기본 1) */
+/* SPLIT-001 (12-29 디렉터): 보통 운석도 자탄처럼 분열 — 껍데기 까지고 한 대 더 맞으면 크기 10 단위로 쪼개져 사방으로 튐, 쪼개진 덩어리도 껍데기부터 (크기 10이 마지막) */
+function metSplit(m){ const into=MSPLIT.from[m.size]; if(!into||STRESS||BENCH||M.length>=MSPLIT.cap) return; const dx=GAME.on?diffX():{hp:1,sp:1}, a0=Math.random()*6.28;
+  into.forEach((sz,i)=>{ const c=spawnMeteor('normal',{quiet:true}), a=a0+i*Math.PI*2/into.length+(Math.random()-.5)*.6;
+    c.size=sz; c.r=.5+sz*.042; c.o.scale.setScalar(c.r); c.p.set(m.p.x+Math.cos(a)*m.r*.5,c.r+.8,m.p.z+Math.sin(a)*m.r*.5);
+    c.th=MSPLIT.crust?2:1; c.lv=m.lv||metLv(); c.hp1=sz/10*MSPLIT.hpK*dx.hp; c.hp=c.hp1*c.th*c.lv; c.hpMax=c.hp; c.mass=Math.max(.3,(m.mass||1)*sz/(m.size||sz)); c.stun=0; c.split=(m.split||0)+1;
+    c.sp=(m.sp||c.sp)*MSPLIT.spK; c.v.copy(m.v).multiplyScalar(MSPLIT.velKeep).add(new THREE.Vector3(Math.cos(a),0,Math.sin(a)).multiplyScalar(MSPLIT.spread)); c.kick.set(Math.cos(a)*MSPLIT.kick,0,Math.sin(a)*MSPLIT.kick);
+    if(MSPLIT.crust&&!c.crust){ c.crust=mesh(CRUSTS[Math.random()*6|0],crustMat); c.crust.scale.setScalar(1.2); c.o.add(c.crust); }
+    SPLITSTAT.n++; });
+  SPLITSTAT.splits++; burst(m.p,'#c9a88a',10,1.1); }
+const SPLITSTAT={splits:0,n:0};
 // 같은 종류의 검도 큰 운석에 더 큰 피해를 주고 더 빨리 닳는다.
 function bladeMass(m){ return meteorMass()*Math.max(CHG.bladeMassMin,
   Math.min(CHG.bladeMassMax,Math.pow((m.r||1)/CHG.shoveRef,CHG.bladeMassExp))); }
@@ -65,6 +75,6 @@ function hitMeteor(m,damage=1){
     return; }   /* 남는 피해는 버림 */
   mul*=1+vul; m.hp-=mul*damage; if(BLADEHIT&&OVK.on&&m.hp<0&&typeof ovkSpray==='function') ovkSpray(m,Math.min(-m.hp,mul*damage)); m.flash=1; burst(m.p,'#8a6447',3,.55);
   if(m.crust && m.hp<=m.hpMax/(m.th||2)){ m.o.remove(m.crust); m.crust=null; burst(m.p,'#4b3324',12,1); }
-  if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(m.mx!=='rvb'){ if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); } if(m.mx==='spike'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m); if(m.mx==='spikeS'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m,METMINI.spikeS.n); if(typeof metXSplit==='function') metXSplit(m); if(m.mx==='rvb'){ RVBSTAT.cut++; burst(m.p,'#ffb199',8,.8); } else if(typeof metXSpit==='function') metXSpit(m); removeMeteor(m); }
+  if(m.hp<=0){ burst(m.p,'#a37d5a',14,.9); score++; if(m.mx!=='rvb'){ if(CUR===player) gameXp(m.size/10); else if(GAME.on) aiXp(CUR,m.size/10); } if(m.mx==='spike'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m); if(m.mx==='spikeS'&&typeof metXSpikeBurst==='function') metXSpikeBurst(m,METMINI.spikeS.n); if(typeof metXSplit==='function') metXSplit(m); if(!m.mx&&typeof MSPLIT!=='undefined'&&MSPLIT.on) metSplit(m); if(m.mx==='rvb'){ RVBSTAT.cut++; burst(m.p,'#ffb199',8,.8); } else if(typeof metXSpit==='function') metXSpit(m); removeMeteor(m); }
 }
 
