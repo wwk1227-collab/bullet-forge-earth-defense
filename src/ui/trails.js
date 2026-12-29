@@ -24,7 +24,7 @@ function trailsStep(dt){
   if(ART!=='dream'){ trMesh.visible=false; return; } trMesh.visible=true; trQ=0;
   for(const b of B){ if(b.dead||b.kid||b.hasBand) continue;   /* 12-26 22:12 디렉터: 시아 날개 두 줄이 있는 탄은 가운데 줄 뺌. 22:27: 타이틀도 같게 */
     const tr=b.tr||(b.tr=[]), q=tr.length>=OPTVIS.trN?tr.pop():{x:0,z:0}; q.x=b.p.x; q.z=b.p.z; tr.unshift(q); while(tr.length>OPTVIS.trN) tr.pop();   /* OPT-VIS-001: 점 객체 재사용 (매 프레임 새로 안 만듦), 길이는 OPTVIS.trN (기본 32) */
-    ribbon(b.tr,.06,TYPES[b.t].c,1.1); }
+    ribbon(b.tr,.06,TYPES[b.t].c,1.1,0,BSPIN.trailAtBullet?b.p.y:.5); }   /* 12-29 10:28 디렉터: 꼬리가 탄과 살짝 어긋남 — 꼬리는 높이 .5, 탄은 1.2라 비스듬한 카메라에서 아래로 밀려 보였음 → 탄 높이에 맞춤 */
   if(BOOSTVIS||(typeof SIDEB!=='undefined'&&SIDEB)) boostPts.unshift({x:player.position.x,z:player.position.z});   /* 말이 실제로 그려진 자리 (반동 포함) */ else if(boostPts.length) boostPts.pop();
   if(boostPts.length>BOOST_N) boostPts.pop();
   if(boostPts.length>1) ribbon(boostPts,.08,'#5EEAD4',1.1,0,.3);   /* 가운데 청록 = 부스터 중에만. 좌우 분홍은 통로 벽 (core/corridor.js) */
