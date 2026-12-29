@@ -1,3 +1,4 @@
+let PITCH=0;   /* 12-27: 정지 사격 숙임 각 */
 // 조작: 목표원, 반쪽 손잡이, 레버, 말 이동, 조준 보정
 // 배치 규칙은 AGENTS.md
 // 입력
@@ -8,7 +9,8 @@ function setAim(e){ const r=cv.getBoundingClientRect(); ndc.set((e.clientX-r.lef
 // ── 목표원 조작 ──
 // 손가락 위쪽(조금 떨어진 곳)에 큰 원(목표원)이 생기고, 말은 줄에 끌리듯 목표원을 따라감. 원 안에 들어오면 멈춤.
 // 큰 원 안의 조준원에 운석이 들어오면 자동 사격. 십자키: 레버: ▲부스터 ◀▶옆걸음 ▼뒤로 가며 사격 · 조준원에 운석이 들어오면 멈춰서 쏨
-const PL=new THREE.Vector3(0,0,15); let pHead=-Math.PI/2, pSpd=0;   // 말 위치(x,z)·진행 방향·속도
+const PLKICK=new THREE.Vector3();   /* 특수 운석에 부딪혀 튕기는 속도 (game.js gameHit, PLBUMP) */
+const PL=new THREE.Vector3(0,0,15); let pHead=-Math.PI/2, pSpd=0, ROLL=0, ROLLH=-Math.PI/2;   /* ROLL 선회 기울기(rad), ROLLH 지난 프레임 진행 방향 */   // 말 위치(x,z)·진행 방향·속도
 let TGT=null, tPid=null, tOff={x:0,y:0}, tScr=null, touching=false;  // 목표원(월드), 잡은 손가락, 손가락→원 거리
 let BUFF=0; const bufK=(k,b=BUFF)=>1+(BOOSTBUF[k]-1)*b, BPOST={arm:false,t:0};
 // 버프 한 걸음 (내 말·AI 공통). st = {arm, t} 상태
@@ -16,6 +18,7 @@ function buffStep(b,boost,st,t,dt){ if(!BOOSTPOST.types.includes(t)) return boos
   if(boost){ st.arm=true; st.t=0; return Math.max(0,b-dt*BOOSTBUF.down); } if(st.arm){ st.arm=false; st.t=BOOSTPOST.hold; }
   if(st.t>0){ st.t-=dt; return Math.min(1,b+dt*BOOSTBUF.up); } return Math.max(0,b-dt*BOOSTBUF.down); }
 let SPIN=0, SPINV=0, AIMOFF=0, SPINACC=0, SPINRET=false;   /* 제자리 회전: 레버 왼쪽·오른쪽으로 몸을 돌림 (옆걸음 대신). SPINV = 도는 속도, AIMOFF = 목표원 쪽에서 몸이 돌아간 각도 (레버 놓아도 남음 → 옆을 보고 쏘며 목표원으로 = 측면 이동 사격. 레버 아래로 톡 = 다시 정면) */
+let SIDEB=false, SIDEEX=false;   /* MOV-002 뒤·옆 부스터 켜짐 / 연료 바닥 잠금 */
 let backKey=false, LOCK=null, SHOTM=null, fuel=1, exhausted=false, boostKey=false, strafe=0, fireHeld=false, fireT=0, danger=0, FOLLOW=true;
 // 잡은 반쪽: 0=파랑, 1=빨강. heldAng=잡은 반쪽 가운데 방향(화면 각도). 손을 떼도 목표원은 LINGER초 남아 있다가 사라짐
 // WPN-006, 여울·시아·윤슬·우리 전용. 누른 한 세션에서 일반→탄으로 자동 전환하지 않는다.
@@ -49,7 +52,7 @@ function toScreen(x,z,y=1.2){ _pv.set(x,y,z).project(camera); const r=cvRect(); 
 function placeTarget(e){ const x=e.clientX+tOff.x, y=e.clientY+tOff.y; /* 화면 밖으로 나가도 막지 않음: 가장자리 운석도 조준원으로 노릴 수 있게 */ tScr={x,y}; TGT=screenToWorld(x,y,TGT||new THREE.Vector3()); }
 // 잡기: 화면 왼쪽을 누르면 파랑, 오른쪽이면 빨강을 잡음 (이미 있는 원을 다시 잡으면 손가락이 있는 반쪽).
 // 원 위치: 손가락에서 대각선 45° 위. 빨강(오른손)이면 왼쪽 위, 파랑(왼손)이면 오른쪽 위. 화면 어디를 눌러도 같음
-function bandOffset(e,h){ const o=Math.max(CTRL.offMin,Math.min(innerWidth,innerHeight)*CTRL.offK)*Math.SQRT1_2; if(e.pointerType==='mouse') return {x:0,y:0}; return {x:h===1?-o:o,y:-o}; }
+function bandOffset(e,h){ const o=Math.max(CTRL.offMin,Math.min(innerWidth,innerHeight)*CTRL.offK)*Math.SQRT1_2; if(e.pointerType==='mouse') return {x:0,y:0}; return {x:h===1?-o:o,y:-o-(CTRL.offUp||0)}; }   /* 12-29 09:00 디렉터: 손가락이 UI 가림 → 목표원을 offUp만큼 더 위에 */
 const ACTIVE=new Set();
 // iOS: 길게 누르면 글자 선택 메뉴(복사하기·찾아보기)가 떠서 터치를 빼앗음 → 화면과 십자키에서는 막음
 for(const el of [cv,document.getElementById('pad')]){ el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); el.addEventListener('touchmove',e=>e.preventDefault(),{passive:false}); el.addEventListener('contextmenu',e=>e.preventDefault()); }
@@ -93,9 +96,9 @@ const WHG=(()=>{ const D=Math.PI/180, f=v=>v.toFixed(1), P=(r,a)=>f(r*Math.cos(a
   /* 손잡이 (오른쪽 기준, 왼쪽은 좌우 뒤집음): 위로 뾰족한 화살촉 → 바깥으로 휜 띠 → 아래쪽 갈고리 → 안쪽 끝. 안에는 세로 물결선 (가운데로 갈수록 짧게) */
   /* 손잡이: 레이싱 핸들 — 바깥 테(가는 호 2줄 + 안쪽 흐린 1줄)와 안쪽으로 꺾여 들어오는 살 2개(위·아래, 두 줄) */
   const hand=m=>{ const A=a=>m>0?a:180-a, sw=m>0?1:0, X=x=>f(x*m);
-    const rim=(r)=>`M ${P(r,A(-42))} A ${r} ${r} 0 0 ${sw} ${P(r,A(42))}`;
-    const spoke=(sy,o)=>{ const y=v=>f(v*sy); return `M ${X(82-o)} ${y(-21+o*.3)} L ${X(65-o)} ${y(-21+o*.3)} L ${X(59-o*.6)} ${y(-9+o*.4)} L ${X(41)} ${y(-7+o*.5)}`; };
-    return `<path class="hd" d="${rim(84)} ${rim(88)} ${spoke(1,0)} ${spoke(-1,0)}"/><path class="hl" d="${rim(80)} ${spoke(1,3)} ${spoke(-1,3)}"/>`; };
+    const rim=(r)=>`M ${P(r,A(-HAND.ang))} A ${r} ${r} 0 0 ${sw} ${P(r,A(HAND.ang))}`, R0=HAND.r;   /* 12-25 23:23 디렉터: 핸들 위아래 폭 줄이고 레버에서 더 떨어뜨림 */
+    const spoke=(sy,o)=>{ const y=v=>f(v*sy); return `M ${X(R0-2-o)} ${y(-13+o*.3)} L ${X(R0-16-o)} ${y(-13+o*.3)} L ${X(R0-22-o*.6)} ${y(-5+o*.4)} L ${X(R0-34)} ${y(-4+o*.5)}`; };
+    return `<path class="hd" d="${rim(R0)} ${rim(R0+4)} ${spoke(1,0)} ${spoke(-1,0)}"/><path class="hl" d="${rim(R0-4)} ${spoke(1,3)} ${spoke(-1,3)}"/>`; };
   const tri=(a0,a1)=>[80,84,88].map(r=>arc(r,a0,a1)).join(' ');
   const g=`<svg class="whsvg" viewBox="-100 -100 200 200"><g class="whg">
     <path class="ac" d="${tri(-126,-54)} M -7 -88 Q -1 -89 0 -99 Q 1 -89 7 -88"/>
@@ -114,7 +117,7 @@ const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function padXY(e){ const r=pad.getBoundingClientRect(); return [e.clientX-(r.left+r.width/2), e.clientY-(r.top+r.height/2), r.width/2]; }
 /* 잡은 곳: 양옆 손잡이 = 'spin' (몸이 휠 따라 돌고 사격도 몸 방향 → 제자리 휠윈드), 위 빨강·아래 파랑 = 'aim' (몸만 휠 방향, 사격은 목표원). 가운데 = 레버 */
 function onHandle(e){ if(!CTRL.wheel) return false; const [x,y,R]=padXY(e), r=Math.hypot(x,y); if(r>R*1.6) return false;
-  if(Math.abs(x)>R*.5&&Math.abs(y)<R*1.05&&r<R*1.6) return 'spin';   /* 손잡이 잡는 범위 넓힘 (테 바깥까지) */ if(r>R*.58&&CTRL.wheelAim) return 'aim'; return false; }
+  if(Math.abs(x)>R*HAND.hitX&&Math.abs(y)<R*HAND.hitY&&r<R*1.6) return 'spin';   /* 12-25: 잡는 범위도 줄임 (레버 잡으려다 핸들 잡히던 것) */   /* 손잡이 잡는 범위 넓힘 (테 바깥까지) */ if(r>R*.58&&CTRL.wheelAim) return 'aim'; return false; }
 function lvDownF(e){ lvPid=e.pointerId; pad.classList.add('held'); lastInput=performance.now();
   const hm=onHandle(e); if(hm){ const [x,y]=padXY(e); WHEEL.on=true; WHEEL.aim=hm==='aim'; pad.classList.toggle('wa',WHEEL.aim); WHEEL.base=WHEEL.aim&&CTRL.wheelWorld?(TGT?Math.atan2(-(TGT.x-PL.x),-(TGT.z-PL.z)):player.rotation.y)+AIMOFF:null; if(WHEEL.base!=null&&CTRL.wheelSteer) WHEEL.a=0;   /* 빨강·파랑: 자동차 핸들 (휠 각도 = 몸 기준 꺾는 정도 → 계속 돎) */ if(WHEEL.aim&&CTRL.wheelGo){ WHEEL.go=y<0?1:-1; pad.classList.toggle('wu',y<0); pad.classList.toggle('wd',y>=0); }   /* 빨강 잡으면 앞으로(엑셀), 파랑 잡으면 뒤로 — 잡은 채 돌리면 몸 방향도 */ WHEEL.last=Math.atan2(y,x); WHEEL.r0=Math.hypot(x,y); WHEEL.side=Math.cos(WHEEL.last-WHEEL.a)>=0?1:-1; WHEEL.mv=0; pad.classList.add('wh'); return; }
   leverAt(e); }
@@ -132,7 +135,7 @@ let lightShot=false;
 const KEYMAP={ArrowUp:'u',KeyW:'u',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowDown:'d',KeyS:'d'};
 addEventListener('keydown',e=>{ if(e.repeat) return; const k=KEYMAP[e.code]||KEYMAP[e.key]; if(k==='u') boostKey=true; if(k==='l') strafe=-1; if(k==='r') strafe=1; if(k==='d') backKey=true; });
 addEventListener('keyup',e=>{ const k=KEYMAP[e.code]||KEYMAP[e.key]; if(k==='u'){boostKey=false; if(cycleStrike()) boost4Release();} if(k==='l'&&strafe<0) strafe=0; if(k==='r'&&strafe>0) strafe=0; if(k==='d') backKey=false; });
-const rangeOfMain=()=>Math.min(RG_CAP,TYPES[sel].rg*Math.pow(MAINVOL/BASE_V[sel],RG_EXP));
+const rangeOfMain=()=>Math.min(RG_CAP*moOf().rg,TYPES[sel].rg*Math.pow(MAINVOL/BASE_V[sel],RG_EXP)*RATER(sel)*moOf().rg);   /* 공속 비율 √ */   /* MOV-001: 느린 성향 사거리 + */
 function aimPoint(){ if(!TGT) return null; const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz), mx=rangeOfMain(); return d<=mx?{x:TGT.x,z:TGT.z}:{x:PL.x+dx*mx/d,z:PL.z+dz*mx/d}; }
 const scrS=()=>Math.min(innerWidth,innerHeight)/370*.84;   // 원작 화면 배율
 const aimR=()=>AIM_O[sel]*scrS()*pxWorld();               // 조준원 반경(월드)
@@ -141,7 +144,7 @@ const gripR=()=>gripPx()*pxWorld();
 function lead(m){ const sp=TYPES[sel].sp*(sel===2?clf(2,MAINVOL):1), vx=m.v.x+m.kick.x, vz=m.v.z+m.kick.z; let t=Math.hypot(m.p.x-PL.x,m.p.z-PL.z)/sp, x=m.p.x, z=m.p.z;
   for(let i=0;i<CTRL.leadIter;i++){ x=m.p.x+vx*t; z=m.p.z+vz*t; t=Math.hypot(x-PL.x,z-PL.z)/sp; } return {x,z}; }
 // 한 프레임 이동: 멀면 최대 속도, 가까울수록 느려지고 원 안이면 정지. 방향은 선회력만큼만 꺾여서 급커브 때 줄이 휨
-function movePlayer(dt){
+function movePlayer(dt){ if(GAME.dead) return;   /* HP-001: 쓰러진 동안 못 움직임 */
   if(TGT && !touching && relT && performance.now()-relT>LINGER*1000){ TGT=null; tScr=null; relT=0; }
   { const show=!!TGT||lvPid!==null; if(show!==document.body.classList.contains('tgt')) document.body.classList.toggle('tgt',show); }   /* 레버는 목표원이 있을 때만 보임 (목표원 없이 레버만 만지면 안 움직여서 헷갈렸음) */   // 손 뗀 뒤 잠시 남았다가 사라짐
   /* 휠 빨강·파랑: 목표원 말고 몸 정면 기준으로 앞·뒤. 사격은 목표원 (aim 모드) */
@@ -155,11 +158,19 @@ function movePlayer(dt){
     boosting=boostKey && !exhausted && fuel>0 && !!TGT;
     if(boosting){ fuel=Math.max(0,fuel-dt*CTRL.boostDrain); if(fuel===0) exhausted=true; } else if(!boostKey){ fuel=Math.min(1,fuel+dt*CTRL.boostRegen); exhausted=false; }
   }
-  BOOSTVIS=boosting&&pSpd>2;
+  /* MOV-002 뒤·옆 부스터: ▲ 부스터가 아닐 때 ▼·◀▶ 누르면 연료 써서 재장전+이동 속도만 (특수기 BOOSTVIS 는 안 켬). 연료 바닥나면 손 뗄 때까지 꺼짐 */
+  const sideWant=!!CTRL.sideBoost&&!boosting&&!boostKey&&!wGo&&!!TGT&&!backKey&&!!strafe;   /* 디렉터 12-23: ▼(사격 모드)는 부스터 안 켬, ◀▶ 옆걸음만 */
+  /* ▼ 사격 모드: 부스터 게이지가 CTRL.backRegen 배 빨리 참 (▲ 부스터로 탄 게이지 채우고 ↔ ▼ 사격 모드로 부스터 게이지 채우고) */
+  if(backKey&&!boostKey&&!wGo) fuel=Math.min(1,fuel+dt*CTRL.boostRegen*(CTRL.backRegen-1));
+  if(!sideWant) SIDEEX=false; else if(fuel<=0) SIDEEX=true;
+  SIDEB=sideWant&&!SIDEEX&&fuel>0;
+  if(SIDEB) fuel=Math.max(0,fuel-dt*(CTRL.boostDrain+CTRL.boostRegen));   /* 위에서 더해진 회복분까지 빼서 ▲ 부스터와 같은 속도로 닳음 */
+  BOOSTVIS=boosting&&pSpd>2; if(PERF.coreSix) SFXPHYS.boostChange(!!boosting,!!SIDEB);
   const boostFraction=cycleStrike()?BOOST4.fraction:(boosting?1:0);
   if(cycleStrike()&&boosting&&boostFraction<1){ BUFF=buffStep(BUFF,true,BPOST,sel,dt*boostFraction); BUFF=buffStep(BUFF,false,BPOST,sel,dt*(1-boostFraction)); }
   else BUFF=buffStep(BUFF,boosting,BPOST,sel,dt);
-  const mo=MOT[sel], BM=CTRL.boostMax-(mo.s-1)/9*CTRL.boostSpan, TOP=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, stop=Math.min(STOP_PX,gripPx()*.5)*pxWorld();   // 원작: 목표원 중심에서 화면 약 64px(원작 월드 72) 떨어진 곳에서 멈춤. 바짝 붙지 않고 조준원 바깥쯤에 섬
+  if(SIDEB) BUFF=Math.min(1,BUFF+dt*(BOOSTBUF.up+BOOSTBUF.down));   /* 뒤·옆 부스터: 재장전 버프 바로 (도착형도 기다리지 않음) */
+  const mo=moOf(), BM=CTRL.boostMax-(mo.s-1)/9*CTRL.boostSpan, TOP=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, stop=Math.min(STOP_PX,gripPx()*.5)*pxWorld();   // 원작: 목표원 중심에서 화면 약 64px(원작 월드 72) 떨어진 곳에서 멈춤. 바짝 붙지 않고 조준원 바깥쯤에 섬
   let req=0, want=pHead;
   if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5) want=Math.atan2(dz,dx); req=boosting?(cycleStrike()?TOP*(1+(BM-1)*boostFraction):TOP*BM):(d<stop?0:Math.min(TOP,(d-stop)*TOP/Math.max(.5,gripR()-stop)));   /* 큰 원 테두리에서 최고속 (예전 ×1.5 는 큰 원 밖 한참 가야 최고속) */
     /* 부스터 돌진: 목표원 가까이에서 부스터면 되돌아서지 않고 앞으로 */
@@ -177,9 +188,10 @@ function movePlayer(dt){
   let dA=Math.atan2(Math.sin(want-pHead),Math.cos(want-pHead)); const turn=(CTRL.turnBase+mo.t*CTRL.turnPer)*dt; /* 선회: 탄마다 다름. 남은 각도에 비례해서 부드럽게 (최대 선회력까지) → 지구 둘레에서 좌우로 떨지 않음 */ pHead+=Math.max(-turn,Math.min(turn,dA*Math.min(1,dt*CTRL.turnSmooth)));
   const step=(req>pSpd?(CTRL.accelBase+mo.a*CTRL.accelPer)*CTRL.unit:CTRL.decel)*dt*(1+boostFraction); /* 가속: 탄마다 다름, 감속은 공통 */ pSpd+=Math.max(-step,Math.min(step,req-pSpd)); if(req===0&&TGT&&!boosting&&Math.hypot(TGT.x-PL.x,TGT.z-PL.z)<stop) pSpd=0;   // 원작 가속·감속, 작은 원 안이면 바로 멈춤
   PL.x+=Math.cos(pHead)*pSpd*dt; PL.z+=Math.sin(pHead)*pSpd*dt;
+  if(PLKICK.lengthSq()>.01){ let [kx,kz]=slideEarth(PLKICK.x,PLKICK.z); PL.x+=kx*dt; PL.z+=kz*dt; PLKICK.multiplyScalar(Math.exp(-PLBUMP.decay*dt)); } else PLKICK.set(0,0,0);   /* 튕김 (지구 안으로는 안 들어감) */
   /* ▼ 사격 모드: 큰 원 안에서 쏘는 운석이 사거리×keep 보다 가까우면 그 운석 반대쪽으로 물러나며 쏨 (거리 두기)
      쏠 운석이 없으면 제자리에서 조준원 쪽으로 쏨 */
-  if(bRev>0){ const d=Math.hypot(TGT.x-PL.x,TGT.z-PL.z)||1; let [bx,bz]=slideEarth((PL.x-TGT.x)/d,(PL.z-TGT.z)/d); const v=TOP*CTRL.backMax*bRev; PL.x+=bx*v*dt; PL.z+=bz*v*dt; }   /* 후진 (목표원 반대쪽). 대각선이면 옆걸음이랑 같이 */
+  if(bRev>0){ const d=Math.hypot(TGT.x-PL.x,TGT.z-PL.z)||1; let [bx,bz]=slideEarth((PL.x-TGT.x)/d,(PL.z-TGT.z)/d); const v=TOP*CTRL.backMax*bRev*(SIDEB?BM:1); PL.x+=bx*v*dt; PL.z+=bz*v*dt; }   /* 후진 (목표원 반대쪽). 대각선이면 옆걸음이랑 같이 */
   if(!CTRL.backRev&&backKey && !boosting && SHOTM && !SHOTM.dead && TGT){
     const R=gripR(), inM=Math.hypot(SHOTM.p.x-TGT.x,SHOTM.p.z-TGT.z)<=R+SHOTM.r, gap=rangeOfMain()*CTRL.keep+SHOTM.r-Math.hypot(PL.x-SHOTM.p.x,PL.z-SHOTM.p.z), near=gap>0;
     /* 주차하듯 천천히: 최고 속도 × keepSpd, 지켜야 할 거리에 가까워질수록 더 느려짐 */
@@ -190,7 +202,7 @@ function movePlayer(dt){
   if(CTRL.wheelMove&&WHEEL.on&&WHEEL.mv){ const r=player.rotation.y, fx=-Math.sin(r), fz=-Math.cos(r), k=WHEEL.mv*CTRL.wheelSide;   /* 휠 옆걸음: 말 몸 기준 옆으로 (90° 돌렸으면 화면에선 앞뒤) */
     let [sx,sz]=slideEarth(-fz*k,fx*k); PL.x+=sx*CTRL.wheelSp*dt; PL.z+=sz*CTRL.wheelSp*dt; }
   if(strafe&&!CTRL.spin){ let fx=Math.cos(pHead), fz=Math.sin(pHead); if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, d=Math.hypot(dx,dz); if(d>.5){ fx=dx/d; fz=dz/d; } }
-    let [sx,sz]=slideEarth(-fz*strafe,fx*strafe); const sv=9*(cycleStrike()?1+(CTRL.strafeBoost-1)*boostFraction:(boostKey&&!exhausted&&fuel>0?CTRL.strafeBoost:1)); PL.x+=sx*sv*dt; PL.z+=sz*sv*dt; }   /* 부스터 중엔 옆걸음도 빠르게 */
+    let [sx,sz]=slideEarth(-fz*strafe,fx*strafe); const sv=9*(cycleStrike()&&!SIDEB?1+(CTRL.strafeBoost-1)*boostFraction:(boostKey&&!exhausted&&fuel>0||SIDEB?CTRL.strafeBoost:1)); PL.x+=sx*sv*dt; PL.z+=sz*sv*dt; }   /* 부스터 중엔 옆걸음도 빠르게 */
   const r=Math.hypot(PL.x,PL.z); if(r<CTRL.minR){ PL.x*=CTRL.minR/r; PL.z*=CTRL.minR/r;
     /* 지구에 닿으면 안쪽으로 파고드는 방향만 빼고 둘레로 미끄러짐 (속도 유지) */
     const ux=PL.x/CTRL.minR, uz=PL.z/CTRL.minR, hx=Math.cos(pHead), hz=Math.sin(pHead), inw=hx*ux+hz*uz; if(inw<0){ let tx=hx-inw*ux, tz=hz-inw*uz; if(Math.hypot(tx,tz)<.05){ const sd=EAR_SIDE||1; tx=-uz*sd; tz=ux*sd; } pHead=Math.atan2(tz,tx); } } if(r>CTRL.maxR){ PL.x*=CTRL.maxR/r; PL.z*=CTRL.maxR/r; }   // 원작 비율: 지구 반경의 약 12배까지
@@ -212,6 +224,12 @@ function movePlayer(dt){
   else if(Math.abs(AIMOFF)>.02&&TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z, want=Math.atan2(-dx,-dz)+AIMOFF; let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*20); }
   else if(FACE_FIX){ if(TGT){ const dx=TGT.x-PL.x, dz=TGT.z-PL.z; if(dx*dx+dz*dz>1){ const want=Math.atan2(-dx,-dz); let d=want-player.rotation.y; d=Math.atan2(Math.sin(d),Math.cos(d)); player.rotation.y+=d*Math.min(1,dt*12); } } }
   else if(pSpd>1) player.rotation.y=Math.atan2(-Math.cos(pHead),-Math.sin(pHead));
+  /* 선회 기울기 (디렉터 12-23): 도는 빠르기 × 달리는 빠르기만큼 안쪽으로 기울어짐 (최대 CTRL.rollMax°). 몸 앞뒤 축으로 굴림 (YXZ) */
+  { const dH=Math.atan2(Math.sin(pHead-ROLLH),Math.cos(pHead-ROLLH))/Math.max(dt,1e-3); ROLLH=pHead; const mo2=moOf(), top=(CTRL.speedBase+mo2.s*CTRL.speedPer)*CTRL.unit,
+      want=-Math.max(-1,Math.min(1,dH*pSpd/top*CTRL.rollK))*CTRL.rollMax*Math.PI/180; ROLL+=(want-ROLL)*Math.min(1,dt*CTRL.rollSmooth);
+    /* 12-27 20:52 디렉터: ▼ 뒤로(정지 사격) 누르면 기수를 아래로 숙여 콕핏이 쏘는 쪽(정면)을 봄. 사람은 반대로 젖혀 서 있게 */
+    PITCH+=((backKey&&GAME.on&&PITCHCFG.on?-PITCHCFG.deg*Math.PI/180:0)-PITCH)*Math.min(1,dt*PITCHCFG.smooth);
+    const G=player.userData.tilt; if(G){ G.rotation.z=ROLL; G.rotation.x=PITCH; G.position.y=CTRL.rollLift*Math.abs(Math.sin(ROLL))+PITCHCFG.lift*Math.abs(Math.sin(PITCH)); const pp=player.userData.pp; if(pp) pp.rotation.x=-PITCH*PITCHCFG.pilot; } }   /* 묶음만 기울고 살짝 들림 (바닥 안 파고들게). 검·탄은 말 가운데(안 움직이는 축)에서 나와 그대로 이어짐 */
   // 앞으로 부딪힐 운석 경고
   danger=0; if(pSpd>1.5){ const ux=Math.cos(pHead), uz=Math.sin(pHead); for(const m of M){ if(m.dead) continue; const ex=m.p.x-PL.x, ez=m.p.z-PL.z, fw=ex*ux+ez*uz, sd=Math.abs(ex*uz-ez*ux), lim=Math.min(22,pSpd*1.3+6), wd=m.r+2.5; if(fw>0&&fw<lim&&sd<wd) danger=Math.max(danger,(1-fw/lim)*(1-sd/wd)); } }
 }
@@ -241,4 +259,3 @@ function aroundEarth(want,d){
 }
 function pxWorld(){ const a=screenToWorld(innerWidth/2,innerHeight/2,new THREE.Vector3()), b=screenToWorld(innerWidth/2+100,innerHeight/2,new THREE.Vector3()); return a&&b?Math.hypot(b.x-a.x,b.z-a.z)/100:.05; }  // 화면 1px = 월드 몇
 function gripWorld(){ if(!tScr) return 6; const a=screenToWorld(tScr.x,tScr.y,new THREE.Vector3()), b=screenToWorld(tScr.x+gripPx(),tScr.y,new THREE.Vector3()); return a&&b?Math.hypot(b.x-a.x,b.z-a.z):6; }
-

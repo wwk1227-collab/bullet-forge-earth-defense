@@ -1,3 +1,5 @@
+/* OPT-VIS-001 (12-28 19:04 디렉터): GPU로 보내는 데이터를 실제 쓰는 앞부분(n개 × 한 개 크기)만. 0개면 안 보냄. (예전엔 버퍼 전체 ≈ 9.3MB를 매 프레임 보냄) */
+function gpuUp(attr,n,size){ if(!attr) return; if(n<=0) return; attr.updateRange.offset=0; attr.updateRange.count=Math.min(attr.array.length,n*size); attr.needsUpdate=true; }
 // 3D 장면: 렌더러, 조명, 바닥, 지구, 말, 탄 모양, 입자
 // 배치 규칙은 AGENTS.md
 const stage = $('#stage');
@@ -38,7 +40,7 @@ const BOARD_R=56;
 /* 중력 우물: 바닥 모양만 깔때기처럼 (질감은 그대로). 지구 자리가 D만큼 꺼지고, 반폭 w 밖으로 갈수록 평평해짐
    말·운석·탄은 평면(y 1.2 근처)으로 움직임. 우물은 바닥 모양만 */
 const WELL={D:5,w:16,lit:2.6};
-function wellY(x,z){ return -WELL.D*Math.exp(-(x*x+z*z)/(WELL.w*WELL.w)); }
+function wellY(x,z){ return -(FLOOR.drop||0)-WELL.D*Math.exp(-(x*x+z*z)/(WELL.w*WELL.w)); }   /* FLOOR.drop: 바닥 전체 내림 (휘는 바닥은 모두 이 함수를 씀) */
 /* 눕힌 도형의 점들을 우물 모양으로 굽힘. lit=true 면 경사에 따라 왼쪽 위 빛으로 살짝 밝고 어둡게 (모양이 보이게) */
 function bend(g,lit){ const a=g.attributes.position, n=a.count, col=lit?new Float32Array(n*3):null, L=new THREE.Vector3(-.5,.75,-.45).normalize(), N=new THREE.Vector3(), e=.05;
   for(let i=0;i<n;i++){ const x=a.getX(i), z=a.getZ(i); a.setY(i,a.getY(i)+wellY(x,z));
@@ -47,7 +49,10 @@ function bend(g,lit){ const a=g.attributes.position, n=a.count, col=lit?new Floa
 /* 바깥 판: 판 밖에도 같은 결을 타일로 깔아 움직임이 보이게, 끝(OUTER_R)으로 갈수록 투명. 그림자도 여기까지 받음 */
 const OUTER_R=150;
 const disc=new THREE.Mesh(bend(new THREE.RingGeometry(0,BOARD_R,128,64).rotateX(-Math.PI/2),true), new THREE.MeshStandardMaterial({color:'#1a2250',roughness:1,transparent:true,opacity:.55,depthWrite:false}));
-disc.position.y=-.05; scene.add(disc);
+disc.position.y=-.05; scene.add(disc); const FLOORMESH=[];
+/* BG-001 (12-28 22:21): 성운을 바닥 그림 안에 섞어 그림 (판 이음매에서 잘려 보이지 않게, 바닥은 그대로 불투명 = 겹침 없음). bgfx.js가 값 채움 */
+const NEBU={nebT:{value:null},nebC:{value:new THREE.Vector2()},nebS:{value:320},nebK:{value:0},nebO:{value:new THREE.Vector2()},nebCon:{value:1},nebTC:{value:1},nebKn:{value:1},nebKs:{value:1},nebG:{value:1},eK:{value:0},eR:{value:12}};
+const NEBGLSL='uniform sampler2D nebT; uniform vec2 nebC,nebO; uniform float nebS,nebK,nebCon,nebTC,nebKn,nebKs,nebG,eK,eR;\nvec3 nebMix(vec3 c,vec2 w){ c*=1.-eK*exp(-dot(w,w)/(eR*eR)); if(nebK<=0.) return c; vec4 n=texture2D(nebT,(w-nebC)/nebS+.5+nebO); vec3 t=max(vec3(0.),(n.rgb-.16)*nebTC+.16); float l=max(t.r,max(t.g,t.b)); if(l>nebKn) t*=(nebKn+(l-nebKn)*nebKs)/l; vec3 r=mix(c,t,n.a*nebK); return max(vec3(0.),(r-vec3(.1,.12,.25))*nebCon+vec3(.1,.12,.25))*nebG*(1.-eK*exp(-dot(w,w)/(eR*eR))); }   /* 12-29 00:02 디렉터: 지구 밑 원판·그림자 대신 바닥 필터로 부드럽게 어둡게 (성운 색 그대로 따라감) */\n';   /* 12-28 22:53: 콘트라스트 (남색 기준으로 벌림) */
 const catcher=new THREE.Mesh(bend(new THREE.RingGeometry(0,OUTER_R,128,110).rotateX(-Math.PI/2)), new THREE.ShadowMaterial({opacity:FLOOR.shadow}));
 catcher.receiveShadow=true; scene.add(catcher);
 [12,24,38,52].forEach((r,i)=>{ const m=new THREE.Mesh(bend(new THREE.RingGeometry(r-.07,r+.07,128).rotateX(-Math.PI/2)), new THREE.MeshBasicMaterial({color:i%2?'#a99be8':'#8fc4e8',transparent:true,opacity:.22,depthWrite:false})); m.position.y=.02; scene.add(m); });

@@ -5,6 +5,9 @@
 // 파편 몫이 있으면 맞은 운석이 파편화돼서 움직일 때마다 조금씩 떨어져 나감
 // 부딪힘: 섞은 순서대로 관통→도탄→파편 중 확률 체크, 실패하면 다음 것, 다 실패하면 효과 없이 남은 자탄 토해내고 끝
 // 사거리 끝: 폭발 몫 펑(밀어냄) → 잠시 뒤 나선 몫 흡입(천천히 끌어옴)
+/* 12-29 08:46 디렉터: 부착 말 복합탄 = 주입 순서에서 자기보다 뒤에 들어온 효과만 받음. 본체 종류가 맨 앞(전부 받음), 주입 순서에 없는 종류는 그냥 그 탄, 같은 종류 여러 번이면 처음 자리 기준 (뒤에 또 들어온 건 몫으로 셈) */
+function mixInfoAtt(x){ if(!SEQ.length) return null; const seq=[sel].concat(SEQ), pos=seq.indexOf(x); if(pos<0) return null; const after=seq.slice(pos+1); if(!after.length) return null;
+  const cnt=new Array(8).fill(0), ord=[x]; cnt[x]++; for(const t of after){ cnt[t]++; if(!ord.includes(t)) ord.push(t); } return ord.length>1?{cnt,ord}:null; }
 function mixInfo(){ if(!SEQ.length) return null; if(!GAME.on&&(!STRESS||MIXMODE==='same')) return null; const cnt=new Array(8).fill(0), ord=[sel]; cnt[sel]++; for(const t of SEQ){ cnt[t]++; if(!ord.includes(t)) ord.push(t); } return ord.length>1?{cnt,ord}:null; }
 function makeMix(b,kn,mi){ const sum=mi.cnt.reduce((a,c)=>a+c,0), bud=mi.cnt.map(c=>Math.floor(kn*c/sum)); let left=kn-bud.reduce((a,c)=>a+c,0); for(const t of mi.ord){ if(left<=0) break; if(mi.cnt[t]){ bud[t]++; left--; } }
   b.mix={cnt:mi.cnt.slice(),bud,ord:mi.ord.slice(),hitOrd:mi.ord.filter(t=>t===2||t===1||t===4),gauge:new Array(8).fill(0),seg:0,dist:0,drop:0,nextQ:null,veer:1}; b.budget=0; b.groups=0; }
@@ -39,8 +42,8 @@ function mixHit(b,m){ const B=b.mix.bud;
   const any=b.mix.bud.some(v=>v>0); if(any) mixSpitAll(b,false); kill(b); return true;   // 다 실패: 효과 없이 토해내고 끝
 }
 function mixEnd(b){ const B=b.mix.bud, P0=b.p.clone(), ow=b.owner;
-  if(B[7]>0){ const k=B[7]; explode(P0,Math.max(1,k/BASE_V[7]),clf(7,k)); bundles(k,b.bs).forEach((n,i,arr)=>soon(()=>mixKid(7,P0,rotY(X1,360*i/arr.length),n,b))); B[7]=0; }   // 폭발 몫: 터지며 밀어냄
-  if(B[3]>0){ const k=B[3], bs=b.bs; LATER.push({at:.3,fn:()=>{ CUR=ow; vortex(P0,Math.max(1,k/BASE_V[3]),clf(3,k),k,bs,ow); }}); B[3]=0; }   /* 나선 몫: 잠시 뒤 소용돌이 (돌며 끌어오고 나눠 때림) */
+  if(B[7]>0){ const k=B[7]; explode(P0,Math.max(1,k/BASE_V[7])*RATEK(7),clf(7,k)); bundles(k,b.bs).forEach((n,i,arr)=>soon(()=>mixKid(7,P0,rotY(X1,360*i/arr.length),n,b))); B[7]=0; }   // 폭발 몫: 터지며 밀어냄
+  if(B[3]>0){ const k=B[3], bs=b.bs; LATER.push({at:.3,fn:()=>{ CUR=ow; vortex(P0,Math.max(1,k/BASE_V[3])*RATEK(3),clf(3,k),k,bs,ow); }}); B[3]=0; }   /* 나선 몫: 잠시 뒤 소용돌이 (돌며 끌어오고 나눠 때림) */
   mixSpitAll(b,false); }
 function mixFly(b,dt){ const B=b.mix.bud, X=b.mix;
   X.dist+=b.s*dt; if(!X.R0) X.R0=b.max*b.s;
@@ -62,9 +65,12 @@ function onHit(b,m){
   if(b.mag) kidBoom(b.p,b.n0);
   hitMeteor(m);
   /* 밀어내기: 모탄이 맞힌 운석을 날아온 방향으로 밂. 빠를수록(가속 배율)·탄이 클수록 세게, 운석이 무거울수록(크기 × meteorMass(), 난이도 반영) 덜 밀림 */
-  if(!b.kid&&KNOCK>0&&m.kick&&!m.dead){ const sp=Math.hypot(b.v.x,b.v.z)||1, f=KNOCK*spdR(b)*Math.cbrt(Math.max(1,b.g||1))/(Math.max(.5,m.r)*meteorMass()); m.kick.x+=b.v.x/sp*f; m.kick.z+=b.v.z/sp*f; m.kickBy=b.owner; }
+  if(!b.kid&&KNOCK>0&&m.kick&&!m.dead){ const sp=Math.hypot(b.v.x,b.v.z)||1, f=KNOCK*spdR(b)*Math.cbrt(Math.max(1,b.g||1))/((m.mass?1.76:Math.max(.5,m.r))*meteorMass(m))   /* MON-002: 종류별 질량이 있으면 보통 운석 반지름(1.76) × 질량 배수로 나눔 (크기 대신 질량으로 밀림) */; m.kick.x+=b.v.x/sp*f; m.kick.z+=b.v.z/sp*f; m.kickBy=b.owner; }
   if(!b.kid&&SPD_DMG>0){ const x=(spdR(b)-1)*SPD_DMG; let e=Math.floor(x)+(Math.random()<x%1?1:0); while(e-->0&&!m.dead) hitMeteor(m); }   /* 가속 붙은 만큼 더 세게 (빠를수록 추가 타격) */
   if(b.kid&&KID_FRESH>0){ const fr=Math.max(0,1-(SIMT-(b.t0??SIMT))/KID_FRESH)*KID_FRESHK; let e=Math.round((b.n||1)*fr); while(e-->0&&!m.dead) hitMeteor(m); }   /* 자탄은 갓 태어났을 때 제일 셈: 나오자마자 맞으면 2배, KID_FRESH 초에 걸쳐 1배로 (근거리 한 방) */
+  /* 산탄 자탄 몰아치기 밀어내기 (디렉터 12-24): 산탄 자탄은 말에서 바로 쏟아져 나와 셈 → 한 운석에 win 초 안에 산탄 자탄이 n 발 이상 맞으면, 날아온 평균 방향으로 밂 (모탄 밀어내기와 같은 무게 나눗셈). 다른 탄 자탄은 안 밂 */
+  if(b.kid&&b.t===5&&KIDPUSH.on&&m.kick&&!m.dead){ if(SIMT-(m.kpT??-9)>KIDPUSH.win){ m.kpN=0; m.kpX=0; m.kpZ=0; } m.kpT=SIMT; const w=b.n||1, sp=Math.hypot(b.v.x,b.v.z)||1; m.kpN+=w; m.kpX+=b.v.x/sp*w; m.kpZ+=b.v.z/sp*w;
+    if(m.kpN>=KIDPUSH.n){ const L=Math.hypot(m.kpX,m.kpZ)||1, f=KIDPUSH.sp*Math.min(KIDPUSH.cap,m.kpN/KIDPUSH.n)/((m.mass?1.76:Math.max(.5,m.r))*meteorMass(m)); m.kick.x+=m.kpX/L*f; m.kick.z+=m.kpZ/L*f; m.kickBy=b.owner; m.kpN=0; m.kpX=0; m.kpZ=0; KIDPUSH.fired++; } }
   if(b.kid){ let n=(b.n||1)-1; while(n>0 && !m.dead){ hitMeteor(m); n--; }   // 묶음: 처음 맞은 운석에 몰아서 때림
     if(n>0){ b.n=n; b.ks=Math.cbrt(n); b.hitR=.45*b.ks; if(b.o) b.o.scale.setScalar(b.ks); return false; }  // 운석이 먼저 부서지면 남은 묶음은 계속 날아감
     b.n=1;

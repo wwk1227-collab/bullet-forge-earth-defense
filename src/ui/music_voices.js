@@ -1,3 +1,14 @@
+// OPT-SND-001 · test-only. Each trial can be separately activated with ?sndtrial=... .
+const OPTSND=(()=>{
+  const q=typeof URLSearchParams==='function'?new URLSearchParams(typeof location==='undefined'?'':location.search):{has:()=>false,get:()=>null};
+  const valid=['auto','all','music','effects','off'];
+  const trials=['gates','star','pad','move','spin','ally','env'];
+  const selected=q.has('sndtrial')?q.get('sndtrial').split(','):q.get('sndenv')==='1'?trials:trials.filter(k=>k!=='env');
+  return {on:q.get('sndopt')!=='0',mode:valid.includes(q.get('sndmode'))?q.get('sndmode'):'all',
+    harmony:q.get('sndharm')==='0'?'off':q.get('sndharm')==='legacy'?'legacy':'gugak',
+    has(k){return this.on&&selected.includes(k)},trials:selected};
+})();
+
 // 소리판을 열 때 악기와 행성 바탕음을 한 번만 만든다.
 function createMusicVoices({ctx,noise,at,env,hz,mark,note,nz,osc,out}){
 let S16;
@@ -8,8 +19,8 @@ const BEDG=[1.15,1,1.15,1.25,.87,.7,1.05,1.1];   /* 행성별 크기 맞춤 (지
 function bTone(type,m,t,len,pk,att,dest,det=0){note(8,t,hz(m));const o=ctx.createOscillator();o.type=type;o.frequency.value=hz(m);o.detune.value=det;const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+att);g.gain.setValueAtTime(pk,t+len-.25);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);o.stop(t+len+.05);return o;}
 let AIRBUS=null, TONEBUS=null;   /* 바탕 안에서: 공기(바람·숨) 소리는 AIRBUS 로, 음 소리는 TONEBUS 로 → 따로 크기 조절 */
 function bWind(t,len,pk,type,f0,f1,q,dest){ if(BEDNOWIND) return; if(dest&&dest===TONEBUS&&AIRBUS) dest=AIRBUS;const sN=ctx.createBufferSource();sN.buffer=noise;sN.loop=true;const f=ctx.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+len);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.5);g.gain.linearRampToValueAtTime(0,t+len);sN.connect(f).connect(g).connect(dest);sN.start(t,Math.random()*.5);sN.stop(t+len+.05);}
-function bMoon(m,t,len,pk,dest,vr=4.5){note(8,t,hz(m));const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);const vib=ctx.createOscillator();vib.frequency.value=vr;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);
-  const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.55);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);vib.start(t);o.stop(t+len+.05);vib.stop(t+len+.05);}
+function bMoon(m,t,len,pk,dest,vr=4.5){note(8,t,hz(m));const lite=typeof PERF!=='undefined'&&PERF.audioLite;const o=ctx.createOscillator();o.type='sine';o.frequency.value=hz(m);let vib=null;if(!lite){vib=ctx.createOscillator();vib.frequency.value=vr;const vg=ctx.createGain();vg.gain.value=hz(m)*.004;vib.connect(vg).connect(o.frequency);}else o.detune.value=(Math.random()-.5)*8;   /* MUS-004 가볍게: 떨림 발진기 없이 살짝 어긋난 음정만 */
+  const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+len*.55);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(dest);o.start(t);o.stop(t+len+.05);if(vib){vib.start(t);vib.stop(t+len+.05);}}
 const BEDS=[
   /* 명왕성 (은아, 숨은 꽃잎): 멀고 작은 빛. 아주 작은 높은 사인이 느리게 번지고, 2마디마다 꽃잎 세 장이 높은 데서 내려앉음 (한 박 뒤 메아리처럼 반만 한 번 더) + 4마디마다 얼음 숨 */
   (ch,t,B,bar,o)=>{bTone('sine',ch.r+12,t,B+.3,.022,.9,o); bTone('sine',ch.r+24,t,B+.3,.009,1.4,o,4);
@@ -43,8 +54,8 @@ const BED_NEPTUNE=[  /* 해왕성: 깊고 차가운 바다. 근음·5도 사인�
     if(bar%2===0)bWind(t,B*2,.018,'lowpass',180,320,.7,o); if(bar%4===1)bMoon(ch.t[3]+12,t,B*1.6,.008,o,3);}][0];
 /* 우주 바탕: 누구를 골라도 늘 맨 아래 깔리는 공통 바탕 (그 위에 고른 말의 행성 바탕). 넓고 멀고 차갑게, 아주 작게:
    높은 근음·5도·9도가 천천히 부풀었다 가라앉고, 마디마다 먼 별빛 한두 점이 아무 때나 반짝, 4마디마다 아주 먼 우주 바람 */
-function bedSpace(ch,t,B,bar,o){ for(const [m,pk] of [[ch.r+24,.008],[ch.r+31,.006],[ch.r+38,.004]]) bMoon(m,t,B*1.15,pk,o,.2);
-  const n=1+(Math.random()<.5?1:0); for(let i=0;i<n;i++){ const m=ch.t[Math.random()*ch.t.length|0]+24, tt=t+S16*(Math.random()*14|0); osc('sine',hz(m),tt,1.6,o,.004,.004); note(8,tt,hz(m)); }
+function bedSpace(ch,t,B,bar,o){ const lite=typeof PERF!=='undefined'&&PERF.audioLite; for(const [m,pk] of (OPTSND.has('pad')?[[ch.r+24,lite?.011:.008]]:lite?[[ch.r+24,.011],[ch.r+31,.007]]:[[ch.r+24,.008],[ch.r+31,.006],[ch.r+38,.004]])) bMoon(m,t,B*(lite?1.02:1.15),pk,o,.2);   /* MUS-004 가볍게: 우주 바탕 3겹→2겹, 다음 마디와 덜 겹침 */
+  const n=OPTSND.has('star')?0:lite?(Math.random()<.5?1:0):1+(Math.random()<.5?1:0); for(let i=0;i<n;i++){ const m=ch.t[Math.random()*ch.t.length|0]+24, tt=t+S16*(Math.random()*14|0); osc('sine',hz(m),tt,1.6,o,.004,.004); note(8,tt,hz(m)); }
   if(bar%4===0) bWind(t,B*2,.006,'bandpass',1800,900,.5,o); }
 /* 행성 바탕 덧칠 (지구만큼 풍성하게 + 행성마다 귀에 걸리는 표시음 하나씩). 지구(1)는 그대로 */
 const BEDX=[
@@ -96,11 +107,67 @@ const TEX=[
   /* 화성: 모래가 사각사각 쓸림 (16분마다 크기 들쭉날쭉한 모래 소리, 마디 따라 밀려왔다 빠짐) */
   (ch,t,B,bar,o)=>{ for(let i=0;i<16;i++){ const sw=.5+.5*Math.sin((i/16+bar*.25)*Math.PI*2); nz(t+i*S16+R_()*.02,.05+R_()*.04,o,(.012+R_()*.018)*sw,'bandpass',3400+R_()*1800,1.2); } }
 ];
+
+// Venus bubbles / Saturn ice grains: combine the existing short particle recipes into one
+// PCM buffer, generated lazily once per four variants. A fixed reference span
+// avoids sudden cache rebuilds during tempo changes; only texture playback rate changes.
+const textureBank=new Map();
+function cachedTexture(hero,t,B,bar,dest){
+  if(!OPTSND.has('env')||![4,6].includes(hero))return false;
+  const rate=ctx.sampleRate,span=2.6,variant=bar%4,key=hero+':'+variant;
+  let buf=textureBank.get(key);
+  if(!buf){
+    buf=ctx.createBuffer(1,Math.ceil((span+.34)*rate),rate);
+    const a=buf.getChannelData(0);
+    let seed=1234567+hero*557+variant*907;
+    const r=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    function grain(at,len,pk,f0,f1=f0,attack=.001){
+      const j=Math.round(at*rate),n=Math.ceil((len+attack)*rate);
+      let phase=0,f=f0,e=1;
+      const attackN=Math.max(1,Math.round(attack*rate)),chirpN=Math.round(.05*rate);
+      const df=Math.pow(f1/f0,1/chirpN),decay=Math.pow(.0001/pk,1/(len*rate)),radians=2*Math.PI/rate;
+      for(let i=0;i<n&&j+i<a.length;i++){
+        phase+=radians*f;if(i<chirpN)f*=df;
+        const amp=i<attackN?i/attackN:e;
+        if(i>=attackN)e*=decay;
+        a[j+i]+=Math.sin(phase)*pk*amp;
+      }
+    }
+    if(hero===4){
+      for(let k=0;k<40;k++){
+        const j=Math.floor(r()*span*rate),pk=.012+r()*.012,fc=Math.min(rate*.45,6500+r()*2500);
+        const w=2*Math.PI*fc/rate,c=Math.cos(w),alpha=Math.sin(w)/2;
+        const b0=(1+c)/(2*(1+alpha)),b1=-2*b0,b2=b0,d1=-2*c/(1+alpha),d2=(1-alpha)/(1+alpha);
+        let x1=0,x2=0,y1=0,y2=0,env=1;const attackN=Math.round(.001*rate),decay=Math.pow(.0001/pk,1/(.004*rate));
+        for(let i=0;i<Math.round(.012*rate)&&j+i<a.length;i++){
+          const x=r()*2-1,y=b0*x+b1*x1+b2*x2-d1*y1-d2*y2;
+          x2=x1;x1=x;y2=y1;y1=y;
+          const e=i<attackN?i/attackN:Math.max(.0001/pk,env);if(i>=attackN)env*=decay;
+          a[j+i]+=y*pk*e;
+        }
+      }
+      for(let i=0;i<5;i++){const at=r()*span,f=1400+r()*1200;grain(at,.07,.012,f,f*1.8);}
+    }else{
+      for(let c=0;c<3;c++){
+        const t0=r()*span;
+        for(let i=0;i<6;i++){
+          const at=t0+i*.035+r()*.03,f=3200+r()*3800;
+          grain(at,.09,.006,f);grain(at,.06,.003,Math.min(rate*.47,f*1.47));
+        }
+      }
+    }
+    if(textureBank.size>=16)textureBank.delete(textureBank.keys().next().value);
+    textureBank.set(key,buf);
+  }
+  const src=ctx.createBufferSource();src.buffer=buf;src.playbackRate.value=span/B;src.connect(dest);src.start(t);
+  return true;
+}
+
 let BEDI=1;
 function bed(s,t,ME,stepDuration){
   S16=stepDuration;
   const P_=at(s),bar=P_.lb,st=s%16,ch=P_.ch,B=S16*16;if(st!==0)return;
-  BEDI=typeof ME==='number'?ME:1; const g=ctx.createGain();g.gain.value=BEDG[BEDI];g.connect(out(8)); g.gain.value*=BEDALL; const tb=ctx.createGain(),ab=ctx.createGain(); tb.gain.value=BEDTONE; ab.gain.value=BEDAIR; tb.connect(g); ab.connect(g); TONEBUS=tb; AIRBUS=ab;   /* 공기 크게, 음 작게 */ BEDNOWIND=BEDI!==1; BEDS[BEDI](ch,t,B,bar,tb); if(BEDX[BEDI]) BEDX[BEDI](ch,t,B,bar,tb); if(TEX[BEDI]) TEX[BEDI](ch,t,B,bar,ab); if(typeof SPACEG==='undefined'||SPACEG>0) { const sp=ctx.createGain(); sp.gain.value=SPACEK; sp.connect(g); TONEBUS=sp; AIRBUS=sp; BEDNOWIND=true; bedSpace(ch,t,B,bar,sp); BEDNOWIND=false; }
+  BEDI=typeof ME==='number'?ME:1; const g=ctx.createGain();g.gain.value=BEDG[BEDI];g.connect(out(8)); g.gain.value*=BEDALL; const tb=ctx.createGain(),ab=ctx.createGain(); tb.gain.value=BEDTONE; ab.gain.value=BEDAIR; tb.connect(g); ab.connect(g); TONEBUS=tb; AIRBUS=ab;   /* 공기 크게, 음 작게 */ BEDNOWIND=BEDI!==1; BEDS[BEDI](ch,t,B,bar,tb); if(BEDX[BEDI]) BEDX[BEDI](ch,t,B,bar,tb); if(TEX[BEDI]&&!cachedTexture(BEDI,t,B,bar,ab)) TEX[BEDI](ch,t,B,bar,ab); if((typeof SPACEG==='undefined'||SPACEG>0)&&(!(typeof PERF!=='undefined'&&PERF.sfxPhys)||['music','all'].includes(OPTSND.mode))) { const sp=ctx.createGain(); sp.gain.value=SPACEK; sp.connect(g); TONEBUS=sp; AIRBUS=sp; BEDNOWIND=true; bedSpace(ch,t,B,bar,sp); BEDNOWIND=false; }
   setTimeout(()=>{try{g.disconnect();}catch(e){}},(t-ctx.currentTime+B*2.2)*1000); mark(8,t); mark(9,t+B*.5);}
 function petals(ch,t,n,pk,dest,spread){for(let i=0;i<n;i++){const tt=t+Math.random()*spread,m=ch.t[Math.floor(Math.random()*ch.t.length)]+24,x=ctx.createOscillator();x.type='sine';x.frequency.value=hz(m)*(1+(Math.random()-.5)*.003);
   const g=ctx.createGain();g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(pk*(.5+Math.random()*.5),tt+.01);g.gain.exponentialRampToValueAtTime(.0001,tt+.5+Math.random()*.4);x.connect(g).connect(dest);x.start(tt);x.stop(tt+1);}}   /* 꽃잎 흩날림: 화음 음 중 아무거나, 아무 때나 작게 톡톡 */
@@ -143,4 +210,87 @@ const SUPN=['신비 벨','마림바','맑은 리드','고토 튕김','잔물결'
 /* 보조 악기 크기 맞춤 (따로 녹음해 잰 크기가 30배까지 달라 몇 개만 들렸음 → 비슷한 크기로) */
 const SUPG=[1.1,.8,2.4,1.6,1.5,2.5,1.2,.5];   /* 보조 크기 맞춤 (따로 녹음해 재서, 0.5초 RMS 약 0.028 로) */
   return {bed,bWind,petals,bassV,BASS,SUP,SUPG};
+}
+
+// Cached, single-source Gugak accompaniment. Registers and timbres follow the
+// eight approved character voices; pitch classes are still the original score.
+const GUGAK_HARMONY={max:3,level:.35,register:[62,59,50,74,65,48,57,45]};
+function createGugakHarmony(ctx,hz){
+  const bank=new Map(),active=new Set();
+  const info={notes:0,buffers:0,peakChord:0};
+  function sample(hero){
+    if(bank.has(hero))return bank.get(hero);
+    const sr=ctx.sampleRate,dur=.42,f=hz(GUGAK_HARMONY.register[hero]),tau=2*Math.PI;
+    const buf=ctx.createBuffer(1,Math.round(sr*dur),sr);
+    const data=buf.getChannelData(0);
+    let seed=312+hero,noise=0,low=0,energy=0,peak=0;
+    const bowed=hero===1||hero===7,wind=hero===3;
+    const attack=bowed?.024:wind?.018:.004;
+    const decay=hero===5?.10:hero===4?.19:bowed||wind?.38:hero===6?.21:.16;
+    const cutoff=[2800,2200,1700,3300,2800,1500,2300,1200][hero];
+    const alpha=1-Math.exp(-tau*cutoff/sr);
+    for(let i=0;i<data.length;i++){
+      const t=i/sr,p=tau*f*t,edge=1-Math.exp(-t/.018),hit=Math.exp(-t/.023);
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      noise+=.32*(seed/2147483648-1-noise);
+      let v=0;
+      if(bowed){
+        const q=p-(hero===7?2.7:1.6)*edge+.075*Math.sin(38*t);
+        v=.78*Math.sin(q)+.38*Math.sin(2*q)+.23*Math.sin(3*q)+.11*Math.sin(5*q)+.09*noise;
+        if(hero===7)v+=.16*Math.sin(4*q);
+      }else if(wind){
+        const q=p-.7*edge+.04*Math.sin(34*t);
+        v=.9*Math.sin(q)+.18*Math.sin(2*q)+.07*Math.sin(3*q)+.11*noise;
+      }else if(hero===6){
+        v=.74*Math.sin(p)+.16*Math.sin(1.009*p)+.18*Math.sin(2.36*p)*Math.exp(-t/.09);
+      }else if(hero===4){
+        v=.78*Math.sin(p)+.26*Math.sin(1.006*p)+.26*Math.sin(2.008*p)+.17*Math.sin(3.04*p)*hit;
+      }else if(hero===5){
+        const q=p+tau*1.6*edge;
+        v=Math.sin(q)+.34*Math.sin(1.61*q)+.14*Math.sin(2.37*q)+.45*hit*noise;
+      }else{
+        const q=p+(hero===2?1.4:.35)*edge;
+        v=.9*Math.sin(q)+.48*Math.sin(2*q)+.20*Math.sin(3.02*q)+.25*hit*noise;
+        if(hero===2)v+=.12*Math.sin(4*q);
+      }
+      const a=Math.max(0,Math.min(1,t/attack,(dur-t)/.024))*Math.exp(-t/decay);
+      low+=alpha*(v-low);
+      const x=low*a;
+      data[i]=x;energy+=x*x;peak=Math.max(peak,Math.abs(x));
+    }
+    // Equal nominal RMS; keep transient peaks soft enough for a three-note chord.
+    const norm=Math.min(.12/Math.sqrt(energy/data.length||1),.38/(peak||1));
+    for(let i=0;i<data.length;i++)data[i]*=norm;
+    bank.set(hero,buf);info.buffers++;
+    return buf;
+  }
+  function play(notes,t,span,dest){
+    const n=Math.min(GUGAK_HARMONY.max,notes.length);
+    if(!n)return;
+    info.peakChord=Math.max(info.peakChord,n);
+    for(let i=0;i<n;i++){
+      const [hero,m]=notes[i],ref=GUGAK_HARMONY.register[hero];
+      if(ref===undefined)continue;
+      let pitch=m;
+      while(pitch<ref-6)pitch+=12;
+      while(pitch>ref+6)pitch-=12;
+      const b=sample(hero),rate=Math.pow(2,(pitch-ref)/12);
+      const len=Math.min(b.duration/rate,span,.20);
+      const src=ctx.createBufferSource(),g=ctx.createGain();
+      src.buffer=b;src.playbackRate.value=rate;
+      const level=1/Math.sqrt(n);
+      g.gain.setValueAtTime(level,t);
+      g.gain.setValueAtTime(level,t+Math.max(0,len-.024));
+      g.gain.linearRampToValueAtTime(0,t+len);
+      src.connect(g).connect(dest);
+      active.add(src);info.notes++;
+      src.addEventListener('ended',()=>{active.delete(src);try{src.disconnect();g.disconnect()}catch(_){}},{once:true});
+      src.start(t);src.stop(t+len);
+    }
+  }
+  function stop(){
+    for(const s of active){try{s.stop();s.disconnect()}catch(_){}}
+    active.clear();
+  }
+  return {play,stop,stats:()=>({...info,active:active.size})};
 }

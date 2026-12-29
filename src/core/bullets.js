@@ -13,7 +13,7 @@ function fireAtt(u,x){ x.mesh.getWorldPosition(_wp); u.getWorldPosition(_up); co
   const from=_wp.clone().addScaledVector(dir,.6); CUR=u;
   const ud=u.userData; ud.kv=(ud.kv||new THREE.Vector3()).addScaledVector(dir,-Math.min(4,REC*x.vol));
   if(x.t===5){ const N=Math.max(1,Math.floor(x.vol)), bb=sgBundles(N), an=shotgunAngles(bb.length,N); bb.forEach((n,i)=>soon(()=>spawnBullet(5,from,rotY(dir,an[i]),sgOpt(n)),SG_JIT)); }
-  else spawnBullet(x.t,from,dir,{att:true,vol:x.vol}); }
+  else { const mi=(MIXFX.on&&MIXFX.att&&u===player&&GAME.on)?mixInfoAtt(x.t):null; spawnBullet(x.t,from,dir,mi?{att:true,vol:x.vol,mix:mi}:{att:true,vol:x.vol}); } }   /* 12-29 08:46 디렉터: 부착 말은 주입 순서에서 자기 뒤에 들어온 효과만 받는 복합탄 (mixInfoAtt) */
 function unitHalos(){ for(const u of [player,...AI.map(a=>a.o)]){ if(u.userData.halo){ u.remove(u.userData.halo); u.userData.halo=null; } if(haloGeo){ const h=new THREE.Mesh(haloGeo,unitHaloMat); h.scale.setScalar(1.9); h.position.y=-.06;   /* 말 바로 밑에 붙임 (낮으면 비스듬한 카메라에서 아래로 밀려 보임) */ u.add(h); u.userData.halo=h; } } }
 function spawnBullet(t,p,dir,o={}){
   if(o.kid && KJIT>0 && !o.noJit){ dir=rotY(dir,(Math.random()-.5)*12); if(o.sp) o.sp*=.8+Math.random()*.4; }
@@ -22,9 +22,10 @@ function spawnBullet(t,p,dir,o={}){
   if(o.kid && INST){ pos=new THREE.Vector3(p.x,1.2,p.z); }
   else { obj=o.kid?mesh(KID[t],MAT[t]):t===3?shuriken():mesh(GEO[t],MAT[t]); obj.position.set(p.x,1.2,p.z); scene.add(obj); pos=obj.position; }
   // 주입: 부피와 모든 스탯 +25%씩. 사거리(지수 0.7)·탄속(지수 0.5)은 덜 늘어남. 보이는 크기는 그대로, 판정은 ∛부피
-  const v0=o.kid?1:(o.vol||volOf(t)), g=o.kid?1:v0/BASE_V[t], VN=o.kid?1:Math.max(1,Math.floor(v0)), kn=o.kid?0:([3,5,7].includes(t)?VN:VN-1), range=Math.min(o.kid?1e9:RG_CAP,T.rg*Math.pow(g,RG_EXP)), s=o.sp||(o.kid?T.sp:parentSpeed(t,g));
+  const v0=o.kid?1:(o.vol||volOf(t)), g=o.kid?1:v0/BASE_V[t], VN=o.kid?1:Math.max(1,Math.floor(v0)), kn0=o.kid?0:([3,5,7].includes(t)?VN:VN-1), range=Math.min(o.kid?1e9:RG_CAP,T.rg*Math.pow(g,RG_EXP)*(o.kid?1:RATER(t))), s=o.sp||(o.kid?T.sp:parentSpeed(t,g));
   /* 최대 사거리: 화면 밖으로 안 나가게. 모탄 탄속은 클수록 빠름 (parent.js) */
-  const b={t,o:obj,p:pos,v:dir.clone().setY(0).normalize().multiplyScalar(s),s,g,hitR:.45*Math.cbrt(g),vol:v0,kn,owner,turn:3.4,seek:24,mf:o.mf||1,seg:0,rot:Math.random()*6,life:0,max:o.life||Math.min(range,o.to||1e9)/s,
+  let kn=kn0; if(!o.kid&&kn>0&&typeof CD0!=='undefined') kn=Math.max(1,Math.round(kn*TYPES[t].cd/CD0[t]));   /* 12-25: 발사 간격 바뀐 만큼 자탄 수 보정 */
+  const b={t,o:obj,p:pos,v:dir.clone().setY(0).normalize().multiplyScalar(s),s,g,hitR:.45*Math.cbrt(g),vol:v0,kn,owner,turn:3.4,seek:24,mf:o.mf||1,seg:0,rot:Math.random()*6,sd:Math.random()<.5?-1:1,life:0,max:o.life||Math.min(range,o.to||1e9)/s,
     kid:!!o.kid,mine:!!o.mine,home:!!o.home,mseek:!!o.mseek,boom:!!o.boom,suck:!!o.suck,kp:o.kp||0,kb:o.kb||0,curl:o.curl||0,drag:o.drag||0,hover:false,stuck:null,emitT:.15,emitted:0,budget:kn,
     n:o.n||1,n0:o.n||1,ks:Math.cbrt(o.n||1),bs:o.kid?1:bsOf(kn),pierce:t===2&&!o.kid?VN:0,bounce:t===1&&!o.kid?VN-1:0,vs:1,hs:o.att&&typeof MAINVOL!=='undefined'&&MAINVOL>0?Math.cbrt(v0/MAINVOL):1,hit:new Set(),drop:0,groups:t===6&&!o.kid&&kn>0?Math.ceil(1/CDROP):0};
   if(o.to&&!o.kid) b.toD=Math.min(range,o.to);
@@ -35,9 +36,12 @@ function spawnBullet(t,p,dir,o={}){
   b.t0=SIMT;   /* 태어난 시각 (자탄 근거리 피해) */
   b.sBase=Math.hypot(b.v.x,b.v.z)||s;   /* 처음 기본 탄속 (탄 종류 보정 뒤, 달리기 가속 전). 가속 배율 = 지금 속도 ÷ sBase */
   /* 탄 가속 (빠른 말 특기): 달리는 빠르기 × 말 속도 스탯 만큼 탄이 빨라짐. 시아(속도 10) 최고속으로 앞을 향해 쏘면 +50%, 부스터면 더. 유노(속도 1)는 거의 없음. 사거리(거리)는 그대로 */
-  if(!o.kid&&owner===player&&CTRL.inheritK&&typeof pSpd!=='undefined'&&pSpd>0){ const mo=MOT[sel], top=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, dn=b.v.clone().normalize(), fw=Math.max(0,Math.cos(pHead)*dn.x+Math.sin(pHead)*dn.z);
+  if(!o.kid&&owner===player&&CTRL.inheritK&&typeof pSpd!=='undefined'&&pSpd>0){ const mo=moOf(), top=(CTRL.speedBase+mo.s*CTRL.speedPer)*CTRL.unit, dn=b.v.clone().normalize(), fw=Math.max(0,Math.cos(pHead)*dn.x+Math.sin(pHead)*dn.z);
     const mul=1+CTRL.inheritK*(mo.s/10)*Math.min(2,pSpd/top)*fw; if(mul>1.001){ b.max/=mul; b.s*=mul; b.v.multiplyScalar(mul); } }
   if(o.mix && !o.kid) makeMix(b,Math.max(0,VN-1),o.mix);   // 복합탄: 자탄 몫을 종류별로 나눔
+  if(o.turCC) b.turCC=o.turCC;   /* 터렛 자탄: 맞히면 CC 본편 */
+  if(!o.kid&&owner===player){ player.userData.kn=kn; const mf2=(t!==2&&b.mix&&MIXFX.on)?b.mix.cnt[2]/b.mix.cnt.reduce((x,y)=>x+y,0):0;   /* 12-29 02:09 디렉터: 세모를 섞은 복합 모탄에도 와류 (섞은 비율만큼 가늘게) */
+    if((t===2||mf2>0)&&typeof bandNew==='function'){   /* 12-27 22:30 디렉터: 와류(날개 두 줄)는 세모 탄만 — 시아에 붙인 다른 탄은 자기 꼬리, 다른 말에 붙인 세모 탄은 와류 */ soon(()=>{ if(b.dead) return; const q=bandNew(SIA.bandW*.6*(t===2?1:Math.max(MIXFX.bandMin,Math.sqrt(mf2)))); q.src=b; q.life=CC.siaMom; b.hasBand=t===2; },0); } }   /* 시아 모탄: 지나간 길에 짧은 와류 (.6초) */   /* 윤슬 반짝이 세기 = √(지금 모탄 자탄 수) */
   B.push(b); return b;
 }
 // 모탄은 자탄을 하나 내보낼 때마다 구슬 하나만큼 작아짐. 다 내보내면 자탄 크기(구슬 1개)가 됨
@@ -73,7 +77,7 @@ function ending(b){
   if(STAGE.on && !b.kid && [1,4,6].includes(b.t) && STAGE.types.includes(b.t) && b.budget>0){ const k=b.budget; b.budget=0; spit(b,k,false); burst(b.p,TYPES[b.t].c,14,1.1); }   /* 콰아앙: 안 맞고 사거리 끝에 와도 남은 자탄 한 번에 */
   /* 집속이 안 맞고 사거리 끝에 오면 남은 자탄을 그 자리에 흩뿌림 (예전엔 그냥 사라졌음) */
   if(!b.kid && b.t===6 && !b.mix && b.budget>0 && CLUSTER.endSpit){ const k=b.budget; b.budget=0; spit(b,k,false); }
-  if(!b.kid){ if(b.t===3){ vortex(b.p,b.g,clf(3,b.vol),Math.max(0,b.budget),b.bs,b.owner,b.s); b.budget=0; } if(b.t===7){ explode(b.p,b.g,clf(7,b.vol)); arriveKids(b); } }
+  if(!b.kid){ if(b.t===3){ vortex(b.p,b.g*RATEK(3),clf(3,b.vol),Math.max(0,b.budget),b.bs,b.owner,b.s); b.budget=0; } if(b.t===7){ explode(b.p,b.g*RATEK(7),clf(7,b.vol)); arriveKids(b); } }
   kill(b);
 }
 // 집속 뿌리는 방향·속도 (CLSHAPE): side 옆 들쭉날쭉 · line 정확히 90° · sweep 앞쪽 V
@@ -103,3 +107,14 @@ let REC=.08, RESTORE=3,   /* 반동 크게 줄임 (예전 .3 / .8): 탄이 쏜 �
 function recoil(o,dt){ const u=o.userData; if(!u.off) u.off=new THREE.Vector3(); if(u.kv){ u.off.addScaledVector(u.kv,dt); u.kv.multiplyScalar(Math.exp(-5*dt)); } u.off.multiplyScalar(Math.exp(-RESTORE*dt)); if(u.off.length()>3) u.off.setLength(3); return u.off; }
 function steer(b,m,turn,dt){ const want=Math.atan2(m.p.z-b.p.z,m.p.x-b.p.x), cur=Math.atan2(b.v.z,b.v.x); let d=want-cur; d=Math.atan2(Math.sin(d),Math.cos(d)); const st=Math.max(-turn*dt,Math.min(turn*dt,d)), a=cur+st; const sp=b.v.length(); b.v.set(Math.cos(a),0,Math.sin(a)).multiplyScalar(sp); return Math.abs(st); }
 // 명중했을 때: 탄 종류마다 생성 시점이 다름
+
+/* 12-27 20:52 디렉터: 모탄을 날아가는 방향으로 길게, 옆으로 좁게 (돌던 모양 그대로 늘림). 겉모습만 */
+const BSM={a:new THREE.Matrix4(),d:new THREE.Matrix4(),r:new THREE.Matrix4(),z:new THREE.Vector3()};
+/* 12-27 22:10 디렉터: 날아가는 경로를 따라 — 속도값 대신 실제로 움직인 방향(휘는 길·튕김·유도 그대로), 빠를수록 길게, 멈춘 탄(지뢰 등)은 안 늘림 */
+function bulletStretch(b,dt){ const o=b.o, dx=o.position.x-(b.lpx??o.position.x), dz=o.position.z-(b.lpz??o.position.z); b.lpx=o.position.x; b.lpz=o.position.z;
+  const sp=dt>0?Math.hypot(dx,dz)/dt:0; if(sp>.5){ const a=Math.atan2(dx,dz); if(b.sh==null) b.sh=a; else { const d=Math.atan2(Math.sin(a-b.sh),Math.cos(a-b.sh)); b.sh+=d*Math.min(1,dt*BSTRETCH.turn); } }
+  const f=Math.min(1,sp/BSTRETCH.full); b.sf=(b.sf??0)+(f-(b.sf??0))*Math.min(1,dt*8);
+  if(b.sh==null||b.sf<.02){ if(!o.matrixAutoUpdate) o.matrixAutoUpdate=true; return; }
+  o.matrixAutoUpdate=false; const h=b.sh, L=1+(BSTRETCH.long-1)*b.sf, W=1+(BSTRETCH.side-1)*b.sf;
+  BSM.a.compose(BSM.z,o.quaternion,o.scale); BSM.r.makeRotationY(h); BSM.d.makeScale(W,1,L).premultiply(BSM.r).multiply(BSM.r.makeRotationY(-h));
+  o.matrix.multiplyMatrices(BSM.d,BSM.a); o.matrix.setPosition(o.position); o.matrixWorldNeedsUpdate=true; }

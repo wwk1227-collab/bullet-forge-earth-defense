@@ -21,12 +21,12 @@ function hexOpen(s,sm){ const k=Math.floor(s/4), j=s%4; if(j===0) return true; i
 const gameInj=()=>GAME.gains.filter(g=>g.mode==='merge'||(g.mode==='inject'&&g.id===sel)).map(g=>g.id);
 
 // 판 시작: 운석·탄 정리, 말 제자리, 카드 0장
-function gameStart(){ GAME.t0=SIMT;
+function gameStart(){ GAME.t0=SIMT; GAME.cleared=false; GAME.lost=false; clearHide();
   for(const m of M) if(!m.dead) removeMeteor(m);
   for(const b of B) kill(b);
   B.length=0; LATER.length=0; PULLS.length=0;
   Object.assign(GAME,{practice:false, on:true, over:false, lv:0, xp:0, gains:[], picks:0, inv:GAMECFG.startInvuln, offer:null});
-  SIMT=0; score=0; shield=100; if(typeof EHITS!=='undefined') EHITS.length=0; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
+  SIMT=0; GAME.t0=0; GAME.seq=(GAME.seq||0)+1; if(typeof hpReset==='function') hpReset(); if(typeof metXReset==='function') metXReset(); score=0; shield=100;   /* 판 시각 0부터 (예전엔 t0에 이전 판 시각이 남아 다시 시작하면 특수 운석이 300초 뒤로 밀림, MON-002 검증 버그 1) */ if(typeof EHITS!=='undefined') EHITS.length=0; PL.set(0,0,15); pSpd=0; TGT=null; tScr=null;
   player.userData.tank=null; player.userData.cd=0;
   AI.forEach(a=>a.o.visible=false); aiStart(GAME.players);
   applyGains(); cardsHide(); resultHide(); traitsReset(); sweepSetup();
@@ -55,7 +55,10 @@ function gameTake(id,mode,slot){
 }
 // 맞음: 마지막 카드가 빠짐. 카드가 없으면 끝
 function gameHit(m){
-  burst(m.p,'#ff6688',12,.9); removeMeteor(m);
+  if(HPCFG.on&&typeof horseHit==='function'){ horseHit({o:player,p:PL,me:true},m); return; }   /* HP-001: 카드 대신 체력 4칸 (말만 튕김, 운석 그대로) */
+  /* 디렉터 12-23 (윤호 실기: 특수 운석을 몸으로 들이받아 없앰): 특수 운석·그 조각은 안 없어지고 말이 반대로 튕겨 나감 (카드는 똑같이 빠짐) */
+  if(m.mx&&PLBUMP.on){ const dx=PL.x-m.p.x, dz=PL.z-m.p.z, d=Math.hypot(dx,dz)||1; PLKICK.set(dx/d*PLBUMP.sp,0,dz/d*PLBUMP.sp); burst(new THREE.Vector3(PL.x-dx/d*1.2,1.2,PL.z-dz/d*1.2),'#ff6688',12,.9); m.flash=1; }
+  else { burst(m.p,'#ff6688',12,.9); removeMeteor(m); }
   if(GAME.practice){ GAME.inv=1; return; }   /* 탄 실험: 맞아도 빌드가 안 줄어듦 */
   if(!GAME.gains.length){ gameEnd(false,'말이 부서졌어요'); return; }
   GAME.gains.pop(); GAME.lv--;
@@ -69,7 +72,7 @@ function gameStep(dt){
   if(!GAME.on||GAME.over) return;
   GAME.inv=Math.max(0,GAME.inv-dt);
   playerBlink(GAME.inv<=0||Math.sin(SIMT*30)>0);
-  if(GAME.inv<=0 && !BOTTEST.active && !traitInvuln() && DIFF!=='easy'){
+  if(GAME.inv<=0 && !GAME.dead && !BOTTEST.active && !traitInvuln() && DIFF!=='easy'){
     for(const m of M){
       if(m.dead) continue;
       if(Math.hypot(m.p.x-PL.x,m.p.z-PL.z)<m.r*.55+GAMECFG.hitR){ gameHit(m); break; }
@@ -77,10 +80,14 @@ function gameStep(dt){
   }
   if(GAME.offer && typeof cardsTick==='function') cardsTick(dt);   /* 고르는 시간(pickTime) 지나면 랜덤 주입 */
   else if(GAME.offer && GAME.picks>1) gameTake(sel,'inject');   /* 카드는 다음 레벨업까지 기다림. 그 전에 안 고르고 또 레벨업하면 그때 본체 주입 */
-  if(SIMT>=GAMECFG.round&&!GAME.practice) gameEnd(true,'5분을 버텼어요');   /* 탄 실험(믹싱 창)은 끝나지 않음 */
+  if(SIMT>=GAMECFG.round&&!GAME.practice&&(BOTTEST.active||SWEEP.active)) gameEnd(true,'5분을 버텼어요');   /* AI 시험·혼자 막기 시험은 예전처럼 5분에 끝 */
+  else if(SIMT>=GAMECFG.round&&!GAME.practice&&!GAME.cleared){ GAME.cleared=true; clearShow(); }   /* 12-27 00:08 디렉터: 5분 버티면 지구 위에 Clear·점수·exit, 판은 계속 (탄 실험은 끝나지 않음) */
 }
 function gameEnd(win,why){
   if(GAME.over) return;
+  if(GAME.cleared&&!BOTTEST.active&&!SWEEP.active) return;   /* 12-27 02:25 디렉터: 클리어 뒤엔 지구가 부서져도 결과창(한글) 안 띄움 — Clear 화면 그대로 계속 움직이다 exit로 나감 */
+  if(!win&&!BOTTEST.active&&!SWEEP.active&&!GAME.practice){ GAME.cleared=true; GAME.lost=true; cardsHide(); clearShow('Game Over'); return; }   /* 12-27 09:03 디렉터: 게임 오버에서도 계속 움직이게 — Clear 화면처럼 Game Over 카드만 띄우고 판은 계속 */
+  clearHide();
   GAME.over=true; botRecord(); sweepRecord(); playerBlink(true); cardsHide();
   if(BOTTEST.active){
     BOTTEST.done++;
@@ -91,7 +98,7 @@ function gameEnd(win,why){
   }
   resultShow(win,why);
 }
-function gameQuit(){ const wasPr=GAME.practice; GAME.practice=false; hudHide(); menuShow('title'); if(wasPr&&typeof mixShow==='function') setTimeout(()=>mixShow(true),0);   /* 탄 실험 끝나면 믹싱 창으로 */
+function gameQuit(){ clearHide(); GAME.cleared=false; GAME.lost=false; const wasPr=GAME.practice; GAME.practice=false; hudHide(); menuShow('title'); if(wasPr&&typeof mixShow==='function') setTimeout(()=>mixShow(true),0);   /* 탄 실험 끝나면 믹싱 창으로 */
   BOTTEST.active=false; if(SWEEP.active) sweepEnd(); SWEEP.show=false;
   GAME.on=false; GAME.over=false; GAME.gains=[]; GAME.picks=0; GAME.offer=null;
   INJ=0; ATT=0; buildHalo(); buildAtt(); playerBlink(true);

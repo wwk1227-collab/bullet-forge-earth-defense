@@ -40,6 +40,6 @@ const KB=[];
   const pos=rg.attributes.position, uv=rg.attributes.uv;
   for(let i=0;i<pos.count;i++){ const r=Math.hypot(pos.getX(i),pos.getZ(i)); uv.setXY(i,(r-(K.r0-4))/((K.r1+4)-(K.r0-4)),.5); }
   const dust=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({map:tx,color:K.dust,transparent:true,opacity:K.dustOp,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
-  dust.position.y=.05; scene.add(dust);
+  dust.position.y=.05-FLOOR.drop;   /* 바닥과 같이 내림 */ scene.add(dust);
 })();
 function kuiperStep(dt){ for(const k of KB) k.grp.rotation.y+=k.sp*dt; }

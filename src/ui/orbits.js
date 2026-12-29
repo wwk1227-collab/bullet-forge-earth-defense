@@ -7,11 +7,11 @@ const ORB={ on:true, k:.15, r0:10, dr:3.6, size:1,
 const orbG=new THREE.Group(); orbG.visible=false; scene.add(orbG);
 const orbU=ORB.order.map((u,i)=>{ if(u===1) return null; const r=ORB.r0+ORB.dr*i;   /* 여울 = 가운데 지구 그 자체라 궤도에 안 띄움 (지구 궤도 자리는 비워 둠) */
   const ring=new THREE.Mesh(new THREE.RingGeometry(r-.05,r+.05,128).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:TYPES[u].c,transparent:true,opacity:.3,depthWrite:false}));
-  ring.position.y=.05; orbG.add(ring);
+  ring.position.y=.05-FLOOR.drop; orbG.add(ring);
   const o=GEO[u]?new THREE.Mesh(GEO[u],new THREE.MeshBasicMaterial({color:lighten(TYPES[u].c,.1)})):shuriken(); o.scale.setScalar(ORB.size); o.position.y=1.2; orbG.add(o);
   return {u,r,o,ring,a:Math.random()*Math.PI*2,w:ORB.k*ORB.kms[i]/r}; }).filter(Boolean);
 let orbLast=performance.now();
 (function orbTick(){ requestAnimationFrame(orbTick); const now=performance.now(), dt=Math.min(.1,(now-orbLast)/1000); orbLast=now;
   const show=ORB.on&&document.body.classList.contains('menu')&&typeof selEl!=='undefined'&&!selEl.hidden; orbG.visible=show; if(!show) return;
   for(const U of orbU){ U.a+=U.w*dt; U.o.position.set(Math.cos(U.a)*U.r,1.2,Math.sin(U.a)*U.r); U.o.rotation.y+=dt*1.2;
-    const on=U.u===sel; U.ring.material.opacity=on?.7:.28; } })();
+    const on=U.u===sel; U.ring.visible=on; U.ring.material.opacity=.55; } })();   /* 12-29 00:13 디렉터: 궤도 선 7개가 바닥 동심원과 겹쳐 어지러움 → 고른 말 궤도만 보임 */

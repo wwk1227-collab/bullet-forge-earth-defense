@@ -3,7 +3,7 @@
 // 돌려줌: {x,z 겨눌 자리, miss 가장 가까울 때 거리, ok 맞을 만큼 가까운지}. 숫자는 balance.js 의 AIM
 function aimPath(from,t,vol,m){
   const g=Math.max(1,vol/BASE_V[t]), s=parentSpeed(t,g);
-  const range=Math.min(RG_CAP,TYPES[t].rg*Math.pow(g,RG_EXP)), T=range/s;
+  const range=Math.min(RG_CAP,TYPES[t].rg*Math.pow(g,RG_EXP)*RATER(t)), T=range/s;
   const hr=(.45*Math.cbrt(g)+m.r*.55)*AIM.slack, vx=m.v.x+m.kick.x, vz=m.v.z+m.kick.z, dt=AIM.dt;
   let ang=Math.atan2(m.p.z-from.z,m.p.x-from.x), out=null;
   for(let it=0;it<AIM.iter;it++){

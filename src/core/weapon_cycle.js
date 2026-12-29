@@ -1,9 +1,10 @@
 // WPN-006: 수동 근접 4종의 공통 연료 이전, 생성, 접촉, 소모 및 자탄.
-const cycleSword=()=>WPNCFG.on&&(sel===2||sel===4);
-const cycleHammer=()=>WPNCFG.on&&sel===7;
-const cycleRing=()=>WPNCFG.on&&sel===1;
+/* MOV-001: 말이 아니라 고른 특수기로 (검 = 세모·별·하늬·태을 같은 검, 우리 = 날리는 검, 방패 = 원 고리) */
+const cycleSword=()=>WPNCFG.on&&skillOf()==='sword'&&sel!==7;
+const cycleHammer=()=>WPNCFG.on&&skillOf()==='sword'&&sel===7;
+const cycleRing=()=>WPNCFG.on&&skillOf()==='shield';
 const cycleStrike=()=>cycleSword()||cycleHammer()||cycleRing();
-const cycleHits=()=>WPNCYCLE.hits[sel];
+const cycleHits=()=>WPNCYCLE.hits[sel]||5;
 const manualUnit=()=>btMax()/cycleHits();
 const manualRemaining=()=>WPN.on&&WPN.c>0?Math.min(cycleHits(),Math.max(1,Math.ceil(WPN.c/manualUnit()-1e-8))):0;
 const WC={type:-1,cd:0,used:0,prev:null,prevRaw:null,origin:null,angle:null,length:0,earth:null,contacts:new Set()};
@@ -11,20 +12,21 @@ const wrapWpn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function resetWeaponPath(){
   Object.assign(WC,{prev:null,prevRaw:null,origin:null,angle:null,length:0,earth:null});
   WC.contacts.clear(); BA.length=0; SWTR.length=0; drawn=false;
-  for(const t of [1,2,4,7]) hideWeaponStrokes(t);
+  for(const t of [1,2,3,4,6,7]) hideWeaponStrokes(t);
 }
 function cycleReset(){
   resetWeaponPath(); Object.assign(WC,{type:-1,cd:0,used:0});
   Object.assign(WPN,{on:false,c:0,c0:0,spawnMax:0,pop:-9});
   WPNCTX=false;
 }
-function cycleBreak(){ WPN.on=false; WPN.c=0; resetWeaponPath(); }
+function cycleBreak(){ if(WPN.on&&PERF.coreSix) SFXPHYS.bladeEdge(false); WPN.on=false; WPN.c=0; resetWeaponPath(); }
 function cycleDeposit(charge){
   if(!cycleStrike()||!(charge>0)) return;
   if(WC.type!==sel){ cycleReset(); WC.type=sel; }
   if(!WPN.on){
-    resetWeaponPath(); Object.assign(WPN,{on:true,c:0,c0:0,spawnMax:btMax(),pop:SIMT}); WC.used=0; WC.cd=0;
+    resetWeaponPath(); Object.assign(WPN,{on:true,c:0,c0:0,spawnMax:btMax(),pop:SIMT}); if(PERF.coreSix) SFXPHYS.bladeEdge(true); WC.used=0; WC.cd=0;
   }
+  const over=Math.max(0,WPN.c+charge-btMax()); if(over>0&&typeof starMineFeed==='function'){ starMineFeed(over); hnFeed(over); uriFeed(over); }   /* 넘친 부스터탄: 윤슬 파편 지뢰 · 시아 관통 지뢰 */
   WPN.c=Math.min(btMax(),WPN.c+charge); WPN.c0=Math.max(WPN.c0,WPN.c); WPN.spawnMax=btMax();
 }
 function cycleTarget(x,z,r){
@@ -41,8 +43,9 @@ function manualTailAngles(base,dt){
   const N=TRAIT.bendN, SW=TRAIT.star;
   if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
   BA[0]=base;
+  const UB=sel===7?URIBLADE:sel===3?HNBLADE:sel===6?TAEBLADE:null, U=!!(UB&&UB.on);   /* 12-28 18:05·18:20 디렉터: 우리 육각검·하늬 검은 60% 지점부터 샴시르처럼 자연스럽게 휨 (끝만 꺾이지 않게 빠르기를 서서히 바꿈) */
   for(let k=1;k<=N;k++){
-    const K=k/N<SW.from?SW.K0:SW.K;
+    const f=k/N, K=U?((f<UB.from||UB.from>=1)?UB.K0:UB.K1*Math.pow(UB.K/UB.K1,Math.pow((f-UB.from)/(1-UB.from),UB.ease))):(f<SW.from?SW.K0:SW.K);
     BA[k]+=wrapWpn(BA[k-1]-BA[k])*(1-Math.exp(-dt*K));
   }
 }
@@ -91,10 +94,15 @@ function manualContact(m,points,r){
 // 분리 후 재접촉 전까지 재차감 금지. 빠른 회전에서는 프레임 사이의 실제 궤적도 검사.
 function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   if(!cycleStrike()||!WPN.on) return false;
+  if(sel===0&&cycleRing()) return false;   /* 12-26: 오각(아라) 방패는 치지 않고 장판으로 느리게 (araStep) */
   const C=WPNMANUAL, prev=WC.prev, old=WC.angle, prevRaw=WC.prevRaw, oldOrigin=WC.origin;
   WC.prev=points; WC.prevRaw=raw; WC.origin=origin; WC.angle=base; WC.cd=Math.max(0,WC.cd-dt);
   if(!prev||prev.length!==points.length||old===null||dt<=0||SIMT-WPN.pop<WPNCYCLE.grow) return false;
   let omega=wrapWpn(base-old)/dt;
+  if(PERF.coreSix){
+    const travelSpeed=cycleRing()&&oldOrigin?Math.hypot(origin[0]-oldOrigin[0],origin[1]-oldOrigin[1])/dt:0;
+    SFXPHYS.bladeTurn(omega,dt,travelSpeed);
+  }
   // 휘어진 꼬리가 한 박자 늦게 돌아올 때도 실제 마디의 회전만 반영한다.
   for(let i=1;!cycleRing()&&i<raw.length;i++){
     const a=raw[i-1],b=raw[i],pa=prevRaw[i-1],pb=prevRaw[i];
@@ -127,9 +135,9 @@ function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   const {m,hit}=chosen;
   const spend=Math.min(WPN.c,manualUnit());
   const ow=CUR; CUR=player;
-  if(cycleHammer()) manualHammerImpact(m,hit,base,omega);
-  else if(cycleRing()) hitMeteor(m);
-  else hitMeteor(m,spend);
+  if(cycleHammer()) manualHammerImpact(m,hit,base,omega,spend);
+  else if(cycleRing()){ hitMeteor(m,spend*WPNCYCLE.ringDmg*stanceMom()); if(sel===5) shieldShove(m); if(sel===7) uriShieldHit(m); }   /* MOV-001: 방패도 한 대 위력 (오버댐 탄). 네모는 닿은 면 바깥으로 밀침 */
+  else { hitMeteor(m,spend*stanceMom()); if(sel===3&&typeof hnSwordHit==='function') LATER.push({at:0,fn:()=>hnSwordHit(m)}); }   /* 빠른 성향: 달리는 만큼 한 대가 셈. 하늬: 검으로 친 자리만 흡인원 (12-25 22:23 수정) */
   CUR=ow;
   WC.contacts.add(m); WPN.c=Math.max(0,WPN.c-spend); if(WPN.c<1e-9) WPN.c=0; WC.used++; WC.cd=C.hitGap;
   manualFragments(chosen.path,spend,m,base,omega);
@@ -140,17 +148,19 @@ function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   return true;
 }
 // 육각 홈런은 실제 회전의 타격점 속도와 끝부분 여부로 판정. 기존 연쇄/밀침 유지.
-function manualHammerImpact(m,hit,ang,omega){
+function manualHammerImpact(m,hit,ang,omega,spend=0){
+  const dmg=Math.max(1,spend*WPNCYCLE.hamDmg*stanceMom());   /* MOV-001: 날리는 검도 한 대 위력 (검 한 대 × hamDmg, 홈런 연쇄가 따로 있어 낮춤) → 오버댐 자탄 */
   const T=TRAIT2,n=mainInj(),dir=Math.sign(omega)||1,ax=Math.cos(ang),az=Math.sin(ang),tx=-az*dir,tz=ax*dir;
   const head=hit.along>=hit.reach*T.hamSweet&&Math.abs(omega)*hit.along>=T.hamSwing;
+  if(sel===7&&(m.uvT||0)<SIMT&&uriLines()>0){ m.uvT=SIMT+.4; uriBoom(m.p); }   /* 우리 검: 테두리 줄 있으면 꽝 */
   if(head){
     const ox=tx*.75+ax*.45,oz=tz*.75+az*.45,ol=Math.hypot(ox,oz)||1;
     const sp=T.hrSp*(1+T.hrSpPer*n)*btPow();
     m.kick.set(ox/ol*sp,0,oz/ol*sp);
     m.batT=SIMT+T.batFly*1.5; m.batN=T.batChain+1+Math.floor(T.batChainPer*n);
-    hitMeteor(m); if(!m.dead) hitMeteor(m); burst(m.p,TYPES[7].c,12,1);
+    hitMeteor(m,dmg); burst(m.p,TYPES[7].c,12,1);
   }else{
-    m.kick.set(tx*T.batSp,0,tz*T.batSp); m.batT=SIMT+.4; m.batN=0; hitMeteor(m);
+    m.kick.set(tx*T.batSp,0,tz*T.batSp); m.batT=SIMT+.4; m.batN=0; hitMeteor(m,dmg*.5);
   }
 }
 
@@ -164,6 +174,7 @@ function weaponSample(points,N){
   });
 }
 function weaponRingPath(x,z,r,N=WPNVIS.ringSegments){
+  const sp=shieldPath(x,z,r,N); if(sp) return sp;   /* MOV-001: 방패는 말 모양 */
   return Array.from({length:N+1},(_,j)=>{const a=j/N*Math.PI*2;return [x+r*Math.cos(a),z+r*Math.sin(a)];});
 }
 function weaponNormal(points,j,closed){
@@ -210,8 +221,8 @@ function weaponOffsetPath(points,offset,closed){
 }
 function manualWeaponStep(dt,n){
   drawn=cycleSword()&&WPN.on; // 기존 검 SFX 동작은 보존.
-  if(!cycleStrike()||!WPN.on){ for(const t of [1,2,4,7]) hideWeaponStrokes(t); return; }
-  const ring=cycleRing(),max=ring?WPNCYCLE.ringR:sel===2?TRAIT.tri.L:sel===4?TRAIT.star.L:TRAIT2.hamL;
+  if(!cycleStrike()||!WPN.on){ for(const t of [1,2,3,4,6,7]) hideWeaponStrokes(t); return; }
+  const ring=cycleRing(),max=ring?WPNCYCLE.ringR:sel===2?TRAIT.tri.L:sel===4?TRAIT.star.L:cycleHammer()?TRAIT2.hamL:WPNCYCLE.swordL;
   const grow=Math.min(1,Math.max(0,(SIMT-WPN.pop)/WPNCYCLE.grow+dt/WPNCYCLE.grow));
   WC.length=max*grow;
   const wid=Math.min(TRAIT.bladeWMax,TRAIT.bladeW0+TRAIT.bladeWPer*n);
@@ -231,9 +242,14 @@ function manualWeaponStep(dt,n){
   manualStrikeStep(dt,base,hitPath,hitWidth,raw,[x,z]);
   WPNCTX=false;
   if(!WPN.on){drawn=false;return;}
-  drawWeaponStrokes(sel,safe,manualRemaining(),span,dt);
+  drawWeaponStrokes(cycleRing()?1:(sel===2||sel===4||sel===7||sel===3||sel===6)?sel:2,   /* 12-28: 하늬·태을도 자기 검 모양 (예전엔 세모 검 모양을 빌려 씀) */safe,manualRemaining(),span,dt,sel);   /* MOV-001: 모양은 특수기, 색은 말 (자기 검 없는 말은 세모 검 모양) */
   if(cycleSword()){
     const tip=safe[safe.length-1];SWTR.unshift({x:tip[0],z:tip[1],t:SIMT});
     while(SWTR.length&&(SIMT-SWTR[SWTR.length-1].t>TRAIT.swTrail||SWTR.length>60)) SWTR.pop();
   }
 }
+
+/* 근접 특수기(검·망치) 피해 표시: 운석탄(RVB)은 이 동안 맞은 것만 깨짐 */
+{ const _ms=manualStrikeStep, _mh=manualHammerImpact;
+  manualStrikeStep=function(...a){ BLADEHIT++; try{ return _ms.apply(this,a); } finally{ BLADEHIT--; } };
+  manualHammerImpact=function(...a){ BLADEHIT++; try{ return _mh.apply(this,a); } finally{ BLADEHIT--; } }; }
