@@ -3548,10 +3548,13 @@ function weaponNormal(points,j,closed){
     dx=b[0]-a[0],dz=b[1]-a[1],d=Math.hypot(dx,dz)||1;
   return [-dz/d,dx/d];
 }
+/* 지금 고른 말 검의 제일 넓은 폭 배율 (strokeSpread 최대값, 날 모양 바뀔 때만 다시 계산) */
+let _bsmK='',_bsmV=1;
+function bladeSpreadMax(){ if(typeof strokeSpread!=='function') return 1; const k=sel+':'+(URIBLADE.on?URIBLADE.flareW:0)+':'+(HNBLADE.on?HNBLADE.spikeW:0)+':'+(TAEBLADE.on?1:0); if(k===_bsmK) return _bsmV; let m=1; for(let i=0;i<=64;i++) m=Math.max(m,strokeSpread(sel,i/64)); _bsmK=k; _bsmV=m; return m; }
 // 지구와 겹치는 구간은 진입/이탈 방향 사이의 짧은 호를 따라 휜다.
 // 닿아 있을 때 표면을 강제 보장하고, 해제 뒤 변형량은 완만하게 감소.
 function weaponEarthPath(points,span,dt,state,closed=false){
-  const C=WPNVIS,last=points.length-1,r=TRAIT2.earthR+span*.65+C.earthGap;
+  const C=WPNVIS,last=points.length-1,r=TRAIT2.earthR+span*.65*(closed?1:bladeSpreadMax())+C.earthGap;   /* WPN-CLIP-001 (12-29): 끝이 넓어지는 검(우리 가시 1.9배·하늬 가시 2.4배)은 제일 넓은 폭만큼 여유를 더 둠 — 우리 가시가 지구를 .28 파고들던 것 */
   const target=points.map(p=>p.slice()), inside=p=>Math.hypot(...p)<r;
   const angle=p=>Math.atan2(p[1],p[0]);
   let j=0;
