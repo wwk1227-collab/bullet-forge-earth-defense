@@ -866,7 +866,7 @@ const BGCFG={ on:true, nebRes:1024, nebSize:320, nebBlobs:9, nebA:.78, nebOp:.72
   shootT:1.1, shootLen:9, shootOp:.45, shootGap:[8,16],
   theme:{0:['#2650b0','#2f9cbc','#5a4aa8'],1:['#2650b0','#2fa0b8','#3e62b8','#7a4a9a'],2:['#2fa0c0','#2a7a9a','#4a5ab8'],3:['#2650b0','#7a3e8e','#a04a7a'],4:['#7a3e8e','#5a46a8','#b05a82'],5:['#5a46a8','#8e4a7a','#c0705a'],6:['#2650b0','#5a46a8','#2f8fae'],7:['#7a3e8e','#44309a','#b0506a']} };   /* 12-28 22:45 디렉터: 밑층 더 화려하게 — 색 하나씩 더, 진하게, 성운 속 작은 별점 */
 /* 12-28 22:11 디렉터: METCORE 보통 운석 몸 색 (위 살구 → 아래 장밋빛 보라). 특수운석 4종 핵·몸통·스파이럴 코도 이 색으로 */
-const BSPIN={ yaw:true, trailAtBullet:true };   /* 12-29 10:28 디렉터: yaw = 탄이 뒤로 구르지 않고 좌·우로 팽이처럼 돎(탄마다 방향 무작위), trailAtBullet = 모탄 꼬리를 탄 높이에 (예전 .5라 어긋나 보임) */
+const BSPIN={ mode:'roll', flat:[3,4], trailAtBullet:true };   /* 12-29 11:40 디렉터: 날아가는 방향 축으로 좌·우 롤링(탄마다 방향 무작위), 수리검(3)·별(4)은 팽이처럼 납작 회전 + 늘어나지 않음. mode:'old' = 예전 덤블링 */   /* 12-29 10:28 디렉터: yaw = 탄이 뒤로 구르지 않고 좌·우로 팽이처럼 돎(탄마다 방향 무작위), trailAtBullet = 모탄 꼬리를 탄 높이에 (예전 .5라 어긋나 보임) */
 const GAUGE2={ on:true, gap:7, w:4, gapDeg:5, order:'grid', icon:11, iconOff:11, gridGap:26, gridPad:12, gridMax:24 };   /* order: 'grid' = 핸들 옆 8×4 칸에 주입 순서 전부 (12-29 09:41), 'arc' = 경험치 바 위 종류별 (08:54), false = 끔 */   /* 12-29 03:24 디렉터: 목표원 게이지 4줄 → 2줄. 1줄(R+7) = 테두리 3등분: 위 탄(노랑) · 왼쪽 부스터 탄(보라) · 오른쪽 부스터(주황), 2줄(+gap) = 위 반원 경험치(청록). gapDeg 칸 사이 틈. on:false면 예전 4줄 */
 const PULLFX={ on:true, r0k:.8, T:.4, a:.5, cd:.4 };   /* 12-29 03:13 디렉터: 태을 당김 범위(CC.pullR) 표시 — 당김이 들어갈 때 맞은 운석 자리에 태을색 원이 pullR×.8 → pullR로 .4초 퍼짐, 운석마다 .4초에 한 번 */
 const MIXFX={ on:true, bandMin:.35, cc:true, att:true };   /* att (12-29 08:46): 부착 총도 복합탄 — 주입 순서에서 자기보다 뒤에 들어온 효과만 (본체 종류=맨 앞이라 전부, 주입 안 한 종류는 그냥 탄) */   /* cc (12-29 02:21): 섞은 종류의 군중제어 효과도 확률 √비율로 */   /* 12-29 02:09 디렉터: 주입으로 섞은 종류의 모탄 효과도 복합 모탄에 — 세모 섞임 → 와류(굵기 √비율, 최소 .35), 별 섞임 → 맞힐 때 반짝이(확률 √비율). on:false면 예전처럼 본체 탄 종류만 */
@@ -6584,8 +6584,8 @@ function simStep(dt,t,now){ checks=0;
       b.p.addScaledVector(b.v,dt);
       const g2=Math.hypot(b.p.x,b.p.z); if(g2<GRAV.r0){ const ux=b.p.x/(g2||1), uz=b.p.z/(g2||1), vr=b.v.x*ux+b.v.z*uz; b.p.x=ux*GRAV.r0; b.p.z=uz*GRAV.r0; if(vr<0){ const s0=b.v.length(); b.v.x-=ux*vr; b.v.z-=uz*vr; const s1=b.v.length(); if(s1>0) b.v.multiplyScalar(s0/s1); } } }   /* 표면에 닿으면 속도 그대로 미끄러져 돎 */
     b.rot+=dt*(b.t===3?14:2.2);
-    if(b.o){ if(BSPIN.yaw){ b.o.rotation.x=0; b.o.rotation.y=b.rot*(b.sd||1); } else { b.o.rotation.y=b.rot; if(b.t!==3) b.o.rotation.x=b.rot*.6; } }   /* 12-29 10:28 디렉터: 뒤로 덤블링 말고 좌·우로 팽이처럼 (탄마다 방향 무작위) */
-    if(b.o&&!b.kid&&BSTRETCH.on) bulletStretch(b,dt); else if(b.o&&!b.o.matrixAutoUpdate) b.o.matrixAutoUpdate=true;
+    if(b.o) bSpin(b.o,b);   /* 12-29 11:40 디렉터: 날아가는 방향 축으로 좌·우 롤링 (별·수리검은 팽이처럼 납작하게 돎) */
+    if(b.o&&!b.kid&&BSTRETCH.on&&!BSPIN.flat.includes(b.t)) bulletStretch(b,dt);   /* 별·수리검은 안 늘림 (12-29 11:40) */ else if(b.o&&!b.o.matrixAutoUpdate) b.o.matrixAutoUpdate=true;
     if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
     if(!b.stuck&&BOSSES.length) metXField(b);   /* 보스 탱고 자기장 */
     if(!b.stuck) forNear(b.p,m=>{ checks++; if(b.hit.has(m)||m.bladeOnly) return false;
@@ -6608,7 +6608,7 @@ function simStep(dt,t,now){ checks=0;
       dummy.position.set(b.p.x,PUCK.judgeY,b.p.z); dummy.quaternion.set(0,0,0,1); dummy.scale.setScalar(b.hitR); dummy.updateMatrix(); INSTJ[b.t].setMatrixAt(k,dummy.matrix);
       continue; }
     const i=cnt[b.t]; if(i>=ICAP) continue; cnt[b.t]++;
-    dummy.position.copy(b.p); if(BSPIN.yaw) dummy.rotation.set(0,b.rot*(b.sd||1),0); else dummy.rotation.set(b.rot*.6,b.rot,0); dummy.scale.setScalar(1); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
+    dummy.position.copy(b.p); bSpin(dummy,b); dummy.scale.setScalar(1); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
   INSTM.forEach((m,i)=>{ m.count=cnt[i]; gpuUp(m.instanceMatrix,cnt[i],16); });   /* OPT-VIS-001: 쓰는 만큼만 GPU로 */
   INSTP.forEach((m,i)=>{ m.count=pc[i]; gpuUp(m.instanceMatrix,pc[i],16); }); INSTJ.forEach((m,i)=>{ m.count=OPTVIS.judge?pc[i]:0; if(OPTVIS.judge) gpuUp(m.instanceMatrix,pc[i],16); });
 
@@ -6628,6 +6628,11 @@ function symShape(g,t,x,y,s,col){ g.save(); g.translate(x,y); g.fillStyle=col; g
   const r=s*.6, up=-Math.PI/2;
   if(t===0) poly(5,r,up); else if(t===1) g.arc(0,0,r*.9,0,6.29); else if(t===2) poly(3,r*1.1,up); else if(t===3) star(4,r*1.1,r*.35,Math.PI/4); else if(t===4) star(5,r*1.1,r*.45,up); else if(t===5) poly(4,r*1.05,Math.PI/4); else if(t===6) poly(8,r,Math.PI/8); else poly(6,r,up);
   g.fill(); g.stroke(); g.restore(); }
+/* 탄 회전 (BSPIN.mode): 'roll' = 날아가는 방향을 바라본 채 그 축으로 좌·우 롤링, flat(별·수리검)은 위에서 보는 팽이 회전 / 'old' = 예전 뒤로 덤블링 */
+function bSpin(o,b){ const r=b.rot*(b.sd||1);
+  if(BSPIN.mode==='old'){ o.rotation.order='XYZ'; o.rotation.set(b.rot*.6,b.rot,0); return; }
+  if(BSPIN.flat.includes(b.t)){ o.rotation.order='XYZ'; o.rotation.set(0,r,0); return; }
+  const v=b.v; if(v&&(v.x||v.z)) b.hd=Math.atan2(v.x,v.z); o.rotation.order='YXZ'; o.rotation.set(0,b.hd||0,r); }
 function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight; if(hud.width!==W*dpr||hud.height!==H*dpr){ hud.width=W*dpr; hud.height=H*dpr; }
   hg.setTransform(dpr,0,0,dpr,0,0); hg.clearRect(0,0,W,H);
   if(GAUGE2.order==='grid'&&GAME.on&&SEQ.length&&typeof padEl!=='undefined') orderGrid(W,H);

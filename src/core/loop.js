@@ -127,8 +127,8 @@ function simStep(dt,t,now){ checks=0;
       b.p.addScaledVector(b.v,dt);
       const g2=Math.hypot(b.p.x,b.p.z); if(g2<GRAV.r0){ const ux=b.p.x/(g2||1), uz=b.p.z/(g2||1), vr=b.v.x*ux+b.v.z*uz; b.p.x=ux*GRAV.r0; b.p.z=uz*GRAV.r0; if(vr<0){ const s0=b.v.length(); b.v.x-=ux*vr; b.v.z-=uz*vr; const s1=b.v.length(); if(s1>0) b.v.multiplyScalar(s0/s1); } } }   /* 표면에 닿으면 속도 그대로 미끄러져 돎 */
     b.rot+=dt*(b.t===3?14:2.2);
-    if(b.o){ if(BSPIN.yaw){ b.o.rotation.x=0; b.o.rotation.y=b.rot*(b.sd||1); } else { b.o.rotation.y=b.rot; if(b.t!==3) b.o.rotation.x=b.rot*.6; } }   /* 12-29 10:28 디렉터: 뒤로 덤블링 말고 좌·우로 팽이처럼 (탄마다 방향 무작위) */
-    if(b.o&&!b.kid&&BSTRETCH.on) bulletStretch(b,dt); else if(b.o&&!b.o.matrixAutoUpdate) b.o.matrixAutoUpdate=true;
+    if(b.o) bSpin(b.o,b);   /* 12-29 11:40 디렉터: 날아가는 방향 축으로 좌·우 롤링 (별·수리검은 팽이처럼 납작하게 돎) */
+    if(b.o&&!b.kid&&BSTRETCH.on&&!BSPIN.flat.includes(b.t)) bulletStretch(b,dt);   /* 별·수리검은 안 늘림 (12-29 11:40) */ else if(b.o&&!b.o.matrixAutoUpdate) b.o.matrixAutoUpdate=true;
     if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
     if(!b.stuck&&BOSSES.length) metXField(b);   /* 보스 탱고 자기장 */
     if(!b.stuck) forNear(b.p,m=>{ checks++; if(b.hit.has(m)||m.bladeOnly) return false;
@@ -151,7 +151,7 @@ function simStep(dt,t,now){ checks=0;
       dummy.position.set(b.p.x,PUCK.judgeY,b.p.z); dummy.quaternion.set(0,0,0,1); dummy.scale.setScalar(b.hitR); dummy.updateMatrix(); INSTJ[b.t].setMatrixAt(k,dummy.matrix);
       continue; }
     const i=cnt[b.t]; if(i>=ICAP) continue; cnt[b.t]++;
-    dummy.position.copy(b.p); if(BSPIN.yaw) dummy.rotation.set(0,b.rot*(b.sd||1),0); else dummy.rotation.set(b.rot*.6,b.rot,0); dummy.scale.setScalar(1); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
+    dummy.position.copy(b.p); bSpin(dummy,b); dummy.scale.setScalar(1); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
   INSTM.forEach((m,i)=>{ m.count=cnt[i]; gpuUp(m.instanceMatrix,cnt[i],16); });   /* OPT-VIS-001: 쓰는 만큼만 GPU로 */
   INSTP.forEach((m,i)=>{ m.count=pc[i]; gpuUp(m.instanceMatrix,pc[i],16); }); INSTJ.forEach((m,i)=>{ m.count=OPTVIS.judge?pc[i]:0; if(OPTVIS.judge) gpuUp(m.instanceMatrix,pc[i],16); });
 
@@ -171,6 +171,11 @@ function symShape(g,t,x,y,s,col){ g.save(); g.translate(x,y); g.fillStyle=col; g
   const r=s*.6, up=-Math.PI/2;
   if(t===0) poly(5,r,up); else if(t===1) g.arc(0,0,r*.9,0,6.29); else if(t===2) poly(3,r*1.1,up); else if(t===3) star(4,r*1.1,r*.35,Math.PI/4); else if(t===4) star(5,r*1.1,r*.45,up); else if(t===5) poly(4,r*1.05,Math.PI/4); else if(t===6) poly(8,r,Math.PI/8); else poly(6,r,up);
   g.fill(); g.stroke(); g.restore(); }
+/* 탄 회전 (BSPIN.mode): 'roll' = 날아가는 방향을 바라본 채 그 축으로 좌·우 롤링, flat(별·수리검)은 위에서 보는 팽이 회전 / 'old' = 예전 뒤로 덤블링 */
+function bSpin(o,b){ const r=b.rot*(b.sd||1);
+  if(BSPIN.mode==='old'){ o.rotation.order='XYZ'; o.rotation.set(b.rot*.6,b.rot,0); return; }
+  if(BSPIN.flat.includes(b.t)){ o.rotation.order='XYZ'; o.rotation.set(0,r,0); return; }
+  const v=b.v; if(v&&(v.x||v.z)) b.hd=Math.atan2(v.x,v.z); o.rotation.order='YXZ'; o.rotation.set(0,b.hd||0,r); }
 function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight; if(hud.width!==W*dpr||hud.height!==H*dpr){ hud.width=W*dpr; hud.height=H*dpr; }
   hg.setTransform(dpr,0,0,dpr,0,0); hg.clearRect(0,0,W,H);
   if(GAUGE2.order==='grid'&&GAME.on&&SEQ.length&&typeof padEl!=='undefined') orderGrid(W,H);
