@@ -969,3 +969,7 @@
 - 12-29 13:41 Claude REL-003 (디렉터 승인 "앱으로 묶어줘" → 본섭 올리기 + 브랜치 묶기 + 앱 둘 다): 기준 main 9608ab2… + combo/claude-on-musdef(GPT audio/music-default-001 95ae2d8 + Claude mov 3bea1a3)를 release/rel-003에서 병합 → main으로 빨리감기. 하늬 발사 간격 1.2 → .6 되돌림(디렉터 선택). 충돌: soundlab/sia/index.html 한 곳(양쪽 다 GPT, main 쪽 12-28 14:43 공개본 채택), 기록 파일은 합쳐 붙이기. 본섭 루트 play.html = tools/release.py (dist 시안에서 Three.js 저장소 상대 경로, 제목 '우리의 우리 우주', 앱 연결). 앱(PWA): manifest.webmanifest(전체 화면·세로, 시작 play.html), icons/(192·512·마스커블·애플 180), sw.js(play.html 새 판 먼저·없으면 저장본, Three.js·아이콘은 저장본 먼저, test/·soundlab/ 등은 통과, 판마다 캐시 이름 바뀜). 시험판도 같은 소스로 갱신. 테스트 14개 중 13개 통과 · test_weapon_cycle 1개 실패(아래). 로드·셰이더 오류 없음, 로컬 HTTP로 본섭 실제 로드·게임 진행·매니페스트·아이콘·서비스워커 파일 응답 200 확인. 서비스워커 실제 등록·설치 화면은 https(배포 후 폰)에서만 확인 가능 — 미확인.
 - ⚠ test_weapon_cycle.cjs (GPT WPN 테스트) 실패 원인: 이 테스트는 루트 play.html을 읽는데 루트가 12-20 판에 머물러 있어 그동안 옛 코드로 통과해 보였음. 새 판에선 "ring moving circumference contact" 실패 — 원(여울) 방패 반지름이 12-21 이후 WPNCYCLE.ringR 12로 커졌는데 테스트는 운석을 말에서 6.6 거리에 둠. 실제 반지름 자리(12)에 두면 접촉·피해(1000→994)·1/5 비용(60→48) 정상 확인 → 게임 버그 아님, 테스트 배치가 낡음. GPT 담당 파일이라 고치지 않음 — GPT에 넘김: 운석 위치를 WPNCYCLE.ringR 기준으로.
 - 브랜치 묶기: main이 이제 mov/mov-001-stance · combo/claude-on-* · GPT audio/* 내용을 모두 포함. 다른 브랜치는 지우지 않음(지우려면 디렉터 확인). 다음 작업은 main에서 새 브랜치.
+
+
+## WPN-TEST-002 · 본섭 무기 회귀시험 기준 동기화 (2026-12-29)
+- 담당 GPT (디렉터 승인, Claude REL-003 인계). 기준 main `62950f0df162695c0ca2b74f82cf6050171d5eec`; 후보 `test/wpn-regression-current`. 범위: tools/test_weapon_cases.js 및 회귀시험 기록만, 최신 본섭의 WPNCYCLE.ringR와 기존 시험 기대값 동기화. 본섭 전투·음악·설정·앱·정식/시험 HTML 변경 금지. 상태: 작업 중.
