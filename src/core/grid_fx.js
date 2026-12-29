@@ -63,13 +63,14 @@ function gravity(p,g=G(),F=1){ const k=Math.pow(g/7.25,RANGE_EXP); ringFx(p,'#F3
 
 // 나선 소용돌이: 도착 지점에서 돌며 끌어오고, 정해진 횟수로 나눠 범위 안 운석을 때림. 자탄 몫 kids 를 나눠 씀
 /* sp = 나선탄이 날아오던 속도: 빠를수록 팽이처럼 오래 돎 (장판 지속시간 × (sp/VORT_REFSP)^VORT_SPEXP, 0.8~2.5배). 피해 횟수는 같고 오래 붙잡음 */
-function vortex(p,g,F,kids,bs,owner,sp){ const k=Math.pow(Math.max(1,g)/7.25,RANGE_EXP), dur=VORT_DUR*(sp?Math.max(.8,Math.min(2.5,Math.pow(sp/VORT_REFSP,VORT_SPEXP))):1); ringFx(p,'#F3A6CB',R25_GRAV*k,dur,'grav');
-  const f=FX[FX.length-1]; f.pull=5*F; f.vort={left:kids,done:0,owner,bs}; f.spin=16*(sp?Math.max(.8,Math.min(2.5,sp/VORT_REFSP)):1); const sh=shuriken(); sh.position.set(p.x,1.2,p.z); sh.scale.setScalar(.6+Math.cbrt(Math.max(1,g))*.25); scene.add(sh); f.sh=sh; }
+function vortex(p,g,F,kids,bs,owner,sp){ const k=Math.pow(Math.max(1,g)/7.25,RANGE_EXP), dur=VORT_DUR*(sp?Math.max(.8,Math.min(2.5,Math.pow(sp/VORT_REFSP,VORT_SPEXP))):1), R0=R25_GRAV*k, Rc=HNCAP.earthR*HNCAP.rK, capd=HNCAP.on&&R0>Rc; ringFx(p,'#F3A6CB',capd?Rc:R0,dur,'grav'); VORTSTAT.maxR=Math.max(VORTSTAT.maxR,R0); if(capd) VORTSTAT.capped++;   /* 하늬 반경 상한, 넘친 만큼 피해로 */
+  const f=FX[FX.length-1]; f.pull=5*F; f.vort={left:kids,done:0,owner,bs,dmg:capd?Math.pow(R0/Rc,HNCAP.exp):1}; f.spin=16*(sp?Math.max(.8,Math.min(2.5,sp/VORT_REFSP)):1); const sh=shuriken(); sh.position.set(p.x,1.2,p.z); sh.scale.setScalar(.6+Math.cbrt(Math.max(1,g))*.25); scene.add(sh); f.sh=sh; }
+const VORTSTAT={maxR:0,capped:0};
 function vortexStep(f,dt){ const V=f.vort, q=1-f.life/f.max; if(f.sh) f.sh.rotation.y+=dt*(f.spin||16)*(.35+.65*f.life/f.max);   /* 팽이: 빨리 온 탄일수록 빨리 돌고, 끝날수록 느려짐 */
   const tick=Math.min(VORT_TICKS,Math.floor(q*VORT_TICKS+1e-6));
   while(V.done<tick){ V.done++; const last=V.done>=VORT_TICKS; let budget=last?V.left:Math.ceil(V.left/(VORT_TICKS-V.done+1));
     const ins=M.filter(m=>!m.dead&&Math.hypot(m.p.x-f.p.x,m.p.z-f.p.z)<f.R+m.r).sort((a,b)=>Math.hypot(a.p.x-f.p.x,a.p.z-f.p.z)-Math.hypot(b.p.x-f.p.x,b.p.z-f.p.z));
-    const ow=CUR; CUR=V.owner; if(typeof HNIN!=='undefined') HNIN++; let i=0; while(budget>0&&ins.some(m=>!m.dead)){ const m=ins[i++%ins.length]; if(m.dead) continue; hitMeteor(m); budget--; V.left--; } if(typeof HNIN!=='undefined') HNIN--;
+    const ow=CUR; CUR=V.owner; if(typeof HNIN!=='undefined') HNIN++; let i=0; while(budget>0&&ins.some(m=>!m.dead)){ const m=ins[i++%ins.length]; if(m.dead) continue; hitMeteor(m,V.dmg||1); budget--; V.left--; } if(typeof HNIN!=='undefined') HNIN--;
     if(ins.length) burst(f.p,'#F3A6CB',6,.6);
     if(last&&V.left>0){ const bb=bundles(V.left,V.bs), c=bb.length; bb.forEach((n,j)=>spawnBullet(3,f.p,rotY(X1,360*j/c+70),{kid:true,n,sp:10,life:1,curl:2.6})); V.left=0; }
     CUR=ow; } }

@@ -61,7 +61,7 @@ function simStep(dt,t,now){ checks=0;
   else if(STRESS || now-lastInput>4000){ if(gun(player,()=>{ const m=nearest(player.position,70); return m&&m.p; }) && !STRESS && !GAME.on && !PICKED && ++autoN%7===0) setSel((sel+1)%TYPES.length); }
   else if(RLM!=='tank' && player.userData.mag) reload(player.userData.mag,mainAmmo(),START[sel].rl,dt,t);
   // 부착한 말: 각자 발사 간격·장탄·장전
-  if(STRESS||GAME.on) for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) for(const x of (u.userData.att||[])){ x.cd-=dt; if(RLM==='tank'){ const k=tankOf(u), c=cost(x.vol,x.t); if(FIRE>0 && x.cd<=0 && k.p>=c){ fireAtt(u,x); k.p-=c; if(PERF.coreSix&&u===player) SFXPHYS.ammoCheck(); k.last=t; x.cd=TYPES[x.t].cd/FIRE/(x.fr||1)*(u.userData.slow||1)/(u===player?bufK('fire'):1); } continue; } reload(x.mag,x.max,START[x.t].rl,dt,t); if(FIRE>0 && x.cd<=0 && x.mag.ammo>0){ fireAtt(u,x); x.mag.ammo--; x.mag.last=t; x.cd=TYPES[x.t].cd/FIRE; } }
+  if(STRESS||GAME.on) for(const u of [player,...AI.filter(a=>a.o.visible).map(a=>a.o)]) for(const x of (u.userData.att||[])){ x.cd-=dt; if(RLM==='tank'){ const k=tankOf(u), c=cost(x.vol,x.t); if(FIRE>0 && x.cd<=0 && k.p>=c && attGap(u,x)){ fireAtt(u,x); attMark(u,x); k.p-=c; if(PERF.coreSix&&u===player) SFXPHYS.ammoCheck(); k.last=t; x.cd=TYPES[x.t].cd/FIRE/(x.fr||1)*(u.userData.slow||1)/(u===player?bufK('fire'):1); } continue; } reload(x.mag,x.max,START[x.t].rl,dt,t); if(FIRE>0 && x.cd<=0 && x.mag.ammo>0 && attGap(u,x)){ fireAtt(u,x); attMark(u,x); x.mag.ammo--; x.mag.last=t; x.cd=TYPES[x.t].cd/FIRE; } }
   { const off=recoil(player,dt); player.position.set(PL.x,1.2+Math.sin(t*2)*.12,PL.z);   /* 자동 사격이라 반동이 말 위치를 밀지 않음: 몸체(본체·사람·콕핏)만 뒤로 살짝 튕겼다 돌아옴 (무기·꼬리·줄은 안 흔들림) */
     const ry=player.rotation.y, c=Math.cos(ry), s=Math.sin(ry); let lx=(off.x*c-off.z*s)*RECVIS, lz=(off.x*s+off.z*c)*RECVIS; const ll=Math.hypot(lx,lz); if(ll>RECVMAX){ lx*=RECVMAX/ll; lz*=RECVMAX/ll; }
     const ud=player.userData; for(const o of [ud.body,ud.pp,ud.dome]) if(o){ o.position.x=lx; o.position.z=lz; } rangeRing.position.set(PL.x,1.1,PL.z); }   /* 보호막 고리와 같은 높이 (높이가 다르면 비스듬한 카메라에서 중심이 어긋나 보임) */
@@ -89,8 +89,9 @@ function simStep(dt,t,now){ checks=0;
   for(const f of FX){ f.life-=dt; const q=1-f.life/f.max;
     if(f.kind==='boom'){ f.o.scale.setScalar(.5+f.R*Math.sqrt(q)); f.f.scale.setScalar(.5+f.R*Math.sqrt(q)); f.o.material.opacity=.85*(1-q); f.f.material.opacity=.2*(1-q); }
     else { const sc=f.vort?f.R*(1+.04*Math.sin(q*40)):f.R*(1-q*.6); f.o.scale.setScalar(sc); f.f.scale.setScalar(sc); f.o.rotation.y+=dt*6; if(f.vort) vortexStep(f,dt); f.o.material.opacity=.7*(1-q); f.f.material.opacity=.16*(1-q);
-      for(const m of M){ const dx=f.p.x-m.p.x, dz=f.p.z-m.p.z, d=Math.hypot(dx,dz); if(f.vort&&d<f.R+m.r) m.slowT=SIMT+.15; if(d<f.R&&d>.4){ const sp=(f.vort?VORT_PULL:(f.pull||5))*(d/f.R), mv=Math.min(d,sp*dt); m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } }  /* 소용돌이: 한 점으로 확 모으지 않고, 범위 안 운석을 느리게 + 살살 끌어옴 */
+      for(const m of M){ const dx=f.p.x-m.p.x, dz=f.p.z-m.p.z, d=Math.hypot(dx,dz); if(f.vort&&d<f.R+m.r) m.slowT=SIMT+.15; if(d<f.R&&d>.4){ const sp=(f.vort?VORT_PULL:(f.pull||5))*(d/f.R), mv=Math.min(d,sp*dt); if(f.vort&&HNCAP.maxOnly){ if(m._vpT!==SIMT||mv>m._vpM){ m._vpT=SIMT; m._vpM=mv; m._vpX=dx/d*mv; m._vpZ=dz/d*mv; } } else { m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } } }  /* 소용돌이: 한 점으로 확 모으지 않고, 범위 안 운석을 느리게 + 살살 끌어옴 */
     if(f.life<=0){ scene.remove(f.o); scene.remove(f.f); if(f.sh) scene.remove(f.sh); f.o.material.dispose(); f.f.material.dispose(); f.dead=true; } }
+  if(HNCAP.maxOnly) for(const m of M) if(m._vpT===SIMT&&!m.dead){ m.p.x+=m._vpX; m.p.z+=m._vpZ; m._vpT=-1; }   /* 겹친 회오리 끌림: 제일 센 것 하나만 */
   for(let i=FX.length-1;i>=0;i--) if(FX[i].dead) FX.splice(i,1);
   for(const q of PULLS){ q.life-=dt; for(const m of M){ if(m.dead||m.bladeOnly) continue; const dx=q.x-m.p.x, dz=q.z-m.p.z, d=Math.hypot(dx,dz); if(d<q.R&&d>.3){ const mv=Math.min(d,q.v*(d/q.R)*dt); m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } }
   for(let i=PULLS.length-1;i>=0;i--) if(PULLS[i].life<=0) PULLS.splice(i,1);
@@ -177,6 +178,9 @@ function bSpin(o,b){ const r=b.rot*(b.sd||1);
   if(BSPIN.mode==='old'){ o.rotation.order='XYZ'; o.rotation.set(b.rot*.6,b.rot,0); return; }
   if(BSPIN.flat.includes(b.t)){ o.rotation.order='XYZ'; o.rotation.set(0,r,0); return; }
   const v=b.v; if(v&&(v.x||v.z)) b.hd=Math.atan2(v.x,v.z); o.rotation.order='YXZ'; o.rotation.set(0,b.hd||0,r); }
+/* RATE-002 교차 발사 (12-29): 같은 종류로 부착한 총 n개는 간격÷n 만큼 서로 엇갈려 쏨 (같이 준비돼도 바로 앞 발사에서 간격÷n 이 지나야 쏨) */
+function attGap(u,x){ if(!XFIRE.on) return true; const d=u.userData, L=d._xl||(d._xl={}), n=(d.att||[]).filter(y=>y.t===x.t).length; if(n<2) return true; const dt0=SIMT-(L[x.t]??-1e9); return dt0<0||dt0>=TYPES[x.t].cd/FIRE/(x.fr||1)/n*XFIRE.k; }   /* 새 판에서 시간이 되감기면(dt0<0) 막지 않음 */
+function attMark(u,x){ const d=u.userData; (d._xl||(d._xl={}))[x.t]=SIMT; }
 function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight; if(hud.width!==W*dpr||hud.height!==H*dpr){ hud.width=W*dpr; hud.height=H*dpr; }
   hg.setTransform(dpr,0,0,dpr,0,0); hg.clearRect(0,0,W,H);
   if(GAUGE2.order==='grid'&&GAME.on&&SEQ.length&&typeof padEl!=='undefined') orderGrid(W,H);
