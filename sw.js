@@ -1,6 +1,6 @@
 // 우리의 우리 우주 — 앱(PWA) 서비스워커. 본섭 play.html 과 그 실행 파일만 다룸 (시험판 test/, soundlab/ 등은 그냥 통과).
 // play.html 은 새 판을 먼저 받아오고(인터넷 없으면 저장본), 나머지는 저장본 먼저. VER 는 tools/release.py 가 매번 바꿈.
-const VER='d40e45fe71';
+const VER='f4f0b94c5b';
 const CACHE='uju-'+VER;
 const CORE=['play.html','vendor/three-0.128.0.min.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{ e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())); });

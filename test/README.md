@@ -2,7 +2,7 @@
 
 - 테스트: https://wwk1227-collab.github.io/bullet-forge-earth-defense/test/
 - 정식: https://wwk1227-collab.github.io/bullet-forge-earth-defense/play.html
-- 현재 시험 기준: fix/wpn-clip-001 5e442dc (main ca8dca1 + 우리·하늬 검 끝 지구 침범 수정). 본섭 미반영 — 디렉터 확인 대기.
+- 현재 시험 기준: fix/wpn-clip-001 5e442dc (main ca8dca1 + 우리·하늬 검 끝 지구 침범 수정). 본섭에도 반영 (12-29 14:58 디렉터 승인).
 - 직전 기준: main 095c710.
 - 후보 소스는 각 작업 브랜치에서 유지하고, 승인된 시험 스냅샷만 이 경로에 반영. 정식 플레이본 및 게임 소스는 시험본 게시 과정에서 수정하지 않는다.
 - GPT / Claude / Codex 공통: TASKS.md에 시험 담당·기준 커밋·작업 범위 기록 후 갱신. 기존 담당자와 중복 작업 금지. 테스트 자체는 정식 적용 승인이 아님.
