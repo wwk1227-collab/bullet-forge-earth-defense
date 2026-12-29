@@ -19,10 +19,11 @@ function meteorMass(m){ return METMASS*(GAMECFG.diff[DIFF]||1)*(m&&m.mass||1); }
 function diffX(){ return (typeof DIFFX!=='undefined'&&DIFFX[DIFF])||{hp:1,sp:1}; }   /* 난이도별 운석 체력·속도 배수 (MON-002, 기본 1) */
 /* SPLIT-001 (12-29 디렉터): 보통 운석도 자탄처럼 분열 — 껍데기 까지고 한 대 더 맞으면 크기 10 단위로 쪼개져 사방으로 튐, 쪼개진 덩어리도 껍데기부터 (크기 10이 마지막) */
 function metSplit(m){ const into=MSPLIT.from[m.size]; if(!into||STRESS||BENCH||M.length>=MSPLIT.cap) return; const dx=GAME.on?diffX():{hp:1,sp:1}, a0=Math.random()*6.28;
+  let hx=0,hz=0; const hv=HITB&&HITB.v; if(hv){ const l=Math.hypot(hv.x,hv.z)||1; hx=hv.x/l; hz=hv.z/l; } else { const l=Math.hypot(m.p.x-PL.x,m.p.z-PL.z)||1; hx=(m.p.x-PL.x)/l; hz=(m.p.z-PL.z)/l; }   /* 맞은 방향 (탄 진행 방향, 검·특수기는 말→운석) */
   into.forEach((sz,i)=>{ const c=spawnMeteor('normal',{quiet:true}), a=a0+i*Math.PI*2/into.length+(Math.random()-.5)*.6;
     c.size=sz; c.r=.5+sz*.042; c.o.scale.setScalar(c.r); c.p.set(m.p.x+Math.cos(a)*m.r*.5,c.r+.8,m.p.z+Math.sin(a)*m.r*.5);
     c.th=MSPLIT.crust?2:1; c.lv=m.lv||metLv(); c.hp1=sz/10*MSPLIT.hpK*dx.hp; c.hp=c.hp1*c.th*c.lv; c.hpMax=c.hp; c.mass=Math.max(.3,(m.mass||1)*sz/(m.size||sz)); c.stun=0; c.split=(m.split||0)+1;
-    c.sp=(m.sp||c.sp)*MSPLIT.spK; c.v.copy(m.v).multiplyScalar(MSPLIT.velKeep).add(new THREE.Vector3(Math.cos(a),0,Math.sin(a)).multiplyScalar(MSPLIT.spread)); c.kick.set(Math.cos(a)*MSPLIT.kick,0,Math.sin(a)*MSPLIT.kick);
+    c.sp=(m.sp||c.sp)*MSPLIT.spK; c.v.copy(m.v).multiplyScalar(MSPLIT.velKeep).add(new THREE.Vector3(Math.cos(a),0,Math.sin(a)).multiplyScalar(MSPLIT.spread)); c.kick.set(Math.cos(a)*MSPLIT.kick+hx*MSPLIT.hitPush,0,Math.sin(a)*MSPLIT.kick+hz*MSPLIT.hitPush); if(c.spin) c.spin.multiplyScalar(MSPLIT.spinK);   /* 12-29 21:40 디렉터: 덩그러니 떨어짐 → 사방 + 맞은 방향으로 세게 튀고 빙글빙글 (이동은 매 프레임 지구 쪽으로 다시 정해져서 v 는 소용없고 kick 만 남음) */
     if(MSPLIT.crust&&!c.crust){ c.crust=mesh(CRUSTS[Math.random()*6|0],crustMat); c.crust.scale.setScalar(1.2); c.o.add(c.crust); }
     SPLITSTAT.n++; });
   SPLITSTAT.splits++; burst(m.p,'#c9a88a',10,1.1); }
