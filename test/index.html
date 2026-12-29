@@ -189,7 +189,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 #clearBox .ccard>div{margin-top:30px}
 #clearBox .cX{pointer-events:auto;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer}
 </style>
-<meta name="uju-test-source" content="8567c2c55d876ec107c4cb53a35b3ff0f676b698">
+<meta name="uju-test-source" content="2989f5ba02ee80789768328e6d08bdeee88f7c24">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -503,7 +503,7 @@ const CTRL={
   back:.6,                      // 뒤로 가기 = 최고 속도 × 0.6
   linger:2.5,                   // 손 뗀 뒤 목표원이 남는 시간(초)
   gripMin:63, gripMax:90, gripW:.18,   // 큰 원 반경(px) = 화면 폭×0.18, 63~90 (예전 ×0.3, 96~140: 화면 반을 가리고 그 안에선 최고속이 안 났음)
-  offMin:110, offK:.27,         // 손가락(지문 표시)에서 목표원까지 거리(px)
+  offMin:110, offK:.27, offUp:70,   // 손가락(지문 표시)에서 목표원까지 거리(px). offUp: 그만큼 더 위로 (12-29 09:00 디렉터: 손가락이 게이지 가림)
   leadIter:4,                   // 조준 보정 반복 횟수
   minR:9, maxR:78,              // 말이 다닐 수 있는 거리 (지구 중심에서)
   // 지구 돌아가기: 목표가 지구 뒤면 (minR + earthPad) 원에 접선으로 붙어 미끄러지듯 돌아감
@@ -2686,7 +2686,7 @@ function toScreen(x,z,y=1.2){ _pv.set(x,y,z).project(camera); const r=cvRect(); 
 function placeTarget(e){ const x=e.clientX+tOff.x, y=e.clientY+tOff.y; /* 화면 밖으로 나가도 막지 않음: 가장자리 운석도 조준원으로 노릴 수 있게 */ tScr={x,y}; TGT=screenToWorld(x,y,TGT||new THREE.Vector3()); }
 // 잡기: 화면 왼쪽을 누르면 파랑, 오른쪽이면 빨강을 잡음 (이미 있는 원을 다시 잡으면 손가락이 있는 반쪽).
 // 원 위치: 손가락에서 대각선 45° 위. 빨강(오른손)이면 왼쪽 위, 파랑(왼손)이면 오른쪽 위. 화면 어디를 눌러도 같음
-function bandOffset(e,h){ const o=Math.max(CTRL.offMin,Math.min(innerWidth,innerHeight)*CTRL.offK)*Math.SQRT1_2; if(e.pointerType==='mouse') return {x:0,y:0}; return {x:h===1?-o:o,y:-o}; }
+function bandOffset(e,h){ const o=Math.max(CTRL.offMin,Math.min(innerWidth,innerHeight)*CTRL.offK)*Math.SQRT1_2; if(e.pointerType==='mouse') return {x:0,y:0}; return {x:h===1?-o:o,y:-o-(CTRL.offUp||0)}; }   /* 12-29 09:00 디렉터: 손가락이 UI 가림 → 목표원을 offUp만큼 더 위에 */
 const ACTIVE=new Set();
 // iOS: 길게 누르면 글자 선택 메뉴(복사하기·찾아보기)가 떠서 터치를 빼앗음 → 화면과 십자키에서는 막음
 for(const el of [cv,document.getElementById('pad')]){ el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); el.addEventListener('touchmove',e=>e.preventDefault(),{passive:false}); el.addEventListener('contextmenu',e=>e.preventDefault()); }
