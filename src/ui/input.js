@@ -52,7 +52,7 @@ function toScreen(x,z,y=1.2){ _pv.set(x,y,z).project(camera); const r=cvRect(); 
 function placeTarget(e){ const x=e.clientX+tOff.x, y=e.clientY+tOff.y; /* 화면 밖으로 나가도 막지 않음: 가장자리 운석도 조준원으로 노릴 수 있게 */ tScr={x,y}; TGT=screenToWorld(x,y,TGT||new THREE.Vector3()); }
 // 잡기: 화면 왼쪽을 누르면 파랑, 오른쪽이면 빨강을 잡음 (이미 있는 원을 다시 잡으면 손가락이 있는 반쪽).
 // 원 위치: 손가락에서 대각선 45° 위. 빨강(오른손)이면 왼쪽 위, 파랑(왼손)이면 오른쪽 위. 화면 어디를 눌러도 같음
-function bandOffset(e,h){ const o=Math.max(CTRL.offMin,Math.min(innerWidth,innerHeight)*CTRL.offK)*Math.SQRT1_2; if(e.pointerType==='mouse') return {x:0,y:0}; return {x:h===1?-o:o,y:-o}; }
+function bandOffset(e,h){ const o=Math.max(CTRL.offMin,Math.min(innerWidth,innerHeight)*CTRL.offK)*Math.SQRT1_2; if(e.pointerType==='mouse') return {x:0,y:0}; return {x:h===1?-o:o,y:-o-(CTRL.offUp||0)}; }   /* 12-29 09:00 디렉터: 손가락이 UI 가림 → 목표원을 offUp만큼 더 위에 */
 const ACTIVE=new Set();
 // iOS: 길게 누르면 글자 선택 메뉴(복사하기·찾아보기)가 떠서 터치를 빼앗음 → 화면과 십자키에서는 막음
 for(const el of [cv,document.getElementById('pad')]){ el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); el.addEventListener('touchmove',e=>e.preventDefault(),{passive:false}); el.addEventListener('contextmenu',e=>e.preventDefault()); }
