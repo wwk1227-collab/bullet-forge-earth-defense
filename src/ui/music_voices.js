@@ -4,7 +4,7 @@ const OPTSND=(()=>{
   const valid=['auto','all','music','effects','off'];
   const trials=['gates','star','pad','move','spin','ally','env'];
   const selected=q.has('sndtrial')?q.get('sndtrial').split(','):q.get('sndenv')==='1'?trials:trials.filter(k=>k!=='env');
-  return {on:q.get('sndopt')!=='0',mode:valid.includes(q.get('sndmode'))?q.get('sndmode'):'auto',
+  return {on:q.get('sndopt')!=='0',mode:valid.includes(q.get('sndmode'))?q.get('sndmode'):'all',
     harmony:q.get('sndharm')==='0'?'off':q.get('sndharm')==='legacy'?'legacy':'gugak',
     has(k){return this.on&&selected.includes(k)},trials:selected};
 })();
