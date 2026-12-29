@@ -127,7 +127,7 @@ function simStep(dt,t,now){ checks=0;
       b.p.addScaledVector(b.v,dt);
       const g2=Math.hypot(b.p.x,b.p.z); if(g2<GRAV.r0){ const ux=b.p.x/(g2||1), uz=b.p.z/(g2||1), vr=b.v.x*ux+b.v.z*uz; b.p.x=ux*GRAV.r0; b.p.z=uz*GRAV.r0; if(vr<0){ const s0=b.v.length(); b.v.x-=ux*vr; b.v.z-=uz*vr; const s1=b.v.length(); if(s1>0) b.v.multiplyScalar(s0/s1); } } }   /* 표면에 닿으면 속도 그대로 미끄러져 돎 */
     b.rot+=dt*(b.t===3?14:2.2);
-    if(b.o){ b.o.rotation.y=b.rot; if(b.t!==3) b.o.rotation.x=b.rot*.6; }
+    if(b.o){ if(BSPIN.yaw){ b.o.rotation.x=0; b.o.rotation.y=b.rot*(b.sd||1); } else { b.o.rotation.y=b.rot; if(b.t!==3) b.o.rotation.x=b.rot*.6; } }   /* 12-29 10:28 디렉터: 뒤로 덤블링 말고 좌·우로 팽이처럼 (탄마다 방향 무작위) */
     if(b.o&&!b.kid&&BSTRETCH.on) bulletStretch(b,dt); else if(b.o&&!b.o.matrixAutoUpdate) b.o.matrixAutoUpdate=true;
     if(b.halo){ b.halo.position.set(b.p.x,.95,b.p.z); b.halo.rotation.y=b.rot*.3; }
     if(!b.stuck&&BOSSES.length) metXField(b);   /* 보스 탱고 자기장 */
@@ -151,7 +151,7 @@ function simStep(dt,t,now){ checks=0;
       dummy.position.set(b.p.x,PUCK.judgeY,b.p.z); dummy.quaternion.set(0,0,0,1); dummy.scale.setScalar(b.hitR); dummy.updateMatrix(); INSTJ[b.t].setMatrixAt(k,dummy.matrix);
       continue; }
     const i=cnt[b.t]; if(i>=ICAP) continue; cnt[b.t]++;
-    dummy.position.copy(b.p); dummy.rotation.set(b.rot*.6,b.rot,0); dummy.scale.setScalar(1); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
+    dummy.position.copy(b.p); if(BSPIN.yaw) dummy.rotation.set(0,b.rot*(b.sd||1),0); else dummy.rotation.set(b.rot*.6,b.rot,0); dummy.scale.setScalar(1); dummy.updateMatrix(); INSTM[b.t].setMatrixAt(i,dummy.matrix); }
   INSTM.forEach((m,i)=>{ m.count=cnt[i]; gpuUp(m.instanceMatrix,cnt[i],16); });   /* OPT-VIS-001: 쓰는 만큼만 GPU로 */
   INSTP.forEach((m,i)=>{ m.count=pc[i]; gpuUp(m.instanceMatrix,pc[i],16); }); INSTJ.forEach((m,i)=>{ m.count=OPTVIS.judge?pc[i]:0; if(OPTVIS.judge) gpuUp(m.instanceMatrix,pc[i],16); });
 
