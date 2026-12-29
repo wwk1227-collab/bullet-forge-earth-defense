@@ -22,12 +22,33 @@ function metSplit(m){ const into=MSPLIT.from[m.size]; if(!into||STRESS||BENCH||M
   let hx=0,hz=0; const hv=HITB&&HITB.v; if(hv){ const l=Math.hypot(hv.x,hv.z)||1; hx=hv.x/l; hz=hv.z/l; } else { const l=Math.hypot(m.p.x-PL.x,m.p.z-PL.z)||1; hx=(m.p.x-PL.x)/l; hz=(m.p.z-PL.z)/l; }   /* 맞은 방향 (탄 진행 방향, 검·특수기는 말→운석) */
   into.forEach((sz,i)=>{ const c=spawnMeteor('normal',{quiet:true}), a=a0+i*Math.PI*2/into.length+(Math.random()-.5)*.6;
     c.size=sz; c.r=.5+sz*.042; c.o.scale.setScalar(c.r); c.p.set(m.p.x+Math.cos(a)*m.r*.5,c.r+.8,m.p.z+Math.sin(a)*m.r*.5);
-    c.th=MSPLIT.crust?2:1; c.lv=m.lv||metLv(); c.hp1=sz/10*MSPLIT.hpK*dx.hp; c.hp=c.hp1*c.th*c.lv; c.hpMax=c.hp; c.mass=Math.max(.3,(m.mass||1)*sz/(m.size||sz)); c.stun=0; c.split=(m.split||0)+1;
+    c.kickBy=CUR; c.chain=COLL.chain; c.th=MSPLIT.crust?2:1; c.lv=m.lv||metLv(); c.hp1=sz/10*MSPLIT.hpK*dx.hp; c.hp=c.hp1*c.th*c.lv; c.hpMax=c.hp; c.mass=Math.max(.3,(m.mass||1)*sz/(m.size||sz)); c.stun=0; c.split=(m.split||0)+1;
     c.sp=(m.sp||c.sp)*MSPLIT.spK; c.v.copy(m.v).multiplyScalar(MSPLIT.velKeep).add(new THREE.Vector3(Math.cos(a),0,Math.sin(a)).multiplyScalar(MSPLIT.spread)); c.kick.set(Math.cos(a)*MSPLIT.kick+hx*MSPLIT.hitPush,0,Math.sin(a)*MSPLIT.kick+hz*MSPLIT.hitPush); if(c.spin) c.spin.multiplyScalar(MSPLIT.spinK);   /* 12-29 21:40 디렉터: 덩그러니 떨어짐 → 사방 + 맞은 방향으로 세게 튀고 빙글빙글 (이동은 매 프레임 지구 쪽으로 다시 정해져서 v 는 소용없고 kick 만 남음) */
     if(MSPLIT.crust&&!c.crust){ c.crust=mesh(CRUSTS[Math.random()*6|0],crustMat); c.crust.scale.setScalar(1.2); c.o.add(c.crust); }
     SPLITSTAT.n++; });
   SPLITSTAT.splits++; burst(m.p,'#c9a88a',10,1.1); }
 const SPLITSTAT={splits:0,n:0};
+/* COLL-001 (12-29 디렉터): 운석끼리 부딪힘 — 바닥 위 원으로 보고 겹치면 무게 비율로 밀어내고(당구), 빠르게 부딪히면(튄 덩어리·밀쳐진 운석) 서로 피해.
+   카오스 막기: vMin 이상일 때만 피해 · 같은 두 운석은 pairCd 초에 한 번 · 튄 덩어리는 chain 번까지만 깨뜨림 · 한 프레임 max 쌍 */
+let _cid=0; const _pairT=new Map(); const COLLSTAT={touch:0,hits:0,kills:0};
+function metCollideStep(dt){ if(typeof COLL==='undefined'||!COLL.on||STRESS||BENCH) return; const L=[]; for(const m of M) if(!m.dead&&!m.boss){ if(!m.cid) m.cid=++_cid; L.push(m); } if(L.length<2) return;
+  const cs=COLL.cell, G=new Map(), key=(i,j)=>i*100003+j;
+  for(const m of L){ const i=Math.floor(m.p.x/cs), j=Math.floor(m.p.z/cs), k=key(i,j); let a=G.get(k); if(!a) G.set(k,a=[]); a.push(m); m._gi=i; m._gj=j; }
+  let n=0;
+  for(const a of L){ for(let di=-1;di<=1;di++) for(let dj=-1;dj<=1;dj++){ const c=G.get(key(a._gi+di,a._gj+dj)); if(!c) continue;
+    for(const b of c){ if(b.cid<=a.cid||b.dead||a.dead) continue; const dx=b.p.x-a.p.x, dz=b.p.z-a.p.z, d=Math.hypot(dx,dz), R=(a.r+b.r)*COLL.rK; if(d>=R||d<1e-4) continue;
+      if(++n>COLL.max) return; COLLSTAT.touch++;
+      const nx=dx/d, nz=dz/d, ma=a.mass||1, mb=b.mass||1, ov=R-d, sa=mb/(ma+mb), sb=ma/(ma+mb);
+      a.p.x-=nx*ov*sa; a.p.z-=nz*ov*sa; b.p.x+=nx*ov*sb; b.p.z+=nz*ov*sb;   /* 겹친 만큼 무게 비율로 떼어냄 */
+      const vrel=((a.v.x+a.kick.x)-(b.v.x+b.kick.x))*nx+((a.v.z+a.kick.z)-(b.v.z+b.kick.z))*nz; if(vrel<=0) continue;   /* 가까워지는 중일 때만 튕김 */
+      const j=(1+COLL.bounce)*vrel/(1/ma+1/mb); a.kick.x-=nx*j/ma; a.kick.z-=nz*j/ma; b.kick.x+=nx*j/mb; b.kick.z+=nz*j/mb;
+      if(vrel<COLL.vMin) continue; const pk=a.cid*131071+b.cid, t0=_pairT.get(pk); if(t0!=null&&SIMT-t0<COLL.pairCd) continue; _pairT.set(pk,SIMT);
+      const fast=(a.kick.lengthSq()>=b.kick.lengthSq())?a:b; if(fast.chain!=null){ if(fast.chain<=0) continue; fast.chain--; }
+      const dmg=(vrel-COLL.vMin)*COLL.dmgK, ow=CUR;
+      for(const [m,o] of [[a,b],[b,a]]){ if(m.dead) continue; CUR=fast.kickBy||m.kickBy||player; const k0=score; hitMeteor(m,dmg*Math.sqrt((o.mass||1)/(m.mass||1))); if(score>k0) COLLSTAT.kills++; }
+      CUR=ow; COLLSTAT.hits++; if(typeof hitRingAt==='function') hitRingAt((a.p.x+b.p.x)/2,(a.p.z+b.p.z)/2,'kid',COLL.ringC,1); } } }
+  if(_pairT.size>400){ for(const [k,t] of _pairT) if(SIMT-t>COLL.pairCd) _pairT.delete(k); } }
+
 // 같은 종류의 검도 큰 운석에 더 큰 피해를 주고 더 빨리 닳는다.
 function bladeMass(m){ return meteorMass()*Math.max(CHG.bladeMassMin,
   Math.min(CHG.bladeMassMax,Math.pow((m.r||1)/CHG.shoveRef,CHG.bladeMassExp))); }

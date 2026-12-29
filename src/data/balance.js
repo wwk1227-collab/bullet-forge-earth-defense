@@ -364,6 +364,7 @@ const LAYERS={ on:true, gap:1.5, perMass:.8, tangoB:{hp:8}, drill:{hp:8}, spiral
 const KSHIELD={ on:true, show:false,   /* 디렉터 2026-12-22: 불꽃은 분열 무적(돌진)에만. 보호막은 막 모양 없이 튕긴 자리 불꽃 + 운석이 주황으로 달아오름. 자탄 튕김은 그대로 */ thr:{tangoB:20,drill:20,spiral:20,spike:8,mini:8}, open:.5, regen:1.5, mother:5, spread:.45,
   color:{tangoB:'#7fc8ff',drill:'#ffad5c',spiral:'#ff8fc0',spike:'#d9e2ee',mini:'#cfe3ff'},
   heatI:.3, heatC:'#8a6a92' };   /* 12-29 00:48 디렉터: 달아오름도 주황 말고 보통 운석 색(장밋빛 자주)으로, 은은하게 (예전 1.2, '#ff8a2a') */
+const COLL={ on:true, cell:6, rK:.85, bounce:.35, vMin:4, dmgK:.25, pairCd:.3, chain:2, max:60, ringC:'#c9a88a' };   /* COLL-001 (12-29 디렉터): 운석끼리 부딪힘. rK 닿는 반경 배율, bounce 튕김(0~1), vMin 이 상대 속도부터 피해, dmgK 피해 = (속도−vMin)×dmgK×√(상대 무게/내 무게), pairCd 같은 쌍 재충돌 간격, chain 튄 덩어리가 깨뜨릴 수 있는 횟수, max 한 프레임 쌍 상한 */
 const MSPLIT={ on:true, from:{50:[30,10,10],30:[10,10,10]}, crust:true, hpK:.6, spK:1.15, velKeep:.6, spread:2.5, kick:11, hitPush:7, spinK:2.5, cap:90 };   /* 12-29 21:40: kick 3.5→11(사방), hitPush 7(맞은 방향으로 더), spinK 회전 ×2.5 */   /* SPLIT-001 (12-29 디렉터): 보통 운석 분열 — 큰(50) → 30+10+10, 보통(30) → 10×3, 10은 마지막. 쪼개진 덩어리도 껍데기(th 2)부터, 체력 = 크기/10 × hpK × 두께 × 레벨. 운석 수 cap 넘으면 안 쪼개짐 */
 const SURGE={ on:true, from:240, every:12, dirs:[2,3], n:3, perP:.5, band:'mid', innerR:[16,20] };   /* band 'inner' = 말들이 지키는 고리 안쪽(innerR, 지구에서 16~20)에 분홍 경고 뒤 나옴 */
 const XRUSH={ sp:1.35, direct:true };

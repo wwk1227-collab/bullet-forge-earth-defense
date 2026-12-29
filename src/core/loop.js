@@ -67,6 +67,7 @@ function simStep(dt,t,now){ checks=0;
     const ud=player.userData; for(const o of [ud.body,ud.pp,ud.dome]) if(o){ o.position.x=lx; o.position.z=lz; } rangeRing.position.set(PL.x,1.1,PL.z); }   /* 보호막 고리와 같은 높이 (높이가 다르면 비스듬한 카메라에서 중심이 어긋나 보임) */
   if(FOLLOW && !BENCH) followCam(dt);
 
+  if(typeof metCollideStep==='function') metCollideStep(dt);   /* COLL-001: 운석끼리 부딪힘 */
   for(const m of M){ if(m.dead) continue;
     if(m.mx&&metXMove(m,dt)){ /* 특이 운석은 자기 길로 */ } else {
     if(m.stun>0){ m.stun-=dt; m.v.set(0,0,0); } else if(m.sp){ const d=Math.hypot(m.p.x,m.p.z)||1, nx=-m.p.x/d, nz=-m.p.z/d, side=m.direct?0:Math.sin(SIMT*SPAWN.wobbleSpd+m.phase)*SPAWN.wobble; m.v.set((nx-side*nz)*m.sp,0,(nz+side*nx)*m.sp); }   // 원작: 지구 쪽으로 오며 좌우로 살짝(±20%) 흔들림
