@@ -401,21 +401,21 @@ h1{font-size:16px;margin:0;font-weight:700}
 
 // ── 시트 「탄스펙」 ──
 // 탄 = 지름 10 구슬(자탄)이 N개 뭉친 덩어리. 부피 N으로 성능, 지름 10×∛N으로 크기와 판정
-const TYPES = [
-  {n:'오각 유도', c:'#B9A4F7', sp:16, rg:46, cd:0.15},   /* 12-25 디렉터: 발사 간격을 박자(한 박 .6초) 칸에 반올림, 바뀐 만큼 자탄 수 보정 (CD0) */
-  {n:'원 도탄',   c:'#8FD3F5', sp:15, rg:42, cd:0.2},
-  {n:'세모 관통', c:'#E6EAF5', sp:18, rg:38, cd:0.4},   /* 17:33~17:36 디렉터: 시아 묵직하게 (대포), 순위 윤슬 .3 < 시아 .4 < 유노 .45 < 하늬·태을·우리 .6 (한 박) */
-  {n:'수리검 나선',c:'#F3A6CB', sp:11, rg:30, cd:0.6},   /* 12-29 13:41 디렉터: 1.2초는 대포 같아 어색 → 예전 .6(한 박)으로 되돌림. 이력: 19:49 .45→.6, 12-29 03:20 1.0, 03:26 1.2 */
-  {n:'별 파편',   c:'#F7D774', sp:12, rg:28, cd:0.3},
-  {n:'네모 산탄', c:'#F7A56A', sp:14, rg:20, cd:0.45},
-  {n:'팔각 집속', c:'#7FDCCB', sp:11, rg:26, cd:0.6},
-  {n:'육각 폭발', c:'#F28B82', sp:10, rg:24, cd:0.45}   /* 19:49 디렉터: 우리 작게 자주 (폭발 ×.87) */
+const TYPES = [   /* 12-29 23:37 디렉터 확정 "명백하게 이게 우리 공속": 아라.3 여울.3 시아.6 하늬.9 윤슬.45 유노.6 태을.9 우리.75 (한 박 .6초, ¼박 단위). 예전값 .15 .2 .4 .6 .3 .45 .6 .45 */
+  {n:'오각 유도', c:'#B9A4F7', sp:16, rg:46, cd:0.3},   /* 12-25 디렉터: 발사 간격을 박자(한 박 .6초) 칸에 반올림, 바뀐 만큼 자탄 수 보정 (CD0) */
+  {n:'원 도탄',   c:'#8FD3F5', sp:15, rg:42, cd:0.3},
+  {n:'세모 관통', c:'#E6EAF5', sp:18, rg:38, cd:0.6},   /* 17:33~17:36 디렉터: 시아 묵직하게 (대포), 순위 윤슬 .3 < 시아 .4 < 유노 .45 < 하늬·태을·우리 .6 (한 박) */
+  {n:'수리검 나선',c:'#F3A6CB', sp:11, rg:30, cd:0.9},   /* 12-29 13:41 디렉터: 1.2초는 대포 같아 어색 → 예전 .6(한 박)으로 되돌림. 이력: 19:49 .45→.6, 12-29 03:20 1.0, 03:26 1.2 */
+  {n:'별 파편',   c:'#F7D774', sp:12, rg:28, cd:0.45},
+  {n:'네모 산탄', c:'#F7A56A', sp:14, rg:20, cd:0.6},
+  {n:'팔각 집속', c:'#7FDCCB', sp:11, rg:26, cd:0.9},
+  {n:'육각 폭발', c:'#F28B82', sp:10, rg:24, cd:0.75}   /* 19:49 디렉터: 우리 작게 자주 (폭발 ×.87) */
 ];
 const CD0=[.16,.2,.26,.34,.38,.42,.5,.6];
 const RATEK=t=>TYPES[t].cd/CD0[t], RATER=t=>Math.sqrt(RATEK(t));
 /* RATE-002 (12-29 디렉터·GPT 제안, 시험): 공속 추천안 — 한 박 .6초 기준 .15초(¼박) 단위. 🔥 '공속 추천안'으로 켜고 끔, 공식값(TYPES.cd)은 base로 보관 */
-const RATEPRESET={ rec:[.3,.3,.6,.9,.45,.6,.9,.75] }; let RATECUR='base'; const RATEBASE=TYPES.map(t=>t.cd);
-function ratePreset(name){ if(name===RATECUR) return; const v=name==='rec'?RATEPRESET.rec:RATEBASE; TYPES.forEach((t,i)=>t.cd=v[i]); RATECUR=name; }   /* 18:40 디렉터: 공속 늦춘 비율 k → 한 발 자탄·탄 값 × k, 사거리·터지는 범위(하늬 회오리·우리 폭발) × √k (탄속은 그대로) */   /* 바꾸기 전 발사 간격: 모탄 자탄 수 × (새 간격 ÷ 예전 간격), 한 발 탄 값도 같은 비율 (growth.js cost) → 초당 자탄 수·초당 탄 소모 그대로 */
+const RATEPRESET={ old:[.15,.2,.4,.6,.3,.45,.6,.45] }; let RATECUR='base'; const RATEBASE=TYPES.map(t=>t.cd);   /* 12-29 23:37: 추천안이 공식값이 됨 → 🔥에서는 예전값 비교용 */
+function ratePreset(name){ if(name===RATECUR) return; const v=name==='old'?RATEPRESET.old:RATEBASE; TYPES.forEach((t,i)=>t.cd=v[i]); RATECUR=name; }   /* 18:40 디렉터: 공속 늦춘 비율 k → 한 발 자탄·탄 값 × k, 사거리·터지는 범위(하늬 회오리·우리 폭발) × √k (탄속은 그대로) */   /* 바꾸기 전 발사 간격: 모탄 자탄 수 × (새 간격 ÷ 예전 간격), 한 발 탄 값도 같은 비율 (growth.js cost) → 초당 자탄 수·초당 탄 소모 그대로 */
 // 시작 크기(구슬): 자동 밸런스(크기 먼저) 결과
 const BASE_V=[10,12,3,15,12,18,12,3];   /* 원(탱탱볼)은 별처럼 자탄 많이 시작: 빗나가도 튕겨서 한 대 더 맞힐 수 있으니 */
 // 효율: 높을수록 한 발에 구슬이 덜 듦 (자동 밸런스 결과, 펌프 3 · 펌프 바닥 5 기준)
@@ -7691,7 +7691,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
 (function(){
   const on=/TEST/.test(document.title)||(()=>{ try{ return localStorage.getItem('heatlab')==='1'; }catch(_){ return false; } })();
   if(!on) return;
-  let S={siaNaturalTrial:false,coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,fxShadow:PERF.fxShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true,metAtk:true,hitRing:true,hitFlash:true,hitSquash:true,trailShadow:true,trailLong:true,judgeRing:true,bgDeep:true,rateRec:false};
+  let S={siaNaturalTrial:false,coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,fxShadow:PERF.fxShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true,metAtk:true,hitRing:true,hitFlash:true,hitSquash:true,trailShadow:true,trailLong:true,judgeRing:true,bgDeep:true,rateOld:false};
   try{ Object.assign(S,JSON.parse(localStorage.getItem('heatlab_cfg')||'{}')); }catch(_){}
   // The natural-sound candidate is opt-in. Old trial preference must not reactivate it.
   delete S.siaNatural;
@@ -7700,7 +7700,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
   function apply(){
     sun.castShadow=S.shadow; if(typeof catcher!=='undefined') catcher.visible=S.shadow; renderer.shadowMap.needsUpdate=true;
     [...INSTM,...INSTP].forEach(m=>m.castShadow=S.kidShadow);
-    PERF.fxShadow=S.fxShadow; trMesh.castShadow=S.fxShadow&&S.trailShadow; if(typeof OPTVIS!=='undefined'){ OPTVIS.trailShadow=S.trailShadow; OPTVIS.trN=S.trailLong?32:16; OPTVIS.judge=S.judgeRing; } if(typeof BGCFG!=='undefined') BGCFG.on=!!S.bgDeep; if(typeof ratePreset==='function') ratePreset(S.rateRec?'rec':'base');   /* RATE-002 공속 시험 프리셋 */   /* BG-001 배경 깊이층 */   /* OPT-VIS-001 2차 비교: 잔상 그림자 / 잔상 길이 32·16 / 묶음 자탄 바닥 원 */ Object.values(weaponStrokes).forEach(w=>w.group.children.forEach(m=>m.castShadow=S.fxShadow));   /* 이펙트 그림자 (새로 생기는 터렛·가드·수리검은 PERF.fxShadow 를 봄) */
+    PERF.fxShadow=S.fxShadow; trMesh.castShadow=S.fxShadow&&S.trailShadow; if(typeof OPTVIS!=='undefined'){ OPTVIS.trailShadow=S.trailShadow; OPTVIS.trN=S.trailLong?32:16; OPTVIS.judge=S.judgeRing; } if(typeof BGCFG!=='undefined') BGCFG.on=!!S.bgDeep; if(typeof ratePreset==='function') ratePreset(S.rateOld?'old':'base');   /* RATE-002 공속 시험 프리셋 */   /* BG-001 배경 깊이층 */   /* OPT-VIS-001 2차 비교: 잔상 그림자 / 잔상 길이 32·16 / 묶음 자탄 바닥 원 */ Object.values(weaponStrokes).forEach(w=>w.group.children.forEach(m=>m.castShadow=S.fxShadow));   /* 이펙트 그림자 (새로 생기는 터렛·가드·수리검은 PERF.fxShadow 를 봄) */
     PERF.pr=S.pr; PERF.fps=S.fps; if(typeof resize==='function') resize();
     if(typeof PULSE!=='undefined') PULSE.on=S.fx;
     if(PERF.coreSix!==S.coreSix){ SFXPHYS.resetCore(); if(S.coreSix) SFX.stopHum(); }
@@ -7720,7 +7720,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
   document.head.appendChild(st);
   const b=document.createElement('button'); b.id='hlB'; b.textContent='🔥'; b.title='발열 실험';
   const p=document.createElement('div'); p.id='hlP';
-  const rows=[['sndMode','오디오 조건'],['sndOpt','오디오 절감'],['sndHarmony','부착 화음'],['metAtk','운석이 말 공격'],['hitRing','타격 원'],['hitFlash','타격 번쩍'],['hitSquash','타격 찌그러짐·흔들림'],['coreSix','핵심음 모드'],['siaNaturalTrial','시아 자연음 (A/B)'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['trailShadow','잔상 그림자'],['trailLong','모탄 잔상 길게(32/16)'],['judgeRing','묶음 자탄 바닥 원'],['bgDeep','배경 깊이층'],['rateRec','공속 추천안 (시험)'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
+  const rows=[['sndMode','오디오 조건'],['sndOpt','오디오 절감'],['sndHarmony','부착 화음'],['metAtk','운석이 말 공격'],['hitRing','타격 원'],['hitFlash','타격 번쩍'],['hitSquash','타격 찌그러짐·흔들림'],['coreSix','핵심음 모드'],['siaNaturalTrial','시아 자연음 (A/B)'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['trailShadow','잔상 그림자'],['trailLong','모탄 잔상 길게(32/16)'],['judgeRing','묶음 자탄 바닥 원'],['bgDeep','배경 깊이층'],['rateOld','공속 예전값 (비교)'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
   p.innerHTML='<div id="hlM">측정 중…</div>'+rows.map(([k,n])=>`<div class="r"><span>${n}</span><button data-k="${k}"></button></div>`).join('')+'<div id="hlN" style="color:#ffd08a;margin-top:4px"></div><div style="opacity:.7;margin-top:6px">하나씩 바꾸고 3~4분 해보며 비교</div>';
   document.body.append(b,p);
   const lab=()=>p.querySelectorAll('button').forEach(x=>{ const k=x.dataset.k, v=S[k];

@@ -5,7 +5,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
 (function(){
   const on=/TEST/.test(document.title)||(()=>{ try{ return localStorage.getItem('heatlab')==='1'; }catch(_){ return false; } })();
   if(!on) return;
-  let S={siaNaturalTrial:false,coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,fxShadow:PERF.fxShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true,metAtk:true,hitRing:true,hitFlash:true,hitSquash:true,trailShadow:true,trailLong:true,judgeRing:true,bgDeep:true,rateRec:false};
+  let S={siaNaturalTrial:false,coreSix:true,allySound:true,spinSound:true,bladeSound:true,shadow:true,kidShadow:PERF.kidShadow,fxShadow:PERF.fxShadow,pr:PERF.pr,fps:PERF.fps||60,music:true,fx:true,lite3:PERF.audioLite,sfxOnly:false,sfxPhys:true,moveTone:false,gaugeOn:true,metAtk:true,hitRing:true,hitFlash:true,hitSquash:true,trailShadow:true,trailLong:true,judgeRing:true,bgDeep:true,rateOld:false};
   try{ Object.assign(S,JSON.parse(localStorage.getItem('heatlab_cfg')||'{}')); }catch(_){}
   // The natural-sound candidate is opt-in. Old trial preference must not reactivate it.
   delete S.siaNatural;
@@ -14,7 +14,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
   function apply(){
     sun.castShadow=S.shadow; if(typeof catcher!=='undefined') catcher.visible=S.shadow; renderer.shadowMap.needsUpdate=true;
     [...INSTM,...INSTP].forEach(m=>m.castShadow=S.kidShadow);
-    PERF.fxShadow=S.fxShadow; trMesh.castShadow=S.fxShadow&&S.trailShadow; if(typeof OPTVIS!=='undefined'){ OPTVIS.trailShadow=S.trailShadow; OPTVIS.trN=S.trailLong?32:16; OPTVIS.judge=S.judgeRing; } if(typeof BGCFG!=='undefined') BGCFG.on=!!S.bgDeep; if(typeof ratePreset==='function') ratePreset(S.rateRec?'rec':'base');   /* RATE-002 공속 시험 프리셋 */   /* BG-001 배경 깊이층 */   /* OPT-VIS-001 2차 비교: 잔상 그림자 / 잔상 길이 32·16 / 묶음 자탄 바닥 원 */ Object.values(weaponStrokes).forEach(w=>w.group.children.forEach(m=>m.castShadow=S.fxShadow));   /* 이펙트 그림자 (새로 생기는 터렛·가드·수리검은 PERF.fxShadow 를 봄) */
+    PERF.fxShadow=S.fxShadow; trMesh.castShadow=S.fxShadow&&S.trailShadow; if(typeof OPTVIS!=='undefined'){ OPTVIS.trailShadow=S.trailShadow; OPTVIS.trN=S.trailLong?32:16; OPTVIS.judge=S.judgeRing; } if(typeof BGCFG!=='undefined') BGCFG.on=!!S.bgDeep; if(typeof ratePreset==='function') ratePreset(S.rateOld?'old':'base');   /* RATE-002 공속 시험 프리셋 */   /* BG-001 배경 깊이층 */   /* OPT-VIS-001 2차 비교: 잔상 그림자 / 잔상 길이 32·16 / 묶음 자탄 바닥 원 */ Object.values(weaponStrokes).forEach(w=>w.group.children.forEach(m=>m.castShadow=S.fxShadow));   /* 이펙트 그림자 (새로 생기는 터렛·가드·수리검은 PERF.fxShadow 를 봄) */
     PERF.pr=S.pr; PERF.fps=S.fps; if(typeof resize==='function') resize();
     if(typeof PULSE!=='undefined') PULSE.on=S.fx;
     if(PERF.coreSix!==S.coreSix){ SFXPHYS.resetCore(); if(S.coreSix) SFX.stopHum(); }
@@ -34,7 +34,7 @@ let LABSTAT={fps:0,upd:0,ren:0};
   document.head.appendChild(st);
   const b=document.createElement('button'); b.id='hlB'; b.textContent='🔥'; b.title='발열 실험';
   const p=document.createElement('div'); p.id='hlP';
-  const rows=[['sndMode','오디오 조건'],['sndOpt','오디오 절감'],['sndHarmony','부착 화음'],['metAtk','운석이 말 공격'],['hitRing','타격 원'],['hitFlash','타격 번쩍'],['hitSquash','타격 찌그러짐·흔들림'],['coreSix','핵심음 모드'],['siaNaturalTrial','시아 자연음 (A/B)'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['trailShadow','잔상 그림자'],['trailLong','모탄 잔상 길게(32/16)'],['judgeRing','묶음 자탄 바닥 원'],['bgDeep','배경 깊이층'],['rateRec','공속 추천안 (시험)'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
+  const rows=[['sndMode','오디오 조건'],['sndOpt','오디오 절감'],['sndHarmony','부착 화음'],['metAtk','운석이 말 공격'],['hitRing','타격 원'],['hitFlash','타격 번쩍'],['hitSquash','타격 찌그러짐·흔들림'],['coreSix','핵심음 모드'],['siaNaturalTrial','시아 자연음 (A/B)'],['allySound','동료 소리'],['spinSound','하늬 회오리'],['bladeSound','근접 무기음'],['shadow','그림자 전체'],['kidShadow','자탄 그림자'],['fxShadow','이펙트 그림자'],['trailShadow','잔상 그림자'],['trailLong','모탄 잔상 길게(32/16)'],['judgeRing','묶음 자탄 바닥 원'],['bgDeep','배경 깊이층'],['rateOld','공속 예전값 (비교)'],['pr','해상도'],['fps','프레임 상한'],['music','전체 소리'],['lite3','음악 가볍게'],['sfxPhys','작동음 모드'],['gaugeOn','게이지 소리'],['moveTone','말 이동음'],['sfxOnly','효과음만'],['fx','화면 효과']];
   p.innerHTML='<div id="hlM">측정 중…</div>'+rows.map(([k,n])=>`<div class="r"><span>${n}</span><button data-k="${k}"></button></div>`).join('')+'<div id="hlN" style="color:#ffd08a;margin-top:4px"></div><div style="opacity:.7;margin-top:6px">하나씩 바꾸고 3~4분 해보며 비교</div>';
   document.body.append(b,p);
   const lab=()=>p.querySelectorAll('button').forEach(x=>{ const k=x.dataset.k, v=S[k];
