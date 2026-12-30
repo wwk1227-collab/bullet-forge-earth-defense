@@ -2,8 +2,8 @@
 
 - 테스트: https://wwk1227-collab.github.io/bullet-forge-earth-defense/test/
 - 정식: https://wwk1227-collab.github.io/bullet-forge-earth-defense/play.html
-- 현재 시험 기준: audio/sfx-meteor-004 481907d (feat/split-001 b5c30ff + GPT 소형/분열 운석 격파음 복구). 본섭 미반영. 다음 후보는 이 소스 위에 병합.
-- 직전 기준: feat/split-001 b5c30ff.
+- 현재 시험 기준: combo/claude-on-met004 9279ef3 (GPT audio/sfx-meteor-004 481907d + Claude 눌림 갈림·아라 장판 피해·검 쉴드). 본섭 미반영. 다음 후보는 이 소스 위에 병합.
+- 직전 기준: audio/sfx-meteor-004 481907d.
 - 후보 소스는 각 작업 브랜치에서 유지하고, 승인된 시험 스냅샷만 이 경로에 반영. 정식 플레이본 및 게임 소스는 시험본 게시 과정에서 수정하지 않는다.
 - GPT / Claude / Codex 공통: TASKS.md에 시험 담당·기준 커밋·작업 범위 기록 후 갱신. 기존 담당자와 중복 작업 금지. 테스트 자체는 정식 적용 승인이 아님.
 
