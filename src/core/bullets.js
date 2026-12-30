@@ -105,7 +105,11 @@ let REC=.08, RESTORE=3,   /* 반동 크게 줄임 (예전 .3 / .8): 탄이 쏜 �
     RING_W=.7, RING_GAP=.02, THICK=1;
 // 반동: 쏠 때마다 조금씩 밀리고, 복원력만큼 천천히 제자리로
 function recoil(o,dt){ const u=o.userData; if(!u.off) u.off=new THREE.Vector3(); if(u.kv){ u.off.addScaledVector(u.kv,dt); u.kv.multiplyScalar(Math.exp(-5*dt)); } u.off.multiplyScalar(Math.exp(-RESTORE*dt)); if(u.off.length()>3) u.off.setLength(3); return u.off; }
-function steer(b,m,turn,dt){ const want=Math.atan2(m.p.z-b.p.z,m.p.x-b.p.x), cur=Math.atan2(b.v.z,b.v.x); let d=want-cur; d=Math.atan2(Math.sin(d),Math.cos(d)); const st=Math.max(-turn*dt,Math.min(turn*dt,d)), a=cur+st; const sp=b.v.length(); b.v.set(Math.cos(a),0,Math.sin(a)).multiplyScalar(sp); return Math.abs(st); }
+/* HOME-002 (12-30 디렉터: 유도탄이 지구 쪽으로 휘어 잘 안 맞음): 표적 = 가까움 + 앞쪽 우선 (뒤·옆 표적은 거리 벌점), 조준은 운석이 갈 자리(앞서 맞히기) */
+function homeTarget(b,max){ if(!HOMEFX.on) return nearest(b.p,max,b.hit); const sp=b.v.length()||1, vx=b.v.x/sp, vz=b.v.z/sp; let best=null,bs=1e9;
+  for(const m of M){ if(m.dead||m.bladeOnly||(b.hit&&b.hit.has(m))) continue; const dx=m.p.x-b.p.x, dz=m.p.z-b.p.z, d=Math.hypot(dx,dz); if(d>max) continue; const c=(dx*vx+dz*vz)/(d||1); const sc=d*(1+HOMEFX.back*(1-c)/2); if(sc<bs){ bs=sc; best=m; } } return best; }
+function steer(b,m,turn,dt){ let tx=m.p.x, tz=m.p.z; if(HOMEFX.on&&HOMEFX.lead){ const sp=b.v.length()||1, t=Math.min(HOMEFX.leadMax,Math.hypot(tx-b.p.x,tz-b.p.z)/sp); const mv=m.v||{x:0,z:0}, k=m.kick||{x:0,z:0}; tx+=(mv.x+k.x)*t; tz+=(mv.z+k.z)*t; }
+  const want=Math.atan2(tz-b.p.z,tx-b.p.x), cur=Math.atan2(b.v.z,b.v.x); let d=want-cur; d=Math.atan2(Math.sin(d),Math.cos(d)); const st=Math.max(-turn*dt,Math.min(turn*dt,d)), a=cur+st; const sp=b.v.length(); b.v.set(Math.cos(a),0,Math.sin(a)).multiplyScalar(sp); return Math.abs(st); }
 // 명중했을 때: 탄 종류마다 생성 시점이 다름
 
 /* 12-27 20:52 디렉터: 모탄을 날아가는 방향으로 길게, 옆으로 좁게 (돌던 모양 그대로 늘림). 겉모습만 */

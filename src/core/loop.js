@@ -105,13 +105,13 @@ function simStep(dt,t,now){ checks=0;
       const tx=m.p.x+(m.v.x+m.kick.x)*t, tz=m.p.z+(m.v.z+m.kick.z)*t; b.hover=false; b.dashed=true; b.v.set(tx-b.p.x,0,tz-b.p.z).normalize().multiplyScalar(sp); b.life=0; b.max=MINEDASH.life; } }
     if(b.mix && !b.kid) mixFly(b,dt);
     parentStep(b,dt);
-    if(b.t===0 && !b.kid){ const m=nearest(b.p,40,b.hit); if(m) b.tAcc=(b.tAcc||0)+steer(b,m,b.turn,dt);
+    if(b.t===0 && !b.kid){ const m=homeTarget(b,40); if(m) b.tAcc=(b.tAcc||0)+steer(b,m,b.turn,dt);
       /* 유도: 비행 거리를 구간 수로 나눠 각 지점에서 남은 자탄의 HSHED만큼 뿜고, 뿜은 반대쪽으로 꺾음 (좌우 번갈아) → S자로 조준점까지 */
       b.dist=(b.dist||0)+b.s*dt; if(!b.R0) b.R0=b.max*b.s;
       while(b.seg<HSEG-1 && b.dist>=b.R0*(b.seg+1)/HSEG){ b.seg++; if(b.budget<=0) continue; const side=b.seg%2?1:-1, k=Math.max(1,Math.ceil(HSHED*b.budget));
         const bb=bundles(k,b.bs), c=bb.length; const P0=b.p.clone(), V0=b.v.clone(); bb.forEach((n,i)=>soon(()=>spawnBullet(0,P0,rotY(V0,-side*(70+(c>1?40*i/(c-1):0))+(Math.random()-.5)*10),{kid:true,n,home:true,sp:14,life:1.6})));
         const bf=b.budget; shed(b,k); thrust(b,k/Math.max(1,bf)); b.v.copy(rotY(b.v,side*HVEER)); } } // 유도: 비행 중 자탄
-    if(b.home){ const m=nearest(b.p,30,b.hit); if(m) steer(b,m,4,dt); }
+    if(b.home){ const m=homeTarget(b,30); if(m) steer(b,m,4,dt); }
     if(b.curl) b.v.applyAxisAngle(UP,b.curl*dt);
     /* 집속: 비행 거리를 (묶음 수+1)로 나눈 지점마다 자탄의 CDROP만큼씩 자주 떨굼 (원작 간격, 살짝 흔들림). 옆으로 튀어나가 천천히 내려앉음 */
     if(b.groups && !(STAGE.on && STAGE.types.includes(6))){ const q=b.life/b.max; if(b.nextQ===undefined) b.nextQ=(1+(Math.random()-.5)*.3)/(b.groups+1);
