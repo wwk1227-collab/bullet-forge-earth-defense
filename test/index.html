@@ -189,7 +189,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 #clearBox .ccard>div{margin-top:30px}
 #clearBox .cX{pointer-events:auto;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer}
 </style>
-<meta name="uju-test-source" content="1e65c0ec9253b96c5b9ad3dc1f2cc7e489faec64">
+<meta name="uju-test-source" content="e0170f679e94ab0d35efeba4787df9b782fb3f7c">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -768,7 +768,8 @@ const LAYERS={ on:true, gap:1.5, perMass:.8, tangoB:{hp:8}, drill:{hp:8}, spiral
 const KSHIELD={ on:true, show:false,   /* 디렉터 2026-12-22: 불꽃은 분열 무적(돌진)에만. 보호막은 막 모양 없이 튕긴 자리 불꽃 + 운석이 주황으로 달아오름. 자탄 튕김은 그대로 */ thr:{tangoB:20,drill:20,spiral:20,spike:8,mini:8}, open:.5, regen:1.5, mother:5, spread:.45,
   color:{tangoB:'#7fc8ff',drill:'#ffad5c',spiral:'#ff8fc0',spike:'#d9e2ee',mini:'#cfe3ff'},
   heatI:.3, heatC:'#8a6a92' };   /* 12-29 00:48 디렉터: 달아오름도 주황 말고 보통 운석 색(장밋빛 자주)으로, 은은하게 (예전 1.2, '#ff8a2a') */
-const PMULTI={ on:true, gap:1.2, max:8, dmg:1, ring:true };   /* 12-31 04:46 디렉터: 관통탄 다단 — 운석을 뚫고 지나가는 동안 gap 칸마다 한 대 더 (보통 운석 지름 3.5 → 2번 더, 큰 운석일수록 많이), 운석 하나에 최대 max번 */
+const PMULTI={ on:true, mode:'kids', rings:8, gap:1.2, max:8, dmg:1, ring:true };   /* 12-31 04:57 mode 'kids' = 세모 모탄은 자탄 수로 관통 (자탄 하나 = 한 대, 깨질 때까지 쓰고 남은 것만 전진). 'gap' = 지나간 길이 gap 마다 한 대 (관통 붙은 다른 탄은 계속 이 방식) */
+   /* 12-31 04:46 디렉터: 관통탄 다단 — 운석을 뚫고 지나가는 동안 gap 칸마다 한 대 더 (보통 운석 지름 3.5 → 2번 더, 큰 운석일수록 많이), 운석 하나에 최대 max번 */
 const HOMEFX={ on:true, back:1, lead:false, leadMax:.6 };   /* HOME-002 (12-30 디렉터): 유도 표적 = 거리 × (1 + back × 뒤쪽 정도). 시뮬(아라 보통 90초×2): 예전 435깸·사거리 끝 소멸 89 → back 1 450·82.5 (back 2.5 403, 앞서 맞히기 lead 는 오히려 나빠 끔) */
 const SWSPEND={ on:true, min:.25, pad:1.1, spray:[3,5] };   /* 12-30 23:22 디렉터: 검으로 잔돌 칠 때 깨는 데 필요한 만큼만 부스터탄 씀 (최소 한 칸 × min) = 절약형 (세모·별·태을). 23:55: spray 말(하늬·유노, 우리 망치는 원래)은 흩뿌림형 = 한 칸 다 쓰고 남은 힘은 오버댐 자탄 */
 /* 12-30 23:55 디렉터: SQBLADE 유노 사각검 (터렛 잠그고 추가, 흩뿌림형) — 곧고 굵은 넓적 날, 손잡이 쪽 목(neckL·neckW), 끝은 네모나게 평평 */
@@ -2594,12 +2595,14 @@ function mixFly(b,dt){ const B=b.mix.bud, X=b.mix;
       thrust(b,k/Math.max(1,k+b.mix.bud.reduce((a,v)=>a+v,0))); } }
 }
 /* PMULTI (12-31 04:46 디렉터: 관통탄은 한 번 치고 지나가면 끝 → 두꺼울수록 여러 번): 뚫고 지나가는 동안 gap 칸 나아갈 때마다 한 대 더. 운석이 클수록(지나는 길이 길수록) 연타 많음, 운석 하나에 최대 max */
-const PMSTAT={n:0}, PMQ=[];
+const PMSTAT={n:0,kills:0}, PMQ=[];
+/* 자탄 수 관통: 쓴 자탄만큼 타격원을 지나가는 시간에 나눠 찍음 (피해는 바로) */
+function pierceRings(b,m,n){ if(!PMULTI.ring) return; const sp=b.v.length()||1, st=Math.max(.02,(m.r*2)/sp/(n+1)); PMQ.push({b,m,n,st,at:SIMT+st,ow:null,ringOnly:true}); }
 /* 들어갈 때 지나갈 길이(현) = 2√(r² − 중심에서 탄 길까지 거리²) 를 재서, gap 마다 한 대씩 지나가는 시간에 맞춰 나눠 때림 (탄이 빨라 프레임 사이에 통과해도 빠짐없이) */
 function pierceQ(b,m){ const sp=b.v.length(); if(sp<=0||m.dead) return; const ux=b.v.x/sp, uz=b.v.z/sp, dx=m.p.x-b.p.x, dz=m.p.z-b.p.z, perp=Math.abs(dx*uz-dz*ux), R=m.r+b.hitR;
   const ch=2*Math.sqrt(Math.max(0,R*R-perp*perp)), n=Math.min(PMULTI.max,Math.floor(ch/PMULTI.gap)); if(n<1) return; const st=ch/sp/(n+1); PMQ.push({b,m,n,st,at:SIMT+st,ow:typeof CUR!=='undefined'?CUR:null}); }
-function pierceQStep(){ for(let i=PMQ.length-1;i>=0;i--){ const q=PMQ[i]; if(q.m.dead){ PMQ.splice(i,1); continue; } if(SIMT+1e-6<q.at&&SIMT>=q.at-60) continue;
-    const ow=CUR; if(q.ow) CUR=q.ow; HITB=q.b; let k=PMULTI.dmg; while(k-->0&&!q.m.dead) hitMeteor(q.m); if(PMULTI.ring&&!q.b.dead) hitRing(q.b,q.m); else if(PMULTI.ring&&typeof hitRingAt==='function') hitRingAt(q.m.p.x,q.m.p.z,'hit',TYPES[2].c,1); HITB=null; CUR=ow; PMSTAT.n++;
+function pierceQStep(){ for(let i=PMQ.length-1;i>=0;i--){ const q=PMQ[i]; if(q.m.dead&&!q.ringOnly){ PMQ.splice(i,1); continue; } if(SIMT+1e-6<q.at&&SIMT>=q.at-60) continue;
+    const ow=CUR; if(q.ow) CUR=q.ow; HITB=q.b; let k=q.ringOnly?0:PMULTI.dmg; while(k-->0&&!q.m.dead) hitMeteor(q.m); if(PMULTI.ring&&!q.b.dead) hitRing(q.b,q.m); else if(PMULTI.ring&&typeof hitRingAt==='function') hitRingAt(q.m.p.x,q.m.p.z,'hit',TYPES[2].c,1); HITB=null; CUR=ow; PMSTAT.n++;
     if(--q.n<=0) PMQ.splice(i,1); else q.at=SIMT+q.st; } if(PMQ.length>400) PMQ.splice(0,PMQ.length-400); }
 function onHit(b,m){
   /* 팔각 자성체 띠 자탄: 들이박으면 부스터 탄을 써서 펑 터짐 */
@@ -2624,6 +2627,9 @@ function onHit(b,m){
   if(b.mix) return mixHit(b,m);
   if(b.t===3||b.t===7){ b.stuck=m; b.v.set(0,0,0); return true; }          // 도착 전 명중: 최대 사거리 도달 시간까지 붙어서 대기 후 터짐
   // 관통: 자탄이 남아 있으면 계속 뚫음. 확률 발동 시 남은 자탄의 SHED만큼 떨구고 자탄 사거리만큼 더 나아감. 자탄 1개(모탄만) 남으면 다음 명중에서 끝
+  if(b.t===2&&PMULTI.on&&PMULTI.mode==='kids'){   /* 12-31 04:57 디렉터: 관통 = 자탄 수로 — 자탄 하나 = 한 대, 운석이 깨질 때까지 자탄을 써서 없애고 남은 자탄만 갖고 계속 나아감. 다 쓰면 거기서 끝 */
+    let s=0; while(b.budget>0&&!m.dead){ hitMeteor(m); shed(b,1); s++; } PMSTAT.n+=s; PMSTAT.kills+=m.dead?1:0; if(s>0) pierceRings(b,m,Math.min(PMULTI.rings,s));
+    if(b.budget<=0){ kill(b); return true; } return false; }
   if(b.t===2){ if(b.budget<=0){ kill(b); return true; }
     if(trig(b)){ const k=Math.max(1,Math.ceil(SHED*b.budget)); bundles(k,b.bs).forEach((n,i)=>spawnBullet(2,b.p,rotY(b.v,(i%2?1:-1)*(2+2*(i>>1))),{kid:true,n,sp:Math.max(8,b.s*.8),life:.8,kp:KID2?1:0})); shed(b,k); /* 관통 자탄: 모탄 뒤를 따라감 */ b.max+=12.8/b.s; }
     return false; }
@@ -7930,7 +7936,7 @@ function simStep(dt,t,now){ checks=0;
     if(!b.stuck) forNear(b.p,m=>{ checks++; if(b.hit.has(m)||m.bladeOnly) return false;
       if(m.dashT&&typeof dashBlock==='function'&&Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR&&dashBlock(m,b)) return false;   /* 돌진 중: 탄 튕김 */
       if(m.shield&&b.kid&&m.shield.st!=='open'&&Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r*1.32+b.hitR){ HITB=b; const bl=shieldKid(m,b.n||1,b); HITB=null; if(bl) return false; }   /* 보호막: 자탄은 막 표면에서 튕김 */
-      if(Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR){ b.hit.add(m); hitRing(b,m); HITB=b; const r_=onHit(b,m); HITB=null; if(!r_&&b.pcs&&PMULTI.on) pierceQ(b,m); return r_; } return false; });
+      if(Math.hypot(m.p.x-b.p.x,m.p.z-b.p.z)<m.r+b.hitR){ b.hit.add(m); hitRing(b,m); HITB=b; const r_=onHit(b,m); HITB=null; if(!r_&&b.pcs&&PMULTI.on&&(PMULTI.mode!=='kids'||b.t!==2||b.kid)) pierceQ(b,m); return r_; } return false; });
     if(b.dead) continue;
     if(b.p.x*b.p.x+b.p.z*b.p.z>OFF_R*OFF_R){ kill(b); continue; } // 화면 밖으로 나간 탄은 버림
     b.life+=dt;
