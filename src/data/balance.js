@@ -370,6 +370,8 @@ const KSHIELD={ on:true, show:false,   /* 디렉터 2026-12-22: 불꽃은 분열
   heatI:.3, heatC:'#8a6a92' };   /* 12-29 00:48 디렉터: 달아오름도 주황 말고 보통 운석 색(장밋빛 자주)으로, 은은하게 (예전 1.2, '#ff8a2a') */
 const XFIRE={ on:true, k:.9 };   /* RATE-002 교차 발사: 같은 종류 부착 총 n개는 (간격÷n)×k 지나야 다음 총이 쏨 → 엇갈려 연사 */
 const HNCAP={ on:true, rK:2.5, exp:2, earthR:6.5, maxOnly:true };   /* 12-29 디렉터·GPT 제안: 하늬 회오리 반경 상한 = 지구 반경 × rK (넘친 성장분은 피해 배수 (R/상한)^exp 로), maxOnly = 회오리 여러 개 겹쳐도 끌림은 제일 센 것 하나만 (감속은 원래 안 겹침, 피해는 겹침) */
+const CRUSH={ on:true, hold:.5, base:.4, ovFull:.35, dps:1.6, tick:.5, ringC:'#e8b6a0' };   /* CRUSH-001 (12-30 디렉터): 끌림(태을·하늬 회오리)으로 눌린 운석끼리 갈림. hold 끌림 뒤 눌림 유지 초, ovFull 반경 대비 이만큼 겹치면 최대, dps 초당 피해(×√무게비), tick 이만큼 모이면 한 번에 피해 */
+const BSHIELD={ on:true, r:1.6, wK:1, alpha:.35, push:9, self:3 };   /* 12-30 11:48 디렉터: 검 쓰는 말 얇은 쉴드 — 반지름 r, 두께 = 검 선 두께 × wK, 몸에 닿은 운석은 push 로 밀려나고 체력은 안 깎임, 말은 self 만큼 살짝 튕김 */
 const COLL={ on:true, cell:6, rK:.85, bounce:.35, vMin:4, dmgK:.25, pairCd:.3, chain:2, max:60, ringC:'#c9a88a' };   /* COLL-001 (12-29 디렉터): 운석끼리 부딪힘. rK 닿는 반경 배율, bounce 튕김(0~1), vMin 이 상대 속도부터 피해, dmgK 피해 = (속도−vMin)×dmgK×√(상대 무게/내 무게), pairCd 같은 쌍 재충돌 간격, chain 튄 덩어리가 깨뜨릴 수 있는 횟수, max 한 프레임 쌍 상한 */
 const MSPLIT={ on:true, from:{50:[30,10,10],30:[10,10,10]}, crust:true, hpK:.6, spK:1.15, velKeep:.6, spread:2.5, kick:11, hitPush:7, spinK:2.5, cap:90 };   /* 12-29 21:40: kick 3.5→11(사방), hitPush 7(맞은 방향으로 더), spinK 회전 ×2.5 */   /* SPLIT-001 (12-29 디렉터): 보통 운석 분열 — 큰(50) → 30+10+10, 보통(30) → 10×3, 10은 마지막. 쪼개진 덩어리도 껍데기(th 2)부터, 체력 = 크기/10 × hpK × 두께 × 레벨. 운석 수 cap 넘으면 안 쪼개짐 */
 const SURGE={ on:true, from:240, every:12, dirs:[2,3], n:3, perP:.5, band:'mid', innerR:[16,20] };   /* band 'inner' = 말들이 지키는 고리 안쪽(innerR, 지구에서 16~20)에 분홍 경고 뒤 나옴 */
@@ -447,7 +449,7 @@ const YUNOG={ max:4, powMax:3, volK:1 };
 const SLOWMO={ on:true, k:.25 };
 const HAND={ r:100, ang:26, hitX:.95, hitY:.55 };
 /* 12-26 11:27 디렉터: ARA 오각 방패 물속 장판 — 반경 = 방패 반경 × R, 장판 안 운석 슬로우가 초당 rate씩 cap까지 쌓임, 늘린 슬로우 1당 탄 = 한 대 몫 × cost, 운석마다 쓴 탄이 한 대 몫 × per 모이면 유도 자탄 (모은 탄 몫 × kidK), fan 퍼짐, sp 속도, life 초 */
-const ARA={ R:1, rate:1.2, cap:.6, cost:1, per:.5, kidK:1, fan:.25, sp:14, life:1.6, alpha:.14 };
+const ARA={ R:1, rate:1.2, cap:.6, cost:1, per:.5, kidK:1, fan:.25, sp:14, life:1.6, alpha:.14, dmg:1, dmgT:.4 };   /* dmg·dmgT (12-30 11:48 디렉터): 장판 안 운석·운석탄에 자탄 피해 1을 .4초마다 */
 /* 12-26 20:16 디렉터: HITRING 타격 띠 원 — 자탄(kid*): 운석 테두리에서 kidR×∛자탄수 만큼 퍼짐, 두께 kidW(반지름 비율), kidT초, 진하기 kidA, 한 프레임 kidMax개까지. 모탄(mot*): motR×∛탄무게(최대 motCap) 만큼, 두께 motW, motT초, motA. pool = 미리 만드는 판 수 */
 const HITRING={ on:true, ringW:.1, kid0:.15, kidR:.9, kidW:.1, kidT:.22, kidA:.8, kidMax:8, mot0:.25, motR:1.9, motCap:1, kidCap:1, exp:0, motW:.1, motT:.32, motA:.9, spCd:.15, sp0:.4, spR:3.8, spT:.4, frameMax:14, pool:64 };   /* 12-27 12:26 디렉터: 대중소 — 자탄 소(0.15→0.9) · 모탄 중(0.25→1.9) · 특수기 대(0.4→3.8), 무게 안 따짐. 모두 한 번에 그림(인스턴스 하나), 두께 ringW */
 /* 12-26 22:03 디렉터: HITFEEL 타격감 — 맞은 운석: 밝게 번쩍(white = 원래 색 밝기 +비율, 12-26 23:28부터 흰색 대신 원래 색 그대로 밝게, 초당 fade씩 빠짐) + 찌그러짐(sq = 크기 줄어드는 비율, 튕기듯 wob번 출렁) + 맞은 반대쪽으로 흔들림(shake 거리). T초. 자탄·모탄은 (묶인 자탄 수·탄 무게)^exp 배(최대 cap). max* = 한도. 탱고 핵 = core, 껍질 튕김 원 색 deflC */

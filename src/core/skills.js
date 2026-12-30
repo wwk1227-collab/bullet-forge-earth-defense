@@ -56,6 +56,7 @@ function araStep(dt){
   ARAFLD.visible=true; ARAFLD.position.set(PL.x,1.25,PL.z); ARAFLD.rotation.set(0,-h,0); ARAFLD.scale.set(R,1,R); ARAFLD.material.opacity=ARA.alpha*(.6+.4*Math.min(1,WPN.c/btMax()*2));
   const inPent=(x,z,pad)=>{ const dx=x-PL.x, dz=z-PL.z, k=1/(R+pad), lx=(dx*ch+dz*sh)*k, lz=(-dx*sh+dz*ch)*k; let ins=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const a=P[i], b=P[j]; if((a[1]>lz)!==(b[1]>lz)&&lx<(b[0]-a[0])*(lz-a[1])/(b[1]-a[1])+a[0]) ins=!ins; } return ins; };
   const res=CC.res[DIFF]??1, unit=manualUnit();
+  if(ARA.dmg>0) for(const m of M){ if(m.dead||!inPent(m.p.x,m.p.z,m.r*.5)) continue; if(SIMT-(m.araDT??-9)<ARA.dmgT) continue; m.araDT=SIMT; const ow=CUR; CUR=player; const hb=HITB; HITB=null; hitMeteor(m,ARA.dmg); HITB=hb; CUR=ow; ARASTAT.dmg=(ARASTAT.dmg||0)+1; }   /* 12-30 11:48 디렉터: 장판 안 운석·운석탄(rvb)에 자탄 피해 (dmgT초마다) */
   for(const m of M){ if(WPN.c<=0) break; if(m.dead||m.bladeOnly) continue;
     if(!inPent(m.p.x,m.p.z,m.r*.5)) continue;
     const cur=slowOf(m), add=Math.min(Math.max(0,ARA.cap-cur),ARA.rate*res*dt);
@@ -350,7 +351,7 @@ function ccApply(m,lvl,dx,dz,t=sel){   /* 12-27 22:48 디렉터: 모탄 효과�
   else if(t===5&&m.kick){ const f=CC.pushK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.push++; }   /* 유노 밀치기 */
   else if(t===7&&m.kick){ const f=CC.launchK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.launch++; }   /* 우리 날리기 (약하게) */
   else if(t===6){ if(PULLFX.on&&typeof hitRingAt==='function'&&SIMT-(m.pullRT||-9)>PULLFX.cd){ m.pullRT=SIMT; hitRingAt(m.p.x,m.p.z,'pull',TYPES[6].c,1); }   /* 당김 범위 원 (운석마다 PULLFX.cd초에 한 번) */
-    for(const o of M){ if(o.dead||o===m||o.bladeOnly||!o.kick) continue; const ex=m.p.x-o.p.x, ez=m.p.z-o.p.z, d=Math.hypot(ex,ez); if(d<CC.pullR&&d>.5){ const f=CC.pullK*k/Math.max(.5,bladeMass(o)); o.kick.x+=ex/d*f; o.kick.z+=ez/d*f; } } CCSTAT.pull++; } }   /* 태을: 맞은 운석 쪽으로 주변을 잠깐 당김 (내 몸 쪽 아님) */
+    for(const o of M){ if(o.dead||o===m||o.bladeOnly||!o.kick) continue; const ex=m.p.x-o.p.x, ez=m.p.z-o.p.z, d=Math.hypot(ex,ez); if(d<CC.pullR&&d>.5){ const f=CC.pullK*k/Math.max(.5,bladeMass(o)); o.kick.x+=ex/d*f; o.kick.z+=ez/d*f; o.pressT=SIMT+CRUSH.hold; o.pressBy=CUR; } } m.pressT=SIMT+CRUSH.hold; m.pressBy=CUR; CCSTAT.pull++; } }   /* 태을: 맞은 운석 쪽으로 주변을 잠깐 당김 (내 몸 쪽 아님) */
 function ccHit(m){ if(CUR!==player||!m||m.dead) return; const b=HITB;
   if(b&&!b.kid){ const vx=b.v?b.v.x:m.p.x-PL.x, vz=b.v?b.v.z:m.p.z-PL.z; ccApply(m,1,vx,vz,b.t);
     if(b.mix&&MIXFX.on&&MIXFX.cc){ const C=b.mix.cnt, S=C.reduce((x,y)=>x+y,0); for(let u=0;u<8;u++){ if(u===b.t||u===4||!C[u]) continue; if(Math.random()<Math.sqrt(C[u]/S)){ ccApply(m,1,vx,vz,u); CCSTAT.mix=(CCSTAT.mix||0)+1; } } }   /* 12-29 02:21 디렉터: 나만의 복합탄 — 섞은 종류의 모탄 효과(아라 슬로우·여울 경직·유노 밀치기·태을 끌기·우리 날리기)도 확률 √섞은 비율로 */

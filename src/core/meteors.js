@@ -30,7 +30,7 @@ function metSplit(m){ const into=MSPLIT.from[m.size]; if(!into||STRESS||BENCH||M
 const SPLITSTAT={splits:0,n:0};
 /* COLL-001 (12-29 디렉터): 운석끼리 부딪힘 — 바닥 위 원으로 보고 겹치면 무게 비율로 밀어내고(당구), 빠르게 부딪히면(튄 덩어리·밀쳐진 운석) 서로 피해.
    카오스 막기: vMin 이상일 때만 피해 · 같은 두 운석은 pairCd 초에 한 번 · 튄 덩어리는 chain 번까지만 깨뜨림 · 한 프레임 max 쌍 */
-let _cid=0; const _pairT=new Map(); const COLLSTAT={touch:0,hits:0,kills:0};
+let _cid=0; const _pairT=new Map(); const COLLSTAT={touch:0,hits:0,kills:0,crush:0,crushKill:0};
 function metCollideStep(dt){ if(typeof COLL==='undefined'||!COLL.on||STRESS||BENCH) return; const L=[]; for(const m of M) if(!m.dead&&!m.boss){ if(!m.cid) m.cid=++_cid; L.push(m); } if(L.length<2) return;
   const cs=COLL.cell, G=new Map(), key=(i,j)=>i*100003+j;
   for(const m of L){ const i=Math.floor(m.p.x/cs), j=Math.floor(m.p.z/cs), k=key(i,j); let a=G.get(k); if(!a) G.set(k,a=[]); a.push(m); m._gi=i; m._gj=j; }
@@ -40,6 +40,7 @@ function metCollideStep(dt){ if(typeof COLL==='undefined'||!COLL.on||STRESS||BEN
       if(++n>COLL.max) return; COLLSTAT.touch++;
       const nx=dx/d, nz=dz/d, ma=a.mass||1, mb=b.mass||1, ov=R-d, sa=mb/(ma+mb), sb=ma/(ma+mb);
       a.p.x-=nx*ov*sa; a.p.z-=nz*ov*sa; b.p.x+=nx*ov*sb; b.p.z+=nz*ov*sb;   /* 겹친 만큼 무게 비율로 떼어냄 */
+      if(CRUSH.on&&(a.pressT>SIMT||b.pressT>SIMT)){ const q=(CRUSH.base+(1-CRUSH.base)*Math.min(1,ov/R/CRUSH.ovFull))*CRUSH.dps*Math.max(dt,1/60); for(const [m,o] of [[a,b],[b,a]]){ if(m.dead) continue; m.crQ=(m.crQ||0)+q*Math.sqrt((o.mass||1)/(m.mass||1)); if(m.crQ>=CRUSH.tick){ const ow=CUR, hb=HITB; CUR=m.pressBy||o.pressBy||player; HITB=null; const k0=score; hitMeteor(m,m.crQ); m.crQ=0; HITB=hb; CUR=ow; COLLSTAT.crush++; if(score>k0) COLLSTAT.crushKill++; if(typeof hitRingAt==='function') hitRingAt(m.p.x,m.p.z,'kid',CRUSH.ringC,1); } } }   /* CRUSH-001 (12-30 디렉터): 끌려서 눌려 겹친 운석끼리 갈림 — 겹친 정도만큼 지속 피해 */
       const vrel=((a.v.x+a.kick.x)-(b.v.x+b.kick.x))*nx+((a.v.z+a.kick.z)-(b.v.z+b.kick.z))*nz; if(vrel<=0) continue;   /* 가까워지는 중일 때만 튕김 */
       const j=(1+COLL.bounce)*vrel/(1/ma+1/mb); a.kick.x-=nx*j/ma; a.kick.z-=nz*j/ma; b.kick.x+=nx*j/mb; b.kick.z+=nz*j/mb;
       if(vrel<COLL.vMin) continue; const pk=a.cid*131071+b.cid, t0=_pairT.get(pk); if(t0!=null&&SIMT-t0<COLL.pairCd) continue; _pairT.set(pk,SIMT);

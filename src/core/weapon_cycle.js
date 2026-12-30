@@ -256,3 +256,13 @@ function manualWeaponStep(dt,n){
 { const _ms=manualStrikeStep, _mh=manualHammerImpact;
   manualStrikeStep=function(...a){ BLADEHIT++; try{ return _ms.apply(this,a); } finally{ BLADEHIT--; } };
   manualHammerImpact=function(...a){ BLADEHIT++; try{ return _mh.apply(this,a); } finally{ BLADEHIT--; } }; }
+
+/* 검 쉴드 (12-30 11:48 디렉터): 검 쓰는 말 둘레에 검과 같은 두께의 얇은 원 — 운석이 몸에 닿으면 체력 대신 이 쉴드가 받아내고 운석을 밀어냄 */
+let BSHMESH=null; const BSHSTAT={block:0};
+function bladeShieldStep(dt){ const on=GAME.on&&!GAME.dead&&BSHIELD.on&&(cycleSword()||cycleHammer()); if(!on){ if(BSHMESH) BSHMESH.visible=false; return; }
+  if(BSHMESH&&BSHMESH.userData.sel!==sel){ scene.remove(BSHMESH); BSHMESH.geometry.dispose(); BSHMESH.material.dispose(); BSHMESH=null; }
+  if(!BSHMESH){ const r=BSHIELD.r, w=((typeof WPNVIS!=='undefined'&&WPNVIS.width&&WPNVIS.width[sel])||.15)*BSHIELD.wK; BSHMESH=new THREE.Mesh(new THREE.RingGeometry(r-w/2,r+w/2,64),new THREE.MeshBasicMaterial({color:'#f3e6d4',transparent:true,opacity:BSHIELD.alpha,depthWrite:false,side:THREE.DoubleSide})); BSHMESH.rotation.x=-Math.PI/2; BSHMESH.renderOrder=5; BSHMESH.userData.sel=sel; scene.add(BSHMESH); }
+  BSHMESH.visible=true; BSHMESH.material.color.set(TYPES[sel].c); BSHMESH.position.set(PL.x,1.22,PL.z); const f=Math.max(0,(BSHMESH.userData.f||0)-dt*4); BSHMESH.userData.f=f; BSHMESH.material.opacity=BSHIELD.alpha+f*.5; BSHMESH.scale.setScalar(1+f*.12); }
+function bladeShieldHit(m){ const dx=m.p.x-PL.x, dz=m.p.z-PL.z, d=Math.hypot(dx,dz)||1; if(m.mx==='rvb'){ burst(m.p,'#ffb199',8,.8); removeMeteor(m); }
+  else { if(m.kick){ m.kick.x+=dx/d*BSHIELD.push/Math.max(.5,m.mass||1); m.kick.z+=dz/d*BSHIELD.push/Math.max(.5,m.mass||1); } m.p.x=PL.x+dx/d*(BSHIELD.r+m.r*.9); m.p.z=PL.z+dz/d*(BSHIELD.r+m.r*.9); m.flash=1; }
+  PLKICK.set(-dx/d*BSHIELD.self,0,-dz/d*BSHIELD.self); if(BSHMESH) BSHMESH.userData.f=1; BSHSTAT.block++; }
