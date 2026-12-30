@@ -60,6 +60,14 @@ function mixFly(b,dt){ const B=b.mix.bud, X=b.mix;
       /* 집속 몫: 떨굴 때마다 가속 */
       thrust(b,k/Math.max(1,k+b.mix.bud.reduce((a,v)=>a+v,0))); } }
 }
+/* PMULTI (12-31 04:46 디렉터: 관통탄은 한 번 치고 지나가면 끝 → 두꺼울수록 여러 번): 뚫고 지나가는 동안 gap 칸 나아갈 때마다 한 대 더. 운석이 클수록(지나는 길이 길수록) 연타 많음, 운석 하나에 최대 max */
+const PMSTAT={n:0}, PMQ=[];
+/* 들어갈 때 지나갈 길이(현) = 2√(r² − 중심에서 탄 길까지 거리²) 를 재서, gap 마다 한 대씩 지나가는 시간에 맞춰 나눠 때림 (탄이 빨라 프레임 사이에 통과해도 빠짐없이) */
+function pierceQ(b,m){ const sp=b.v.length(); if(sp<=0||m.dead) return; const ux=b.v.x/sp, uz=b.v.z/sp, dx=m.p.x-b.p.x, dz=m.p.z-b.p.z, perp=Math.abs(dx*uz-dz*ux), R=m.r+b.hitR;
+  const ch=2*Math.sqrt(Math.max(0,R*R-perp*perp)), n=Math.min(PMULTI.max,Math.floor(ch/PMULTI.gap)); if(n<1) return; const st=ch/sp/(n+1); PMQ.push({b,m,n,st,at:SIMT+st,ow:typeof CUR!=='undefined'?CUR:null}); }
+function pierceQStep(){ for(let i=PMQ.length-1;i>=0;i--){ const q=PMQ[i]; if(q.m.dead){ PMQ.splice(i,1); continue; } if(SIMT+1e-6<q.at&&SIMT>=q.at-60) continue;
+    const ow=CUR; if(q.ow) CUR=q.ow; HITB=q.b; let k=PMULTI.dmg; while(k-->0&&!q.m.dead) hitMeteor(q.m); if(PMULTI.ring&&!q.b.dead) hitRing(q.b,q.m); else if(PMULTI.ring&&typeof hitRingAt==='function') hitRingAt(q.m.p.x,q.m.p.z,'hit',TYPES[2].c,1); HITB=null; CUR=ow; PMSTAT.n++;
+    if(--q.n<=0) PMQ.splice(i,1); else q.at=SIMT+q.st; } if(PMQ.length>400) PMQ.splice(0,PMQ.length-400); }
 function onHit(b,m){
   /* 팔각 자성체 띠 자탄: 들이박으면 부스터 탄을 써서 펑 터짐 */
   if(b.mag) kidBoom(b.p,b.n0);

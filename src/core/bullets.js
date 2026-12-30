@@ -26,7 +26,7 @@ function spawnBullet(t,p,dir,o={}){
   /* 최대 사거리: 화면 밖으로 안 나가게. 모탄 탄속은 클수록 빠름 (parent.js) */
   let kn=kn0; if(!o.kid&&kn>0&&typeof CD0!=='undefined') kn=Math.max(1,Math.round(kn*TYPES[t].cd/CD0[t]));   /* 12-25: 발사 간격 바뀐 만큼 자탄 수 보정 */
   const b={t,o:obj,p:pos,v:dir.clone().setY(0).normalize().multiplyScalar(s),s,g,hitR:.45*Math.cbrt(g),vol:v0,kn,owner,turn:3.4,seek:24,mf:o.mf||1,seg:0,rot:Math.random()*6,sd:Math.random()<.5?-1:1,life:0,max:(o.life||Math.min(range,o.to||1e9)/s)*(o.kid?KIDRG.k:1),
-    kid:!!o.kid,mine:!!o.mine,home:!!o.home,mseek:!!o.mseek,boom:!!o.boom,suck:!!o.suck,kp:o.kp||0,kb:o.kb||0,curl:o.curl||0,drag:o.drag||0,hover:false,stuck:null,emitT:.15,emitted:0,budget:kn,
+    kid:!!o.kid,mine:!!o.mine,home:!!o.home,mseek:!!o.mseek,boom:!!o.boom,suck:!!o.suck,kp:o.kp||0,pcs:t===2||(o.kp||0)>0,trav:0,kb:o.kb||0,curl:o.curl||0,drag:o.drag||0,hover:false,stuck:null,emitT:.15,emitted:0,budget:kn,
     n:o.n||1,n0:o.n||1,ks:Math.cbrt(o.n||1),bs:o.kid?1:bsOf(kn),pierce:t===2&&!o.kid?VN:0,bounce:t===1&&!o.kid?VN-1:0,vs:1,hs:o.att&&typeof MAINVOL!=='undefined'&&MAINVOL>0?Math.cbrt(v0/MAINVOL):1,hit:new Set(),drop:0,groups:t===6&&!o.kid&&kn>0?Math.ceil(1/CDROP):0};
   if(o.to&&!o.kid) b.toD=Math.min(range,o.to);
   if(o.kid){ b.hitR=.45*b.ks; if(obj) obj.scale.setScalar(b.n>1?PUCK.vs:b.ks);
