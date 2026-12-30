@@ -55,6 +55,7 @@ function gameTake(id,mode,slot){
 }
 // 맞음: 마지막 카드가 빠짐. 카드가 없으면 끝
 function gameHit(m){
+  if(BSHIELD.on&&typeof cycleSword==='function'&&(cycleSword()||cycleHammer())&&typeof bladeShieldHit==='function'){ bladeShieldHit(m); return; }   /* 12-30 11:48 디렉터: 검 쓰는 말은 검 두께 얇은 쉴드 — 몸으로 부딪혀도 체력 안 깎이고 운석이 튕겨 나감 */
   if(HPCFG.on&&typeof horseHit==='function'){ horseHit({o:player,p:PL,me:true},m); return; }   /* HP-001: 카드 대신 체력 4칸 (말만 튕김, 운석 그대로) */
   /* 디렉터 12-23 (윤호 실기: 특수 운석을 몸으로 들이받아 없앰): 특수 운석·그 조각은 안 없어지고 말이 반대로 튕겨 나감 (카드는 똑같이 빠짐) */
   if(m.mx&&PLBUMP.on){ const dx=PL.x-m.p.x, dz=PL.z-m.p.z, d=Math.hypot(dx,dz)||1; PLKICK.set(dx/d*PLBUMP.sp,0,dz/d*PLBUMP.sp); burst(new THREE.Vector3(PL.x-dx/d*1.2,1.2,PL.z-dz/d*1.2),'#ff6688',12,.9); m.flash=1; }

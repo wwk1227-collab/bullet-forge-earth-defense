@@ -85,11 +85,11 @@ function simStep(dt,t,now){ checks=0;
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
-  impactStep(dt); ringWaveStep(dt); araStep(dt); hitRingStep(dt); shoveStep(dt); ballStep(dt); sparkleStep(dt); siaStep(dt); taeStep(dt); hnStep(dt); uriStep(dt); yunoStep(dt); if(typeof hpStep==='function') hpStep(dt);
+  impactStep(dt); ringWaveStep(dt); araStep(dt); if(typeof bladeShieldStep==='function') bladeShieldStep(dt); hitRingStep(dt); shoveStep(dt); ballStep(dt); sparkleStep(dt); siaStep(dt); taeStep(dt); hnStep(dt); uriStep(dt); yunoStep(dt); if(typeof hpStep==='function') hpStep(dt);
   for(const f of FX){ f.life-=dt; const q=1-f.life/f.max;
     if(f.kind==='boom'){ f.o.scale.setScalar(.5+f.R*Math.sqrt(q)); f.f.scale.setScalar(.5+f.R*Math.sqrt(q)); f.o.material.opacity=.85*(1-q); f.f.material.opacity=.2*(1-q); }
     else { const sc=f.vort?f.R*(1+.04*Math.sin(q*40)):f.R*(1-q*.6); f.o.scale.setScalar(sc); f.f.scale.setScalar(sc); f.o.rotation.y+=dt*6; if(f.vort) vortexStep(f,dt); f.o.material.opacity=.7*(1-q); f.f.material.opacity=.16*(1-q);
-      for(const m of M){ const dx=f.p.x-m.p.x, dz=f.p.z-m.p.z, d=Math.hypot(dx,dz); if(f.vort&&d<f.R+m.r) m.slowT=SIMT+.15; if(d<f.R&&d>.4){ const sp=(f.vort?VORT_PULL:(f.pull||5))*(d/f.R), mv=Math.min(d,sp*dt); if(f.vort&&HNCAP.maxOnly){ if(m._vpT!==SIMT||mv>m._vpM){ m._vpT=SIMT; m._vpM=mv; m._vpX=dx/d*mv; m._vpZ=dz/d*mv; } } else { m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } } }  /* 소용돌이: 한 점으로 확 모으지 않고, 범위 안 운석을 느리게 + 살살 끌어옴 */
+      for(const m of M){ const dx=f.p.x-m.p.x, dz=f.p.z-m.p.z, d=Math.hypot(dx,dz); if(f.vort&&d<f.R+m.r){ m.slowT=SIMT+.15; m.pressT=SIMT+CRUSH.hold; m.pressBy=f.vort.owner||player; } if(d<f.R&&d>.4){ const sp=(f.vort?VORT_PULL:(f.pull||5))*(d/f.R), mv=Math.min(d,sp*dt); if(f.vort&&HNCAP.maxOnly){ if(m._vpT!==SIMT||mv>m._vpM){ m._vpT=SIMT; m._vpM=mv; m._vpX=dx/d*mv; m._vpZ=dz/d*mv; } } else { m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } } }  /* 소용돌이: 한 점으로 확 모으지 않고, 범위 안 운석을 느리게 + 살살 끌어옴 */
     if(f.life<=0){ scene.remove(f.o); scene.remove(f.f); if(f.sh) scene.remove(f.sh); f.o.material.dispose(); f.f.material.dispose(); f.dead=true; } }
   if(HNCAP.maxOnly) for(const m of M) if(m._vpT===SIMT&&!m.dead){ m.p.x+=m._vpX; m.p.z+=m._vpZ; m._vpT=-1; }   /* 겹친 회오리 끌림: 제일 센 것 하나만 */
   for(let i=FX.length-1;i>=0;i--) if(FX[i].dead) FX.splice(i,1);

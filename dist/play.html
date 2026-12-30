@@ -767,6 +767,8 @@ const KSHIELD={ on:true, show:false,   /* 디렉터 2026-12-22: 불꽃은 분열
   heatI:.3, heatC:'#8a6a92' };   /* 12-29 00:48 디렉터: 달아오름도 주황 말고 보통 운석 색(장밋빛 자주)으로, 은은하게 (예전 1.2, '#ff8a2a') */
 const XFIRE={ on:true, k:.9 };   /* RATE-002 교차 발사: 같은 종류 부착 총 n개는 (간격÷n)×k 지나야 다음 총이 쏨 → 엇갈려 연사 */
 const HNCAP={ on:true, rK:2.5, exp:2, earthR:6.5, maxOnly:true };   /* 12-29 디렉터·GPT 제안: 하늬 회오리 반경 상한 = 지구 반경 × rK (넘친 성장분은 피해 배수 (R/상한)^exp 로), maxOnly = 회오리 여러 개 겹쳐도 끌림은 제일 센 것 하나만 (감속은 원래 안 겹침, 피해는 겹침) */
+const CRUSH={ on:true, hold:.5, base:.4, ovFull:.35, dps:1.6, tick:.5, ringC:'#e8b6a0' };   /* CRUSH-001 (12-30 디렉터): 끌림(태을·하늬 회오리)으로 눌린 운석끼리 갈림. hold 끌림 뒤 눌림 유지 초, ovFull 반경 대비 이만큼 겹치면 최대, dps 초당 피해(×√무게비), tick 이만큼 모이면 한 번에 피해 */
+const BSHIELD={ on:true, r:1.6, wK:1, alpha:.35, push:9, self:3 };   /* 12-30 11:48 디렉터: 검 쓰는 말 얇은 쉴드 — 반지름 r, 두께 = 검 선 두께 × wK, 몸에 닿은 운석은 push 로 밀려나고 체력은 안 깎임, 말은 self 만큼 살짝 튕김 */
 const COLL={ on:true, cell:6, rK:.85, bounce:.35, vMin:4, dmgK:.25, pairCd:.3, chain:2, max:60, ringC:'#c9a88a' };   /* COLL-001 (12-29 디렉터): 운석끼리 부딪힘. rK 닿는 반경 배율, bounce 튕김(0~1), vMin 이 상대 속도부터 피해, dmgK 피해 = (속도−vMin)×dmgK×√(상대 무게/내 무게), pairCd 같은 쌍 재충돌 간격, chain 튄 덩어리가 깨뜨릴 수 있는 횟수, max 한 프레임 쌍 상한 */
 const MSPLIT={ on:true, from:{50:[30,10,10],30:[10,10,10]}, crust:true, hpK:.6, spK:1.15, velKeep:.6, spread:2.5, kick:11, hitPush:7, spinK:2.5, cap:90 };   /* 12-29 21:40: kick 3.5→11(사방), hitPush 7(맞은 방향으로 더), spinK 회전 ×2.5 */   /* SPLIT-001 (12-29 디렉터): 보통 운석 분열 — 큰(50) → 30+10+10, 보통(30) → 10×3, 10은 마지막. 쪼개진 덩어리도 껍데기(th 2)부터, 체력 = 크기/10 × hpK × 두께 × 레벨. 운석 수 cap 넘으면 안 쪼개짐 */
 const SURGE={ on:true, from:240, every:12, dirs:[2,3], n:3, perP:.5, band:'mid', innerR:[16,20] };   /* band 'inner' = 말들이 지키는 고리 안쪽(innerR, 지구에서 16~20)에 분홍 경고 뒤 나옴 */
@@ -844,7 +846,7 @@ const YUNOG={ max:4, powMax:3, volK:1 };
 const SLOWMO={ on:true, k:.25 };
 const HAND={ r:100, ang:26, hitX:.95, hitY:.55 };
 /* 12-26 11:27 디렉터: ARA 오각 방패 물속 장판 — 반경 = 방패 반경 × R, 장판 안 운석 슬로우가 초당 rate씩 cap까지 쌓임, 늘린 슬로우 1당 탄 = 한 대 몫 × cost, 운석마다 쓴 탄이 한 대 몫 × per 모이면 유도 자탄 (모은 탄 몫 × kidK), fan 퍼짐, sp 속도, life 초 */
-const ARA={ R:1, rate:1.2, cap:.6, cost:1, per:.5, kidK:1, fan:.25, sp:14, life:1.6, alpha:.14 };
+const ARA={ R:1, rate:1.2, cap:.6, cost:1, per:.5, kidK:1, fan:.25, sp:14, life:1.6, alpha:.14, dmg:1, dmgT:.4 };   /* dmg·dmgT (12-30 11:48 디렉터): 장판 안 운석·운석탄에 자탄 피해 1을 .4초마다 */
 /* 12-26 20:16 디렉터: HITRING 타격 띠 원 — 자탄(kid*): 운석 테두리에서 kidR×∛자탄수 만큼 퍼짐, 두께 kidW(반지름 비율), kidT초, 진하기 kidA, 한 프레임 kidMax개까지. 모탄(mot*): motR×∛탄무게(최대 motCap) 만큼, 두께 motW, motT초, motA. pool = 미리 만드는 판 수 */
 const HITRING={ on:true, ringW:.1, kid0:.15, kidR:.9, kidW:.1, kidT:.22, kidA:.8, kidMax:8, mot0:.25, motR:1.9, motCap:1, kidCap:1, exp:0, motW:.1, motT:.32, motA:.9, spCd:.15, sp0:.4, spR:3.8, spT:.4, frameMax:14, pool:64 };   /* 12-27 12:26 디렉터: 대중소 — 자탄 소(0.15→0.9) · 모탄 중(0.25→1.9) · 특수기 대(0.4→3.8), 무게 안 따짐. 모두 한 번에 그림(인스턴스 하나), 두께 ringW */
 /* 12-26 22:03 디렉터: HITFEEL 타격감 — 맞은 운석: 밝게 번쩍(white = 원래 색 밝기 +비율, 12-26 23:28부터 흰색 대신 원래 색 그대로 밝게, 초당 fade씩 빠짐) + 찌그러짐(sq = 크기 줄어드는 비율, 튕기듯 wob번 출렁) + 맞은 반대쪽으로 흔들림(shake 거리). T초. 자탄·모탄은 (묶인 자탄 수·탄 무게)^exp 배(최대 cap). max* = 한도. 탱고 핵 = core, 껍질 튕김 원 색 deflC */
@@ -971,6 +973,7 @@ function araStep(dt){
   ARAFLD.visible=true; ARAFLD.position.set(PL.x,1.25,PL.z); ARAFLD.rotation.set(0,-h,0); ARAFLD.scale.set(R,1,R); ARAFLD.material.opacity=ARA.alpha*(.6+.4*Math.min(1,WPN.c/btMax()*2));
   const inPent=(x,z,pad)=>{ const dx=x-PL.x, dz=z-PL.z, k=1/(R+pad), lx=(dx*ch+dz*sh)*k, lz=(-dx*sh+dz*ch)*k; let ins=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const a=P[i], b=P[j]; if((a[1]>lz)!==(b[1]>lz)&&lx<(b[0]-a[0])*(lz-a[1])/(b[1]-a[1])+a[0]) ins=!ins; } return ins; };
   const res=CC.res[DIFF]??1, unit=manualUnit();
+  if(ARA.dmg>0) for(const m of M){ if(m.dead||!inPent(m.p.x,m.p.z,m.r*.5)) continue; if(SIMT-(m.araDT??-9)<ARA.dmgT) continue; m.araDT=SIMT; const ow=CUR; CUR=player; const hb=HITB; HITB=null; hitMeteor(m,ARA.dmg); HITB=hb; CUR=ow; ARASTAT.dmg=(ARASTAT.dmg||0)+1; }   /* 12-30 11:48 디렉터: 장판 안 운석·운석탄(rvb)에 자탄 피해 (dmgT초마다) */
   for(const m of M){ if(WPN.c<=0) break; if(m.dead||m.bladeOnly) continue;
     if(!inPent(m.p.x,m.p.z,m.r*.5)) continue;
     const cur=slowOf(m), add=Math.min(Math.max(0,ARA.cap-cur),ARA.rate*res*dt);
@@ -1265,7 +1268,7 @@ function ccApply(m,lvl,dx,dz,t=sel){   /* 12-27 22:48 디렉터: 모탄 효과�
   else if(t===5&&m.kick){ const f=CC.pushK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.push++; }   /* 유노 밀치기 */
   else if(t===7&&m.kick){ const f=CC.launchK*k/ms; m.kick.x+=dx/dl*f; m.kick.z+=dz/dl*f; m.kickBy=player; CCSTAT.launch++; }   /* 우리 날리기 (약하게) */
   else if(t===6){ if(PULLFX.on&&typeof hitRingAt==='function'&&SIMT-(m.pullRT||-9)>PULLFX.cd){ m.pullRT=SIMT; hitRingAt(m.p.x,m.p.z,'pull',TYPES[6].c,1); }   /* 당김 범위 원 (운석마다 PULLFX.cd초에 한 번) */
-    for(const o of M){ if(o.dead||o===m||o.bladeOnly||!o.kick) continue; const ex=m.p.x-o.p.x, ez=m.p.z-o.p.z, d=Math.hypot(ex,ez); if(d<CC.pullR&&d>.5){ const f=CC.pullK*k/Math.max(.5,bladeMass(o)); o.kick.x+=ex/d*f; o.kick.z+=ez/d*f; } } CCSTAT.pull++; } }   /* 태을: 맞은 운석 쪽으로 주변을 잠깐 당김 (내 몸 쪽 아님) */
+    for(const o of M){ if(o.dead||o===m||o.bladeOnly||!o.kick) continue; const ex=m.p.x-o.p.x, ez=m.p.z-o.p.z, d=Math.hypot(ex,ez); if(d<CC.pullR&&d>.5){ const f=CC.pullK*k/Math.max(.5,bladeMass(o)); o.kick.x+=ex/d*f; o.kick.z+=ez/d*f; o.pressT=SIMT+CRUSH.hold; o.pressBy=CUR; } } m.pressT=SIMT+CRUSH.hold; m.pressBy=CUR; CCSTAT.pull++; } }   /* 태을: 맞은 운석 쪽으로 주변을 잠깐 당김 (내 몸 쪽 아님) */
 function ccHit(m){ if(CUR!==player||!m||m.dead) return; const b=HITB;
   if(b&&!b.kid){ const vx=b.v?b.v.x:m.p.x-PL.x, vz=b.v?b.v.z:m.p.z-PL.z; ccApply(m,1,vx,vz,b.t);
     if(b.mix&&MIXFX.on&&MIXFX.cc){ const C=b.mix.cnt, S=C.reduce((x,y)=>x+y,0); for(let u=0;u<8;u++){ if(u===b.t||u===4||!C[u]) continue; if(Math.random()<Math.sqrt(C[u]/S)){ ccApply(m,1,vx,vz,u); CCSTAT.mix=(CCSTAT.mix||0)+1; } } }   /* 12-29 02:21 디렉터: 나만의 복합탄 — 섞은 종류의 모탄 효과(아라 슬로우·여울 경직·유노 밀치기·태을 끌기·우리 날리기)도 확률 √섞은 비율로 */
@@ -1498,7 +1501,7 @@ function metSplit(m){ const into=MSPLIT.from[m.size]; if(!into||STRESS||BENCH||M
 const SPLITSTAT={splits:0,n:0};
 /* COLL-001 (12-29 디렉터): 운석끼리 부딪힘 — 바닥 위 원으로 보고 겹치면 무게 비율로 밀어내고(당구), 빠르게 부딪히면(튄 덩어리·밀쳐진 운석) 서로 피해.
    카오스 막기: vMin 이상일 때만 피해 · 같은 두 운석은 pairCd 초에 한 번 · 튄 덩어리는 chain 번까지만 깨뜨림 · 한 프레임 max 쌍 */
-let _cid=0; const _pairT=new Map(); const COLLSTAT={touch:0,hits:0,kills:0};
+let _cid=0; const _pairT=new Map(); const COLLSTAT={touch:0,hits:0,kills:0,crush:0,crushKill:0};
 function metCollideStep(dt){ if(typeof COLL==='undefined'||!COLL.on||STRESS||BENCH) return; const L=[]; for(const m of M) if(!m.dead&&!m.boss){ if(!m.cid) m.cid=++_cid; L.push(m); } if(L.length<2) return;
   const cs=COLL.cell, G=new Map(), key=(i,j)=>i*100003+j;
   for(const m of L){ const i=Math.floor(m.p.x/cs), j=Math.floor(m.p.z/cs), k=key(i,j); let a=G.get(k); if(!a) G.set(k,a=[]); a.push(m); m._gi=i; m._gj=j; }
@@ -1508,6 +1511,7 @@ function metCollideStep(dt){ if(typeof COLL==='undefined'||!COLL.on||STRESS||BEN
       if(++n>COLL.max) return; COLLSTAT.touch++;
       const nx=dx/d, nz=dz/d, ma=a.mass||1, mb=b.mass||1, ov=R-d, sa=mb/(ma+mb), sb=ma/(ma+mb);
       a.p.x-=nx*ov*sa; a.p.z-=nz*ov*sa; b.p.x+=nx*ov*sb; b.p.z+=nz*ov*sb;   /* 겹친 만큼 무게 비율로 떼어냄 */
+      if(CRUSH.on&&(a.pressT>SIMT||b.pressT>SIMT)){ const q=(CRUSH.base+(1-CRUSH.base)*Math.min(1,ov/R/CRUSH.ovFull))*CRUSH.dps*Math.max(dt,1/60); for(const [m,o] of [[a,b],[b,a]]){ if(m.dead) continue; m.crQ=(m.crQ||0)+q*Math.sqrt((o.mass||1)/(m.mass||1)); if(m.crQ>=CRUSH.tick){ const ow=CUR, hb=HITB; CUR=m.pressBy||o.pressBy||player; HITB=null; const k0=score; hitMeteor(m,m.crQ); m.crQ=0; HITB=hb; CUR=ow; COLLSTAT.crush++; if(score>k0) COLLSTAT.crushKill++; if(typeof hitRingAt==='function') hitRingAt(m.p.x,m.p.z,'kid',CRUSH.ringC,1); } } }   /* CRUSH-001 (12-30 디렉터): 끌려서 눌려 겹친 운석끼리 갈림 — 겹친 정도만큼 지속 피해 */
       const vrel=((a.v.x+a.kick.x)-(b.v.x+b.kick.x))*nx+((a.v.z+a.kick.z)-(b.v.z+b.kick.z))*nz; if(vrel<=0) continue;   /* 가까워지는 중일 때만 튕김 */
       const j=(1+COLL.bounce)*vrel/(1/ma+1/mb); a.kick.x-=nx*j/ma; a.kick.z-=nz*j/ma; b.kick.x+=nx*j/mb; b.kick.z+=nz*j/mb;
       if(vrel<COLL.vMin) continue; const pk=a.cid*131071+b.cid, t0=_pairT.get(pk); if(t0!=null&&SIMT-t0<COLL.pairCd) continue; _pairT.set(pk,SIMT);
@@ -3669,6 +3673,16 @@ function manualWeaponStep(dt,n){
 { const _ms=manualStrikeStep, _mh=manualHammerImpact;
   manualStrikeStep=function(...a){ BLADEHIT++; try{ return _ms.apply(this,a); } finally{ BLADEHIT--; } };
   manualHammerImpact=function(...a){ BLADEHIT++; try{ return _mh.apply(this,a); } finally{ BLADEHIT--; } }; }
+
+/* 검 쉴드 (12-30 11:48 디렉터): 검 쓰는 말 둘레에 검과 같은 두께의 얇은 원 — 운석이 몸에 닿으면 체력 대신 이 쉴드가 받아내고 운석을 밀어냄 */
+let BSHMESH=null; const BSHSTAT={block:0};
+function bladeShieldStep(dt){ const on=GAME.on&&!GAME.dead&&BSHIELD.on&&(cycleSword()||cycleHammer()); if(!on){ if(BSHMESH) BSHMESH.visible=false; return; }
+  if(BSHMESH&&BSHMESH.userData.sel!==sel){ scene.remove(BSHMESH); BSHMESH.geometry.dispose(); BSHMESH.material.dispose(); BSHMESH=null; }
+  if(!BSHMESH){ const r=BSHIELD.r, w=((typeof WPNVIS!=='undefined'&&WPNVIS.width&&WPNVIS.width[sel])||.15)*BSHIELD.wK; BSHMESH=new THREE.Mesh(new THREE.RingGeometry(r-w/2,r+w/2,64),new THREE.MeshBasicMaterial({color:'#f3e6d4',transparent:true,opacity:BSHIELD.alpha,depthWrite:false,side:THREE.DoubleSide})); BSHMESH.rotation.x=-Math.PI/2; BSHMESH.renderOrder=5; BSHMESH.userData.sel=sel; scene.add(BSHMESH); }
+  BSHMESH.visible=true; BSHMESH.material.color.set(TYPES[sel].c); BSHMESH.position.set(PL.x,1.22,PL.z); const f=Math.max(0,(BSHMESH.userData.f||0)-dt*4); BSHMESH.userData.f=f; BSHMESH.material.opacity=BSHIELD.alpha+f*.5; BSHMESH.scale.setScalar(1+f*.12); }
+function bladeShieldHit(m){ const dx=m.p.x-PL.x, dz=m.p.z-PL.z, d=Math.hypot(dx,dz)||1; if(m.mx==='rvb'){ burst(m.p,'#ffb199',8,.8); removeMeteor(m); }
+  else { if(m.kick){ m.kick.x+=dx/d*BSHIELD.push/Math.max(.5,m.mass||1); m.kick.z+=dz/d*BSHIELD.push/Math.max(.5,m.mass||1); } m.p.x=PL.x+dx/d*(BSHIELD.r+m.r*.9); m.p.z=PL.z+dz/d*(BSHIELD.r+m.r*.9); m.flash=1; }
+  PLKICK.set(-dx/d*BSHIELD.self,0,-dz/d*BSHIELD.self); if(BSHMESH) BSHMESH.userData.f=1; BSHSTAT.block++; }
 </script>
 <script>
 // WPN-006: 동일한 중심 경로와 5개의 비중첩 띠를 사용하는 공통 렌더러.
@@ -4146,6 +4160,7 @@ function gameTake(id,mode,slot){
 }
 // 맞음: 마지막 카드가 빠짐. 카드가 없으면 끝
 function gameHit(m){
+  if(BSHIELD.on&&typeof cycleSword==='function'&&(cycleSword()||cycleHammer())&&typeof bladeShieldHit==='function'){ bladeShieldHit(m); return; }   /* 12-30 11:48 디렉터: 검 쓰는 말은 검 두께 얇은 쉴드 — 몸으로 부딪혀도 체력 안 깎이고 운석이 튕겨 나감 */
   if(HPCFG.on&&typeof horseHit==='function'){ horseHit({o:player,p:PL,me:true},m); return; }   /* HP-001: 카드 대신 체력 4칸 (말만 튕김, 운석 그대로) */
   /* 디렉터 12-23 (윤호 실기: 특수 운석을 몸으로 들이받아 없앰): 특수 운석·그 조각은 안 없어지고 말이 반대로 튕겨 나감 (카드는 똑같이 빠짐) */
   if(m.mx&&PLBUMP.on){ const dx=PL.x-m.p.x, dz=PL.z-m.p.z, d=Math.hypot(dx,dz)||1; PLKICK.set(dx/d*PLBUMP.sp,0,dz/d*PLBUMP.sp); burst(new THREE.Vector3(PL.x-dx/d*1.2,1.2,PL.z-dz/d*1.2),'#ff6688',12,.9); m.flash=1; }
@@ -7833,11 +7848,11 @@ function simStep(dt,t,now){ checks=0;
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
-  impactStep(dt); ringWaveStep(dt); araStep(dt); hitRingStep(dt); shoveStep(dt); ballStep(dt); sparkleStep(dt); siaStep(dt); taeStep(dt); hnStep(dt); uriStep(dt); yunoStep(dt); if(typeof hpStep==='function') hpStep(dt);
+  impactStep(dt); ringWaveStep(dt); araStep(dt); if(typeof bladeShieldStep==='function') bladeShieldStep(dt); hitRingStep(dt); shoveStep(dt); ballStep(dt); sparkleStep(dt); siaStep(dt); taeStep(dt); hnStep(dt); uriStep(dt); yunoStep(dt); if(typeof hpStep==='function') hpStep(dt);
   for(const f of FX){ f.life-=dt; const q=1-f.life/f.max;
     if(f.kind==='boom'){ f.o.scale.setScalar(.5+f.R*Math.sqrt(q)); f.f.scale.setScalar(.5+f.R*Math.sqrt(q)); f.o.material.opacity=.85*(1-q); f.f.material.opacity=.2*(1-q); }
     else { const sc=f.vort?f.R*(1+.04*Math.sin(q*40)):f.R*(1-q*.6); f.o.scale.setScalar(sc); f.f.scale.setScalar(sc); f.o.rotation.y+=dt*6; if(f.vort) vortexStep(f,dt); f.o.material.opacity=.7*(1-q); f.f.material.opacity=.16*(1-q);
-      for(const m of M){ const dx=f.p.x-m.p.x, dz=f.p.z-m.p.z, d=Math.hypot(dx,dz); if(f.vort&&d<f.R+m.r) m.slowT=SIMT+.15; if(d<f.R&&d>.4){ const sp=(f.vort?VORT_PULL:(f.pull||5))*(d/f.R), mv=Math.min(d,sp*dt); if(f.vort&&HNCAP.maxOnly){ if(m._vpT!==SIMT||mv>m._vpM){ m._vpT=SIMT; m._vpM=mv; m._vpX=dx/d*mv; m._vpZ=dz/d*mv; } } else { m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } } }  /* 소용돌이: 한 점으로 확 모으지 않고, 범위 안 운석을 느리게 + 살살 끌어옴 */
+      for(const m of M){ const dx=f.p.x-m.p.x, dz=f.p.z-m.p.z, d=Math.hypot(dx,dz); if(f.vort&&d<f.R+m.r){ m.slowT=SIMT+.15; m.pressT=SIMT+CRUSH.hold; m.pressBy=f.vort.owner||player; } if(d<f.R&&d>.4){ const sp=(f.vort?VORT_PULL:(f.pull||5))*(d/f.R), mv=Math.min(d,sp*dt); if(f.vort&&HNCAP.maxOnly){ if(m._vpT!==SIMT||mv>m._vpM){ m._vpT=SIMT; m._vpM=mv; m._vpX=dx/d*mv; m._vpZ=dz/d*mv; } } else { m.p.x+=dx/d*mv; m.p.z+=dz/d*mv; } } } }  /* 소용돌이: 한 점으로 확 모으지 않고, 범위 안 운석을 느리게 + 살살 끌어옴 */
     if(f.life<=0){ scene.remove(f.o); scene.remove(f.f); if(f.sh) scene.remove(f.sh); f.o.material.dispose(); f.f.material.dispose(); f.dead=true; } }
   if(HNCAP.maxOnly) for(const m of M) if(m._vpT===SIMT&&!m.dead){ m.p.x+=m._vpX; m.p.z+=m._vpZ; m._vpT=-1; }   /* 겹친 회오리 끌림: 제일 센 것 하나만 */
   for(let i=FX.length-1;i>=0;i--) if(FX[i].dead) FX.splice(i,1);
