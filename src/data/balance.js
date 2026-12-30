@@ -49,7 +49,7 @@ let PUMP0=5;
 const MINEDASH={ R:8, sp:18, life:1 };
 const CLUSTER={ drop:.5, direct:true, endSpit:true };
 let RG_CAP=999, OFF_R=125,   /* 12-30 19:15 디렉터: 사거리 상한 풀어보기 (42 → 999 = 사실상 없음, 주입 제곱근·기본 사거리 낮춘 건 그대로) */
-let _rgcapNote=0, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=.25, SG_PEL=10, MINESEEK=true, KID2=true;
+    THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=.25, SG_PEL=10, MINESEEK=true, KID2=true;
 let PROB=.1, TRIG='gauge', SHED=.5, HSHED=.3, HSEG=3, HVEER=40;
 // 복합탄 자탄 형질 물려받기: 'all' = 섞인 종류 형질을 전부 · 'share' = 그 종류 주입 비율만큼의 확률로 · 'off'
 let INHERIT='share';
