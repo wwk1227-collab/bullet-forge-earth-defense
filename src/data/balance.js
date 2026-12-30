@@ -369,6 +369,8 @@ const LAYERS={ on:true, gap:1.5, perMass:.8, tangoB:{hp:8}, drill:{hp:8}, spiral
 const KSHIELD={ on:true, show:false,   /* 디렉터 2026-12-22: 불꽃은 분열 무적(돌진)에만. 보호막은 막 모양 없이 튕긴 자리 불꽃 + 운석이 주황으로 달아오름. 자탄 튕김은 그대로 */ thr:{tangoB:20,drill:20,spiral:20,spike:8,mini:8}, open:.5, regen:1.5, mother:5, spread:.45,
   color:{tangoB:'#7fc8ff',drill:'#ffad5c',spiral:'#ff8fc0',spike:'#d9e2ee',mini:'#cfe3ff'},
   heatI:.3, heatC:'#8a6a92' };   /* 12-29 00:48 디렉터: 달아오름도 주황 말고 보통 운석 색(장밋빛 자주)으로, 은은하게 (예전 1.2, '#ff8a2a') */
+const HOMEFX={ on:true, back:1, lead:false, leadMax:.6 };   /* HOME-002 (12-30 디렉터): 유도 표적 = 거리 × (1 + back × 뒤쪽 정도). 시뮬(아라 보통 90초×2): 예전 435깸·사거리 끝 소멸 89 → back 1 450·82.5 (back 2.5 403, 앞서 맞히기 lead 는 오히려 나빠 끔) */
+const SWSPEND={ on:true, min:.25, pad:1.1 };   /* 12-30 23:22 디렉터: 검으로 잔돌 칠 때 깨는 데 필요한 만큼만 부스터탄 씀 (최소 한 칸 × min) */
 const XFIRE={ on:true, k:.9 };   /* RATE-002 교차 발사: 같은 종류 부착 총 n개는 (간격÷n)×k 지나야 다음 총이 쏨 → 엇갈려 연사 */
 const HNCAP={ on:true, rK:2.5, exp:2, earthR:6.5, maxOnly:true };   /* 12-29 디렉터·GPT 제안: 하늬 회오리 반경 상한 = 지구 반경 × rK (넘친 성장분은 피해 배수 (R/상한)^exp 로), maxOnly = 회오리 여러 개 겹쳐도 끌림은 제일 센 것 하나만 (감속은 원래 안 겹침, 피해는 겹침) */
 const CRUSH={ on:true, hold:.5, base:.4, ovFull:.35, dps:1.6, tick:.5, ringC:'#e8b6a0' };   /* CRUSH-001 (12-30 디렉터): 끌림(태을·하늬 회오리)으로 눌린 운석끼리 갈림. hold 끌림 뒤 눌림 유지 초, ovFull 반경 대비 이만큼 겹치면 최대, dps 초당 피해(×√무게비), tick 이만큼 모이면 한 번에 피해 */

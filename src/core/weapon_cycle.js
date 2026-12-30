@@ -133,7 +133,8 @@ function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   }
   if(!chosen) return false;
   const {m,hit}=chosen;
-  const spend=Math.min(WPN.c,manualUnit());
+  let spend=Math.min(WPN.c,manualUnit());
+  if(SWSPEND.on&&!cycleRing()&&!cycleHammer()){ const mom=stanceMom()||1, need=(m.hp||0)/mom; if(need<spend) spend=Math.max(spend*SWSPEND.min,need*SWSPEND.pad); }   /* 12-30 23:22 디렉터: 잔돌에 검이 통째로 닳음 → 깨는 데 필요한 만큼만 씀 (최소 한 칸의 min) */
   const ow=CUR; CUR=player;
   if(cycleHammer()) manualHammerImpact(m,hit,base,omega,spend);
   else if(cycleRing()){ hitMeteor(m,spend*WPNCYCLE.ringDmg*stanceMom()); if(sel===5) shieldShove(m); if(sel===7) uriShieldHit(m); }   /* MOV-001: 방패도 한 대 위력 (오버댐 탄). 네모는 닿은 면 바깥으로 밀침 */
