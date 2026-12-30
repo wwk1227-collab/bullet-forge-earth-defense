@@ -445,7 +445,8 @@ let PUMP0=5;
 // 집속 지뢰 달려듦 (MINESEEK): 반경 R×뭉침배수 안에 운석이 오면 앞질러 겨눠 sp 속도로 한 번만 직선 (life 초 뒤 끝)
 const MINEDASH={ R:8, sp:18, life:1 };
 const CLUSTER={ drop:.5, direct:true, endSpit:true };
-let RG_CAP=42, OFF_R=125, THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=.25, SG_PEL=10, MINESEEK=true, KID2=true;
+let RG_CAP=999, OFF_R=125,   /* 12-30 19:15 디렉터: 사거리 상한 풀어보기 (42 → 999 = 사실상 없음, 주입 제곱근·기본 사거리 낮춘 건 그대로) */
+    THR=.5, SG_W=150, CDROP=.15, KJIT=.3, GROUP=.25, SG_PEL=10, MINESEEK=true, KID2=true;
 let PROB=.1, TRIG='gauge', SHED=.5, HSHED=.3, HSEG=3, HVEER=40;
 // 복합탄 자탄 형질 물려받기: 'all' = 섞인 종류 형질을 전부 · 'share' = 그 종류 주입 비율만큼의 확률로 · 'off'
 let INHERIT='share';
@@ -7844,7 +7845,7 @@ function simStep(dt,t,now){ checks=0;
     m.o.scale.setScalar(m.r*(.74+.26*Math.min(1,m.hp/(m.hp1||m.size/10)))*entryScale(m)*pmul); entryHeat(m);   /* FX-001: 지구 가까이 겉모습만 작아지며 달아오름 */
     if(m.trail.length){ for(let i=m.trail.length-1;i>0;i--) m.trail[i].position.lerp(m.trail[i-1].position,.5); m.trail[0].position.copy(m.p); }
     if(Math.hypot(m.p.x,m.p.z)>(BENCH?SPAWN.benchRemove:SPAWN.removeR)){ if(BENCH && m.kickBy===player && BENCH.T>=BENCH.warm) BENCH.hits+=Math.max(0,m.hp); removeMeteor(m); continue; } /* 밀어내서 쫓아낸 운석은 남은 체력만큼 처리한 걸로 침 */ // 밀려서 화면 밖으로 나간 운석은 지우고 새로 뿌림 (안 지우면 운석 수가 꽉 차서 새 운석이 안 옴)
-    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ shield=Math.max(0,shield-(m.edmg??m.size/10*2)*(GAME.on?(diffX().edmg??1):1));   /* DIF-001 난이도별 지구 피해 배수 */ if(m.mx==='rvb'&&typeof RVBSTAT!=='undefined') RVBSTAT.earth++; burst(m.p,'#ff4650',14,1.2); impactFx(m); if(PERF.coreSix)SFXPHYS.coreCue('earth',0,m.p); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on&&!GAME.practice) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
+    if(Math.hypot(m.p.x,m.p.z)<6.7+m.r*.5){ if(!(GAME.on&&(GAME.cleared||GAME.over))) shield=Math.max(0,shield-(m.edmg??m.size/10*2)*(GAME.on?(diffX().edmg??1):1));   /* 12-30 23:01 디렉터: 클리어·게임오버 뒤 계속 놀 때는 지구 % 안 줄어듦 */   /* DIF-001 난이도별 지구 피해 배수 */ if(m.mx==='rvb'&&typeof RVBSTAT!=='undefined') RVBSTAT.earth++; burst(m.p,'#ff4650',14,1.2); impactFx(m); if(PERF.coreSix)SFXPHYS.coreCue('earth',0,m.p); EHITS.push({a:Math.atan2(m.p.z,m.p.x),t:SIMT});   /* 지구 맞음: 빨간 불꽃 + 레이더에 맞은 방향 표시 */ removeMeteor(m); if(shield<=0){ if(GAME.on&&!GAME.practice) gameEnd(false,'지구 보호막이 깨졌어요'); else shield=100; } }
   }
   for(let i=M.length-1;i>=0;i--) if(M[i].dead) M.splice(i,1);
 
