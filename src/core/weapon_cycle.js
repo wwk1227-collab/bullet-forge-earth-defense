@@ -12,7 +12,7 @@ const wrapWpn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function resetWeaponPath(){
   Object.assign(WC,{prev:null,prevRaw:null,origin:null,angle:null,length:0,earth:null});
   WC.contacts.clear(); BA.length=0; SWTR.length=0; drawn=false;
-  for(const t of [1,2,3,4,6,7]) hideWeaponStrokes(t);
+  for(const t of [1,2,3,4,5,6,7]) hideWeaponStrokes(t);
 }
 function cycleReset(){
   resetWeaponPath(); Object.assign(WC,{type:-1,cd:0,used:0});
@@ -43,7 +43,7 @@ function manualTailAngles(base,dt){
   const N=TRAIT.bendN, SW=TRAIT.star;
   if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
   BA[0]=base;
-  const UB=sel===7?URIBLADE:sel===3?HNBLADE:sel===6?TAEBLADE:null, U=!!(UB&&UB.on);   /* 12-28 18:05·18:20 디렉터: 우리 육각검·하늬 검은 60% 지점부터 샴시르처럼 자연스럽게 휨 (끝만 꺾이지 않게 빠르기를 서서히 바꿈) */
+  const UB=sel===7?URIBLADE:sel===3?HNBLADE:sel===6?TAEBLADE:sel===5?SQBLADE:null, U=!!(UB&&UB.on);   /* 12-28 18:05·18:20 디렉터: 우리 육각검·하늬 검은 60% 지점부터 샴시르처럼 자연스럽게 휨 (끝만 꺾이지 않게 빠르기를 서서히 바꿈) */
   for(let k=1;k<=N;k++){
     const f=k/N, K=U?((f<UB.from||UB.from>=1)?UB.K0:UB.K1*Math.pow(UB.K/UB.K1,Math.pow((f-UB.from)/(1-UB.from),UB.ease))):(f<SW.from?SW.K0:SW.K);
     BA[k]+=wrapWpn(BA[k-1]-BA[k])*(1-Math.exp(-dt*K));
@@ -134,7 +134,7 @@ function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   if(!chosen) return false;
   const {m,hit}=chosen;
   let spend=Math.min(WPN.c,manualUnit());
-  if(SWSPEND.on&&!cycleRing()&&!cycleHammer()){ const mom=stanceMom()||1, need=(m.hp||0)/mom; if(need<spend) spend=Math.max(spend*SWSPEND.min,need*SWSPEND.pad); }   /* 12-30 23:22 디렉터: 잔돌에 검이 통째로 닳음 → 깨는 데 필요한 만큼만 씀 (최소 한 칸의 min) */
+  if(SWSPEND.on&&!cycleRing()&&!cycleHammer()&&!(SWSPEND.spray||[]).includes(sel)){ const mom=stanceMom()||1, need=(m.hp||0)/mom; if(need<spend) spend=Math.max(spend*SWSPEND.min,need*SWSPEND.pad); }   /* 12-30 23:22 디렉터: 잔돌에 검이 통째로 닳음 → 깨는 데 필요한 만큼만 씀 (최소 한 칸의 min) */
   const ow=CUR; CUR=player;
   if(cycleHammer()) manualHammerImpact(m,hit,base,omega,spend);
   else if(cycleRing()){ hitMeteor(m,spend*WPNCYCLE.ringDmg*stanceMom()); if(sel===5) shieldShove(m); if(sel===7) uriShieldHit(m); }   /* MOV-001: 방패도 한 대 위력 (오버댐 탄). 네모는 닿은 면 바깥으로 밀침 */
@@ -185,7 +185,7 @@ function weaponNormal(points,j,closed){
 }
 /* 지금 고른 말 검의 제일 넓은 폭 배율 (strokeSpread 최대값, 날 모양 바뀔 때만 다시 계산) */
 let _bsmK='',_bsmV=1;
-function bladeSpreadMax(){ if(typeof strokeSpread!=='function') return 1; const k=sel+':'+(URIBLADE.on?URIBLADE.flareW:0)+':'+(HNBLADE.on?HNBLADE.spikeW:0)+':'+(TAEBLADE.on?1:0); if(k===_bsmK) return _bsmV; let m=1; for(let i=0;i<=64;i++) m=Math.max(m,strokeSpread(sel,i/64)); _bsmK=k; _bsmV=m; return m; }
+function bladeSpreadMax(){ if(typeof strokeSpread!=='function') return 1; const k=sel+':'+(URIBLADE.on?URIBLADE.flareW:0)+':'+(HNBLADE.on?HNBLADE.spikeW:0)+':'+(TAEBLADE.on?1:0)+':'+(SQBLADE.on?SQBLADE.bodyW:0); if(k===_bsmK) return _bsmV; let m=1; for(let i=0;i<=64;i++) m=Math.max(m,strokeSpread(sel,i/64)); _bsmK=k; _bsmV=m; return m; }
 // 지구와 겹치는 구간은 진입/이탈 방향 사이의 짧은 호를 따라 휜다.
 // 닿아 있을 때 표면을 강제 보장하고, 해제 뒤 변형량은 완만하게 감소.
 function weaponEarthPath(points,span,dt,state,closed=false){
@@ -225,7 +225,7 @@ function weaponOffsetPath(points,offset,closed){
 }
 function manualWeaponStep(dt,n){
   drawn=cycleSword()&&WPN.on; // 기존 검 SFX 동작은 보존.
-  if(!cycleStrike()||!WPN.on){ for(const t of [1,2,3,4,6,7]) hideWeaponStrokes(t); return; }
+  if(!cycleStrike()||!WPN.on){ for(const t of [1,2,3,4,5,6,7]) hideWeaponStrokes(t); return; }
   const ring=cycleRing(),max=ring?WPNCYCLE.ringR:sel===2?TRAIT.tri.L:sel===4?TRAIT.star.L:cycleHammer()?TRAIT2.hamL:WPNCYCLE.swordL;
   const grow=Math.min(1,Math.max(0,(SIMT-WPN.pop)/WPNCYCLE.grow+dt/WPNCYCLE.grow));
   WC.length=max*grow;
@@ -246,7 +246,7 @@ function manualWeaponStep(dt,n){
   manualStrikeStep(dt,base,hitPath,hitWidth,raw,[x,z]);
   WPNCTX=false;
   if(!WPN.on){drawn=false;return;}
-  drawWeaponStrokes(cycleRing()?1:(sel===2||sel===4||sel===7||sel===3||sel===6)?sel:2,   /* 12-28: 하늬·태을도 자기 검 모양 (예전엔 세모 검 모양을 빌려 씀) */safe,manualRemaining(),span,dt,sel);   /* MOV-001: 모양은 특수기, 색은 말 (자기 검 없는 말은 세모 검 모양) */
+  drawWeaponStrokes(cycleRing()?1:(sel===2||sel===4||sel===7||sel===3||sel===5||sel===6)?sel:2,   /* 12-28: 하늬·태을도 자기 검 모양 (예전엔 세모 검 모양을 빌려 씀) */safe,manualRemaining(),span,dt,sel);   /* MOV-001: 모양은 특수기, 색은 말 (자기 검 없는 말은 세모 검 모양) */
   if(cycleSword()){
     const tip=safe[safe.length-1];SWTR.unshift({x:tip[0],z:tip[1],t:SIMT});
     while(SWTR.length&&(SIMT-SWTR[SWTR.length-1].t>TRAIT.swTrail||SWTR.length>60)) SWTR.pop();
