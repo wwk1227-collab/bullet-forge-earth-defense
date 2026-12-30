@@ -189,7 +189,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 #clearBox .ccard>div{margin-top:30px}
 #clearBox .cX{pointer-events:auto;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer}
 </style>
-<meta name="uju-test-source" content="1856d53cd0ac37fe38c635a14e195fda3ec291cc">
+<meta name="uju-test-source" content="7a2aa9df9988ad3d6e89cfac63b7412b1374d506">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -768,6 +768,8 @@ const LAYERS={ on:true, gap:1.5, perMass:.8, tangoB:{hp:8}, drill:{hp:8}, spiral
 const KSHIELD={ on:true, show:false,   /* 디렉터 2026-12-22: 불꽃은 분열 무적(돌진)에만. 보호막은 막 모양 없이 튕긴 자리 불꽃 + 운석이 주황으로 달아오름. 자탄 튕김은 그대로 */ thr:{tangoB:20,drill:20,spiral:20,spike:8,mini:8}, open:.5, regen:1.5, mother:5, spread:.45,
   color:{tangoB:'#7fc8ff',drill:'#ffad5c',spiral:'#ff8fc0',spike:'#d9e2ee',mini:'#cfe3ff'},
   heatI:.3, heatC:'#8a6a92' };   /* 12-29 00:48 디렉터: 달아오름도 주황 말고 보통 운석 색(장밋빛 자주)으로, 은은하게 (예전 1.2, '#ff8a2a') */
+const HOMEFX={ on:true, back:1, lead:false, leadMax:.6 };   /* HOME-002 (12-30 디렉터): 유도 표적 = 거리 × (1 + back × 뒤쪽 정도). 시뮬(아라 보통 90초×2): 예전 435깸·사거리 끝 소멸 89 → back 1 450·82.5 (back 2.5 403, 앞서 맞히기 lead 는 오히려 나빠 끔) */
+const SWSPEND={ on:true, min:.25, pad:1.1 };   /* 12-30 23:22 디렉터: 검으로 잔돌 칠 때 깨는 데 필요한 만큼만 부스터탄 씀 (최소 한 칸 × min) */
 const XFIRE={ on:true, k:.9 };   /* RATE-002 교차 발사: 같은 종류 부착 총 n개는 (간격÷n)×k 지나야 다음 총이 쏨 → 엇갈려 연사 */
 const HNCAP={ on:true, rK:2.5, exp:2, earthR:6.5, maxOnly:true };   /* 12-29 디렉터·GPT 제안: 하늬 회오리 반경 상한 = 지구 반경 × rK (넘친 성장분은 피해 배수 (R/상한)^exp 로), maxOnly = 회오리 여러 개 겹쳐도 끌림은 제일 센 것 하나만 (감속은 원래 안 겹침, 피해는 겹침) */
 const CRUSH={ on:true, hold:.5, base:.4, ovFull:.35, dps:1.6, tick:.5, ringC:'#e8b6a0' };   /* CRUSH-001 (12-30 디렉터): 끌림(태을·하늬 회오리)으로 눌린 운석끼리 갈림. hold 끌림 뒤 눌림 유지 초, ovFull 반경 대비 이만큼 겹치면 최대, dps 초당 피해(×√무게비), tick 이만큼 모이면 한 번에 피해 */
@@ -2507,7 +2509,11 @@ let REC=.08, RESTORE=3,   /* 반동 크게 줄임 (예전 .3 / .8): 탄이 쏜 �
     RING_W=.7, RING_GAP=.02, THICK=1;
 // 반동: 쏠 때마다 조금씩 밀리고, 복원력만큼 천천히 제자리로
 function recoil(o,dt){ const u=o.userData; if(!u.off) u.off=new THREE.Vector3(); if(u.kv){ u.off.addScaledVector(u.kv,dt); u.kv.multiplyScalar(Math.exp(-5*dt)); } u.off.multiplyScalar(Math.exp(-RESTORE*dt)); if(u.off.length()>3) u.off.setLength(3); return u.off; }
-function steer(b,m,turn,dt){ const want=Math.atan2(m.p.z-b.p.z,m.p.x-b.p.x), cur=Math.atan2(b.v.z,b.v.x); let d=want-cur; d=Math.atan2(Math.sin(d),Math.cos(d)); const st=Math.max(-turn*dt,Math.min(turn*dt,d)), a=cur+st; const sp=b.v.length(); b.v.set(Math.cos(a),0,Math.sin(a)).multiplyScalar(sp); return Math.abs(st); }
+/* HOME-002 (12-30 디렉터: 유도탄이 지구 쪽으로 휘어 잘 안 맞음): 표적 = 가까움 + 앞쪽 우선 (뒤·옆 표적은 거리 벌점), 조준은 운석이 갈 자리(앞서 맞히기) */
+function homeTarget(b,max){ if(!HOMEFX.on) return nearest(b.p,max,b.hit); const sp=b.v.length()||1, vx=b.v.x/sp, vz=b.v.z/sp; let best=null,bs=1e9;
+  for(const m of M){ if(m.dead||m.bladeOnly||(b.hit&&b.hit.has(m))) continue; const dx=m.p.x-b.p.x, dz=m.p.z-b.p.z, d=Math.hypot(dx,dz); if(d>max) continue; const c=(dx*vx+dz*vz)/(d||1); const sc=d*(1+HOMEFX.back*(1-c)/2); if(sc<bs){ bs=sc; best=m; } } return best; }
+function steer(b,m,turn,dt){ let tx=m.p.x, tz=m.p.z; if(HOMEFX.on&&HOMEFX.lead){ const sp=b.v.length()||1, t=Math.min(HOMEFX.leadMax,Math.hypot(tx-b.p.x,tz-b.p.z)/sp); const mv=m.v||{x:0,z:0}, k=m.kick||{x:0,z:0}; tx+=(mv.x+k.x)*t; tz+=(mv.z+k.z)*t; }
+  const want=Math.atan2(tz-b.p.z,tx-b.p.x), cur=Math.atan2(b.v.z,b.v.x); let d=want-cur; d=Math.atan2(Math.sin(d),Math.cos(d)); const st=Math.max(-turn*dt,Math.min(turn*dt,d)), a=cur+st; const sp=b.v.length(); b.v.set(Math.cos(a),0,Math.sin(a)).multiplyScalar(sp); return Math.abs(st); }
 // 명중했을 때: 탄 종류마다 생성 시점이 다름
 
 /* 12-27 20:52 디렉터: 모탄을 날아가는 방향으로 길게, 옆으로 좁게 (돌던 모양 그대로 늘림). 겉모습만 */
@@ -3553,7 +3559,8 @@ function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   }
   if(!chosen) return false;
   const {m,hit}=chosen;
-  const spend=Math.min(WPN.c,manualUnit());
+  let spend=Math.min(WPN.c,manualUnit());
+  if(SWSPEND.on&&!cycleRing()&&!cycleHammer()){ const mom=stanceMom()||1, need=(m.hp||0)/mom; if(need<spend) spend=Math.max(spend*SWSPEND.min,need*SWSPEND.pad); }   /* 12-30 23:22 디렉터: 잔돌에 검이 통째로 닳음 → 깨는 데 필요한 만큼만 씀 (최소 한 칸의 min) */
   const ow=CUR; CUR=player;
   if(cycleHammer()) manualHammerImpact(m,hit,base,omega,spend);
   else if(cycleRing()){ hitMeteor(m,spend*WPNCYCLE.ringDmg*stanceMom()); if(sel===5) shieldShove(m); if(sel===7) uriShieldHit(m); }   /* MOV-001: 방패도 한 대 위력 (오버댐 탄). 네모는 닿은 면 바깥으로 밀침 */
@@ -7880,13 +7887,13 @@ function simStep(dt,t,now){ checks=0;
       const tx=m.p.x+(m.v.x+m.kick.x)*t, tz=m.p.z+(m.v.z+m.kick.z)*t; b.hover=false; b.dashed=true; b.v.set(tx-b.p.x,0,tz-b.p.z).normalize().multiplyScalar(sp); b.life=0; b.max=MINEDASH.life; } }
     if(b.mix && !b.kid) mixFly(b,dt);
     parentStep(b,dt);
-    if(b.t===0 && !b.kid){ const m=nearest(b.p,40,b.hit); if(m) b.tAcc=(b.tAcc||0)+steer(b,m,b.turn,dt);
+    if(b.t===0 && !b.kid){ const m=homeTarget(b,40); if(m) b.tAcc=(b.tAcc||0)+steer(b,m,b.turn,dt);
       /* 유도: 비행 거리를 구간 수로 나눠 각 지점에서 남은 자탄의 HSHED만큼 뿜고, 뿜은 반대쪽으로 꺾음 (좌우 번갈아) → S자로 조준점까지 */
       b.dist=(b.dist||0)+b.s*dt; if(!b.R0) b.R0=b.max*b.s;
       while(b.seg<HSEG-1 && b.dist>=b.R0*(b.seg+1)/HSEG){ b.seg++; if(b.budget<=0) continue; const side=b.seg%2?1:-1, k=Math.max(1,Math.ceil(HSHED*b.budget));
         const bb=bundles(k,b.bs), c=bb.length; const P0=b.p.clone(), V0=b.v.clone(); bb.forEach((n,i)=>soon(()=>spawnBullet(0,P0,rotY(V0,-side*(70+(c>1?40*i/(c-1):0))+(Math.random()-.5)*10),{kid:true,n,home:true,sp:14,life:1.6})));
         const bf=b.budget; shed(b,k); thrust(b,k/Math.max(1,bf)); b.v.copy(rotY(b.v,side*HVEER)); } } // 유도: 비행 중 자탄
-    if(b.home){ const m=nearest(b.p,30,b.hit); if(m) steer(b,m,4,dt); }
+    if(b.home){ const m=homeTarget(b,30); if(m) steer(b,m,4,dt); }
     if(b.curl) b.v.applyAxisAngle(UP,b.curl*dt);
     /* 집속: 비행 거리를 (묶음 수+1)로 나눈 지점마다 자탄의 CDROP만큼씩 자주 떨굼 (원작 간격, 살짝 흔들림). 옆으로 튀어나가 천천히 내려앉음 */
     if(b.groups && !(STAGE.on && STAGE.types.includes(6))){ const q=b.life/b.max; if(b.nextQ===undefined) b.nextQ=(1+(Math.random()-.5)*.3)/(b.groups+1);
