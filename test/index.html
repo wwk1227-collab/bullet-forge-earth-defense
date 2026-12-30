@@ -189,7 +189,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 #clearBox .ccard>div{margin-top:30px}
 #clearBox .cX{pointer-events:auto;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer}
 </style>
-<meta name="uju-test-source" content="7a2aa9df9988ad3d6e89cfac63b7412b1374d506">
+<meta name="uju-test-source" content="18bad45b16d01fbdfaf0ff67a81377076bf88eb2">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -599,8 +599,8 @@ const FLOOR={ bright:1.18, shadow:.5, discMul:.94, drop:3.5 };   /* drop (디렉
 const WPNCYCLE={hits:{1:5,2:5,4:5,7:5},ringR:12,grow:.22,waveR:8,ringDmg:.5,swordL:14,hamDmg:.7};   /* MOV-001: 방패(원형 검) 반경 7→12 (검 13~16에 맞춤), 방패 한 대 = 검 한 대 × ringDmg (360°라 낮춤), 자기 검 없는 말(하늬·태을)의 검 길이 swordL */
 /* MOV-001 (디렉터 2026-12-22): 말별 특수기 3종. 순서 = 말 번호 (0 은아 오각 · 1 여울 원 · 2 시아 세모 · 3 하늬 수리검 · 4 윤슬 별 · 5 유노 네모 · 6 태을 팔각 · 7 우리 육각). def = 처음·AI 값 (지금 손맛 그대로)
    모습은 말마다: 하늬 터렛 = 회오리, 유노 터렛 = 분신 포탑, 태을 호위무사 = 자성 고리, 은아 호위무사 = 오각 무사, 여울 방패 = 원 고리, 우리 검 = 날리는 검. 나머지는 같은 규칙에 자기 탄 모양 */
-const SKILLS={ list:[['escort','shield','turret'],['shield','escort','turret'],['sword','escort','turret'],['turret','sword','escort'],['sword','escort','turret'],['shield','escort','turret'],['sword','escort','turret'],['sword','shield','escort']],
-  def:['escort','shield','sword','turret','sword','turret','escort','sword'], name:{sword:'sword',shield:'shield',escort:'guard',turret:'turret'} };   /* 고르기 화면 글자 (다른 메뉴처럼 영어): 검 · 방패 · 호위무사 · 터렛 */
+const SKILLS={ list:[['escort','shield','turret'],['shield','escort','turret'],['sword','escort','turret'],['turret','sword','escort'],['sword','escort','turret'],['shield','sword','escort'],['sword','escort','turret'],['sword','shield','escort']],
+  def:['escort','shield','sword','turret','sword','sword','escort','sword'], name:{sword:'sword',shield:'shield',escort:'guard',turret:'turret'} };   /* 고르기 화면 글자 (다른 메뉴처럼 영어): 검 · 방패 · 호위무사 · 터렛 */
 /* 기동 성향 = 고른 특수기 (모든 말 공통, 예전 말별 MOT 편차 없앰). s 속도 · a 가속 · t 선회 (0~10 눈금, 공식은 CTRL). hitK 달리는 빠르기만큼 근접 한 대 위력 + (최고속에서 ×(1+hitK)). fr 연사 배수 · rg 사거리 배수 */
 const STANCE={ sword:{s:10,a:9,t:9,hitK:.5,fr:1,rg:1,tag:'very fast'}, shield:{s:7.5,a:7,t:7,hitK:.25,fr:1,rg:1,tag:'fast'}, escort:{s:5,a:5,t:5,hitK:0,fr:1,rg:1,tag:'normal'}, turret:{s:2,a:3,t:3,hitK:0,fr:1.3,rg:1.15,tag:'slow'} };
 /* 오버댐 (MOV-001, 디렉터): 근접(검·방패)으로 깨고 남은 피해 → 자기 자탄으로 바깥쪽에 뿌림. k 남은 피해 1당 자탄 수, max 한 번 최대, fan 퍼짐(라디안), layers 장갑 겹에서 남는 피해도 */
@@ -769,7 +769,9 @@ const KSHIELD={ on:true, show:false,   /* 디렉터 2026-12-22: 불꽃은 분열
   color:{tangoB:'#7fc8ff',drill:'#ffad5c',spiral:'#ff8fc0',spike:'#d9e2ee',mini:'#cfe3ff'},
   heatI:.3, heatC:'#8a6a92' };   /* 12-29 00:48 디렉터: 달아오름도 주황 말고 보통 운석 색(장밋빛 자주)으로, 은은하게 (예전 1.2, '#ff8a2a') */
 const HOMEFX={ on:true, back:1, lead:false, leadMax:.6 };   /* HOME-002 (12-30 디렉터): 유도 표적 = 거리 × (1 + back × 뒤쪽 정도). 시뮬(아라 보통 90초×2): 예전 435깸·사거리 끝 소멸 89 → back 1 450·82.5 (back 2.5 403, 앞서 맞히기 lead 는 오히려 나빠 끔) */
-const SWSPEND={ on:true, min:.25, pad:1.1 };   /* 12-30 23:22 디렉터: 검으로 잔돌 칠 때 깨는 데 필요한 만큼만 부스터탄 씀 (최소 한 칸 × min) */
+const SWSPEND={ on:true, min:.25, pad:1.1, spray:[3,5] };   /* 12-30 23:22 디렉터: 검으로 잔돌 칠 때 깨는 데 필요한 만큼만 부스터탄 씀 (최소 한 칸 × min) = 절약형 (세모·별·태을). 23:55: spray 말(하늬·유노, 우리 망치는 원래)은 흩뿌림형 = 한 칸 다 쓰고 남은 힘은 오버댐 자탄 */
+/* 12-30 23:55 디렉터: SQBLADE 유노 사각검 (터렛 잠그고 추가, 흩뿌림형) — 곧고 굵은 넓적 날, 손잡이 쪽 목(neckL·neckW), 끝은 네모나게 평평 */
+const SQBLADE={ on:true, from:1, K0:400, K1:400, K:400, ease:1, neckL:.07, neckW:.55, bodyW:1.35 };
 const XFIRE={ on:true, k:.9 };   /* RATE-002 교차 발사: 같은 종류 부착 총 n개는 (간격÷n)×k 지나야 다음 총이 쏨 → 엇갈려 연사 */
 const HNCAP={ on:true, rK:2.5, exp:2, earthR:6.5, maxOnly:true };   /* 12-29 디렉터·GPT 제안: 하늬 회오리 반경 상한 = 지구 반경 × rK (넘친 성장분은 피해 배수 (R/상한)^exp 로), maxOnly = 회오리 여러 개 겹쳐도 끌림은 제일 센 것 하나만 (감속은 원래 안 겹침, 피해는 겹침) */
 const CRUSH={ on:true, hold:.5, base:.4, ovFull:.35, dps:1.6, tick:.5, ringC:'#e8b6a0' };   /* CRUSH-001 (12-30 디렉터): 끌림(태을·하늬 회오리)으로 눌린 운석끼리 갈림. hold 끌림 뒤 눌림 유지 초, ovFull 반경 대비 이만큼 겹치면 최대, dps 초당 피해(×√무게비), tick 이만큼 모이면 한 번에 피해 */
@@ -890,8 +892,8 @@ const METCORE={ top:'#ecd6c4', bot:'#c08a9c', mul:1 };   /* 12-29 01:01: 재질�
 <script>
 // WPN-006 공통 5선. 길이/굵기/탄성은 테스트 값.
 const WPNVIS={
-  lines:{1:5,2:5,3:5,4:5,6:5,7:5}, segments:36, ringSegments:72,
-  width:{1:.12,2:.12,3:.12,4:.12,6:.15,7:.15}, minSpan:.8, ringSpan:1.2,
+  lines:{1:5,2:5,3:5,4:5,5:5,6:5,7:5}, segments:36, ringSegments:72,
+  width:{1:.12,2:.12,3:.12,4:.12,5:.15,6:.15,7:.15}, minSpan:.8, ringSpan:1.2,
   ratio:[2,4,6,4,2], keepOrder:[2,1,3,0,4], extraPx:1,
   maxGapRatio:.86, tipLight:.45, starTip:.20,
   contact:.55, bendMax:2.5, bendIn:30, bendOut:12, earthGap:.12
@@ -3438,7 +3440,7 @@ const wrapWpn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function resetWeaponPath(){
   Object.assign(WC,{prev:null,prevRaw:null,origin:null,angle:null,length:0,earth:null});
   WC.contacts.clear(); BA.length=0; SWTR.length=0; drawn=false;
-  for(const t of [1,2,3,4,6,7]) hideWeaponStrokes(t);
+  for(const t of [1,2,3,4,5,6,7]) hideWeaponStrokes(t);
 }
 function cycleReset(){
   resetWeaponPath(); Object.assign(WC,{type:-1,cd:0,used:0});
@@ -3469,7 +3471,7 @@ function manualTailAngles(base,dt){
   const N=TRAIT.bendN, SW=TRAIT.star;
   if(BA.length!==N+1){ BA.length=0; for(let k=0;k<=N;k++) BA.push(base); }
   BA[0]=base;
-  const UB=sel===7?URIBLADE:sel===3?HNBLADE:sel===6?TAEBLADE:null, U=!!(UB&&UB.on);   /* 12-28 18:05·18:20 디렉터: 우리 육각검·하늬 검은 60% 지점부터 샴시르처럼 자연스럽게 휨 (끝만 꺾이지 않게 빠르기를 서서히 바꿈) */
+  const UB=sel===7?URIBLADE:sel===3?HNBLADE:sel===6?TAEBLADE:sel===5?SQBLADE:null, U=!!(UB&&UB.on);   /* 12-28 18:05·18:20 디렉터: 우리 육각검·하늬 검은 60% 지점부터 샴시르처럼 자연스럽게 휨 (끝만 꺾이지 않게 빠르기를 서서히 바꿈) */
   for(let k=1;k<=N;k++){
     const f=k/N, K=U?((f<UB.from||UB.from>=1)?UB.K0:UB.K1*Math.pow(UB.K/UB.K1,Math.pow((f-UB.from)/(1-UB.from),UB.ease))):(f<SW.from?SW.K0:SW.K);
     BA[k]+=wrapWpn(BA[k-1]-BA[k])*(1-Math.exp(-dt*K));
@@ -3560,7 +3562,7 @@ function manualStrikeStep(dt,base,points,width,raw=points,origin=[PL.x,PL.z]){
   if(!chosen) return false;
   const {m,hit}=chosen;
   let spend=Math.min(WPN.c,manualUnit());
-  if(SWSPEND.on&&!cycleRing()&&!cycleHammer()){ const mom=stanceMom()||1, need=(m.hp||0)/mom; if(need<spend) spend=Math.max(spend*SWSPEND.min,need*SWSPEND.pad); }   /* 12-30 23:22 디렉터: 잔돌에 검이 통째로 닳음 → 깨는 데 필요한 만큼만 씀 (최소 한 칸의 min) */
+  if(SWSPEND.on&&!cycleRing()&&!cycleHammer()&&!(SWSPEND.spray||[]).includes(sel)){ const mom=stanceMom()||1, need=(m.hp||0)/mom; if(need<spend) spend=Math.max(spend*SWSPEND.min,need*SWSPEND.pad); }   /* 12-30 23:22 디렉터: 잔돌에 검이 통째로 닳음 → 깨는 데 필요한 만큼만 씀 (최소 한 칸의 min) */
   const ow=CUR; CUR=player;
   if(cycleHammer()) manualHammerImpact(m,hit,base,omega,spend);
   else if(cycleRing()){ hitMeteor(m,spend*WPNCYCLE.ringDmg*stanceMom()); if(sel===5) shieldShove(m); if(sel===7) uriShieldHit(m); }   /* MOV-001: 방패도 한 대 위력 (오버댐 탄). 네모는 닿은 면 바깥으로 밀침 */
@@ -3611,7 +3613,7 @@ function weaponNormal(points,j,closed){
 }
 /* 지금 고른 말 검의 제일 넓은 폭 배율 (strokeSpread 최대값, 날 모양 바뀔 때만 다시 계산) */
 let _bsmK='',_bsmV=1;
-function bladeSpreadMax(){ if(typeof strokeSpread!=='function') return 1; const k=sel+':'+(URIBLADE.on?URIBLADE.flareW:0)+':'+(HNBLADE.on?HNBLADE.spikeW:0)+':'+(TAEBLADE.on?1:0); if(k===_bsmK) return _bsmV; let m=1; for(let i=0;i<=64;i++) m=Math.max(m,strokeSpread(sel,i/64)); _bsmK=k; _bsmV=m; return m; }
+function bladeSpreadMax(){ if(typeof strokeSpread!=='function') return 1; const k=sel+':'+(URIBLADE.on?URIBLADE.flareW:0)+':'+(HNBLADE.on?HNBLADE.spikeW:0)+':'+(TAEBLADE.on?1:0)+':'+(SQBLADE.on?SQBLADE.bodyW:0); if(k===_bsmK) return _bsmV; let m=1; for(let i=0;i<=64;i++) m=Math.max(m,strokeSpread(sel,i/64)); _bsmK=k; _bsmV=m; return m; }
 // 지구와 겹치는 구간은 진입/이탈 방향 사이의 짧은 호를 따라 휜다.
 // 닿아 있을 때 표면을 강제 보장하고, 해제 뒤 변형량은 완만하게 감소.
 function weaponEarthPath(points,span,dt,state,closed=false){
@@ -3651,7 +3653,7 @@ function weaponOffsetPath(points,offset,closed){
 }
 function manualWeaponStep(dt,n){
   drawn=cycleSword()&&WPN.on; // 기존 검 SFX 동작은 보존.
-  if(!cycleStrike()||!WPN.on){ for(const t of [1,2,3,4,6,7]) hideWeaponStrokes(t); return; }
+  if(!cycleStrike()||!WPN.on){ for(const t of [1,2,3,4,5,6,7]) hideWeaponStrokes(t); return; }
   const ring=cycleRing(),max=ring?WPNCYCLE.ringR:sel===2?TRAIT.tri.L:sel===4?TRAIT.star.L:cycleHammer()?TRAIT2.hamL:WPNCYCLE.swordL;
   const grow=Math.min(1,Math.max(0,(SIMT-WPN.pop)/WPNCYCLE.grow+dt/WPNCYCLE.grow));
   WC.length=max*grow;
@@ -3672,7 +3674,7 @@ function manualWeaponStep(dt,n){
   manualStrikeStep(dt,base,hitPath,hitWidth,raw,[x,z]);
   WPNCTX=false;
   if(!WPN.on){drawn=false;return;}
-  drawWeaponStrokes(cycleRing()?1:(sel===2||sel===4||sel===7||sel===3||sel===6)?sel:2,   /* 12-28: 하늬·태을도 자기 검 모양 (예전엔 세모 검 모양을 빌려 씀) */safe,manualRemaining(),span,dt,sel);   /* MOV-001: 모양은 특수기, 색은 말 (자기 검 없는 말은 세모 검 모양) */
+  drawWeaponStrokes(cycleRing()?1:(sel===2||sel===4||sel===7||sel===3||sel===5||sel===6)?sel:2,   /* 12-28: 하늬·태을도 자기 검 모양 (예전엔 세모 검 모양을 빌려 씀) */safe,manualRemaining(),span,dt,sel);   /* MOV-001: 모양은 특수기, 색은 말 (자기 검 없는 말은 세모 검 모양) */
   if(cycleSword()){
     const tip=safe[safe.length-1];SWTR.unshift({x:tip[0],z:tip[1],t:SIMT});
     while(SWTR.length&&(SIMT-SWTR[SWTR.length-1].t>TRAIT.swTrail||SWTR.length>60)) SWTR.pop();
@@ -3745,6 +3747,7 @@ function strokeSpread(type,f){
     if(f<B.spikeAt) return B.neckW+(B.spikeW-B.neckW)*(f-B.neckL)/(B.spikeAt-B.neckL);
     if(f<B.spikeAt+B.spikeBack) return B.spikeW+(1-B.spikeW)*(f-B.spikeAt)/B.spikeBack;
     if(f<1-B.tipL) return 1; return Math.max(0,(1-f)/B.tipL); }
+  if(type===5&&SQBLADE.on){ const B=SQBLADE; if(f<B.neckL) return B.neckW; return B.bodyW; }   /* 12-30 디렉터: 유노 사각검 — 좁은 목 뒤 넓적한 곧은 날, 끝은 평평 (네모) */
   if(type===7&&URIBLADE.on){ const B=URIBLADE, a=1-B.hexL, s0=a-B.flareL;   /* 12-28 18:42 디렉터: 끝부분 좌우로 튀어나온 가시 — 곧은 날 → 가시 끝(flareW) → 육각 모서리로 깎여 끝 폭 hexW */
     if(f<=s0) return 1; if(f<=a) return 1+(B.flareW-1)*Math.pow((f-s0)/B.flareL,B.flareEase); return B.flareW-(B.flareW-B.hexW)*(f-a)/B.hexL; }   /* 12-28: 우리 검 끝을 육각형 모서리처럼 비스듬히 깎음 (끝 폭 hexW) */
   return 1;
