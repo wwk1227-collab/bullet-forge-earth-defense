@@ -48,6 +48,7 @@ function strokeSpread(type,f){
     if(f<B.spikeAt) return B.neckW+(B.spikeW-B.neckW)*(f-B.neckL)/(B.spikeAt-B.neckL);
     if(f<B.spikeAt+B.spikeBack) return B.spikeW+(1-B.spikeW)*(f-B.spikeAt)/B.spikeBack;
     if(f<1-B.tipL) return 1; return Math.max(0,(1-f)/B.tipL); }
+  if(type===5&&SQBLADE.on){ const B=SQBLADE; if(f<B.neckL) return B.neckW; return B.bodyW; }   /* 12-30 디렉터: 유노 사각검 — 좁은 목 뒤 넓적한 곧은 날, 끝은 평평 (네모) */
   if(type===7&&URIBLADE.on){ const B=URIBLADE, a=1-B.hexL, s0=a-B.flareL;   /* 12-28 18:42 디렉터: 끝부분 좌우로 튀어나온 가시 — 곧은 날 → 가시 끝(flareW) → 육각 모서리로 깎여 끝 폭 hexW */
     if(f<=s0) return 1; if(f<=a) return 1+(B.flareW-1)*Math.pow((f-s0)/B.flareL,B.flareEase); return B.flareW-(B.flareW-B.hexW)*(f-a)/B.hexL; }   /* 12-28: 우리 검 끝을 육각형 모서리처럼 비스듬히 깎음 (끝 폭 hexW) */
   return 1;
