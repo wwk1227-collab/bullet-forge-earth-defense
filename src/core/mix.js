@@ -70,8 +70,9 @@ function pierceTick(b,m,per){ let s=0; while(s<per&&pLeft(b)>0&&!m.dead){ hitMet
 /* 섞어쓰기 시작: 첫 틱 바로, 나머지는 지나가는 gap 칸마다 (모탄·복합 모탄의 관통 몫 공통) */
 function pierceMix(b,m){ const k0=b.mix?(b.p2k=b.p2k||b.mix.bud[2]):(b.kn||b.budget), per=Math.max(1,Math.round(k0*PMULTI.perK));
   if(pierceTick(b,m,per)) return true;
-  const sp=b.v.length()||1, ux=b.v.x/sp, uz=b.v.z/sp, dx=m.p.x-b.p.x, dz=m.p.z-b.p.z, perp=Math.abs(dx*uz-dz*ux), R=m.r+b.hitR, ch=2*Math.sqrt(Math.max(0,R*R-perp*perp)), n=Math.min(PMULTI.max,Math.floor(ch/PMULTI.gap));
-  if(n>0&&!m.dead&&pLeft(b)>0) PMQ.push({b,m,n,st:PMULTI.gap/sp,at:SIMT+PMULTI.gap/sp,ow:typeof CUR!=='undefined'?CUR:null,tick:per}); return false; }
+  /* 12-31 12:12 디렉터: 틱 수는 운석 크기로 (10짜리 1번, 60짜리 6번) — 빗맞아도 크기만큼 다 때림. 나눠 때리는 간격만 지나가는 시간에 맞춤 */
+  const n=Math.min(PMULTI.max,Math.max(1,Math.round((m.size||10)/PMULTI.sizeU)))-1, sp=b.v.length()||1, st=Math.max(.02,(2*(m.r+b.hitR))/sp/(n+1));
+  if(n>0&&!m.dead&&pLeft(b)>0) PMQ.push({b,m,n,st,at:SIMT+st,ow:typeof CUR!=='undefined'?CUR:null,tick:per}); return false; }
 /* 자탄 수 관통: 쓴 자탄만큼 타격원을 지나가는 시간에 나눠 찍음 (피해는 바로) */
 function pierceRings(b,m,n){ if(!PMULTI.ring) return; const sp=b.v.length()||1, st=Math.max(.02,(m.r*2)/sp/(n+1)); PMQ.push({b,m,n,st,at:SIMT+st,ow:null,ringOnly:true}); }
 /* 들어갈 때 지나갈 길이(현) = 2√(r² − 중심에서 탄 길까지 거리²) 를 재서, gap 마다 한 대씩 지나가는 시간에 맞춰 나눠 때림 (탄이 빨라 프레임 사이에 통과해도 빠짐없이) */
