@@ -189,7 +189,7 @@ body.game #cards .cbar i{height:100%!important;display:block;transition:width .1
 #clearBox .ccard>div{margin-top:30px}
 #clearBox .cX{pointer-events:auto;background:none;border:0;border-bottom:1px solid rgba(243,230,212,.8);border-radius:0;padding:0 6px 7px;color:var(--cream);font-family:var(--en);font-weight:300;font-size:16px;letter-spacing:.06em;cursor:pointer}
 </style>
-<meta name="uju-test-source" content="45962e20057abd540090b983f115bc0d653e97e2">
+<meta name="uju-test-source" content="80195183d1a76fa46fed910fd04277067edd1460">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -770,7 +770,8 @@ const KSHIELD={ on:true, show:false,   /* 디렉터 2026-12-22: 불꽃은 분열
   heatI:.3, heatC:'#8a6a92' };   /* 12-29 00:48 디렉터: 달아오름도 주황 말고 보통 운석 색(장밋빛 자주)으로, 은은하게 (예전 1.2, '#ff8a2a') */
 const PMULTI={ on:true, mode:'mix', count:'dist', perK:.5, sizeU:10, rings:8, gap:1, max:8, dmg:1, ring:true };   /* 12-31 12:21 디렉터 확정: 그림(거리) 기준 count 'dist' — 운석 안을 지나가는 1칸(gap)마다 한 틱, 틱당 자탄 30%. (count 'size' = 크기 ÷ sizeU 번, 비교용) */ /* 12-31 05:04 디렉터: mode 'mix' (기본) = 섞어쓰기 — 운석 안 gap 칸마다 한 틱, 틱마다 자탄 (처음 자탄 수 × perK, 최소 1) 개 씀. 두꺼울수록 연타, 깨지면 그만, 다 쓰면 끝 */ /* 12-31 04:57 mode 'kids' = 세모 모탄은 자탄 수로 관통 (자탄 하나 = 한 대, 깨질 때까지 쓰고 남은 것만 전진). 'gap' = 지나간 길이 gap 마다 한 대 (관통 붙은 다른 탄은 계속 이 방식) */
    /* 12-31 04:46 디렉터: 관통탄 다단 — 운석을 뚫고 지나가는 동안 gap 칸마다 한 대 더 (보통 운석 지름 3.5 → 2번 더, 큰 운석일수록 많이), 운석 하나에 최대 max번 */
-const HOMEFX={ on:true, back:1, lead:false, leadMax:.6 };   /* HOME-002 (12-30 디렉터): 유도 표적 = 거리 × (1 + back × 뒤쪽 정도). 시뮬(아라 보통 90초×2): 예전 435깸·사거리 끝 소멸 89 → back 1 450·82.5 (back 2.5 403, 앞서 맞히기 lead 는 오히려 나빠 끔) */
+const HOMEFX={ on:true, back:1, lead:false, leadMax:.6, reT:.1 };   /* reT: OPT-COMBAT-001 표적 다시 고르는 주기 (초), 0 = 매 프레임 */
+//   /* HOME-002 (12-30 디렉터): 유도 표적 = 거리 × (1 + back × 뒤쪽 정도). 시뮬(아라 보통 90초×2): 예전 435깸·사거리 끝 소멸 89 → back 1 450·82.5 (back 2.5 403, 앞서 맞히기 lead 는 오히려 나빠 끔) */
 const SWSPEND={ on:true, min:.25, pad:1.1, spray:[3,5] };   /* 12-30 23:22 디렉터: 검으로 잔돌 칠 때 깨는 데 필요한 만큼만 부스터탄 씀 (최소 한 칸 × min) = 절약형 (세모·별·태을). 23:55: spray 말(하늬·유노, 우리 망치는 원래)은 흩뿌림형 = 한 칸 다 쓰고 남은 힘은 오버댐 자탄 */
 /* 12-30 23:55 디렉터: SQBLADE 유노 사각검 (터렛 잠그고 추가, 흩뿌림형) — 곧고 굵은 넓적 날, 손잡이 쪽 목(neckL·neckW), 끝은 네모나게 평평 */
 const SQBLADE={ on:true, from:1, K0:400, K1:400, K:400, ease:1, neckL:.07, neckW:.55, bodyW:1.35 };
@@ -1511,9 +1512,11 @@ const SPLITSTAT={splits:0,n:0};
 /* COLL-001 (12-29 디렉터): 운석끼리 부딪힘 — 바닥 위 원으로 보고 겹치면 무게 비율로 밀어내고(당구), 빠르게 부딪히면(튄 덩어리·밀쳐진 운석) 서로 피해.
    카오스 막기: vMin 이상일 때만 피해 · 같은 두 운석은 pairCd 초에 한 번 · 튄 덩어리는 chain 번까지만 깨뜨림 · 한 프레임 max 쌍 */
 let _cid=0; const _pairT=new Map(); const COLLSTAT={touch:0,hits:0,kills:0,crush:0,crushKill:0};
-function metCollideStep(dt){ if(typeof COLL==='undefined'||!COLL.on||STRESS||BENCH) return; const L=[]; for(const m of M) if(!m.dead&&!m.boss){ if(!m.cid) m.cid=++_cid; L.push(m); } if(L.length<2) return;
-  const cs=COLL.cell, G=new Map(), key=(i,j)=>i*100003+j;
-  for(const m of L){ const i=Math.floor(m.p.x/cs), j=Math.floor(m.p.z/cs), k=key(i,j); let a=G.get(k); if(!a) G.set(k,a=[]); a.push(m); m._gi=i; m._gj=j; }
+/* OPT-COMBAT-001: 공간 칸 Map·칸 배열·후보 배열을 매 프레임 새로 만들지 않고 재사용 */
+const _cL=[], _cG=new Map(), _cPool=[]; let _cPi=0;
+function metCollideStep(dt){ if(typeof COLL==='undefined'||!COLL.on||STRESS||BENCH) return; const L=_cL; L.length=0; for(const m of M) if(!m.dead&&!m.boss){ if(!m.cid) m.cid=++_cid; L.push(m); } if(L.length<2) return;
+  const cs=COLL.cell, G=_cG, key=(i,j)=>i*100003+j; G.clear(); _cPi=0;
+  for(const m of L){ const i=Math.floor(m.p.x/cs), j=Math.floor(m.p.z/cs), k=key(i,j); let a=G.get(k); if(!a){ a=_cPool[_cPi]||(_cPool[_cPi]=[]); _cPi++; a.length=0; G.set(k,a); } a.push(m); m._gi=i; m._gj=j; }
   let n=0;
   for(const a of L){ for(let di=-1;di<=1;di++) for(let dj=-1;dj<=1;dj++){ const c=G.get(key(a._gi+di,a._gj+dj)); if(!c) continue;
     for(const b of c){ if(b.cid<=a.cid||b.dead||a.dead) continue; const dx=b.p.x-a.p.x, dz=b.p.z-a.p.z, d=Math.hypot(dx,dz), R=(a.r+b.r)*COLL.rK; if(d>=R||d<1e-4) continue;
@@ -2514,8 +2517,13 @@ let REC=.08, RESTORE=3,   /* 반동 크게 줄임 (예전 .3 / .8): 탄이 쏜 �
 // 반동: 쏠 때마다 조금씩 밀리고, 복원력만큼 천천히 제자리로
 function recoil(o,dt){ const u=o.userData; if(!u.off) u.off=new THREE.Vector3(); if(u.kv){ u.off.addScaledVector(u.kv,dt); u.kv.multiplyScalar(Math.exp(-5*dt)); } u.off.multiplyScalar(Math.exp(-RESTORE*dt)); if(u.off.length()>3) u.off.setLength(3); return u.off; }
 /* HOME-002 (12-30 디렉터: 유도탄이 지구 쪽으로 휘어 잘 안 맞음): 표적 = 가까움 + 앞쪽 우선 (뒤·옆 표적은 거리 벌점), 조준은 운석이 갈 자리(앞서 맞히기) */
-function homeTarget(b,max){ if(!HOMEFX.on) return nearest(b.p,max,b.hit); const sp=b.v.length()||1, vx=b.v.x/sp, vz=b.v.z/sp; let best=null,bs=1e9;
-  for(const m of M){ if(m.dead||m.bladeOnly||(b.hit&&b.hit.has(m))) continue; const dx=m.p.x-b.p.x, dz=m.p.z-b.p.z, d=Math.hypot(dx,dz); if(d>max) continue; const c=(dx*vx+dz*vz)/(d||1); const sc=d*(1+HOMEFX.back*(1-c)/2); if(sc<bs){ bs=sc; best=m; } } return best; }
+/* OPT-COMBAT-001 (12-31 GPT 측정: 유도 표적 탐색이 최대 부담): 표적은 reT초마다만 다시 고름 (표적이 깨지거나 이미 맞혔거나 범위 밖이면 즉시), 선회는 매 프레임. 범위 밖은 거리 제곱으로 먼저 거름 */
+const HOMESTAT={call:0,scan:0,iter:0};
+function homeTarget(b,max){ if(!HOMEFX.on) return nearest(b.p,max,b.hit); HOMESTAT.call++; const t=b._ht, m2=max*max;
+  if(t&&HOMEFX.reT>0&&!t.dead&&!(b.hit&&b.hit.has(t))&&SIMT>=b._htT&&SIMT-b._htT<HOMEFX.reT){ const dx=t.p.x-b.p.x, dz=t.p.z-b.p.z; if(dx*dx+dz*dz<=m2) return t; }
+  HOMESTAT.scan++; HOMESTAT.iter+=M.length; const sp=b.v.length()||1, vx=b.v.x/sp, vz=b.v.z/sp; let best=null,bs=1e9;
+  for(const m of M){ if(m.dead||m.bladeOnly) continue; const dx=m.p.x-b.p.x, dz=m.p.z-b.p.z, d2=dx*dx+dz*dz; if(d2>m2||d2>=bs*bs) continue; if(b.hit&&b.hit.has(m)) continue; const d=Math.sqrt(d2), c=(dx*vx+dz*vz)/(d||1), sc=d*(1+HOMEFX.back*(1-c)/2); if(sc<bs){ bs=sc; best=m; } }
+  b._ht=best; b._htT=SIMT; return best; }
 function steer(b,m,turn,dt){ let tx=m.p.x, tz=m.p.z; if(HOMEFX.on&&HOMEFX.lead){ const sp=b.v.length()||1, t=Math.min(HOMEFX.leadMax,Math.hypot(tx-b.p.x,tz-b.p.z)/sp); const mv=m.v||{x:0,z:0}, k=m.kick||{x:0,z:0}; tx+=(mv.x+k.x)*t; tz+=(mv.z+k.z)*t; }
   const want=Math.atan2(tz-b.p.z,tx-b.p.x), cur=Math.atan2(b.v.z,b.v.x); let d=want-cur; d=Math.atan2(Math.sin(d),Math.cos(d)); const st=Math.max(-turn*dt,Math.min(turn*dt,d)), a=cur+st; const sp=b.v.length(); b.v.set(Math.cos(a),0,Math.sin(a)).multiplyScalar(sp); return Math.abs(st); }
 // 명중했을 때: 탄 종류마다 생성 시점이 다름
@@ -4170,7 +4178,8 @@ function hexOpen(s,sm){ const k=Math.floor(s/4), j=s%4; if(j===0) return true; i
 const gameInj=()=>GAME.gains.filter(g=>g.mode==='merge'||(g.mode==='inject'&&g.id===sel)).map(g=>g.id);
 
 // 판 시작: 운석·탄 정리, 말 제자리, 카드 0장
-function gameStart(){ GAME.t0=SIMT; GAME.cleared=false; GAME.lost=false; clearHide();
+function gameStart(){ if(typeof _pairT!=='undefined') _pairT.clear(); if(typeof PMQ!=='undefined') PMQ.length=0;   /* OPT-COMBAT-001: 충돌 기록·관통 예약은 판 시작 때 비움 */
+  GAME.t0=SIMT; GAME.cleared=false; GAME.lost=false; clearHide();
   for(const m of M) if(!m.dead) removeMeteor(m);
   for(const b of B) kill(b);
   B.length=0; LATER.length=0; PULLS.length=0;
