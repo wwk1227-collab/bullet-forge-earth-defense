@@ -31,9 +31,11 @@ const SPLITSTAT={splits:0,n:0};
 /* COLL-001 (12-29 디렉터): 운석끼리 부딪힘 — 바닥 위 원으로 보고 겹치면 무게 비율로 밀어내고(당구), 빠르게 부딪히면(튄 덩어리·밀쳐진 운석) 서로 피해.
    카오스 막기: vMin 이상일 때만 피해 · 같은 두 운석은 pairCd 초에 한 번 · 튄 덩어리는 chain 번까지만 깨뜨림 · 한 프레임 max 쌍 */
 let _cid=0; const _pairT=new Map(); const COLLSTAT={touch:0,hits:0,kills:0,crush:0,crushKill:0};
-function metCollideStep(dt){ if(typeof COLL==='undefined'||!COLL.on||STRESS||BENCH) return; const L=[]; for(const m of M) if(!m.dead&&!m.boss){ if(!m.cid) m.cid=++_cid; L.push(m); } if(L.length<2) return;
-  const cs=COLL.cell, G=new Map(), key=(i,j)=>i*100003+j;
-  for(const m of L){ const i=Math.floor(m.p.x/cs), j=Math.floor(m.p.z/cs), k=key(i,j); let a=G.get(k); if(!a) G.set(k,a=[]); a.push(m); m._gi=i; m._gj=j; }
+/* OPT-COMBAT-001: 공간 칸 Map·칸 배열·후보 배열을 매 프레임 새로 만들지 않고 재사용 */
+const _cL=[], _cG=new Map(), _cPool=[]; let _cPi=0;
+function metCollideStep(dt){ if(typeof COLL==='undefined'||!COLL.on||STRESS||BENCH) return; const L=_cL; L.length=0; for(const m of M) if(!m.dead&&!m.boss){ if(!m.cid) m.cid=++_cid; L.push(m); } if(L.length<2) return;
+  const cs=COLL.cell, G=_cG, key=(i,j)=>i*100003+j; G.clear(); _cPi=0;
+  for(const m of L){ const i=Math.floor(m.p.x/cs), j=Math.floor(m.p.z/cs), k=key(i,j); let a=G.get(k); if(!a){ a=_cPool[_cPi]||(_cPool[_cPi]=[]); _cPi++; a.length=0; G.set(k,a); } a.push(m); m._gi=i; m._gj=j; }
   let n=0;
   for(const a of L){ for(let di=-1;di<=1;di++) for(let dj=-1;dj<=1;dj++){ const c=G.get(key(a._gi+di,a._gj+dj)); if(!c) continue;
     for(const b of c){ if(b.cid<=a.cid||b.dead||a.dead) continue; const dx=b.p.x-a.p.x, dz=b.p.z-a.p.z, d=Math.hypot(dx,dz), R=(a.r+b.r)*COLL.rK; if(d>=R||d<1e-4) continue;

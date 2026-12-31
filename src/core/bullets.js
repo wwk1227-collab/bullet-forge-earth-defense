@@ -106,8 +106,13 @@ let REC=.08, RESTORE=3,   /* 반동 크게 줄임 (예전 .3 / .8): 탄이 쏜 �
 // 반동: 쏠 때마다 조금씩 밀리고, 복원력만큼 천천히 제자리로
 function recoil(o,dt){ const u=o.userData; if(!u.off) u.off=new THREE.Vector3(); if(u.kv){ u.off.addScaledVector(u.kv,dt); u.kv.multiplyScalar(Math.exp(-5*dt)); } u.off.multiplyScalar(Math.exp(-RESTORE*dt)); if(u.off.length()>3) u.off.setLength(3); return u.off; }
 /* HOME-002 (12-30 디렉터: 유도탄이 지구 쪽으로 휘어 잘 안 맞음): 표적 = 가까움 + 앞쪽 우선 (뒤·옆 표적은 거리 벌점), 조준은 운석이 갈 자리(앞서 맞히기) */
-function homeTarget(b,max){ if(!HOMEFX.on) return nearest(b.p,max,b.hit); const sp=b.v.length()||1, vx=b.v.x/sp, vz=b.v.z/sp; let best=null,bs=1e9;
-  for(const m of M){ if(m.dead||m.bladeOnly||(b.hit&&b.hit.has(m))) continue; const dx=m.p.x-b.p.x, dz=m.p.z-b.p.z, d=Math.hypot(dx,dz); if(d>max) continue; const c=(dx*vx+dz*vz)/(d||1); const sc=d*(1+HOMEFX.back*(1-c)/2); if(sc<bs){ bs=sc; best=m; } } return best; }
+/* OPT-COMBAT-001 (12-31 GPT 측정: 유도 표적 탐색이 최대 부담): 표적은 reT초마다만 다시 고름 (표적이 깨지거나 이미 맞혔거나 범위 밖이면 즉시), 선회는 매 프레임. 범위 밖은 거리 제곱으로 먼저 거름 */
+const HOMESTAT={call:0,scan:0,iter:0};
+function homeTarget(b,max){ if(!HOMEFX.on) return nearest(b.p,max,b.hit); HOMESTAT.call++; const t=b._ht, m2=max*max;
+  if(t&&HOMEFX.reT>0&&!t.dead&&!(b.hit&&b.hit.has(t))&&SIMT>=b._htT&&SIMT-b._htT<HOMEFX.reT){ const dx=t.p.x-b.p.x, dz=t.p.z-b.p.z; if(dx*dx+dz*dz<=m2) return t; }
+  HOMESTAT.scan++; HOMESTAT.iter+=M.length; const sp=b.v.length()||1, vx=b.v.x/sp, vz=b.v.z/sp; let best=null,bs=1e9;
+  for(const m of M){ if(m.dead||m.bladeOnly) continue; const dx=m.p.x-b.p.x, dz=m.p.z-b.p.z, d2=dx*dx+dz*dz; if(d2>m2||d2>=bs*bs) continue; if(b.hit&&b.hit.has(m)) continue; const d=Math.sqrt(d2), c=(dx*vx+dz*vz)/(d||1), sc=d*(1+HOMEFX.back*(1-c)/2); if(sc<bs){ bs=sc; best=m; } }
+  b._ht=best; b._htT=SIMT; return best; }
 function steer(b,m,turn,dt){ let tx=m.p.x, tz=m.p.z; if(HOMEFX.on&&HOMEFX.lead){ const sp=b.v.length()||1, t=Math.min(HOMEFX.leadMax,Math.hypot(tx-b.p.x,tz-b.p.z)/sp); const mv=m.v||{x:0,z:0}, k=m.kick||{x:0,z:0}; tx+=(mv.x+k.x)*t; tz+=(mv.z+k.z)*t; }
   const want=Math.atan2(tz-b.p.z,tx-b.p.x), cur=Math.atan2(b.v.z,b.v.x); let d=want-cur; d=Math.atan2(Math.sin(d),Math.cos(d)); const st=Math.max(-turn*dt,Math.min(turn*dt,d)), a=cur+st; const sp=b.v.length(); b.v.set(Math.cos(a),0,Math.sin(a)).multiplyScalar(sp); return Math.abs(st); }
 // 명중했을 때: 탄 종류마다 생성 시점이 다름
