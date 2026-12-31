@@ -71,7 +71,9 @@ function pierceTick(b,m,per){ let s=0; while(s<per&&pLeft(b)>0&&!m.dead){ hitMet
 function pierceMix(b,m){ const k0=b.mix?(b.p2k=b.p2k||b.mix.bud[2]):(b.kn||b.budget), per=Math.max(1,Math.round(k0*PMULTI.perK));
   if(pierceTick(b,m,per)) return true;
   /* 12-31 12:12 디렉터: 틱 수는 운석 크기로 (10짜리 1번, 60짜리 6번) — 빗맞아도 크기만큼 다 때림. 나눠 때리는 간격만 지나가는 시간에 맞춤 */
-  const n=Math.min(PMULTI.max,Math.max(1,Math.round((m.size||10)/PMULTI.sizeU)))-1, sp=b.v.length()||1, st=Math.max(.02,(2*(m.r+b.hitR))/sp/(n+1));
+  /* 12-31 12:21 디렉터: 그림(거리) 기준 확정 — 운석 안을 지나가는 길이(현) gap 칸마다 한 틱. 가운데 뚫으면 많이, 스치면 적게 (손맛). count 'size' 면 크기 ÷ sizeU 번 */
+  const sp=b.v.length()||1; let n,st; if(PMULTI.count==='size'){ n=Math.min(PMULTI.max,Math.max(1,Math.round((m.size||10)/PMULTI.sizeU)))-1; st=Math.max(.02,(2*(m.r+b.hitR))/sp/(n+1)); }
+  else { const ux=b.v.x/sp, uz=b.v.z/sp, dx=m.p.x-b.p.x, dz=m.p.z-b.p.z, perp=Math.abs(dx*uz-dz*ux), R=m.r+b.hitR, ch=2*Math.sqrt(Math.max(0,R*R-perp*perp)); n=Math.min(PMULTI.max,Math.floor(ch/PMULTI.gap)); st=PMULTI.gap/sp; }
   if(n>0&&!m.dead&&pLeft(b)>0) PMQ.push({b,m,n,st,at:SIMT+st,ow:typeof CUR!=='undefined'?CUR:null,tick:per}); return false; }
 /* 자탄 수 관통: 쓴 자탄만큼 타격원을 지나가는 시간에 나눠 찍음 (피해는 바로) */
 function pierceRings(b,m,n){ if(!PMULTI.ring) return; const sp=b.v.length()||1, st=Math.max(.02,(m.r*2)/sp/(n+1)); PMQ.push({b,m,n,st,at:SIMT+st,ow:null,ringOnly:true}); }
