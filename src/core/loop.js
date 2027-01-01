@@ -166,6 +166,25 @@ function orderGrid(W,H){ const now=performance.now(); if(!_padR||now-_padT>500){
   const seq=[sel].concat(SEQ).slice(0,32), sz=cell*.72, yb=P.bottom-cell*.5; hg.save(); hg.globalAlpha=.92;
   seq.forEach((t,i)=>{ const col=i%8, row=i/8|0, x=x0+cell*(col+.5), y=yb-row*cell; if(i===0){ hg.strokeStyle='rgba(243,230,212,.55)'; hg.lineWidth=1; hg.strokeRect(x-cell*.46,y-cell*.46,cell*.92,cell*.92); } symShape(hg,t,x,y,sz,TYPES[t].c); });
   hg.restore(); }
+/* 01-01 디렉터: 오른쪽 세로 두 줄 — 안쪽 = 장착줄, 바깥 = 주입줄 (둘 다 아래가 먼저). 장착한 말은 주입줄에서 같은 말이 처음 나온 칸부터 그 위 주입을 받음(지금 규칙 그대로):
+   그 칸에 장착 말 색 테두리 + 장착 아이콘에서 잇는 선 하나 + 그 위로 같은 색 띠. 받을 게 없는 장착은 흐리게. 같은 것 연속이면 ×n 으로 묶음. 왼손 모드면 왼쪽 가장자리 */
+function groupRuns(a,keepFirst){ const g=[]; a.forEach((t,i)=>{ const l=g[g.length-1]; if(l&&l.t===t&&!(keepFirst&&l.i0===0)) { l.n++; l.i1=i; } else g.push({t,n:1,i0:i,i1:i}); }); return g; }
+/* ×n 묶음 표시: 아이콘 오른쪽 아래 작은 숫자 (테두리 있는 어두운 원) */
+function runBadge(n,x,y,cell){ const r=cell*.3, bx=x+cell*.36, by=y+cell*.3; hg.save(); hg.globalAlpha=.95; hg.fillStyle='rgba(11,20,40,.85)'; hg.beginPath(); hg.arc(bx,by,r,0,6.29); hg.fill(); hg.fillStyle='#f3e6d4'; hg.font=`bold ${Math.max(8,cell*.4)|0}px sans-serif`; hg.textAlign='center'; hg.textBaseline='middle'; hg.fillText(n,bx,by+.5); hg.restore(); }
+function orderCols(W,H){ const now=performance.now(); if(!_padR||now-_padT>500){ _padR=padEl.getBoundingClientRect(); _padT=now; } const P=_padR; if(!P.width) return;
+  const G=GAUGE2, lh=document.body.classList.contains('lh'), seq=[sel].concat(SEQ), ig=groupRuns(seq,true), att=(typeof ATTS!=='undefined'?ATTS:[]), ag=groupRuns(att,false);
+  const rows=Math.max(ig.length,ag.length,1), yb=P.bottom-6, top=H*G.colTop, cell=Math.min(G.colCell,(yb-top)/rows); if(cell<9) return;
+  const dir=lh?1:-1, injX=lh?G.colPad+cell*.5:W-G.colPad-cell*.5, attX=injX+dir*cell*G.colGapK, rowY=k=>yb-cell*(k+.5), sz=cell*.72;
+  hg.save(); hg.font=`${Math.max(8,cell*.42)|0}px sans-serif`; hg.textAlign='center'; hg.textBaseline='alphabetic';
+  hg.globalAlpha=.55; hg.fillStyle='#f3e6d4'; const hy=rowY(rows-1)-cell*.75; hg.fillText('주입',injX,hy); if(ag.length) hg.fillText('장착',attX,hy); hg.globalAlpha=1;
+  const gOf=i=>ig.findIndex(g=>i>=g.i0&&i<=g.i1), seen=[];
+  ag.forEach((a,k)=>{ const pos=seq.indexOf(a.t), gets=pos>=0&&pos<seq.length-1; a.gets=gets; if(!gets||seen.includes(a.t)) return; const bi=seen.length; seen.push(a.t); const gi=gOf(pos), col=TYPES[a.t].c, y0=rowY(gi), ya=rowY(k);
+    const bx=injX+dir*(cell*.62+bi*G.colBand*1.6); hg.strokeStyle=col; hg.globalAlpha=.55; hg.lineWidth=G.colBand; hg.beginPath(); hg.moveTo(bx,y0); hg.lineTo(bx,rowY(ig.length-1)-cell*.4); hg.stroke();   /* 받는 범위 띠 */
+    hg.globalAlpha=.85; hg.lineWidth=1.5; hg.beginPath(); hg.moveTo(attX-dir*cell*.45,ya); hg.lineTo(bx,y0); hg.lineTo(injX+dir*cell*.5,y0); hg.stroke();   /* 장착 → 시작 칸 */
+    hg.lineWidth=2; hg.strokeRect(injX-cell*.48,y0-cell*.48,cell*.96,cell*.96); });   /* 시작 칸 테두리 */
+  hg.globalAlpha=.95; ig.forEach((g,k)=>{ const y=rowY(k); if(g.i0===0){ hg.strokeStyle='rgba(243,230,212,.6)'; hg.lineWidth=1; hg.strokeRect(injX-cell*.46,y-cell*.46,cell*.92,cell*.92); } symShape(hg,g.t,injX,y,sz,TYPES[g.t].c); if(g.n>1) runBadge(g.n,injX,y,cell); });
+  ag.forEach((a,k)=>{ const y=rowY(k); hg.globalAlpha=a.gets?.95:.35; symShape(hg,a.t,attX,y,sz,TYPES[a.t].c); if(a.n>1) runBadge(a.n,attX,y,cell); });
+  hg.restore(); }
 /* 말 기호(작게): 0 오각 · 1 원 · 2 세모 · 3 수리검(4갈래) · 4 별 · 5 네모 · 6 팔각 · 7 육각 */
 function symShape(g,t,x,y,s,col){ g.save(); g.translate(x,y); g.fillStyle=col; g.strokeStyle='rgba(11,20,40,.7)'; g.lineWidth=1; g.beginPath();
   const poly=(n,r,rot)=>{ for(let k=0;k<n;k++){ const a=rot+k*2*Math.PI/n; k?g.lineTo(Math.cos(a)*r,Math.sin(a)*r):g.moveTo(Math.cos(a)*r,Math.sin(a)*r); } g.closePath(); };
@@ -184,6 +203,7 @@ function attMark(u,x){ const d=u.userData; (d._xl||(d._xl={}))[x.t]=SIMT; }
 function drawHud(dt){ const dpr=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight; if(hud.width!==W*dpr||hud.height!==H*dpr){ hud.width=W*dpr; hud.height=H*dpr; }
   hg.setTransform(dpr,0,0,dpr,0,0); hg.clearRect(0,0,W,H);
   if(GAUGE2.order==='grid'&&GAME.on&&SEQ.length&&typeof padEl!=='undefined') orderGrid(W,H);
+  if(GAUGE2.order==='cols'&&GAME.on&&(SEQ.length||(typeof ATTS!=='undefined'&&ATTS.length))&&typeof padEl!=='undefined') orderCols(W,H);
   /* 지구 보호막 수치: 조준원 안에 있던 걸 지구로 옮김 — 지구 둘레 가는 고리(남은 만큼 파랑) + 위에 % */
   if(GAME.on&&!BENCH){ const ec=toScreen(0,0,0), ee=toScreen(PULSE.shieldR*.98,0,0), er=Math.max(20,Math.hypot(ee.x-ec.x,ee.y-ec.y)), f=Math.max(0,shield)/100, pct=Math.max(0,Math.round(shield));
     hg.lineWidth=2.5; hg.strokeStyle='rgba(70,95,120,.55)'; hg.beginPath(); hg.arc(ec.x,ec.y,er,0,6.29); hg.stroke();
