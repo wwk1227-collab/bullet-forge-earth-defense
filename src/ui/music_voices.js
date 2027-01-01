@@ -274,6 +274,8 @@ function createGugakHarmony(ctx,hz){
       let pitch=m;
       while(pitch<ref-6)pitch+=12;
       while(pitch>ref+6)pitch-=12;
+      // Consecutive pentagon attachments: lower the repeated voices after register folding.
+      if(hero===0&&i>0&&notes[i-1][0]===hero)pitch-=12;
       const b=sample(hero),rate=Math.pow(2,(pitch-ref)/12);
       const len=Math.min(b.duration/rate,span,.20);
       const src=ctx.createBufferSource(),g=ctx.createGain();
