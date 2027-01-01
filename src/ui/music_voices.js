@@ -188,9 +188,8 @@ const BASS=[
 const BASSN=['핑거 베이스','마림바','뮤트 플럭'];
 /* ── 보조 악기 (말마다 하나): 부착하면 그 방향 박자에서 울림. k = 한 칸에 겹친 수 → 화음 음 수 ── */
 const SUP=[
-  /* 은아(오각) = 신비 벨: 살짝 위에서 미끄러져 내려앉고 5도가 은은하게 남음. 떨림(비브라토)은 뺌 — 높은 층(3·4층)에서 뿌음 하는 기계음이 났음. 높은 음일수록 배음 줄임 */
-  (m,t,o,k)=>{const f=hz(m+12),hi=Math.max(0,Math.min(1,(f-500)/700));for(const [mul,pk] of [[1,.07],[1.5,.022*(1-.6*hi)],[2,.01*(1-hi)]]){if(pk<.002)continue;const x=ctx.createOscillator();x.type='sine';x.frequency.setValueAtTime(f*mul*1.01,t);x.frequency.exponentialRampToValueAtTime(f*mul,t+.2);
-    const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.07);g.gain.exponentialRampToValueAtTime(.0001,t+1.3);x.connect(g).connect(o);x.start(t);x.stop(t+1.35);}},
+  /* 오각 = 부드러운 현: 안정된 기음, 짧고 작은 정수 배음. 벨의 긴 금속성 울림 제거. */
+  (m,t,o,k)=>{const f=hz(m+12);osc('sine',f,t,.24,o,.07,.018);osc('sine',f*2,t,.075,o,.006,.014);},
   (m,t,o,k)=>{for(let j=0;j<k;j++){const f=hz(m+12+j*7);osc('sine',f,t,.32,o,.2/Math.sqrt(k),.002);osc('sine',f*3.93,t,.05,o,.04/k,.002);}},
   /* 시아 = 맑은 리드: 떨림 없이 곧게 뻗는 맑은 음 + 숨 한 번 */
   (m,t,o,k)=>{osc('sine',hz(m+24),t,.4,o,.06,.015);osc('sine',hz(m+36),t,.15,o,.008,.01);nz(t,.03,o,.02,'bandpass',hz(m+24)*2,3);},
@@ -206,7 +205,7 @@ const SUP=[
   /* 우리 = 함께 쿵: 북 한 번에 여럿이 같이 치는 손뼉 */
   (m,t,o,k)=>{const o2=ctx.createOscillator();o2.frequency.value=hz(m);const g=env(t,.002,.3,.4);o2.connect(g).connect(o);o2.start(t);o2.stop(t+.4);for(const dt of [0,.012,.027])nz(t+dt,.08,o,.05,'bandpass',1400,1.2);},
 ];
-const SUPN=['신비 벨','마림바','맑은 리드','고토 튕김','잔물결','우드블록','울림 종','함께 쿵'];
+const SUPN=['부드러운 현','마림바','맑은 리드','고토 튕김','잔물결','우드블록','울림 종','함께 쿵'];
 /* 보조 악기 크기 맞춤 (따로 녹음해 잰 크기가 30배까지 달라 몇 개만 들렸음 → 비슷한 크기로) */
 const SUPG=[1.1,.8,2.4,1.6,1.5,2.5,1.2,.5];   /* 보조 크기 맞춤 (따로 녹음해 재서, 0.5초 RMS 약 0.028 로) */
   return {bed,bWind,petals,bassV,BASS,SUP,SUPG};
@@ -225,9 +224,9 @@ function createGugakHarmony(ctx,hz){
     const data=buf.getChannelData(0);
     let seed=312+hero,noise=0,low=0,energy=0,peak=0;
     const bowed=hero===1||hero===7,wind=hero===3;
-    const attack=bowed?.024:wind?.018:.004;
-    const decay=hero===5?.10:hero===4?.19:bowed||wind?.38:hero===6?.21:.16;
-    const cutoff=[2800,2200,1700,3300,2800,1500,2300,1200][hero];
+    const attack=hero===0?.018:bowed?.024:wind?.018:.004;
+    const decay=hero===0?.125:hero===5?.10:hero===4?.19:bowed||wind?.38:hero===6?.21:.16;
+    const cutoff=[1250,2200,1700,3300,2800,1500,2300,1200][hero];
     const alpha=1-Math.exp(-tau*cutoff/sr);
     for(let i=0;i<data.length;i++){
       const t=i/sr,p=tau*f*t,edge=1-Math.exp(-t/.018),hit=Math.exp(-t/.023);
@@ -245,6 +244,10 @@ function createGugakHarmony(ctx,hz){
         v=.74*Math.sin(p)+.16*Math.sin(1.009*p)+.18*Math.sin(2.36*p)*Math.exp(-t/.09);
       }else if(hero===4){
         v=.78*Math.sin(p)+.26*Math.sin(1.006*p)+.26*Math.sin(2.008*p)+.17*Math.sin(3.04*p)*hit;
+      }else if(hero===0){
+        // Warm muted string, with a short harmonic onset instead of a metallic ring.
+        v=.90*Math.sin(p)+.16*Math.sin(2*p)*Math.exp(-t/.065)
+          +.035*Math.sin(3*p)*hit+.035*hit*noise;
       }else if(hero===5){
         const q=p+tau*1.6*edge;
         v=Math.sin(q)+.34*Math.sin(1.61*q)+.14*Math.sin(2.37*q)+.45*hit*noise;
@@ -259,7 +262,7 @@ function createGugakHarmony(ctx,hz){
       data[i]=x;energy+=x*x;peak=Math.max(peak,Math.abs(x));
     }
     // Equal nominal RMS; keep transient peaks soft enough for a three-note chord.
-    const norm=Math.min(.12/Math.sqrt(energy/data.length||1),.38/(peak||1));
+    const norm=Math.min((hero===0?.085:.12)/Math.sqrt(energy/data.length||1),(hero===0?.30:.38)/(peak||1));
     for(let i=0;i<data.length;i++)data[i]*=norm;
     bank.set(hero,buf);info.buffers++;
     return buf;

@@ -118,6 +118,23 @@ const SFXPHYS=(function(){
   // One reusable mono sample per instrument and pitch. Never consume gameplay RNG.
   const themes=['original','gugak','rock','classic','retro'];
   function theme(){return C().theme==='saeng'?'gugak':themes.includes(C().theme)?C().theme:'original'}
+  // Ara's shot has its own cached dry, muted string/wood sound (not the skill voice).
+  function gugakAraSoftFire(ctx){
+    const rate=ctx.sampleRate,duration=.18,tau=2*Math.PI;
+    const b=ctx.createBuffer(1,Math.round(rate*duration),rate),a=b.getChannelData(0);
+    let seed=7129,low=0;
+    const alpha=1-Math.exp(-tau*720/rate);
+    for(let i=0;i<a.length;i++){
+      const t=i/rate,p=tau*196*t;
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      low+=alpha*(seed/2147483648-1-low);
+      const env=Math.min(1,t/.009,(duration-t)/.024)*Math.exp(-t/.057);
+      const v=.78*Math.sin(p)+.18*Math.sin(2*p)*Math.exp(-t/.043)
+        +.07*Math.sin(3*p)*Math.exp(-t/.024)+.13*low*Math.exp(-t/.019);
+      a[i]=.65*env*v;
+    }
+    return b;
+  }
   // Small meteor destruction: the approved soft mat, slightly heavier than a child hit.
   function gugakMatBreak(ctx){
     const rate=ctx.sampleRate,source=siaSoftChildContact(ctx).getChannelData(0);
@@ -679,6 +696,7 @@ const SFXPHYS=(function(){
       key==='hit'&&(kind==='kid'||kind==='large')?kind:key==='break'&&(kind==='special'||kind==='medium'&&style==='gugak'&&!siaEnabled())?kind:key;
     const wooriBirth=style==='gugak'&&key==='child'&&ally===null&&sel===7?Math.min(2,Math.ceil((kind||3)/3)):0;
     if(style==='gugak'&&['child','hit','kid','large'].includes(voice))kind=ally??sel;
+    const araFire=style==='gugak'&&key==='fire'&&kind===0&&!siaEnabled();
     const gugakContact=style==='gugak'&&key==='hit';
     const matBreak=style==='gugak'&&key==='break'&&!siaEnabled();
     const contactHero=kind>=0&&kind<8?kind:0;
@@ -689,10 +707,11 @@ const SFXPHYS=(function(){
     const swordFinish=finish&&batSwordHero(kind)&&typeof skillOf==='function'&&skillOf()==='sword'&&!siaEnabled();
     const musical=engine&&style==='gugak',hero=musical?sel:0;
     const quietEngine=musical&&!siaEnabled();
-    const id=swordFinish?'batSword'+kind:matBreak?(voice==='special'?'gugakHeavyBagBreak':'gugakMatBreak'):gugakContact?(voice==='kid'?'unifiedPad':'unifiedParent'+contactHero+voice):wooriContact?'wooriContact'+voice:wooriBirth?'wooriBirth'+wooriBirth:siaPad?'siaSoftKid':siaParent?'siaParent'+voice:finish?'finish'+kind:musical?(quietEngine?'quietBoost':'boost')+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
+    const id=araFire?'gugakAraSoftFire':swordFinish?'batSword'+kind:matBreak?(voice==='special'?'gugakHeavyBagBreak':'gugakMatBreak'):gugakContact?(voice==='kid'?'unifiedPad':'unifiedParent'+contactHero+voice):wooriContact?'wooriContact'+voice:wooriBirth?'wooriBirth'+wooriBirth:siaPad?'siaSoftKid':siaParent?'siaParent'+voice:finish?'finish'+kind:musical?(quietEngine?'quietBoost':'boost')+key+hero:themed?style+voice+(voice==='fire'||voice==='giant'||style==='gugak'&&['child','hit','kid','large'].includes(voice)?kind:''):key+(blade||key==='fire'?kind:'');
     const ctx=o.ctx, rate=ctx.sampleRate;
     if(!powers.has(ctx)) powers.set(ctx,{});
     const bank=powers.get(ctx);
+    if(araFire&&!bank[id])bank[id]=gugakAraSoftFire(ctx);
     if(matBreak&&!bank[id])bank[id]=voice==='special'?gugakHeavyBagBreak(ctx):gugakMatBreak(ctx);
     if(gugakContact&&!bank[id])bank[id]=voice==='kid'?siaSoftChildContact(ctx):gugakParentImpact(ctx,bank,contactHero,voice);
     if(wooriContact&&!bank[id])bank[id]=voice==='kid'?wooriContactBuffer(ctx,bank,kind,voice):wooriAjaengImpact(ctx,bank,voice);
@@ -822,6 +841,7 @@ const SFXPHYS=(function(){
     else if(key==='hit'||key==='break')level*=ally===null?(voice==='kid'?2.4:1.65):1;
     else if(key==='fire'||key==='spread')level*=.63*(style==='gugak'&&key==='fire'&&ally===null&&kind===sel ? (kind===2 ? .5 : kind===7 ? .75 : 1) : 1);
 
+    if(araFire)level*=.50;
     if(key==='empty')level*=.52;
     if(engine)level*=up?.82:.42;
     if(quietEngine)level*=up?[.66,.66,.40,.59,.61,.68,.67,.48][hero]:.65;
@@ -1207,7 +1227,7 @@ const SFXPHYS=(function(){
           if(gapOk('bigBreak',.28)){last.break=o.ctx.currentTime;energy(o,t,key,kind,1,null,pos);}
         }else if(gapOk(key,.23))energy(o,t,key,kind,1,null,pos);
         break;
-      case 'spread': case 'fire': if(gapOk(key,.24)){if(energy(o,t,key,kind))ornament('tail',t+.041,C().launch*.85*(theme()==='gugak'&&key==='fire'&&kind===sel ? (kind===2 ? .5 : kind===7 ? .75 : 1) : 1));} break;
+      case 'spread': case 'fire': if(gapOk(key,.24)){if(energy(o,t,key,kind)&&!(theme()==='gugak'&&key==='fire'&&kind===0&&!siaEnabled()))ornament('tail',t+.041,C().launch*.85*(theme()==='gugak'&&key==='fire'&&kind===sel ? (kind===2 ? .5 : kind===7 ? .75 : 1) : 1));} break;
       case 'empty':
         if(theme()!=='original'){energy(o,t,key);break;}
         if(C().emptyWood){magnetSound('walnut');break;}
