@@ -2,7 +2,8 @@
 
 - 테스트: https://wwk1227-collab.github.io/bullet-forge-earth-defense/test/
 - 정식: https://wwk1227-collab.github.io/bullet-forge-earth-defense/play.html
-- 현재 시험 기준: audio/sfx-hani-010 973b734 (아라 SFX-ARA-009 승인 음색 보존 + 하늬 따뜻한 통울림). 본섭 미반영. 다음 후보는 이 소스 위에 병합.
+- 현재 시험 기준: audio/sfx-att-011 15c1e8e (우리는 높은 따뜻한 목재, 여울은 낮은 둥근 목재; 아라/하늬 수정 유지). 본섭 미반영. 다음 후보는 이 소스 위에 병합.
+- 직전 음색 후보: audio/sfx-hani-010 973b734 (하늬 따뜻한 통울림).
 - 직전 기준: audio/sfx-ara-009 af3de65 (아라 가야금 통일 및 Sound Lab 검수, 디렉터 실기 확인). 본섭 미반영.
 - 후보 소스는 각 작업 브랜치에서 유지하고, 승인된 시험 스냅샷만 이 경로에 반영. 정식 플레이본 및 게임 소스는 시험본 게시 과정에서 수정하지 않는다.
 - GPT / Claude / Codex 공통: TASKS.md에 시험 담당·기준 커밋·작업 범위 기록 후 갱신. 기존 담당자와 중복 작업 금지. 테스트 자체는 정식 적용 승인이 아님.

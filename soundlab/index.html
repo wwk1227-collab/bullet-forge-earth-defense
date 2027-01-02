@@ -44,12 +44,12 @@
   <h2>부착음 · 1 / 2 / 3단계</h2>
   <p class="sub">게임에서 실제로 쓰는 국악 부착 화음을 단독으로 들어 볼 수 있어. 아라 3단계는 네 번째 부착에도 동일해.</p>
   <div class="row"><label for="attachHero">부착 캐릭터</label><select id="attachHero">
-    <option value="0">아라 · 오각</option><option value="1">여울 · 원</option><option value="2">시아 · 삼각</option><option value="3" selected>하늬 · 수리검</option><option value="4">윤슬 · 별</option><option value="5">유노 · 네모</option><option value="6">태을 · 팔각</option><option value="7">우리 · 육각</option>
+    <option value="0">아라 · 오각</option><option value="1" selected>여울 · 원</option><option value="2">시아 · 삼각</option><option value="3">하늬 · 수리검</option><option value="4">윤슬 · 별</option><option value="5">유노 · 네모</option><option value="6">태을 · 팔각</option><option value="7">우리 · 육각</option>
   </select></div>
   <div class="row" style="justify-content:flex-start;flex-wrap:wrap;margin:10px 0"><button type="button" data-attach-stage="1">▶ 1단</button><button type="button" data-attach-stage="2">▶ 2단</button><button type="button" data-attach-stage="3">▶ 3단</button><button type="button" id="attachStop">■ 정지</button></div>
   <label><input type="checkbox" id="attachRepeat" checked> 3번 반복</label>
   <label style="display:block;margin-top:6px"><input type="checkbox" id="attachLevel"> 게임 기본 크기 (미선택: 음색 검수용 확대)</label>
-  <p id="attachStatus" class="sub" role="status">하늬 부착음: 따뜻한 통울림 · A3 / C4 / E4 기준</p>
+  <p id="attachStatus" class="sub" role="status">여울·우리 부착음: 둥근 목재 울림 · 캐릭터별 1/2/3단</p>
 </section>
 </section>
 <p><a style="color:#255187;font-weight:bold" href="./gugak.html">♫ 국악 배경음 5곡 듣기</a></p><div id="legacyReview">
@@ -159,7 +159,73 @@ function createHaniWarmBuffer(ctx,hz){
   for(let i=0;i<data.length;i++)data[i]*=scale;
   return buf;
 }
-const GUGAK_HARMONY={max:3,level:.35,register:[ARA_ATTACH_REF,59,50,HANI_ATTACH_REF,65,48,57,45]};
+// SFX-ATT-011: slightly lower Yeoul, slightly higher Woori; close chord voicings.
+const YEOUL_ATTACH_REF=55, WOORI_ATTACH_REF=49;
+function foldYeoulPitch(m){while(m>64)m-=12;while(m<45)m+=12;return m;}
+function foldWooriPitch(m){while(m>60)m-=12;while(m<43)m+=12;return m;}
+const woodVoicingCache=new WeakMap();
+function closeWoodNotes(ch,stack,dir,hero,oldRef,offset,lo,hi){
+  const result=new Array(stack.length).fill(null);
+  let cache=woodVoicingCache.get(ch);
+  if(!cache){cache=new Map();woodVoicingCache.set(ch,cache);}
+  let pool;
+  for(let i=0;i<stack.length;){
+    if(stack[i]!==hero){i++;continue;}
+    let end=i+1;while(end<stack.length&&stack[end]===hero)end++;
+    const ix=dir+i,key=hero*32+ix;
+    let tones=cache.get(key);
+    if(!tones){
+    if(!pool){const pcs=new Set(ch.t.map(m=>(m%12+12)%12));pool=[];for(let m=lo;m<=hi;m++)if(pcs.has(m%12))pool.push(m);}
+    let old=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12;
+    while(old<oldRef-6)old+=12;
+    while(old>oldRef+6)old-=12;
+    const desired=old+offset;
+    let best=Infinity;
+    for(const r of pool)for(const a of pool)for(const b of pool){
+      if(a<=r||b<=a||a-r>6||b-a>6||b-r>11)continue;
+      if(r%12===a%12||r%12===b%12||a%12===b%12)continue;
+      const score=4*Math.abs(r-desired)+Math.abs(a-r-3.5)+Math.abs(b-a-3.5)
+        +(a-r<2||b-a<2?12:0);
+      if(score<best){best=score;tones=[r,a,b];}
+    }
+    if(!tones){const f=hero===1?foldYeoulPitch:foldWooriPitch;tones=[f(old),f(old),f(old)];}
+    cache.set(key,tones);
+    }
+    for(let k=i;k<end;k++)result[k]=tones[Math.min(2,k-i)];
+    i=end;
+  }
+  return result;
+}
+function yeoulAttachmentNotes(ch,stack,dir){return closeWoodNotes(ch,stack,dir,1,59,-4,45,64);}
+function wooriAttachmentNotes(ch,stack,dir){return closeWoodNotes(ch,stack,dir,7,45,3,43,60);}
+// Warm tuned wood without pitch glides, sharp strikes, or sustained noise.
+// Yeoul is rounder and softer; Woori has a more prominent short wooden body.
+function createWoodAttachmentBuffer(ctx,hz,hero){
+  const w=hero===7,sr=44100,dur=w?.38:.44,tau=2*Math.PI,f=hz(w?WOORI_ATTACH_REF:YEOUL_ATTACH_REF);
+  const buf=ctx.createBuffer(1,Math.round(sr*dur),sr),data=buf.getChannelData(0);
+  const alpha=1-Math.exp(-tau*(w?1050:810)/sr);
+  const fastAlpha=1-Math.exp(-tau*(w?480:310)/sr),slowAlpha=1-Math.exp(-tau*100/sr);
+  let seed=w?7091:1079,fast=0,slow=0,low=0,energy=0,peak=0;
+  for(let i=0;i<data.length;i++){
+    const t=i/sr,p=tau*f*t;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const white=seed/2147483648-1;
+    fast+=fastAlpha*(white-fast);slow+=slowAlpha*(white-slow);
+    const attack=Math.sin(Math.PI*.5*Math.min(1,t/(w?.016:.026)))**2;
+    const fund=.94*Math.sin(p)*(.72*Math.exp(-t/(w?.125:.19))+.28*Math.exp(-t/.043));
+    const body=(w?.54:.34)*Math.sin(2*p)*Math.exp(-t/(w?.075:.105))
+      +(w?.22:.11)*Math.sin(3*p)*Math.exp(-t/(w?.039:.060))
+      +(w?.055:.025)*Math.sin(4*p)*Math.exp(-t/.025);
+    const wood=(w?.20:.12)*(fast-slow)*Math.exp(-t/(w?.033:.045));
+    low+=alpha*(attack*(fund+body+wood)-low);
+    const x=low*Math.min(1,(dur-t)/.032);
+    data[i]=x;energy+=x*x;peak=Math.max(peak,Math.abs(x));
+  }
+  const scale=Math.min((w?.085:.082)/Math.sqrt(energy/data.length||1),(w?.27:.26)/(peak||1));
+  for(let i=0;i<data.length;i++)data[i]*=scale;
+  return buf;
+}
+const GUGAK_HARMONY={max:3,level:.35,register:[ARA_ATTACH_REF,YEOUL_ATTACH_REF,50,HANI_ATTACH_REF,65,48,57,WOORI_ATTACH_REF]};
 function createGugakHarmony(ctx,hz){
   const bank=new Map(),active=new Set();
   const info={notes:0,buffers:0,peakChord:0};
@@ -175,13 +241,17 @@ function createGugakHarmony(ctx,hz){
       bank.set(hero,buf);info.buffers++;
       return buf;
     }
+    if(hero===1||hero===7){
+      const buf=createWoodAttachmentBuffer(ctx,hz,hero);
+      bank.set(hero,buf);info.buffers++;
+      return buf;
+    }
     const sr=ctx.sampleRate,dur=.42,f=hz(GUGAK_HARMONY.register[hero]),tau=2*Math.PI;
     const buf=ctx.createBuffer(1,Math.round(sr*dur),sr);
     const data=buf.getChannelData(0);
     let seed=312+hero,noise=0,low=0,energy=0,peak=0;
-    const bowed=hero===1||hero===7;
-    const attack=bowed?.024:.004;
-    const decay=hero===5?.10:hero===4?.19:bowed?.38:hero===6?.21:.16;
+    const attack=.004;
+    const decay=hero===5?.10:hero===4?.19:hero===6?.21:.16;
     const cutoff=[1250,2200,1700,3300,2800,1500,2300,1200][hero];
     const alpha=1-Math.exp(-tau*cutoff/sr);
     for(let i=0;i<data.length;i++){
@@ -189,11 +259,7 @@ function createGugakHarmony(ctx,hz){
       seed=(Math.imul(seed,1664525)+1013904223)>>>0;
       noise+=.32*(seed/2147483648-1-noise);
       let v=0;
-      if(bowed){
-        const q=p-(hero===7?2.7:1.6)*edge+.075*Math.sin(38*t);
-        v=.78*Math.sin(q)+.38*Math.sin(2*q)+.23*Math.sin(3*q)+.11*Math.sin(5*q)+.09*noise;
-        if(hero===7)v+=.16*Math.sin(4*q);
-      }else if(hero===6){
+      if(hero===6){
         v=.74*Math.sin(p)+.16*Math.sin(1.009*p)+.18*Math.sin(2.36*p)*Math.exp(-t/.09);
       }else if(hero===4){
         v=.78*Math.sin(p)+.26*Math.sin(1.006*p)+.26*Math.sin(2.008*p)+.17*Math.sin(3.04*p)*hit;
@@ -226,6 +292,8 @@ function createGugakHarmony(ctx,hz){
       let pitch=m;
       // Ara is already voiced against the current chord; other characters keep their registers.
       if(hero===3)pitch=foldHaniPitch(pitch);
+      else if(hero===1)pitch=foldYeoulPitch(pitch);
+      else if(hero===7)pitch=foldWooriPitch(pitch);
       else if(hero!==0){
         while(pitch<ref-6)pitch+=12;
         while(pitch>ref+6)pitch-=12;
@@ -264,7 +332,7 @@ async function play(stage){
   player.stop();
   await ctx.resume();
   const hero=Number($('attachHero').value);
-  const ns=hero===0?araAttachmentNotes(chord,Array(stage).fill(0),0):hero===3?haniAttachmentNotes(chord,Array(stage).fill(3),0):chord.t.slice(0,stage).map(m=>m-12);
+  const ns=hero===0?araAttachmentNotes(chord,Array(stage).fill(0),0):hero===3?haniAttachmentNotes(chord,Array(stage).fill(3),0):hero===1?yeoulAttachmentNotes(chord,Array(stage).fill(1),0):hero===7?wooriAttachmentNotes(chord,Array(stage).fill(7),0):chord.t.slice(0,stage).map(m=>m-12);
   // Same source and reference pitches as in-game; inspection gain matches the audition normalization.
   output.gain.value=$('attachLevel').checked?.7*.85*GUGAK_HARMONY.level*.55:2.269;
   const n=$('attachRepeat').checked?3:1;
