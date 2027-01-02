@@ -1,0 +1,2425 @@
+{
+  "seed": 230102,
+  "dt": 0.03333333333333333,
+  "condition": "1 player, AUTO, WebGL mock; up to 300s; one sample per character/difficulty/version",
+  "results": {
+    "before-easy": [
+      {
+        "difficulty": "easy",
+        "t": 0,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 89,
+        "score": 1402,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          }
+        },
+        "ms": 3069
+      },
+      {
+        "difficulty": "easy",
+        "t": 1,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 54.5,
+        "score": 1410,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          }
+        },
+        "ms": 3617
+      },
+      {
+        "difficulty": "easy",
+        "t": 2,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1240,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          }
+        },
+        "ms": 2553
+      },
+      {
+        "difficulty": "easy",
+        "t": 3,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1251,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          }
+        },
+        "ms": 1606
+      },
+      {
+        "difficulty": "easy",
+        "t": 4,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 73,
+        "score": 1353,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          }
+        },
+        "ms": 3066
+      },
+      {
+        "difficulty": "easy",
+        "t": 5,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 83,
+        "score": 1500,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          }
+        },
+        "ms": 2365
+      },
+      {
+        "difficulty": "easy",
+        "t": 6,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1347,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          }
+        },
+        "ms": 1824
+      },
+      {
+        "difficulty": "easy",
+        "t": 7,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 23,
+        "score": 1375,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          }
+        },
+        "ms": 2551
+      }
+    ],
+    "before-normal": [
+      {
+        "difficulty": "normal",
+        "t": 0,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0.5,
+        "score": 1647,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 1,
+            "other": 0
+          },
+          "spiralM": {
+            "killed": 2,
+            "other": 0
+          },
+          "spiralS": {
+            "killed": 0,
+            "other": 4
+          },
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiralM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "spiralS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 3848
+      },
+      {
+        "difficulty": "normal",
+        "t": 1,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1609,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          },
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 3782
+      },
+      {
+        "difficulty": "normal",
+        "t": 2,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1411,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          },
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 3197
+      },
+      {
+        "difficulty": "normal",
+        "t": 3,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1274,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          },
+          "drill": {
+            "killed": 1,
+            "other": 0
+          },
+          "drillM": {
+            "killed": 1,
+            "other": 1
+          },
+          "drillS": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drillM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "drillS": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          }
+        },
+        "ms": 2018
+      },
+      {
+        "difficulty": "normal",
+        "t": 4,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 57.5,
+        "score": 1700,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 1,
+            "other": 0
+          },
+          "spiralM": {
+            "killed": 2,
+            "other": 0
+          },
+          "spiralS": {
+            "killed": 0,
+            "other": 4
+          },
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiralM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "spiralS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 3655
+      },
+      {
+        "difficulty": "normal",
+        "t": 5,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 87,
+        "score": 1859,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 1,
+            "other": 0
+          },
+          "spiralM": {
+            "killed": 2,
+            "other": 0
+          },
+          "spiralS": {
+            "killed": 1,
+            "other": 3
+          },
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiralM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "spiralS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 2733
+      },
+      {
+        "difficulty": "normal",
+        "t": 6,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1491,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          },
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 1717
+      },
+      {
+        "difficulty": "normal",
+        "t": 7,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1514,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 1,
+            "other": 0
+          },
+          "spiralM": {
+            "killed": 1,
+            "other": 1
+          },
+          "spiralS": {
+            "killed": 0,
+            "other": 2
+          },
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiralM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "spiralS": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          }
+        },
+        "ms": 2473
+      }
+    ],
+    "before-hard": [
+      {
+        "difficulty": "hard",
+        "t": 0,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1880,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          },
+          "spike": {
+            "killed": 0,
+            "other": 1
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 3120
+      },
+      {
+        "difficulty": "hard",
+        "t": 1,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1992,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          },
+          "spike": {
+            "killed": 0,
+            "other": 1
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 3767
+      },
+      {
+        "difficulty": "hard",
+        "t": 2,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1710,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          },
+          "spike": {
+            "killed": 0,
+            "other": 1
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 2885
+      },
+      {
+        "difficulty": "hard",
+        "t": 3,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1619,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          },
+          "spike": {
+            "killed": 0,
+            "other": 1
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 2141
+      },
+      {
+        "difficulty": "hard",
+        "t": 4,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 40.5,
+        "score": 2180,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          },
+          "spike": {
+            "killed": 1,
+            "other": 0
+          },
+          "spikeM": {
+            "killed": 2,
+            "other": 0
+          },
+          "spikeS": {
+            "killed": 4,
+            "other": 0
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spikeM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "spikeS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 3972
+      },
+      {
+        "difficulty": "hard",
+        "t": 5,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 47.5,
+        "score": 2250,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 1,
+            "other": 0
+          },
+          "drillM": {
+            "killed": 2,
+            "other": 0
+          },
+          "drillS": {
+            "killed": 3,
+            "other": 1
+          },
+          "spike": {
+            "killed": 0,
+            "other": 1
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drillM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "drillS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 3435
+      },
+      {
+        "difficulty": "hard",
+        "t": 6,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1893,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          },
+          "spike": {
+            "killed": 0,
+            "other": 1
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 2255
+      },
+      {
+        "difficulty": "hard",
+        "t": 7,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1894,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          },
+          "spike": {
+            "killed": 0,
+            "other": 1
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 3389
+      }
+    ],
+    "after-easy": [
+      {
+        "difficulty": "easy",
+        "t": 0,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 91,
+        "score": 1414,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          }
+        },
+        "ms": 2855
+      },
+      {
+        "difficulty": "easy",
+        "t": 1,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 85,
+        "score": 1393,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          }
+        },
+        "ms": 3676
+      },
+      {
+        "difficulty": "easy",
+        "t": 2,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 4,
+        "score": 1183,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          }
+        },
+        "ms": 2516
+      },
+      {
+        "difficulty": "easy",
+        "t": 3,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1198,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 1,
+            "other": 0
+          },
+          "drillM": {
+            "killed": 2,
+            "other": 0
+          },
+          "drillS": {
+            "killed": 2,
+            "other": 2
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drillM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "drillS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 1873
+      },
+      {
+        "difficulty": "easy",
+        "t": 4,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 87,
+        "score": 1424,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          }
+        },
+        "ms": 2892
+      },
+      {
+        "difficulty": "easy",
+        "t": 5,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 73.5,
+        "score": 1555,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 1,
+            "other": 0
+          },
+          "drillM": {
+            "killed": 0,
+            "other": 2
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drillM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          }
+        },
+        "ms": 2627
+      },
+      {
+        "difficulty": "easy",
+        "t": 6,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1425,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          }
+        },
+        "ms": 1678
+      },
+      {
+        "difficulty": "easy",
+        "t": 7,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 57.5,
+        "score": 1327,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          }
+        },
+        "ms": 2555
+      }
+    ],
+    "after-normal": [
+      {
+        "difficulty": "normal",
+        "t": 0,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1635,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 1,
+            "other": 0
+          },
+          "spiralM": {
+            "killed": 2,
+            "other": 0
+          },
+          "spiralS": {
+            "killed": 3,
+            "other": 1
+          },
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiralM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "spiralS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 3106
+      },
+      {
+        "difficulty": "normal",
+        "t": 1,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1672,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 1,
+            "other": 0
+          },
+          "spiralM": {
+            "killed": 2,
+            "other": 0
+          },
+          "spiralS": {
+            "killed": 1,
+            "other": 3
+          },
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiralM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "spiralS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 3426
+      },
+      {
+        "difficulty": "normal",
+        "t": 2,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1487,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 1,
+            "other": 0
+          },
+          "spiralM": {
+            "killed": 2,
+            "other": 0
+          },
+          "spiralS": {
+            "killed": 0,
+            "other": 4
+          },
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiralM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "spiralS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 2847
+      },
+      {
+        "difficulty": "normal",
+        "t": 3,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1342,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 1,
+            "other": 0
+          },
+          "spiralM": {
+            "killed": 1,
+            "other": 1
+          },
+          "spiralS": {
+            "killed": 1,
+            "other": 1
+          },
+          "drill": {
+            "killed": 1,
+            "other": 0
+          },
+          "drillM": {
+            "killed": 0,
+            "other": 2
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiralM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "spiralS": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "drillM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          }
+        },
+        "ms": 1893
+      },
+      {
+        "difficulty": "normal",
+        "t": 4,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 70.5,
+        "score": 1677,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 1,
+            "other": 0
+          },
+          "spiralM": {
+            "killed": 2,
+            "other": 0
+          },
+          "spiralS": {
+            "killed": 4,
+            "other": 0
+          },
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiralM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "spiralS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 3427
+      },
+      {
+        "difficulty": "normal",
+        "t": 5,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 93.5,
+        "score": 1820,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 1,
+            "other": 0
+          },
+          "spiralM": {
+            "killed": 2,
+            "other": 0
+          },
+          "spiralS": {
+            "killed": 3,
+            "other": 1
+          },
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiralM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "spiralS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 2820
+      },
+      {
+        "difficulty": "normal",
+        "t": 6,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1552,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 1,
+            "other": 0
+          },
+          "spiralM": {
+            "killed": 2,
+            "other": 0
+          },
+          "spiralS": {
+            "killed": 0,
+            "other": 4
+          },
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiralM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "spiralS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 1981
+      },
+      {
+        "difficulty": "normal",
+        "t": 7,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 24.5,
+        "score": 1546,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "spiral": {
+            "killed": 1,
+            "other": 0
+          },
+          "spiralM": {
+            "killed": 2,
+            "other": 0
+          },
+          "spiralS": {
+            "killed": 0,
+            "other": 4
+          },
+          "drill": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiralM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "spiralS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 2498
+      }
+    ],
+    "after-hard": [
+      {
+        "difficulty": "hard",
+        "t": 0,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1880,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          },
+          "spike": {
+            "killed": 0,
+            "other": 1
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 3228
+      },
+      {
+        "difficulty": "hard",
+        "t": 1,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1992,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          },
+          "spike": {
+            "killed": 0,
+            "other": 1
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 3810
+      },
+      {
+        "difficulty": "hard",
+        "t": 2,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1710,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          },
+          "spike": {
+            "killed": 0,
+            "other": 1
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 3100
+      },
+      {
+        "difficulty": "hard",
+        "t": 3,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1619,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          },
+          "spike": {
+            "killed": 0,
+            "other": 1
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 2220
+      },
+      {
+        "difficulty": "hard",
+        "t": 4,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 40.5,
+        "score": 2180,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          },
+          "spike": {
+            "killed": 1,
+            "other": 0
+          },
+          "spikeM": {
+            "killed": 2,
+            "other": 0
+          },
+          "spikeS": {
+            "killed": 4,
+            "other": 0
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spikeM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "spikeS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 3875
+      },
+      {
+        "difficulty": "hard",
+        "t": 5,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 47.5,
+        "score": 2250,
+        "clear": true,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 1,
+            "other": 0
+          },
+          "drillM": {
+            "killed": 2,
+            "other": 0
+          },
+          "drillS": {
+            "killed": 3,
+            "other": 1
+          },
+          "spike": {
+            "killed": 0,
+            "other": 1
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drillM": {
+            "plan": 0,
+            "spawn": 2,
+            "drop": 0
+          },
+          "drillS": {
+            "plan": 0,
+            "spawn": 4,
+            "drop": 0
+          }
+        },
+        "ms": 3594
+      },
+      {
+        "difficulty": "hard",
+        "t": 6,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1893,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          },
+          "spike": {
+            "killed": 0,
+            "other": 1
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 2373
+      },
+      {
+        "difficulty": "hard",
+        "t": 7,
+        "seed": 230102,
+        "seconds": 300,
+        "shield": 0,
+        "score": 1894,
+        "clear": false,
+        "level": 25,
+        "special": {
+          "drill": {
+            "killed": 0,
+            "other": 1
+          },
+          "spike": {
+            "killed": 0,
+            "other": 1
+          },
+          "spiral": {
+            "killed": 0,
+            "other": 1
+          }
+        },
+        "spawn": {
+          "tango": {
+            "plan": 0,
+            "spawn": 0,
+            "drop": 0
+          },
+          "spike": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "drill": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          },
+          "spiral": {
+            "plan": 1,
+            "spawn": 1,
+            "drop": 0
+          }
+        },
+        "ms": 3390
+      }
+    ]
+  }
+}
