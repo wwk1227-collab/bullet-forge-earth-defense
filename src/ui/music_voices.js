@@ -213,19 +213,76 @@ const SUPG=[1.1,.8,2.4,1.6,1.5,2.5,1.2,.5];   /* 보조 크기 맞춤 (따로 �
 
 // Cached, single-source Gugak accompaniment. Registers and timbres follow the
 // eight approved character voices; pitch classes are still the original score.
-const GUGAK_HARMONY={max:3,level:.35,register:[62,59,50,74,65,48,57,45]};
+// SFX-ARA-008: retain the score's pitch classes, with a close ascending gayageum voicing.
+function araAttachmentNotes(ch,stack,dir){
+  const result=new Array(stack.length).fill(null);
+  const pcs=[...new Set(ch.t.map(m=>((m%12)+12)%12))];
+  for(let i=0;i<stack.length;){
+    if(stack[i]!==0){i++;continue;}
+    let end=i+1;while(end<stack.length&&stack[end]===0)end++;
+    let base=ch.t[(dir+i)%ch.t.length];
+    while(base>60)base-=12;
+    while(base<49)base+=12;
+    const ds=pcs.map(pc=>(pc-base%12+12)%12).filter(d=>d>0).sort((a,b)=>a-b);
+    let pair=[ds[0]??3,ds[1]??7],best=Infinity;
+    for(const a of ds)for(const b of ds){
+      if(b<=a)continue;
+      const gap=b-a;
+      const score=Math.abs(a-3.5)+Math.abs(gap-3.5)+.2*Math.abs(b-7)
+        +(a<2||gap<2?20:0)+(b>10?10:0)+(base+b>69?25:0);
+      if(score<best){best=score;pair=[a,b];}
+    }
+    const tones=[base,base+pair[0],base+pair[1]];
+    for(let k=i;k<end;k++)result[k]=tones[Math.min(2,k-i)];
+    i=end;
+  }
+  return result;
+}
+// Damped plucked string + wooden body, with a soft onset and no inharmonic metallic ring.
+const ARA_ATTACH_REF=57;
+function createAraGayageumBuffer(ctx,hz){
+  const sr=ctx.sampleRate,dur=.36,tau=2*Math.PI,f=hz(ARA_ATTACH_REF);
+  const buf=ctx.createBuffer(1,Math.round(sr*dur),sr),data=buf.getChannelData(0);
+  let seed=7861,fast=0,slow=0,low=0,energy=0,peak=0;
+  const af=1-Math.exp(-tau*550/sr),as=1-Math.exp(-tau*105/sr),al=1-Math.exp(-tau*780/sr);
+  for(let i=0;i<data.length;i++){
+    const t=i/sr,p=tau*f*t;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const white=seed/2147483648-1;
+    fast+=af*(white-fast);slow+=as*(white-slow);
+    const attack=Math.sin(Math.PI*.5*Math.min(1,t/.012))**2;
+    const body=.65*Math.exp(-t/.085)+.35*Math.exp(-t/.035);
+    const string=.95*Math.sin(p)*body
+      +.35*Math.sin(2*p)*Math.exp(-t/.052)
+      +.14*Math.sin(3*p)*Math.exp(-t/.032)
+      +.04*Math.sin(4*p)*Math.exp(-t/.019);
+    const wood=.27*(fast-slow)*Math.exp(-t/.026);
+    low+=al*(attack*(string+wood)-low);
+    const x=low*Math.min(1,(dur-t)/.025);
+    data[i]=x;energy+=x*x;peak=Math.max(peak,Math.abs(x));
+  }
+  const scale=Math.min(.075/Math.sqrt(energy/data.length||1),.25/(peak||1));
+  for(let i=0;i<data.length;i++)data[i]*=scale;
+  return buf;
+}
+const GUGAK_HARMONY={max:3,level:.35,register:[ARA_ATTACH_REF,59,50,74,65,48,57,45]};
 function createGugakHarmony(ctx,hz){
   const bank=new Map(),active=new Set();
   const info={notes:0,buffers:0,peakChord:0};
   function sample(hero){
     if(bank.has(hero))return bank.get(hero);
+    if(hero===0){
+      const buf=createAraGayageumBuffer(ctx,hz);
+      bank.set(hero,buf);info.buffers++;
+      return buf;
+    }
     const sr=ctx.sampleRate,dur=.42,f=hz(GUGAK_HARMONY.register[hero]),tau=2*Math.PI;
     const buf=ctx.createBuffer(1,Math.round(sr*dur),sr);
     const data=buf.getChannelData(0);
     let seed=312+hero,noise=0,low=0,energy=0,peak=0;
     const bowed=hero===1||hero===7,wind=hero===3;
-    const attack=hero===0?.018:bowed?.024:wind?.018:.004;
-    const decay=hero===0?.125:hero===5?.10:hero===4?.19:bowed||wind?.38:hero===6?.21:.16;
+    const attack=bowed?.024:wind?.018:.004;
+    const decay=hero===5?.10:hero===4?.19:bowed||wind?.38:hero===6?.21:.16;
     const cutoff=[1250,2200,1700,3300,2800,1500,2300,1200][hero];
     const alpha=1-Math.exp(-tau*cutoff/sr);
     for(let i=0;i<data.length;i++){
@@ -244,10 +301,6 @@ function createGugakHarmony(ctx,hz){
         v=.74*Math.sin(p)+.16*Math.sin(1.009*p)+.18*Math.sin(2.36*p)*Math.exp(-t/.09);
       }else if(hero===4){
         v=.78*Math.sin(p)+.26*Math.sin(1.006*p)+.26*Math.sin(2.008*p)+.17*Math.sin(3.04*p)*hit;
-      }else if(hero===0){
-        // Warm muted string, with a short harmonic onset instead of a metallic ring.
-        v=.90*Math.sin(p)+.16*Math.sin(2*p)*Math.exp(-t/.065)
-          +.035*Math.sin(3*p)*hit+.035*hit*noise;
       }else if(hero===5){
         const q=p+tau*1.6*edge;
         v=Math.sin(q)+.34*Math.sin(1.61*q)+.14*Math.sin(2.37*q)+.45*hit*noise;
@@ -262,12 +315,12 @@ function createGugakHarmony(ctx,hz){
       data[i]=x;energy+=x*x;peak=Math.max(peak,Math.abs(x));
     }
     // Equal nominal RMS; keep transient peaks soft enough for a three-note chord.
-    const norm=Math.min((hero===0?.085:.12)/Math.sqrt(energy/data.length||1),(hero===0?.30:.38)/(peak||1));
+    const norm=Math.min(.12/Math.sqrt(energy/data.length||1),.38/(peak||1));
     for(let i=0;i<data.length;i++)data[i]*=norm;
     bank.set(hero,buf);info.buffers++;
     return buf;
   }
-  function play(notes,t,span,dest){
+  function play(notes,t,span,dest,voiceGain=1){
     const n=Math.min(GUGAK_HARMONY.max,notes.length);
     if(!n)return;
     info.peakChord=Math.max(info.peakChord,n);
@@ -275,15 +328,16 @@ function createGugakHarmony(ctx,hz){
       const [hero,m]=notes[i],ref=GUGAK_HARMONY.register[hero];
       if(ref===undefined)continue;
       let pitch=m;
-      while(pitch<ref-6)pitch+=12;
-      while(pitch>ref+6)pitch-=12;
-      // Consecutive pentagon attachments: lower the repeated voices after register folding.
-      if(hero===0&&i>0&&notes[i-1][0]===hero)pitch-=12;
+      // Ara is already voiced against the current chord; other characters keep their registers.
+      if(hero!==0){
+        while(pitch<ref-6)pitch+=12;
+        while(pitch>ref+6)pitch-=12;
+      }
       const b=sample(hero),rate=Math.pow(2,(pitch-ref)/12);
       const len=Math.min(b.duration/rate,span,.20);
       const src=ctx.createBufferSource(),g=ctx.createGain();
       src.buffer=b;src.playbackRate.value=rate;
-      const level=1/Math.sqrt(n);
+      const level=voiceGain/Math.sqrt(n);
       g.gain.setValueAtTime(level,t);
       g.gain.setValueAtTime(level,t+Math.max(0,len-.024));
       g.gain.linearRampToValueAtTime(0,t+len);

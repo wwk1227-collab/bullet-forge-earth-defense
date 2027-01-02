@@ -239,10 +239,11 @@ function ordSched(s,t){ if(!ORD.length||s%32!==8) return; const ch=at(s).ch, L=O
 function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=heardStack(ATT[k8]);if(!st.length)return;
   const mode=harmonyMode();
   if(mode==='off'){markS(k8,t);return;}
+  const araNotes=st.includes(0)?araAttachmentNotes(ch,st,DIRT[k8]):null;
   if(mode==='gugak'){
     const notes=st.slice(0,GUGAK_HARMONY.max).map((u,f)=>{
       const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12;
-      return [u,m];
+      return [u,araNotes?.[f]??m];
     });
     gugakHarmony.play(notes,t,Math.max(.04,S16*2-.016),supG);
     markS(k8,t);return;
@@ -253,7 +254,10 @@ function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=heardStack
      크기는 한꺼번에 울리는 음 수(= 이어진 묶음 수)로 줄임 */
   let ri=0,runs=0; const off=st.map((u,f)=>{ if(f>0&&u===st[f-1]) ri++; else { ri=0; runs++; } return ri; });
   st.forEach((u,f)=>{const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();let rl=1;for(let q=f-off[f]+1;q<st.length&&st[q]===u;q++)rl++;gg.gain.value=SUPG[u]*Math.pow(runs,-.6)*Math.pow(rl,-.4)*rollLevel(u,m,f,off[f]);   /* 이어진 묶음이 길수록 음마다 살짝 작게 (길게 울리는 소리가 겹쳐 커지지 않게) */gg.connect(p);
-    const dt=u===5||u===7?0:f*(off[f]||(f+1<st.length&&st[f+1]===u)?.05:.03);   /* 같은 카드도 또르르 달리지 않고 하프처럼 살짝 굴려 한 번에 (흐름 안 깨지게) */attachmentTail(gg,gg.gain.value,t+dt,u,f); SUP[u](attachmentPitch(u,m,f)-(u===0&&off[f]>0?12:0),t+dt,gg,1);});
+    const dt=u===5||u===7?0:f*(off[f]||(f+1<st.length&&st[f+1]===u)?.05:.03);   /* 같은 카드도 또르르 달리지 않고 하프처럼 살짝 굴려 한 번에 (흐름 안 깨지게) */attachmentTail(gg,gg.gain.value,t+dt,u,f);
+    if(u===0)gugakHarmony.play([[0,araNotes[f]]],t+dt,Math.max(.04,S16*2-.016),gg,.26);
+    else SUP[u](attachmentPitch(u,m,f),t+dt,gg,1);
+  });
   setTimeout(()=>{try{p.disconnect();}catch(e){}},(t-ctx.currentTime+1.5)*1000);markS(k8,t);}
 const MSK=[[],[],[],[],[],[],[],[]];
 const markS=(k,t)=>{ const q=MSK[k]; q.push(t); if(q.length>8) q.shift(); };   /* 붙인 카드가 그 방향 박자에 소리 낸 시각 (말에 붙은 카드가 통통 튐) */

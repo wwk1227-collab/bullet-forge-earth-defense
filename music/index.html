@@ -126,7 +126,7 @@ header p{margin:0;color:var(--mute);font-size:15px}
 <script>
 {
 const L=[
- {n:'은아 · 오각 유도',c:'#B9A4F7',cd:.16,ins:'하이햇 + 신비 벨',why:'제일 빠른 연사 → 16분 햇. 붙이면 신비 벨, 주입이 쌓이면 거꾸로 차오르는 음 (유도 = 신비)',shape:'pent'},
+ {n:'은아 · 오각 유도',c:'#B9A4F7',cd:.16,ins:'하이햇 + 가야금',why:'제일 빠른 연사 → 16분 햇. 붙이면 부드러운 가야금, 주입이 쌓이면 거꾸로 차오르는 음 (유도 = 신비)',shape:'pent'},
  {n:'여울 · 원 도탄',c:'#8FD3F5',cd:.20,ins:'튕기는 베이스',why:'도탄 = 튕김 → 세 소리가 역할을 나눔: 주 = 줄을 튕기는 핑거 베이스, 부착하면 마림바, 원을 많이 주입할수록 뮤트 플럭이 위에 겹침. 선회력 최고 = 제일 그루비',shape:'circ'},
  {n:'시아 · 세모 관통',c:'#E6EAF5',cd:.26,ins:'맑은 리드',why:'시아 = 멀리 꿰뚫어 보는 눈: 떨림 없이 곧게 뻗는 맑은 멜로디에 숨 한 번. 붙이면 맑은 리드, 쌓이면 화음 둘째 목소리',shape:'tri'},
  {n:'하늬 · 수리검 나선',c:'#F3A6CB',cd:.34,ins:'봄바람 꽃잎 (하늬)',why:'하늬 = 따뜻한 봄, 바람에 벚꽃잎이 흩날림: 따뜻한 화음이 천천히 피고 꽃잎이 아무 때나 톡톡. 붙이면 고토 튕김, 주입이 쌓이면 2마디마다 꽃바람',shape:'shur'},
@@ -399,14 +399,80 @@ function applyMix(){if(!ctx)return;const {a,mw}=mixW(),grow=Math.min(1,INJ/GROWN
   supG.gain.setTargetAtTime(a?SUPBOOST*.75:0,ctx.currentTime,.08);}
 /* 방향(박)마다 시작 음: 1층 기준이 위로 갔다 내려오는 물결 (예전엔 방향 번호만큼 계속 올라가 3·4박부터 너무 높았음) */
 const DIRT=[0,1,2,1,0,1,2,1];
+// SFX-ARA-008: retain the score's pitch classes, with a close ascending gayageum voicing.
+function araAttachmentNotes(ch,stack,dir){
+  const result=new Array(stack.length).fill(null);
+  const pcs=[...new Set(ch.t.map(m=>((m%12)+12)%12))];
+  for(let i=0;i<stack.length;){
+    if(stack[i]!==0){i++;continue;}
+    let end=i+1;while(end<stack.length&&stack[end]===0)end++;
+    let base=ch.t[(dir+i)%ch.t.length];
+    while(base>60)base-=12;
+    while(base<49)base+=12;
+    const ds=pcs.map(pc=>(pc-base%12+12)%12).filter(d=>d>0).sort((a,b)=>a-b);
+    let pair=[ds[0]??3,ds[1]??7],best=Infinity;
+    for(const a of ds)for(const b of ds){
+      if(b<=a)continue;
+      const gap=b-a;
+      const score=Math.abs(a-3.5)+Math.abs(gap-3.5)+.2*Math.abs(b-7)
+        +(a<2||gap<2?20:0)+(b>10?10:0)+(base+b>69?25:0);
+      if(score<best){best=score;pair=[a,b];}
+    }
+    const tones=[base,base+pair[0],base+pair[1]];
+    for(let k=i;k<end;k++)result[k]=tones[Math.min(2,k-i)];
+    i=end;
+  }
+  return result;
+}
+// Damped plucked string + wooden body, with a soft onset and no inharmonic metallic ring.
+const ARA_ATTACH_REF=57;
+function createAraGayageumBuffer(ctx,hz){
+  const sr=ctx.sampleRate,dur=.36,tau=2*Math.PI,f=hz(ARA_ATTACH_REF);
+  const buf=ctx.createBuffer(1,Math.round(sr*dur),sr),data=buf.getChannelData(0);
+  let seed=7861,fast=0,slow=0,low=0,energy=0,peak=0;
+  const af=1-Math.exp(-tau*550/sr),as=1-Math.exp(-tau*105/sr),al=1-Math.exp(-tau*780/sr);
+  for(let i=0;i<data.length;i++){
+    const t=i/sr,p=tau*f*t;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const white=seed/2147483648-1;
+    fast+=af*(white-fast);slow+=as*(white-slow);
+    const attack=Math.sin(Math.PI*.5*Math.min(1,t/.012))**2;
+    const body=.65*Math.exp(-t/.085)+.35*Math.exp(-t/.035);
+    const string=.95*Math.sin(p)*body
+      +.35*Math.sin(2*p)*Math.exp(-t/.052)
+      +.14*Math.sin(3*p)*Math.exp(-t/.032)
+      +.04*Math.sin(4*p)*Math.exp(-t/.019);
+    const wood=.27*(fast-slow)*Math.exp(-t/.026);
+    low+=al*(attack*(string+wood)-low);
+    const x=low*Math.min(1,(dur-t)/.025);
+    data[i]=x;energy+=x*x;peak=Math.max(peak,Math.abs(x));
+  }
+  const scale=Math.min(.075/Math.sqrt(energy/data.length||1),.25/(peak||1));
+  for(let i=0;i<data.length;i++)data[i]*=scale;
+  return buf;
+}
+
+let araDemoBuffer=null,araDemoContext=null;
+function araDemoPlay(pitch,t,span,dest){
+  if(araDemoContext!==ctx){araDemoContext=ctx;araDemoBuffer=null;}
+  if(!araDemoBuffer)araDemoBuffer=createAraGayageumBuffer(ctx,hz);
+  const src=ctx.createBufferSource(),g=ctx.createGain();
+  src.buffer=araDemoBuffer;src.playbackRate.value=2**((pitch-ARA_ATTACH_REF)/12);
+  const len=Math.min(src.buffer.duration/src.playbackRate.value,span,.20);
+  g.gain.setValueAtTime(.26,t);g.gain.setValueAtTime(.26,t+Math.max(0,len-.024));
+  g.gain.linearRampToValueAtTime(0,t+len);
+  src.connect(g).connect(dest);src.addEventListener('ended',()=>{src.disconnect();g.disconnect();},{once:true});
+  src.start(t);src.stop(t+len);
+}
 function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=heardStack(ATT[k8]);if(!st.length)return;
+  const araNotes=st.includes(0)?araAttachmentNotes(ch,st,DIRT[k8]):null;
   const p=ctx.createStereoPanner();p.pan.value=Math.sin(k8*Math.PI/4)*.2;   /* 좌우는 살짝만 (한쪽만 나오는 헤드셋·폰 스피커에서도 다 들리게) */p.connect(supG);
   /* 층마다 자기 음: 1층 = 그 방향 기본 음, 2·3·4층 = 화음에서 한 칸씩 위 음 (동일 말 4개는 3층까지만) */
   /* 같은 카드가 이어 쌓이면 동시에 치지 않고 32분음표로 '디리다당' (그 캐릭터 솔로), 다른 카드끼리는 거의 동시에 화음.
      크기는 한꺼번에 울리는 음 수(= 이어진 묶음 수)로 줄임 */
   let ri=0,runs=0; const off=st.map((u,f)=>{ if(f>0&&u===st[f-1]) ri++; else { ri=0; runs++; } return ri; });
   st.forEach((u,f)=>{const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();let rl=1;for(let q=f-off[f]+1;q<st.length&&st[q]===u;q++)rl++;gg.gain.value=SUPG[u]*Math.pow(runs,-.6)*Math.pow(rl,-.4);   /* 이어진 묶음이 길수록 음마다 살짝 작게 (길게 울리는 소리가 겹쳐 커지지 않게) */gg.connect(p);
-    const dt=u===5||u===7?0:f*(off[f]||(f+1<st.length&&st[f+1]===u)?.05:.03);   /* 같은 카드도 또르르 달리지 않고 하프처럼 살짝 굴려 한 번에 (흐름 안 깨지게) */SUP[u](m-(u===0&&off[f]>0?12:0),t+dt,gg,1);});
+    const dt=u===5||u===7?0:f*(off[f]||(f+1<st.length&&st[f+1]===u)?.05:.03);   /* 같은 카드도 또르르 달리지 않고 하프처럼 살짝 굴려 한 번에 (흐름 안 깨지게) */if(u===0)araDemoPlay(araNotes[f],t+dt,Math.max(.04,S16*2-.016),gg);else SUP[u](m,t+dt,gg,1);});
   setTimeout(()=>{try{p.disconnect();}catch(e){}},(t-ctx.currentTime+1.5)*1000);markS(k8,t);}
 const sq=[];const markS=(k,t)=>sq.push([k,t]);
 /* 주입 1번 = 내 말 주 악기 음 2개: 4마디 64칸을 정해진 순서로 2칸씩 채움 (강박부터, 점점 사이사이) */
