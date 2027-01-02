@@ -163,16 +163,23 @@ function rvbFire(m,want){ if(typeof RVB==='undefined'||!RVB.on||!GAME.on||STRESS
 
 /* ── 다층 장갑 (LAYERS): 큰 특수 운석에 겹 수만큼 얇은 고리를 보여주고, 한 겹씩 벗겨짐 ── */
 const layMat=new THREE.MeshBasicMaterial({color:'#e9f2ff',transparent:true,opacity:.55,side:THREE.DoubleSide});
-function addLayers(m,key){ if(typeof LAYERS==='undefined'||!LAYERS.on||!LAYERS[key]) return; const L=LAYERS[key]; m.layers=L.n??Math.max(1,Math.round((m.mass||1)*LAYERS.perMass)); m.layHp0=L.hp*(m.lv||1)*diffX().hp; m.layHp=m.layHp0;
+function soloMeteorTrial(){
+  return GAME.players===1 ? (METSOLO[DIFF]??null) : null;
+}
+function addLayers(m,key){ if(typeof LAYERS==='undefined'||!LAYERS.on||!LAYERS[key]) return;
+  const L=LAYERS[key], trial=soloMeteorTrial();
+  m.layers=trial?.layers[key]??L.n??Math.max(1,Math.round((m.mass||1)*LAYERS.perMass));
+  m.layGap=trial?.gap??LAYERS.gap;
+  m.layHp0=L.hp*(m.lv||1)*diffX().hp; m.layHp=m.layHp0;
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,.035,6,40),layMat); ring.rotation.x=Math.PI/2; ring.scale.setScalar(1+.12*m.layers); m.o.add(ring); m.layRing=ring; }   /* 고리 크기 = 남은 겹 수 */
 
 /* ── 보호막 (KSHIELD): 자탄을 튕기는 막 → 깨짐(open) → 재생(regen) ── */
 const shGeo=new THREE.SphereGeometry(1.32,24,16);
-function addShield(m,key){ if(typeof KSHIELD==='undefined'||!KSHIELD.on) return; const C=KSHIELD;
+function addShield(m,key){ if(typeof KSHIELD==='undefined'||!KSHIELD.on) return; const C=KSHIELD, trial=soloMeteorTrial();
   const mat=new THREE.MeshBasicMaterial({color:C.color[key]||C.color.mini,transparent:true,opacity:.16,depthWrite:false,blending:THREE.AdditiveBlending});
-  const b=new THREE.Mesh(shGeo,mat); m.o.add(b); m.shield={o:b,base:new THREE.Color(C.color[key]||C.color.mini),thr:C.thr[key]||C.thr.mini,n:0,st:'up',t:0,fl:0,hide:C.show!==true}; if(C.show!==true) b.visible=false; if(C.show==='fire'){ m.shield.fire=true; fireOn(m,Infinity); m.fireAmp=1; } m.armor=false; }
-function shieldBreak(m){ const S=m.shield; S.st='open'; S.t=SIMT+KSHIELD.open; S.n=0; S.o.visible=false; if(S.hide&&S.e0&&m.o.material.emissive){ m.o.material.emissive.copy(S.e0); m.o.material.emissiveIntensity=METLOOK.glow; } burst(m.p,'#ffffff',16,1.4); burst(m.p,'#'+S.base.getHexString(),10,1.1); if(typeof onShieldBreak==='function') onShieldBreak(m); }
-function shieldRegen(m){ const S=m.shield; S.st='regen'; S.t=SIMT+KSHIELD.regen; S.n=0; S.o.visible=!S.hide; }
+  const b=new THREE.Mesh(shGeo,mat); m.o.add(b); m.shield={o:b,base:new THREE.Color(C.color[key]||C.color.mini),thr:trial?.thr[key]??(C.thr[key]||C.thr.mini),openT:trial?.open??C.open,regenT:trial?.regen??C.regen,n:0,st:'up',t:0,fl:0,hide:C.show!==true}; if(C.show!==true) b.visible=false; if(C.show==='fire'){ m.shield.fire=true; fireOn(m,Infinity); m.fireAmp=1; } m.armor=false; }
+function shieldBreak(m){ const S=m.shield; S.st='open'; S.t=SIMT+(S.openT??KSHIELD.open); S.n=0; S.o.visible=false; if(S.hide&&S.e0&&m.o.material.emissive){ m.o.material.emissive.copy(S.e0); m.o.material.emissiveIntensity=METLOOK.glow; } burst(m.p,'#ffffff',16,1.4); burst(m.p,'#'+S.base.getHexString(),10,1.1); if(typeof onShieldBreak==='function') onShieldBreak(m); }
+function shieldRegen(m){ const S=m.shield; S.st='regen'; S.t=SIMT+(S.regenT??KSHIELD.regen); S.n=0; S.o.visible=!S.hide; }
 /* 자탄 n발이 막에 닿음: 막혔으면 true (피해 없음). 탄(b)이 있으면 표면에서 튕겨 보냄 */
 function shieldKid(m,n,b){ const S=m.shield; if(!S||S.st==='open') return false; if(m.wrapO&&metXFront(m)) return false;   /* 스파이럴 정면 */
   S.fl=1; if(S.st==='up'){ S.n+=n; if(S.n>S.thr){ shieldBreak(m); return false; } }   /* thr+1번째에 깨지고 이 탄부터 들어감 (안 튕김) */
@@ -184,7 +191,7 @@ function shieldKid(m,n,b){ const S=m.shield; if(!S||S.st==='open') return false;
 function shieldMother(m){ const S=m.shield; if(!S||S.st!=='up') return; S.n+=KSHIELD.mother; S.fl=1; if(S.n>S.thr) shieldBreak(m); }
 const _white=new THREE.Color('#ffffff'), _heatC=new THREE.Color(KSHIELD.heatC||'#ff8a2a');
 function shieldStep(m,dt){ const S=m.shield; if(!S) return; if(S.st==='open'&&SIMT>=S.t) shieldRegen(m); if(S.st==='regen'&&SIMT>=S.t){ S.st='up'; S.n=0; }
-  S.fl=Math.max(0,S.fl-dt*6); const heat=S.st==='up'?Math.min(1,S.n/S.thr):0, k=S.st==='regen'?1-(S.t-SIMT)/KSHIELD.regen:1;
+  S.fl=Math.max(0,S.fl-dt*6); const heat=S.st==='up'?Math.min(1,S.n/S.thr):0, k=S.st==='regen'?1-(S.t-SIMT)/(S.regenT??KSHIELD.regen):1;
   if(S.fire) m.fireAmp=S.st==='up'?1:S.st==='regen'?Math.max(.05,k):0;   /* 불꽃 = 막: 살아 있으면 활활, 깨지면 꺼짐, 재생 중 커짐 */
   if(S.hide){ const mt=m.o.material; if(mt.emissive){ if(!S.e0) S.e0=mt.emissive.clone(); mt.emissive.copy(S.e0).lerp(_heatC,Math.min(1,heat*.9+S.fl*.3)); if(!(m.flash>0)) mt.emissiveIntensity=METLOOK.glow+heat*(KSHIELD.heatI??1.2); } return; }   /* 막 없이: 맞을수록 운석이 주황으로 달아오름, 맞은 순간 번쩍 */
   S.o.scale.set(1,S.st==='regen'?Math.max(.05,k):1,1); S.o.position.y=S.st==='regen'?-1.32*(1-k):0;   /* 재생: 아래에서부터 차오름 */

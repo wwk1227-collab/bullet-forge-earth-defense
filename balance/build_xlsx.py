@@ -372,4 +372,24 @@ IM=[('IMPFX.zone',1.6,'지구 반경(6.7)의 몇 배부터 운석 겉모습이 �
 for i,(k,v,d) in enumerate(IM):
     q.cell(37+i,1,k).font=N; x=q.cell(37+i,2,v); x.font=B; x.fill=IN; q.cell(37+i,3,d).font=N
 for col,w in zip('ABCDEFGH',[18,10,10,10,14,10,10,40]): q.column_dimensions[col].width=w
+# BAL-MET-001: 1인 특수 운석 난이도 후보. hard 및 2~8인은 기존 값.
+r8=u.max_row+2
+u.cell(r8,1,'BAL-MET-001 1인 시험 설정').font=T
+head(u,r8+1,['항목','이지','노말','하드','적용 범위'])
+for i,(label,ez,no,ha,note) in enumerate([
+    ('탱고 장갑 (겹)',2,3,4,'큰 운석'),
+    ('드릴 장갑 (겹)',3,4,5,'큰 운석'),
+    ('스파이럴 장갑 (겹)',2,3,4,'큰 운석'),
+    ('스파이크 장갑 (겹)',2,3,4,'큰 운석'),
+    ('장갑 무적 (초)',0.5,0.75,1.5,'장갑 겹 사이'),
+    ('대형 방탄 (발)',8,12,20,'탱고·드릴·스파이럴'),
+    ('파편 방탄 (발)',3,5,8,'스파이크 및 기존 방탄 파편'),
+    ('방탄 해제 (초)',1.5,1,0.5,'자탄 피해가 들어가는 시간'),
+    ('방탄 재생 (초)',1,1,1.5,'재생 중에도 반사'),
+],r8+2):
+    u.cell(i,1,label).font=N
+    for col,v in enumerate([ez,no,ha],2):
+        x=u.cell(i,col,v); x.font=B; x.fill=IN; x.alignment=Alignment(horizontal='center',vertical='center')
+    u.cell(i,5,note).font=N
+u.cell(r8+11,1,'하드 및 2~8인 현행 유지. 1인 시험 후 확정.').font=D
 wb.save(Path(__file__).with_name('지구방어대_탄_밸런스표.xlsx')); print('saved')

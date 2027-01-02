@@ -369,6 +369,13 @@ const LAYERS={ on:true, gap:1.5, perMass:.8, tangoB:{hp:8}, drill:{hp:8}, spiral
 const KSHIELD={ on:true, show:false,   /* 디렉터 2026-12-22: 불꽃은 분열 무적(돌진)에만. 보호막은 막 모양 없이 튕긴 자리 불꽃 + 운석이 주황으로 달아오름. 자탄 튕김은 그대로 */ thr:{tangoB:20,drill:20,spiral:20,spike:8,mini:8}, open:.5, regen:1.5, mother:5, spread:.45,
   color:{tangoB:'#7fc8ff',drill:'#ffad5c',spiral:'#ff8fc0',spike:'#d9e2ee',mini:'#cfe3ff'},
   heatI:.3, heatC:'#8a6a92' };   /* 12-29 00:48 디렉터: 달아오름도 주황 말고 보통 운석 색(장밋빛 자주)으로, 은은하게 (예전 1.2, '#ff8a2a') */
+// BAL-MET-001: 1인만 적용하는 시험 프리셋. hard 및 2~8인은 기존 LAYERS/KSHIELD 유지.
+const METSOLO={
+  easy:{layers:{tangoB:2,drill:3,spiral:2,spike:2},gap:.5,
+    thr:{tangoB:8,drill:8,spiral:8,spike:3,mini:3},open:1.5,regen:1},
+  normal:{layers:{tangoB:3,drill:4,spiral:3,spike:3},gap:.75,
+    thr:{tangoB:12,drill:12,spiral:12,spike:5,mini:5},open:1,regen:1}
+};
 const PMULTI={ on:true, mode:'mix', count:'dist', perK:.5, sizeU:10, rings:8, gap:1, max:8, dmg:1, ring:true };   /* 12-31 12:21 디렉터 확정: 그림(거리) 기준 count 'dist' — 운석 안을 지나가는 1칸(gap)마다 한 틱, 틱당 자탄 30%. (count 'size' = 크기 ÷ sizeU 번, 비교용) */ /* 12-31 05:04 디렉터: mode 'mix' (기본) = 섞어쓰기 — 운석 안 gap 칸마다 한 틱, 틱마다 자탄 (처음 자탄 수 × perK, 최소 1) 개 씀. 두꺼울수록 연타, 깨지면 그만, 다 쓰면 끝 */ /* 12-31 04:57 mode 'kids' = 세모 모탄은 자탄 수로 관통 (자탄 하나 = 한 대, 깨질 때까지 쓰고 남은 것만 전진). 'gap' = 지나간 길이 gap 마다 한 대 (관통 붙은 다른 탄은 계속 이 방식) */
    /* 12-31 04:46 디렉터: 관통탄 다단 — 운석을 뚫고 지나가는 동안 gap 칸마다 한 대 더 (보통 운석 지름 3.5 → 2번 더, 큰 운석일수록 많이), 운석 하나에 최대 max번 */
 const HOMEFX={ on:true, back:1, lead:false, leadMax:.6, reT:.1 };   /* reT: OPT-COMBAT-001 표적 다시 고르는 주기 (초), 0 = 매 프레임 */
