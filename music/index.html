@@ -418,6 +418,8 @@ function araAttachmentNotes(ch,stack,dir){
         +(a<2||gap<2?20:0)+(b>10?10:0)+(base+b>69?25:0);
       if(score<best){best=score;pair=[a,b];}
     }
+    // Keep even the top of the chord within the approved A3/C4/E4 listening register.
+    while(base+pair[1]>64)base-=12;
     const tones=[base,base+pair[0],base+pair[1]];
     for(let k=i;k<end;k++)result[k]=tones[Math.min(2,k-i)];
     i=end;
@@ -426,8 +428,10 @@ function araAttachmentNotes(ch,stack,dir){
 }
 // Damped plucked string + wooden body, with a soft onset and no inharmonic metallic ring.
 const ARA_ATTACH_REF=57;
+function foldAraPitch(m){while(m>64)m-=12;while(m<45)m+=12;return m;}
 function createAraGayageumBuffer(ctx,hz){
-  const sr=ctx.sampleRate,dur=.36,tau=2*Math.PI,f=hz(ARA_ATTACH_REF);
+  // Match the approved audition's source sampling rate on every device.
+  const sr=44100,dur=.36,tau=2*Math.PI,f=hz(ARA_ATTACH_REF);
   const buf=ctx.createBuffer(1,Math.round(sr*dur),sr),data=buf.getChannelData(0);
   let seed=7861,fast=0,slow=0,low=0,energy=0,peak=0;
   const af=1-Math.exp(-tau*550/sr),as=1-Math.exp(-tau*105/sr),al=1-Math.exp(-tau*780/sr);
@@ -451,28 +455,109 @@ function createAraGayageumBuffer(ctx,hz){
   for(let i=0;i<data.length;i++)data[i]*=scale;
   return buf;
 }
-
-let araDemoBuffer=null,araDemoContext=null;
-function araDemoPlay(pitch,t,span,dest){
-  if(araDemoContext!==ctx){araDemoContext=ctx;araDemoBuffer=null;}
-  if(!araDemoBuffer)araDemoBuffer=createAraGayageumBuffer(ctx,hz);
-  const src=ctx.createBufferSource(),g=ctx.createGain();
-  src.buffer=araDemoBuffer;src.playbackRate.value=2**((pitch-ARA_ATTACH_REF)/12);
-  const len=Math.min(src.buffer.duration/src.playbackRate.value,span,.20);
-  g.gain.setValueAtTime(.26,t);g.gain.setValueAtTime(.26,t+Math.max(0,len-.024));
-  g.gain.linearRampToValueAtTime(0,t+len);
-  src.connect(g).connect(dest);src.addEventListener('ended',()=>{src.disconnect();g.disconnect();},{once:true});
-  src.start(t);src.stop(t+len);
+const GUGAK_HARMONY={max:3,level:.35,register:[ARA_ATTACH_REF,59,50,74,65,48,57,45]};
+function createGugakHarmony(ctx,hz){
+  const bank=new Map(),active=new Set();
+  const info={notes:0,buffers:0,peakChord:0};
+  function sample(hero){
+    if(bank.has(hero))return bank.get(hero);
+    if(hero===0){
+      const buf=createAraGayageumBuffer(ctx,hz);
+      bank.set(hero,buf);info.buffers++;
+      return buf;
+    }
+    const sr=ctx.sampleRate,dur=.42,f=hz(GUGAK_HARMONY.register[hero]),tau=2*Math.PI;
+    const buf=ctx.createBuffer(1,Math.round(sr*dur),sr);
+    const data=buf.getChannelData(0);
+    let seed=312+hero,noise=0,low=0,energy=0,peak=0;
+    const bowed=hero===1||hero===7,wind=hero===3;
+    const attack=bowed?.024:wind?.018:.004;
+    const decay=hero===5?.10:hero===4?.19:bowed||wind?.38:hero===6?.21:.16;
+    const cutoff=[1250,2200,1700,3300,2800,1500,2300,1200][hero];
+    const alpha=1-Math.exp(-tau*cutoff/sr);
+    for(let i=0;i<data.length;i++){
+      const t=i/sr,p=tau*f*t,edge=1-Math.exp(-t/.018),hit=Math.exp(-t/.023);
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      noise+=.32*(seed/2147483648-1-noise);
+      let v=0;
+      if(bowed){
+        const q=p-(hero===7?2.7:1.6)*edge+.075*Math.sin(38*t);
+        v=.78*Math.sin(q)+.38*Math.sin(2*q)+.23*Math.sin(3*q)+.11*Math.sin(5*q)+.09*noise;
+        if(hero===7)v+=.16*Math.sin(4*q);
+      }else if(wind){
+        const q=p-.7*edge+.04*Math.sin(34*t);
+        v=.9*Math.sin(q)+.18*Math.sin(2*q)+.07*Math.sin(3*q)+.11*noise;
+      }else if(hero===6){
+        v=.74*Math.sin(p)+.16*Math.sin(1.009*p)+.18*Math.sin(2.36*p)*Math.exp(-t/.09);
+      }else if(hero===4){
+        v=.78*Math.sin(p)+.26*Math.sin(1.006*p)+.26*Math.sin(2.008*p)+.17*Math.sin(3.04*p)*hit;
+      }else if(hero===5){
+        const q=p+tau*1.6*edge;
+        v=Math.sin(q)+.34*Math.sin(1.61*q)+.14*Math.sin(2.37*q)+.45*hit*noise;
+      }else{
+        const q=p+(hero===2?1.4:.35)*edge;
+        v=.9*Math.sin(q)+.48*Math.sin(2*q)+.20*Math.sin(3.02*q)+.25*hit*noise;
+        if(hero===2)v+=.12*Math.sin(4*q);
+      }
+      const a=Math.max(0,Math.min(1,t/attack,(dur-t)/.024))*Math.exp(-t/decay);
+      low+=alpha*(v-low);
+      const x=low*a;
+      data[i]=x;energy+=x*x;peak=Math.max(peak,Math.abs(x));
+    }
+    // Equal nominal RMS; keep transient peaks soft enough for a three-note chord.
+    const norm=Math.min(.12/Math.sqrt(energy/data.length||1),.38/(peak||1));
+    for(let i=0;i<data.length;i++)data[i]*=norm;
+    bank.set(hero,buf);info.buffers++;
+    return buf;
+  }
+  function play(notes,t,span,dest,voiceGain=1){
+    const n=Math.min(GUGAK_HARMONY.max,notes.length);
+    if(!n)return;
+    info.peakChord=Math.max(info.peakChord,n);
+    for(let i=0;i<n;i++){
+      const [hero,m]=notes[i],ref=GUGAK_HARMONY.register[hero];
+      if(ref===undefined)continue;
+      let pitch=m;
+      // Ara is already voiced against the current chord; other characters keep their registers.
+      if(hero!==0){
+        while(pitch<ref-6)pitch+=12;
+        while(pitch>ref+6)pitch-=12;
+      }
+      const b=sample(hero),rate=Math.pow(2,(pitch-ref)/12);
+      const len=Math.min(b.duration/rate,span,.20);
+      const src=ctx.createBufferSource(),g=ctx.createGain();
+      src.buffer=b;src.playbackRate.value=rate;
+      const level=voiceGain/Math.sqrt(n);
+      g.gain.setValueAtTime(level,t);
+      g.gain.setValueAtTime(level,t+Math.max(0,len-.024));
+      g.gain.linearRampToValueAtTime(0,t+len);
+      src.connect(g).connect(dest);
+      active.add(src);info.notes++;
+      src.addEventListener('ended',()=>{active.delete(src);try{src.disconnect();g.disconnect()}catch(_){}},{once:true});
+      src.start(t);src.stop(t+len);
+    }
+  }
+  function stop(){
+    for(const s of active){try{s.stop();s.disconnect()}catch(_){}}
+    active.clear();
+  }
+  return {play,stop,stats:()=>({...info,active:active.size})};
+}
+let araDemoContext=null,araDemoPlayer=null;
+function araDemoPlay(notes,t,dest){
+  if(araDemoContext!==ctx){araDemoContext=ctx;araDemoPlayer=createGugakHarmony(ctx,hz);}
+  araDemoPlayer.play(notes.map(m=>[0,m]),t,.20,dest,.26);
 }
 function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=heardStack(ATT[k8]);if(!st.length)return;
   const araNotes=st.includes(0)?araAttachmentNotes(ch,st,DIRT[k8]):null;
   const p=ctx.createStereoPanner();p.pan.value=Math.sin(k8*Math.PI/4)*.2;   /* 좌우는 살짝만 (한쪽만 나오는 헤드셋·폰 스피커에서도 다 들리게) */p.connect(supG);
+  if(araNotes)araDemoPlay(araNotes.filter(m=>m!==null).slice(0,3),t,p);
   /* 층마다 자기 음: 1층 = 그 방향 기본 음, 2·3·4층 = 화음에서 한 칸씩 위 음 (동일 말 4개는 3층까지만) */
   /* 같은 카드가 이어 쌓이면 동시에 치지 않고 32분음표로 '디리다당' (그 캐릭터 솔로), 다른 카드끼리는 거의 동시에 화음.
      크기는 한꺼번에 울리는 음 수(= 이어진 묶음 수)로 줄임 */
   let ri=0,runs=0; const off=st.map((u,f)=>{ if(f>0&&u===st[f-1]) ri++; else { ri=0; runs++; } return ri; });
-  st.forEach((u,f)=>{const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();let rl=1;for(let q=f-off[f]+1;q<st.length&&st[q]===u;q++)rl++;gg.gain.value=SUPG[u]*Math.pow(runs,-.6)*Math.pow(rl,-.4);   /* 이어진 묶음이 길수록 음마다 살짝 작게 (길게 울리는 소리가 겹쳐 커지지 않게) */gg.connect(p);
-    const dt=u===5||u===7?0:f*(off[f]||(f+1<st.length&&st[f+1]===u)?.05:.03);   /* 같은 카드도 또르르 달리지 않고 하프처럼 살짝 굴려 한 번에 (흐름 안 깨지게) */if(u===0)araDemoPlay(araNotes[f],t+dt,Math.max(.04,S16*2-.016),gg);else SUP[u](m,t+dt,gg,1);});
+  st.forEach((u,f)=>{if(u===0)return;const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();let rl=1;for(let q=f-off[f]+1;q<st.length&&st[q]===u;q++)rl++;gg.gain.value=SUPG[u]*Math.pow(runs,-.6)*Math.pow(rl,-.4);   /* 이어진 묶음이 길수록 음마다 살짝 작게 (길게 울리는 소리가 겹쳐 커지지 않게) */gg.connect(p);
+    const dt=u===5||u===7?0:f*(off[f]||(f+1<st.length&&st[f+1]===u)?.05:.03);   /* 같은 카드도 또르르 달리지 않고 하프처럼 살짝 굴려 한 번에 (흐름 안 깨지게) */SUP[u](m,t+dt,gg,1);});
   setTimeout(()=>{try{p.disconnect();}catch(e){}},(t-ctx.currentTime+1.5)*1000);markS(k8,t);}
 const sq=[];const markS=(k,t)=>sq.push([k,t]);
 /* 주입 1번 = 내 말 주 악기 음 2개: 4마디 64칸을 정해진 순서로 2칸씩 채움 (강박부터, 점점 사이사이) */

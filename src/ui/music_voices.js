@@ -10,7 +10,7 @@ const OPTSND=(()=>{
 })();
 
 // 소리판을 열 때 악기와 행성 바탕음을 한 번만 만든다.
-function createMusicVoices({ctx,noise,at,env,hz,mark,note,nz,osc,out}){
+function createMusicVoices({ctx,noise,at,env,hz,mark,note,nz,osc,out,araPlay}){
 let S16;
 /* 8 바탕음: 지구·달을 하나로 합친 바탕을 기본으로, 고른 말의 행성마다 바탕이 바뀜 (모두 화음 따라 마디마다 바뀌고, 귀에 편하게 작게)
    말 → 행성: 오각 해왕성(은아 = 숨은 꽃잎, 소리는 꽃잎·얼음 하트 그대로) · 원 지구(여울, 지구+달) · 모두 밑에 우주 바탕이 늘 깔림 · 세모 천왕성 · 수리검 수성 · 별 금성 · 네모 목성 · 팔각 토성 · 육각 화성 */
@@ -189,7 +189,7 @@ const BASSN=['핑거 베이스','마림바','뮤트 플럭'];
 /* ── 보조 악기 (말마다 하나): 부착하면 그 방향 박자에서 울림. k = 한 칸에 겹친 수 → 화음 음 수 ── */
 const SUP=[
   /* 오각 = 부드러운 현: 안정된 기음, 짧고 작은 정수 배음. 벨의 긴 금속성 울림 제거. */
-  (m,t,o,k)=>{const f=hz(m+12);osc('sine',f,t,.24,o,.07,.018);osc('sine',f*2,t,.075,o,.006,.014);},
+  (m,t,o,k)=>araPlay(m,t,o),
   (m,t,o,k)=>{for(let j=0;j<k;j++){const f=hz(m+12+j*7);osc('sine',f,t,.32,o,.2/Math.sqrt(k),.002);osc('sine',f*3.93,t,.05,o,.04/k,.002);}},
   /* 시아 = 맑은 리드: 떨림 없이 곧게 뻗는 맑은 음 + 숨 한 번 */
   (m,t,o,k)=>{osc('sine',hz(m+24),t,.4,o,.06,.015);osc('sine',hz(m+36),t,.15,o,.008,.01);nz(t,.03,o,.02,'bandpass',hz(m+24)*2,3);},
@@ -232,6 +232,8 @@ function araAttachmentNotes(ch,stack,dir){
         +(a<2||gap<2?20:0)+(b>10?10:0)+(base+b>69?25:0);
       if(score<best){best=score;pair=[a,b];}
     }
+    // Keep even the top of the chord within the approved A3/C4/E4 listening register.
+    while(base+pair[1]>64)base-=12;
     const tones=[base,base+pair[0],base+pair[1]];
     for(let k=i;k<end;k++)result[k]=tones[Math.min(2,k-i)];
     i=end;
@@ -240,8 +242,10 @@ function araAttachmentNotes(ch,stack,dir){
 }
 // Damped plucked string + wooden body, with a soft onset and no inharmonic metallic ring.
 const ARA_ATTACH_REF=57;
+function foldAraPitch(m){while(m>64)m-=12;while(m<45)m+=12;return m;}
 function createAraGayageumBuffer(ctx,hz){
-  const sr=ctx.sampleRate,dur=.36,tau=2*Math.PI,f=hz(ARA_ATTACH_REF);
+  // Match the approved audition's source sampling rate on every device.
+  const sr=44100,dur=.36,tau=2*Math.PI,f=hz(ARA_ATTACH_REF);
   const buf=ctx.createBuffer(1,Math.round(sr*dur),sr),data=buf.getChannelData(0);
   let seed=7861,fast=0,slow=0,low=0,energy=0,peak=0;
   const af=1-Math.exp(-tau*550/sr),as=1-Math.exp(-tau*105/sr),al=1-Math.exp(-tau*780/sr);
