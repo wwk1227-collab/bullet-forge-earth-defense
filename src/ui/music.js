@@ -138,7 +138,8 @@ function init(){
   supG=ctx.createGain();supG.gain.value=0;supF=ctx.createBiquadFilter();supF.type='lowpass';supF.frequency.value=5200;supG.connect(supF).connect(softenTop(bus));applyMix();
   if(!OPTSND.has('gates')){meter=ctx.createAnalyser();meter.fftSize=2048;masterTap.connect(meter);supMeter=ctx.createAnalyser();supMeter.fftSize=2048;supF.connect(supMeter);bedMeter=ctx.createAnalyser();bedMeter.fftSize=2048;lay[8].f.connect(bedMeter);}
   ({bed,bWind,petals,bassV,BASS,SUP,SUPG}=createMusicVoices({ctx:musicCtx,noise,at,env,hz,mark,note,nz,osc,out,
-    araPlay:(m,t,o)=>gugakHarmony.play([[0,foldAraPitch(m)]],t,.20,o,.26)}));
+    araPlay:(m,t,o)=>gugakHarmony.play([[0,foldAraPitch(m)]],t,.20,o,.26),
+    haniPlay:(m,t,o,level=.26)=>gugakHarmony.play([[3,foldHaniPitch(m)]],t,.20,o,level)}));
   gugakHarmony=createGugakHarmony(musicCtx,hz);
   /* 비브라폰 떨림 */
   {const d=ctx.createGain();d.gain.value=.28;modTargets.push([d,4.2]);const vg=ctx.createGain();vg.gain.value=.72;d.connect(vg.gain);vg.connect(lay[4].g);lay[4].in=vg;}
@@ -242,10 +243,12 @@ function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=heardStack
   if(mode==='off'){markS(k8,t);return;}
   const araNotes=st.includes(0)?araAttachmentNotes(ch,st,DIRT[k8]):null;
   const ara=araNotes?araNotes.filter(m=>m!==null).slice(0,3):[];
+  const haniNotes=st.includes(3)?haniAttachmentNotes(ch,st,DIRT[k8]):null;
+  const hani=haniNotes?haniNotes.filter(m=>m!==null).slice(0,3):[];
   if(mode==='gugak'){
     const notes=st.slice(0,GUGAK_HARMONY.max).map((u,f)=>{
       const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12;
-      return [u,araNotes?.[f]??m];
+      return [u,araNotes?.[f]??haniNotes?.[f]??m];
     });
     gugakHarmony.play(notes,t,Math.max(.04,S16*2-.016),supG);
     markS(k8,t);return;
@@ -254,11 +257,13 @@ function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=heardStack
   // The legacy mixer must play the same simultaneous, low-register Ara chord as Gugak.
   if(ara.length)gugakHarmony.play(ara.map(m=>[0,m]),t,Math.max(.04,S16*2-.016),p,
     GUGAK_HARMONY.level*BAND/(SUPBOOST*.75)*Math.sqrt(ara.length/st.length));
+  if(hani.length)gugakHarmony.play(hani.map(m=>[3,m]),t,Math.max(.04,S16*2-.016),p,
+    GUGAK_HARMONY.level*BAND/(SUPBOOST*.75)*Math.sqrt(hani.length/st.length));
   /* 층마다 자기 음: 1층 = 그 방향 기본 음, 2·3·4층 = 화음에서 한 칸씩 위 음 (동일 말 4개는 3층까지만) */
   /* 같은 카드가 이어 쌓이면 동시에 치지 않고 32분음표로 '디리다당' (그 캐릭터 솔로), 다른 카드끼리는 거의 동시에 화음.
      크기는 한꺼번에 울리는 음 수(= 이어진 묶음 수)로 줄임 */
   let ri=0,runs=0; const off=st.map((u,f)=>{ if(f>0&&u===st[f-1]) ri++; else { ri=0; runs++; } return ri; });
-  st.forEach((u,f)=>{if(u===0)return;const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();let rl=1;for(let q=f-off[f]+1;q<st.length&&st[q]===u;q++)rl++;gg.gain.value=SUPG[u]*Math.pow(runs,-.6)*Math.pow(rl,-.4)*rollLevel(u,m,f,off[f]);   /* 이어진 묶음이 길수록 음마다 살짝 작게 (길게 울리는 소리가 겹쳐 커지지 않게) */gg.connect(p);
+  st.forEach((u,f)=>{if(u===0||u===3)return;const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();let rl=1;for(let q=f-off[f]+1;q<st.length&&st[q]===u;q++)rl++;gg.gain.value=SUPG[u]*Math.pow(runs,-.6)*Math.pow(rl,-.4)*rollLevel(u,m,f,off[f]);   /* 이어진 묶음이 길수록 음마다 살짝 작게 (길게 울리는 소리가 겹쳐 커지지 않게) */gg.connect(p);
     const dt=u===5||u===7?0:f*(off[f]||(f+1<st.length&&st[f+1]===u)?.05:.03);   /* 같은 카드도 또르르 달리지 않고 하프처럼 살짝 굴려 한 번에 (흐름 안 깨지게) */attachmentTail(gg,gg.gain.value,t+dt,u,f);
     SUP[u](attachmentPitch(u,m,f),t+dt,gg,1);
   });

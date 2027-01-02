@@ -10,7 +10,7 @@ const OPTSND=(()=>{
 })();
 
 // 소리판을 열 때 악기와 행성 바탕음을 한 번만 만든다.
-function createMusicVoices({ctx,noise,at,env,hz,mark,note,nz,osc,out,araPlay}){
+function createMusicVoices({ctx,noise,at,env,hz,mark,note,nz,osc,out,araPlay,haniPlay}){
 let S16;
 /* 8 바탕음: 지구·달을 하나로 합친 바탕을 기본으로, 고른 말의 행성마다 바탕이 바뀜 (모두 화음 따라 마디마다 바뀌고, 귀에 편하게 작게)
    말 → 행성: 오각 해왕성(은아 = 숨은 꽃잎, 소리는 꽃잎·얼음 하트 그대로) · 원 지구(여울, 지구+달) · 모두 밑에 우주 바탕이 늘 깔림 · 세모 천왕성 · 수리검 수성 · 별 금성 · 네모 목성 · 팔각 토성 · 육각 화성 */
@@ -169,8 +169,15 @@ function bed(s,t,ME,stepDuration){
   const P_=at(s),bar=P_.lb,st=s%16,ch=P_.ch,B=S16*16;if(st!==0)return;
   BEDI=typeof ME==='number'?ME:1; const g=ctx.createGain();g.gain.value=BEDG[BEDI];g.connect(out(8)); g.gain.value*=BEDALL; const tb=ctx.createGain(),ab=ctx.createGain(); tb.gain.value=BEDTONE; ab.gain.value=BEDAIR; tb.connect(g); ab.connect(g); TONEBUS=tb; AIRBUS=ab;   /* 공기 크게, 음 작게 */ BEDNOWIND=BEDI!==1; BEDS[BEDI](ch,t,B,bar,tb); if(BEDX[BEDI]) BEDX[BEDI](ch,t,B,bar,tb); if(TEX[BEDI]&&!cachedTexture(BEDI,t,B,bar,ab)) TEX[BEDI](ch,t,B,bar,ab); if((typeof SPACEG==='undefined'||SPACEG>0)&&(!(typeof PERF!=='undefined'&&PERF.sfxPhys)||['music','all'].includes(OPTSND.mode))) { const sp=ctx.createGain(); sp.gain.value=SPACEK; sp.connect(g); TONEBUS=sp; AIRBUS=sp; BEDNOWIND=true; bedSpace(ch,t,B,bar,sp); BEDNOWIND=false; }
   setTimeout(()=>{try{g.disconnect();}catch(e){}},(t-ctx.currentTime+B*2.2)*1000); mark(8,t); mark(9,t+B*.5);}
-function petals(ch,t,n,pk,dest,spread){for(let i=0;i<n;i++){const tt=t+Math.random()*spread,m=ch.t[Math.floor(Math.random()*ch.t.length)]+24,x=ctx.createOscillator();x.type='sine';x.frequency.value=hz(m)*(1+(Math.random()-.5)*.003);
-  const g=ctx.createGain();g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(pk*(.5+Math.random()*.5),tt+.01);g.gain.exponentialRampToValueAtTime(.0001,tt+.5+Math.random()*.4);x.connect(g).connect(dest);x.start(tt);x.stop(tt+1);}}   /* 꽃잎 흩날림: 화음 음 중 아무거나, 아무 때나 작게 톡톡 */
+function petals(ch,t,n,pk,dest,spread){
+  for(let i=0;i<n;i++){
+    const tt=t+Math.random()*spread,m=ch.t[Math.floor(Math.random()*ch.t.length)];
+    const body=.95+.1*Math.random(),lv=pk*(.5+Math.random()*.5);
+    const shade=.95+.1*Math.random();
+    // Keep flower timing and softly varied strength, but never emit a high sine whistle.
+    haniPlay(m,tt,dest,lv*body*shade/.27);
+  }
+}   /* 꽃잎: 같은 낮은 통울림 캐시, 높은 사인파 없음 */
 /* 원 도탄 소리 세 가지 (미끄러짐 없음) */
 let bassV=0;
 function pluckString(m,t){ /* 핑거 베이스: 줄 튕김 (Karplus-Strong) */
@@ -193,9 +200,8 @@ const SUP=[
   (m,t,o,k)=>{for(let j=0;j<k;j++){const f=hz(m+12+j*7);osc('sine',f,t,.32,o,.2/Math.sqrt(k),.002);osc('sine',f*3.93,t,.05,o,.04/k,.002);}},
   /* 시아 = 맑은 리드: 떨림 없이 곧게 뻗는 맑은 음 + 숨 한 번 */
   (m,t,o,k)=>{osc('sine',hz(m+24),t,.4,o,.06,.015);osc('sine',hz(m+36),t,.15,o,.008,.01);nz(t,.03,o,.02,'bandpass',hz(m+24)*2,3);},
-  /* 수리검(하늬) = 고토 튕김: 줄을 튕긴 뒤 음이 살짝 처지며 사라지고(올라가며 쁘릉 하지 않음), 뒤로 꽃잎 두 개 */
-  (m,t,o,k)=>{const f=hz(m+12),x=ctx.createOscillator();x.type='triangle';x.frequency.setValueAtTime(f,t);x.frequency.setValueAtTime(f,t+.12);x.frequency.exponentialRampToValueAtTime(f*.985,t+.7);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(900,t+.4);const g=env(t,.003,.8,.08);x.connect(lp).connect(g).connect(o);x.start(t);x.stop(t+.9);
-    for(const [d,dl] of [[24,.18],[19,.33]])osc('sine',hz(m+d),t+dl,.45,o,.012,.01);},
+  /* 하늬 보조음: cached warm wooden resonance, no higher sine tail. */
+  (m,t,o,k)=>haniPlay(m,t,o),
   /* 윤슬 = 잔물결: 반짝 친 음이 물결처럼 세 번 작아지며 퍼짐 */
   (m,t,o,k)=>{const f=hz(m+24);for(let i=0;i<4;i++)osc('sine',f,t+i*.16,.45,o,.075*Math.pow(.5,i),.003);osc('sine',f*2.76,t,.12,o,.015,.002);},
   /* 유노 = 우드블록 톡: 화음 음 높이로 맑게 톡 (나무) */
@@ -205,7 +211,7 @@ const SUP=[
   /* 우리 = 함께 쿵: 북 한 번에 여럿이 같이 치는 손뼉 */
   (m,t,o,k)=>{const o2=ctx.createOscillator();o2.frequency.value=hz(m);const g=env(t,.002,.3,.4);o2.connect(g).connect(o);o2.start(t);o2.stop(t+.4);for(const dt of [0,.012,.027])nz(t+dt,.08,o,.05,'bandpass',1400,1.2);},
 ];
-const SUPN=['부드러운 현','마림바','맑은 리드','고토 튕김','잔물결','우드블록','울림 종','함께 쿵'];
+const SUPN=['부드러운 현','마림바','맑은 리드','따뜻한 통울림','잔물결','우드블록','울림 종','함께 쿵'];
 /* 보조 악기 크기 맞춤 (따로 녹음해 잰 크기가 30배까지 달라 몇 개만 들렸음 → 비슷한 크기로) */
 const SUPG=[1.1,.8,2.4,1.6,1.5,2.5,1.2,.5];   /* 보조 크기 맞춤 (따로 녹음해 재서, 0.5초 RMS 약 0.028 로) */
   return {bed,bWind,petals,bassV,BASS,SUP,SUPG};
@@ -269,7 +275,39 @@ function createAraGayageumBuffer(ctx,hz){
   for(let i=0;i<data.length;i++)data[i]*=scale;
   return buf;
 }
-const GUGAK_HARMONY={max:3,level:.35,register:[ARA_ATTACH_REF,59,50,74,65,48,57,45]};
+// SFX-HANI-010: warm, round wooden resonance, no breath whistle or horn-like glide.
+const HANI_ATTACH_REF=55;
+function foldHaniPitch(m){while(m>64)m-=12;while(m<45)m+=12;return m;}
+function haniAttachmentNotes(ch,stack,dir){
+  // Same close, ascending chord logic as the approved Ara voice; separate instrument.
+  return araAttachmentNotes(ch,stack.map(hero=>hero===3?0:-1),dir);
+}
+function createHaniWarmBuffer(ctx,hz){
+  const sr=44100,dur=.44,tau=2*Math.PI,f=hz(HANI_ATTACH_REF);
+  const buf=ctx.createBuffer(1,Math.round(sr*dur),sr),data=buf.getChannelData(0);
+  const alpha=1-Math.exp(-tau*760/sr),woodAlpha=1-Math.exp(-tau*310/sr);
+  let seed=12011,bodyState=0,low=0,energy=0,peak=0;
+  for(let i=0;i<data.length;i++){
+    const t=i/sr,p=tau*f*t;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const white=seed/2147483648-1;
+    bodyState+=woodAlpha*(white-bodyState);
+    const attack=Math.sin(Math.PI*.5*Math.min(1,t/.026))**2;
+    // A rounded fundamental and decaying octave/third harmonic fill the mid-low body.
+    const fundamental=.90*Math.sin(p)*(.70*Math.exp(-t/.18)+.30*Math.exp(-t/.065));
+    const color=.43*Math.sin(2*p)*Math.exp(-t/.104)
+      +.16*Math.sin(3*p)*Math.exp(-t/.052)
+      +.035*Math.sin(4*p)*Math.exp(-t/.026);
+    const wood=.12*bodyState*Math.exp(-t/.033);
+    low+=alpha*(attack*(fundamental+color+wood)-low);
+    const x=low*Math.min(1,(dur-t)/.035);
+    data[i]=x;energy+=x*x;peak=Math.max(peak,Math.abs(x));
+  }
+  const scale=Math.min(.085/Math.sqrt(energy/data.length||1),.27/(peak||1));
+  for(let i=0;i<data.length;i++)data[i]*=scale;
+  return buf;
+}
+const GUGAK_HARMONY={max:3,level:.35,register:[ARA_ATTACH_REF,59,50,HANI_ATTACH_REF,65,48,57,45]};
 function createGugakHarmony(ctx,hz){
   const bank=new Map(),active=new Set();
   const info={notes:0,buffers:0,peakChord:0};
@@ -280,13 +318,18 @@ function createGugakHarmony(ctx,hz){
       bank.set(hero,buf);info.buffers++;
       return buf;
     }
+    if(hero===3){
+      const buf=createHaniWarmBuffer(ctx,hz);
+      bank.set(hero,buf);info.buffers++;
+      return buf;
+    }
     const sr=ctx.sampleRate,dur=.42,f=hz(GUGAK_HARMONY.register[hero]),tau=2*Math.PI;
     const buf=ctx.createBuffer(1,Math.round(sr*dur),sr);
     const data=buf.getChannelData(0);
     let seed=312+hero,noise=0,low=0,energy=0,peak=0;
-    const bowed=hero===1||hero===7,wind=hero===3;
-    const attack=bowed?.024:wind?.018:.004;
-    const decay=hero===5?.10:hero===4?.19:bowed||wind?.38:hero===6?.21:.16;
+    const bowed=hero===1||hero===7;
+    const attack=bowed?.024:.004;
+    const decay=hero===5?.10:hero===4?.19:bowed?.38:hero===6?.21:.16;
     const cutoff=[1250,2200,1700,3300,2800,1500,2300,1200][hero];
     const alpha=1-Math.exp(-tau*cutoff/sr);
     for(let i=0;i<data.length;i++){
@@ -298,9 +341,6 @@ function createGugakHarmony(ctx,hz){
         const q=p-(hero===7?2.7:1.6)*edge+.075*Math.sin(38*t);
         v=.78*Math.sin(q)+.38*Math.sin(2*q)+.23*Math.sin(3*q)+.11*Math.sin(5*q)+.09*noise;
         if(hero===7)v+=.16*Math.sin(4*q);
-      }else if(wind){
-        const q=p-.7*edge+.04*Math.sin(34*t);
-        v=.9*Math.sin(q)+.18*Math.sin(2*q)+.07*Math.sin(3*q)+.11*noise;
       }else if(hero===6){
         v=.74*Math.sin(p)+.16*Math.sin(1.009*p)+.18*Math.sin(2.36*p)*Math.exp(-t/.09);
       }else if(hero===4){
@@ -333,7 +373,8 @@ function createGugakHarmony(ctx,hz){
       if(ref===undefined)continue;
       let pitch=m;
       // Ara is already voiced against the current chord; other characters keep their registers.
-      if(hero!==0){
+      if(hero===3)pitch=foldHaniPitch(pitch);
+      else if(hero!==0){
         while(pitch<ref-6)pitch+=12;
         while(pitch>ref+6)pitch-=12;
       }
