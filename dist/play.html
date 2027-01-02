@@ -4380,7 +4380,7 @@ const OPTSND=(()=>{
 })();
 
 // 소리판을 열 때 악기와 행성 바탕음을 한 번만 만든다.
-function createMusicVoices({ctx,noise,at,env,hz,mark,note,nz,osc,out,araPlay,haniPlay}){
+function createMusicVoices({ctx,noise,at,env,hz,mark,note,nz,osc,out,araPlay,haniPlay,yeoulPlay,wooriPlay}){
 let S16;
 /* 8 바탕음: 지구·달을 하나로 합친 바탕을 기본으로, 고른 말의 행성마다 바탕이 바뀜 (모두 화음 따라 마디마다 바뀌고, 귀에 편하게 작게)
    말 → 행성: 오각 해왕성(은아 = 숨은 꽃잎, 소리는 꽃잎·얼음 하트 그대로) · 원 지구(여울, 지구+달) · 모두 밑에 우주 바탕이 늘 깔림 · 세모 천왕성 · 수리검 수성 · 별 금성 · 네모 목성 · 팔각 토성 · 육각 화성 */
@@ -4567,7 +4567,8 @@ const BASSN=['핑거 베이스','마림바','뮤트 플럭'];
 const SUP=[
   /* 오각 = 부드러운 현: 안정된 기음, 짧고 작은 정수 배음. 벨의 긴 금속성 울림 제거. */
   (m,t,o,k)=>araPlay(m,t,o),
-  (m,t,o,k)=>{for(let j=0;j<k;j++){const f=hz(m+12+j*7);osc('sine',f,t,.32,o,.2/Math.sqrt(k),.002);osc('sine',f*3.93,t,.05,o,.04/k,.002);}},
+  /* 여울 = 부드럽고 둥근 목재 울림 */
+  (m,t,o,k)=>yeoulPlay(m,t,o),
   /* 시아 = 맑은 리드: 떨림 없이 곧게 뻗는 맑은 음 + 숨 한 번 */
   (m,t,o,k)=>{osc('sine',hz(m+24),t,.4,o,.06,.015);osc('sine',hz(m+36),t,.15,o,.008,.01);nz(t,.03,o,.02,'bandpass',hz(m+24)*2,3);},
   /* 하늬 보조음: cached warm wooden resonance, no higher sine tail. */
@@ -4578,10 +4579,10 @@ const SUP=[
   (m,t,o,k)=>{const f=hz(m+24>84?m+12:m+24);osc('sine',f,t,.07,o,.11,.001);   /* 너무 높은 층 음은 한 옥타브 내려 (C6 위로 안 올라가게) */osc('triangle',f*1.5,t,.04,o,.03,.001);nz(t,.015,o,.05,'bandpass',f*3,4);},
   /* 태을 = 울림 종: 하늘 높은 별처럼 웅장하고 따뜻하게 오래 울리는 종 (근음·5도) */
   (m,t,o,k)=>{const f=hz(m+12);osc('sine',f,t,2,o,.06,.005);osc('sine',hz(m+19),t,1.6,o,.025,.005);osc('sine',f*2.4,t,.3,o,.012,.003);},
-  /* 우리 = 함께 쿵: 북 한 번에 여럿이 같이 치는 손뼉 */
-  (m,t,o,k)=>{const o2=ctx.createOscillator();o2.frequency.value=hz(m);const g=env(t,.002,.3,.4);o2.connect(g).connect(o);o2.start(t);o2.stop(t+.4);for(const dt of [0,.012,.027])nz(t+dt,.08,o,.05,'bandpass',1400,1.2);},
+  /* 우리 = 따뜻하고 묵직한 목재 울림 */
+  (m,t,o,k)=>wooriPlay(m,t,o),
 ];
-const SUPN=['부드러운 현','마림바','맑은 리드','따뜻한 통울림','잔물결','우드블록','울림 종','함께 쿵'];
+const SUPN=['부드러운 현','부드러운 목재','맑은 리드','따뜻한 통울림','잔물결','우드블록','울림 종','따뜻한 목재'];
 /* 보조 악기 크기 맞춤 (따로 녹음해 잰 크기가 30배까지 달라 몇 개만 들렸음 → 비슷한 크기로) */
 const SUPG=[1.1,.8,2.4,1.6,1.5,2.5,1.2,.5];   /* 보조 크기 맞춤 (따로 녹음해 재서, 0.5초 RMS 약 0.028 로) */
   return {bed,bWind,petals,bassV,BASS,SUP,SUPG};
@@ -4677,7 +4678,73 @@ function createHaniWarmBuffer(ctx,hz){
   for(let i=0;i<data.length;i++)data[i]*=scale;
   return buf;
 }
-const GUGAK_HARMONY={max:3,level:.35,register:[ARA_ATTACH_REF,59,50,HANI_ATTACH_REF,65,48,57,45]};
+// SFX-ATT-011: slightly lower Yeoul, slightly higher Woori; close chord voicings.
+const YEOUL_ATTACH_REF=55, WOORI_ATTACH_REF=49;
+function foldYeoulPitch(m){while(m>64)m-=12;while(m<45)m+=12;return m;}
+function foldWooriPitch(m){while(m>60)m-=12;while(m<43)m+=12;return m;}
+const woodVoicingCache=new WeakMap();
+function closeWoodNotes(ch,stack,dir,hero,oldRef,offset,lo,hi){
+  const result=new Array(stack.length).fill(null);
+  let cache=woodVoicingCache.get(ch);
+  if(!cache){cache=new Map();woodVoicingCache.set(ch,cache);}
+  let pool;
+  for(let i=0;i<stack.length;){
+    if(stack[i]!==hero){i++;continue;}
+    let end=i+1;while(end<stack.length&&stack[end]===hero)end++;
+    const ix=dir+i,key=hero*32+ix;
+    let tones=cache.get(key);
+    if(!tones){
+    if(!pool){const pcs=new Set(ch.t.map(m=>(m%12+12)%12));pool=[];for(let m=lo;m<=hi;m++)if(pcs.has(m%12))pool.push(m);}
+    let old=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12;
+    while(old<oldRef-6)old+=12;
+    while(old>oldRef+6)old-=12;
+    const desired=old+offset;
+    let best=Infinity;
+    for(const r of pool)for(const a of pool)for(const b of pool){
+      if(a<=r||b<=a||a-r>6||b-a>6||b-r>11)continue;
+      if(r%12===a%12||r%12===b%12||a%12===b%12)continue;
+      const score=4*Math.abs(r-desired)+Math.abs(a-r-3.5)+Math.abs(b-a-3.5)
+        +(a-r<2||b-a<2?12:0);
+      if(score<best){best=score;tones=[r,a,b];}
+    }
+    if(!tones){const f=hero===1?foldYeoulPitch:foldWooriPitch;tones=[f(old),f(old),f(old)];}
+    cache.set(key,tones);
+    }
+    for(let k=i;k<end;k++)result[k]=tones[Math.min(2,k-i)];
+    i=end;
+  }
+  return result;
+}
+function yeoulAttachmentNotes(ch,stack,dir){return closeWoodNotes(ch,stack,dir,1,59,-4,45,64);}
+function wooriAttachmentNotes(ch,stack,dir){return closeWoodNotes(ch,stack,dir,7,45,3,43,60);}
+// Warm tuned wood without pitch glides, sharp strikes, or sustained noise.
+// Yeoul is rounder and softer; Woori has a more prominent short wooden body.
+function createWoodAttachmentBuffer(ctx,hz,hero){
+  const w=hero===7,sr=44100,dur=w?.38:.44,tau=2*Math.PI,f=hz(w?WOORI_ATTACH_REF:YEOUL_ATTACH_REF);
+  const buf=ctx.createBuffer(1,Math.round(sr*dur),sr),data=buf.getChannelData(0);
+  const alpha=1-Math.exp(-tau*(w?1050:810)/sr);
+  const fastAlpha=1-Math.exp(-tau*(w?480:310)/sr),slowAlpha=1-Math.exp(-tau*100/sr);
+  let seed=w?7091:1079,fast=0,slow=0,low=0,energy=0,peak=0;
+  for(let i=0;i<data.length;i++){
+    const t=i/sr,p=tau*f*t;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const white=seed/2147483648-1;
+    fast+=fastAlpha*(white-fast);slow+=slowAlpha*(white-slow);
+    const attack=Math.sin(Math.PI*.5*Math.min(1,t/(w?.016:.026)))**2;
+    const fund=.94*Math.sin(p)*(.72*Math.exp(-t/(w?.125:.19))+.28*Math.exp(-t/.043));
+    const body=(w?.54:.34)*Math.sin(2*p)*Math.exp(-t/(w?.075:.105))
+      +(w?.22:.11)*Math.sin(3*p)*Math.exp(-t/(w?.039:.060))
+      +(w?.055:.025)*Math.sin(4*p)*Math.exp(-t/.025);
+    const wood=(w?.20:.12)*(fast-slow)*Math.exp(-t/(w?.033:.045));
+    low+=alpha*(attack*(fund+body+wood)-low);
+    const x=low*Math.min(1,(dur-t)/.032);
+    data[i]=x;energy+=x*x;peak=Math.max(peak,Math.abs(x));
+  }
+  const scale=Math.min((w?.085:.082)/Math.sqrt(energy/data.length||1),(w?.27:.26)/(peak||1));
+  for(let i=0;i<data.length;i++)data[i]*=scale;
+  return buf;
+}
+const GUGAK_HARMONY={max:3,level:.35,register:[ARA_ATTACH_REF,YEOUL_ATTACH_REF,50,HANI_ATTACH_REF,65,48,57,WOORI_ATTACH_REF]};
 function createGugakHarmony(ctx,hz){
   const bank=new Map(),active=new Set();
   const info={notes:0,buffers:0,peakChord:0};
@@ -4693,13 +4760,17 @@ function createGugakHarmony(ctx,hz){
       bank.set(hero,buf);info.buffers++;
       return buf;
     }
+    if(hero===1||hero===7){
+      const buf=createWoodAttachmentBuffer(ctx,hz,hero);
+      bank.set(hero,buf);info.buffers++;
+      return buf;
+    }
     const sr=ctx.sampleRate,dur=.42,f=hz(GUGAK_HARMONY.register[hero]),tau=2*Math.PI;
     const buf=ctx.createBuffer(1,Math.round(sr*dur),sr);
     const data=buf.getChannelData(0);
     let seed=312+hero,noise=0,low=0,energy=0,peak=0;
-    const bowed=hero===1||hero===7;
-    const attack=bowed?.024:.004;
-    const decay=hero===5?.10:hero===4?.19:bowed?.38:hero===6?.21:.16;
+    const attack=.004;
+    const decay=hero===5?.10:hero===4?.19:hero===6?.21:.16;
     const cutoff=[1250,2200,1700,3300,2800,1500,2300,1200][hero];
     const alpha=1-Math.exp(-tau*cutoff/sr);
     for(let i=0;i<data.length;i++){
@@ -4707,11 +4778,7 @@ function createGugakHarmony(ctx,hz){
       seed=(Math.imul(seed,1664525)+1013904223)>>>0;
       noise+=.32*(seed/2147483648-1-noise);
       let v=0;
-      if(bowed){
-        const q=p-(hero===7?2.7:1.6)*edge+.075*Math.sin(38*t);
-        v=.78*Math.sin(q)+.38*Math.sin(2*q)+.23*Math.sin(3*q)+.11*Math.sin(5*q)+.09*noise;
-        if(hero===7)v+=.16*Math.sin(4*q);
-      }else if(hero===6){
+      if(hero===6){
         v=.74*Math.sin(p)+.16*Math.sin(1.009*p)+.18*Math.sin(2.36*p)*Math.exp(-t/.09);
       }else if(hero===4){
         v=.78*Math.sin(p)+.26*Math.sin(1.006*p)+.26*Math.sin(2.008*p)+.17*Math.sin(3.04*p)*hit;
@@ -4744,6 +4811,8 @@ function createGugakHarmony(ctx,hz){
       let pitch=m;
       // Ara is already voiced against the current chord; other characters keep their registers.
       if(hero===3)pitch=foldHaniPitch(pitch);
+      else if(hero===1)pitch=foldYeoulPitch(pitch);
+      else if(hero===7)pitch=foldWooriPitch(pitch);
       else if(hero!==0){
         while(pitch<ref-6)pitch+=12;
         while(pitch>ref+6)pitch-=12;
@@ -4927,7 +4996,9 @@ function init(){
   if(!OPTSND.has('gates')){meter=ctx.createAnalyser();meter.fftSize=2048;masterTap.connect(meter);supMeter=ctx.createAnalyser();supMeter.fftSize=2048;supF.connect(supMeter);bedMeter=ctx.createAnalyser();bedMeter.fftSize=2048;lay[8].f.connect(bedMeter);}
   ({bed,bWind,petals,bassV,BASS,SUP,SUPG}=createMusicVoices({ctx:musicCtx,noise,at,env,hz,mark,note,nz,osc,out,
     araPlay:(m,t,o)=>gugakHarmony.play([[0,foldAraPitch(m)]],t,.20,o,.26),
-    haniPlay:(m,t,o,level=.26)=>gugakHarmony.play([[3,foldHaniPitch(m)]],t,.20,o,level)}));
+    haniPlay:(m,t,o,level=.26)=>gugakHarmony.play([[3,foldHaniPitch(m)]],t,.20,o,level),
+    yeoulPlay:(m,t,o)=>gugakHarmony.play([[1,foldYeoulPitch(m)]],t,.20,o,.26),
+    wooriPlay:(m,t,o)=>gugakHarmony.play([[7,foldWooriPitch(m)]],t,.20,o,.26)}));
   gugakHarmony=createGugakHarmony(musicCtx,hz);
   /* 비브라폰 떨림 */
   {const d=ctx.createGain();d.gain.value=.28;modTargets.push([d,4.2]);const vg=ctx.createGain();vg.gain.value=.72;d.connect(vg.gain);vg.connect(lay[4].g);lay[4].in=vg;}
@@ -5033,10 +5104,12 @@ function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=heardStack
   const ara=araNotes?araNotes.filter(m=>m!==null).slice(0,3):[];
   const haniNotes=st.includes(3)?haniAttachmentNotes(ch,st,DIRT[k8]):null;
   const hani=haniNotes?haniNotes.filter(m=>m!==null).slice(0,3):[];
+  const yeoulNotes=st.includes(1)?yeoulAttachmentNotes(ch,st,DIRT[k8]):null;
+  const wooriNotes=st.includes(7)?wooriAttachmentNotes(ch,st,DIRT[k8]):null;
   if(mode==='gugak'){
     const notes=st.slice(0,GUGAK_HARMONY.max).map((u,f)=>{
       const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12;
-      return [u,araNotes?.[f]??haniNotes?.[f]??m];
+      return [u,araNotes?.[f]??haniNotes?.[f]??yeoulNotes?.[f]??wooriNotes?.[f]??m];
     });
     gugakHarmony.play(notes,t,Math.max(.04,S16*2-.016),supG);
     markS(k8,t);return;
@@ -5047,11 +5120,16 @@ function supSched(s,t){if(s%2)return;const k8=(s%16)/2,ch=at(s).ch,st=heardStack
     GUGAK_HARMONY.level*BAND/(SUPBOOST*.75)*Math.sqrt(ara.length/st.length));
   if(hani.length)gugakHarmony.play(hani.map(m=>[3,m]),t,Math.max(.04,S16*2-.016),p,
     GUGAK_HARMONY.level*BAND/(SUPBOOST*.75)*Math.sqrt(hani.length/st.length));
+  for(const [hero,ns] of [[1,yeoulNotes],[7,wooriNotes]])if(ns){
+    const tones=ns.filter(m=>m!==null).slice(0,3);
+    gugakHarmony.play(tones.map(m=>[hero,m]),t,Math.max(.04,S16*2-.016),p,
+      GUGAK_HARMONY.level*BAND/(SUPBOOST*.75)*Math.sqrt(tones.length/st.length));
+  }
   /* 층마다 자기 음: 1층 = 그 방향 기본 음, 2·3·4층 = 화음에서 한 칸씩 위 음 (동일 말 4개는 3층까지만) */
   /* 같은 카드가 이어 쌓이면 동시에 치지 않고 32분음표로 '디리다당' (그 캐릭터 솔로), 다른 카드끼리는 거의 동시에 화음.
      크기는 한꺼번에 울리는 음 수(= 이어진 묶음 수)로 줄임 */
   let ri=0,runs=0; const off=st.map((u,f)=>{ if(f>0&&u===st[f-1]) ri++; else { ri=0; runs++; } return ri; });
-  st.forEach((u,f)=>{if(u===0||u===3)return;const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();let rl=1;for(let q=f-off[f]+1;q<st.length&&st[q]===u;q++)rl++;gg.gain.value=SUPG[u]*Math.pow(runs,-.6)*Math.pow(rl,-.4)*rollLevel(u,m,f,off[f]);   /* 이어진 묶음이 길수록 음마다 살짝 작게 (길게 울리는 소리가 겹쳐 커지지 않게) */gg.connect(p);
+  st.forEach((u,f)=>{if(u===0||u===3||u===1||u===7)return;const ix=DIRT[k8]+f,m=ch.t[ix%ch.t.length]+(ix>=ch.t.length?12:0)-12,gg=ctx.createGain();let rl=1;for(let q=f-off[f]+1;q<st.length&&st[q]===u;q++)rl++;gg.gain.value=SUPG[u]*Math.pow(runs,-.6)*Math.pow(rl,-.4)*rollLevel(u,m,f,off[f]);   /* 이어진 묶음이 길수록 음마다 살짝 작게 (길게 울리는 소리가 겹쳐 커지지 않게) */gg.connect(p);
     const dt=u===5||u===7?0:f*(off[f]||(f+1<st.length&&st[f+1]===u)?.05:.03);   /* 같은 카드도 또르르 달리지 않고 하프처럼 살짝 굴려 한 번에 (흐름 안 깨지게) */attachmentTail(gg,gg.gain.value,t+dt,u,f);
     SUP[u](attachmentPitch(u,m,f),t+dt,gg,1);
   });
